@@ -134,7 +134,7 @@ type Recap = {
   }[];
   objects: { id?: string; name: string; destroyed: boolean }[];
 };
-export type LossKind = keyof typeof data.lost;
+export type LossKind = Exclude<keyof typeof data.lost, "note">;
 export type LifeFightResult = {
   ending: "won" | "lost" | "left";
   /** People by what became of them, in the names the player saw. */
@@ -186,14 +186,21 @@ export type LifeLoss = {
   kind: LossKind;
   hours: number;
   cash: number;
-  /** The kind of place they come round in, when it is not outside the one they fell in. */
-  to: PlaceTag | null;
+  /** The kind of place they come round in, when it is not outside the one they fell in, or
+   * their own bed. */
+  to: PlaceTag | "home" | null;
   line: string;
 };
 
 /** What going down costs, by what the people who did it were after. Killing somebody is
  * settled in the fight itself: a character who dies there never gets this far. */
-export function lifeLoss(fight: LifeFight, cash: number, outside = false): LifeLoss {
+export function lifeLoss(
+  fight: LifeFight,
+  cash: number,
+  outside = false,
+  /** Who comes and gets them, if anybody would. */
+  fetched?: string,
+): LifeLoss {
   const kind: LossKind =
     fight.wants === "rob"
       ? "robbed"
@@ -202,6 +209,10 @@ export function lifeLoss(fight: LifeFight, cash: number, outside = false): LifeL
         : armed(fight) || fight.wants === "kill"
           ? "clinic"
           : "thrown out";
+  if (fetched && kind !== "arrested") {
+    const { hours, line } = data.lost.fetched;
+    return { kind: "fetched", hours, cash: 0, to: "home", line: line.replace("{name}", fetched) };
+  }
   const cost = data.lost[kind] as {
     hours: number;
     line: string;

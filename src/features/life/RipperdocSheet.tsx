@@ -188,6 +188,7 @@ export function RipperdocSheet({
                         <span className="block font-mono text-[11px] text-muted-foreground">
                           {item.install} · {item.slotsUsed} slot{item.slotsUsed === 1 ? "" : "s"} ·
                           HL {item.humanityLossDice ?? "0"}
+                          {itemQuote.steady && item.humanityLossDice ? ", the lighter of two" : ""}
                           {itemQuote.quantity > 1 ? " · paired ×2" : ""}
                         </span>
                         {!itemQuote.available && (

@@ -51,7 +51,7 @@ export type Lived = {
    * give them it came with, and what was said about it. */
   nights: readonly {
     name: string;
-    role: "friend" | "fixer" | "ripperdoc";
+    role: "friend" | "fixer" | "ripperdoc" | "landlord" | "old_flame";
     kind: number;
     says: string;
     day: number | null;
@@ -251,11 +251,14 @@ export function trophiesFor(life: Lived): Given[] {
     give("t_photo", line(when(friend.state.lastDay), `You and ${friend.name}, once it was over`));
 
   const [night, another] = life.nights.filter((n) => n.role === "friend");
-  const from = (role: "fixer" | "ripperdoc") => life.nights.find((n) => n.role === role);
+  const from = (role: (typeof life.nights)[number]["role"]) =>
+    life.nights.find((n) => n.role === role);
   for (const [good, theirs] of [
     ["t_theirs", night],
     ["t_fixers", from("fixer")],
     ["t_docs", from("ripperdoc")],
+    ["t_landlords", from("landlord")],
+    ["t_flames", from("old_flame")],
   ] as const)
     if (theirs)
       give(good, line(`From ${theirs.name}`, when(theirs.day), theirs.says), { kind: theirs.kind });

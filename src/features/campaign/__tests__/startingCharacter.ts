@@ -28,12 +28,17 @@ type Answers = Partial<Omit<You, "payer" | "supplier">> & {
   friend?: string;
   enemy?: string;
   ripperdoc?: string;
+  landlord?: string;
+  old_flame?: string;
   payer?: string | null;
   supplier?: string | null;
 };
 
 export function madeCharacter(said: Answers = {}): FullCharacter {
-  const { seed = 41, fixer = fixerCandidates(seed)[0]!, ripperdoc, ...more } = said;
+  const { seed = 41, fixer = fixerCandidates(seed)[0]!, ...rest } = said;
+  const { ripperdoc, landlord, old_flame, ...more } = rest;
+  // Nobody picks these at creation. A test does.
+  const others = Object.entries({ ripperdoc, landlord, old_flame }).filter(([, name]) => name);
   const { friend = friendsOffered(seed)[0]!, enemy = enemiesOffered(seed)[0]!.name, ...you } = more;
   const danger = you.danger ?? DANGERS[0]!.level;
   const base = makeCharacter();
@@ -44,7 +49,7 @@ export function madeCharacter(said: Answers = {}): FullCharacter {
       general: {
         friends: [friendEntry(friendOf(friend)!)],
         enemies: [enemyRecord(enemyOf(enemy)!, danger)],
-        [CAST_PLAN_KEY]: { seed, picks: { fixer, friend, enemy, ...(ripperdoc && { ripperdoc }) } },
+        [CAST_PLAN_KEY]: { seed, picks: { fixer, friend, enemy, ...Object.fromEntries(others) } },
         [YOU_KEY]: {
           from: ORIGINS[0]!.id,
           want: WANTS[0]!.id,

@@ -207,7 +207,18 @@ describe("how it ends", () => {
     expect(lifeLoss(fight({ wants: "arrest" }), 30)).toMatchObject({ kind: "arrested", cash: 30 });
     for (const wants of ["arrest", "beat"] as const) {
       const { to } = lifeLoss(fight({ wants, against: gun }), 0);
-      expect(nearestWithTag("b1", to!).length).toBeGreaterThan(0);
+      expect(nearestWithTag("b1", to as "market").length).toBeGreaterThan(0);
     }
+  });
+
+  it("is a ride home instead, for somebody who has a person like that, but not out of a cell", () => {
+    const gun = [{ id: "a", name: "A", kind: "pistol" as const }];
+    for (const over of [{}, { against: gun }, { wants: "rob" as const }]) {
+      const loss = lifeLoss(fight(over), 500, false, "Bern");
+      expect(loss).toMatchObject({ kind: "fetched", cash: 0, to: "home" });
+      expect(loss.line).toContain("Bern");
+      expect(loss.line).not.toMatch(/[{}]/);
+    }
+    expect(lifeLoss(fight({ wants: "arrest" }), 30, false, "Bern").kind).toBe("arrested");
   });
 });

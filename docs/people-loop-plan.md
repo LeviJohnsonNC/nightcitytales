@@ -126,25 +126,34 @@ The friend only, up to "They trust you".
 The fixer, the ripperdoc, the landlord and the old flame, on what worked. Each needs a favor the game doesn't already give,
 settled before the writing starts. Their own nights, two at a time. People who know each other.
 
-In two pull requests: the fixer and the ripperdoc first (built), then the landlord, the old flame and people who know each
+In two pull requests, both built: the fixer and the ripperdoc first, then the landlord, the old flame and people who know each
 other. One night each, where the friend has two. The favors, settled before any of it was written:
 
-| Who           | What they do once a week                                                                                                         | Why it isn't there already                                                      |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **Fixer**     | Makes a call. Whichever gang or firm is nearest to coming for you takes two steps back. Never the police.                        | Nothing else moves one of those clocks back except writing about them           |
-| **Ripperdoc** | Opens up for you. What a fight left you with is put right for nothing, or the next thing they fit costs you no days.             | It costs money and hours, and an implant costs days, however well they like you |
-| **Landlord**  | Tells whoever is asking that nobody of that name lives there. Something with a day on it, the rent first, waits about a week.    | Nothing with a day on it can be put off                                         |
-| **Old flame** | An evening that gives back some Humanity past the point where home stops. Not a romance: somebody who remembers you from before. | Home only gives back about half of what chrome took                             |
+| Who           | What they do once a week                                                                                                                                                                  | Why it isn't there already                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Fixer**     | Makes a call. Whichever gang or firm is nearest to coming for you takes two steps back. Never the police.                                                                                 | Nothing else moves one of those clocks back except writing about them           |
+| **Ripperdoc** | Opens up for you. What a fight left you with is put right for nothing, or the next thing they fit costs you no days.                                                                      | It costs money and hours, and an implant costs days, however well they like you |
+| **Landlord**  | Tells whoever is asking that nobody of that name lives there. Somebody coming for you, or failing that a promise or a debt with a day on it, waits a week. Once each, and never the rent. | Nothing with a day on it can be put off                                         |
+| **Old flame** | An evening that gives back some Humanity past the point where home stops. Not a romance: somebody who remembers you from before.                                                          | Home only gives back about half of what chrome took                             |
+
+The landlord's was first written as putting off the rent. That was changed while building it: a free week every week would mean
+never paying it.
 
 And what stays once they are family: a fixer has asked around before every job, so the player starts it knowing one way round.
-A ripperdoc leaves something in the player's chest: once a fight, what should put them down doesn't. The other two are settled
-with their nights.
+A ripperdoc leaves something in the player's chest: once a fight, what should put them down doesn't. A
+landlord comes and gets the player when they lose a fight, so they wake up in their own bed with their money, unless it was the
+police. An old flame is somebody to hold on to: what new chrome takes is rolled twice and the lighter one counts.
+
+**People who know each other** (`people-ties.json`). In each campaign two pairs out of the five get on, and one pair can't be in a
+room together. The player is told once one of the two trusts them. After that word gets about, one piece of news a day: standing by
+somebody warms whoever likes them and cools whoever can't stand them, by one step and once. Turning on the player or dying is
+heard about too. A bad pair can be put right by giving both of them a good evening at the player's home on the same day.
 
 **Done when**
 
-- Their troubles come one after the other and none is late, over 600 made-up campaigns: the friend's, then the fixer's, then
-  the ripperdoc's.
-- Every one of the twelve people can be played from being asked to family in the real turns, and no two nights come on top of
+- Their troubles come one after the other and none is late, over 600 made-up campaigns: the friend's, the fixer's, the
+  ripperdoc's, the landlord's, then the old flame's by day 17.
+- Every one of the twenty-four people can be played from being asked to family in the real turns, and no two nights come on top of
   each other.
 - Each favor moves something the player can point to, or is refused in words.
 

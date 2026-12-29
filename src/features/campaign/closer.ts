@@ -51,6 +51,7 @@ import { acquaintanceOf, keyOf, knownAs, peopleIn } from "./people";
 export const CLOSER_EVENTS = [
   LEDGER_EVENTS.grewCloser,
   LEDGER_EVENTS.friendCame,
+  LEDGER_EVENTS.wordTravelled,
   HOME_VISIT,
 ] as const;
 
@@ -76,6 +77,8 @@ export type Closeness = {
   inTrouble: boolean;
   /** The last day they did something for the player because they were asked to. */
   lastCame: number | null;
+  /** Everything they have put off for the player, which they do once for each. */
+  putOff: string[];
 };
 
 type Measured = {
@@ -100,14 +103,18 @@ export const nightsThere = (settledJobs: readonly Pick<CampaignEvent, "data">[])
 
 /** What the player has for good from whoever they were there for, whatever has become of them
  * since (`people-closer.json`'s `stays`): something a friend showed them how to do, and
- * something that a ripperdoc put in. */
+ * something that a ripperdoc put in, a building that comes and gets them, and somebody who knows
+ * who they were before any of it. */
 export function leftBy(settledJobs: readonly Pick<CampaignEvent, "data">[]) {
   const first = (role: CastRole) =>
     nightsThere(settledJobs).find((n) => whoseNight(n.friend.name) === role)?.friend;
-  const [friend, doc] = [first("friend"), first("ripperdoc")];
+  const from = (who: { name: string } | undefined) => (who ? { from: calledBy(who.name) } : null);
+  const friend = first("friend");
   return {
     learned: friend ? { as: friend.good, from: calledBy(friend.name) } : null,
-    kick: doc ? { from: calledBy(doc.name) } : null,
+    kick: from(first("ripperdoc")),
+    fetched: from(first("landlord")),
+    steady: from(first("old_flame")),
   };
 }
 
@@ -205,6 +212,10 @@ function read(
       const came = r.type === LEDGER_EVENTS.friendCame ? readFriendCame(r.data) : null;
       return came?.who === key ? Math.max(last ?? came.day, came.day) : last;
     }, null),
+    putOff: rows.flatMap((r) => {
+      const came = r.type === LEDGER_EVENTS.friendCame ? readFriendCame(r.data) : null;
+      return came?.who === key && came.about ? [came.about] : [];
+    }),
   };
 }
 

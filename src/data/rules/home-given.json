@@ -277,6 +277,30 @@
       "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"]
     },
     {
+      "id": "t_landlords",
+      "given": "trophy",
+      "name": "Something off the building",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.32, 0.26, 0.28],
+      "on": "top",
+      "want": "art",
+      "line": "You're not allowed to put holes in the wall for it.",
+      "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"]
+    },
+    {
+      "id": "t_flames",
+      "given": "trophy",
+      "name": "Something from back then",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.26, 0.22, 0.36],
+      "on": "top",
+      "want": "art",
+      "line": "You'd forgotten it. You'd have sworn that you'd forgotten it.",
+      "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"]
+    },
+    {
       "id": "t_key",
       "given": "trophy",
       "name": "Key to somebody else's place",

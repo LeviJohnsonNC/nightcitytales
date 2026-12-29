@@ -305,6 +305,15 @@ export async function rememberScene(input: {
   return { repaid: await sayPaidBack(campaignId, people, after.changes) };
 }
 
+/** Another day settled on, by somebody who said it for the player. */
+export const putOffMatter = (
+  campaignId: string,
+  { id, name }: Pick<Matter, "id" | "name">,
+  day: number,
+  due: number,
+): Promise<void> =>
+  write(campaignId, { memories: [], changes: [{ id, how: "moved", day, due }], warmer: [] }, name);
+
 /** What came back of what the player lent. The caller puts it in their pocket. */
 async function sayPaidBack(
   campaignId: string,

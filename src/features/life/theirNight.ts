@@ -36,7 +36,7 @@ export function nextTheirNight(on: {
   npcs: readonly CampaignNpc[];
   closer: readonly Closeness[];
   /** Where the ripperdoc works in this campaign, which is where theirs starts. */
-  practice?: string | undefined;
+  worksAt?: (role: "ripperdoc" | "landlord") => string | undefined;
   offered: readonly Offered[];
   settledJobs: readonly Pick<CampaignEvent, "data">[];
 }): { id: string; caller: { key: string; name: string; standing: string } } | null {
@@ -64,6 +64,7 @@ export function nextTheirNight(on: {
     const ended = over && readStoryEnd(over.data);
     const role = castMemberFrom(npc)?.role ?? "";
     const night = first ? 2 : 1;
+    const at = role === "ripperdoc" || role === "landlord" ? on.worksAt?.(role) : undefined;
     return {
       id: theirId({
         night,
@@ -74,7 +75,7 @@ export function nextTheirNight(on: {
         ) as TaleTier,
         friend: { key, name, good: goodAt({ id: key, role, good: goodAtOf(npc) }) as GoodAt },
         before: ended?.there ? (ended.id as "home") : null,
-        ...(role === "ripperdoc" && on.practice && { at: on.practice }),
+        ...(at && { at }),
       }),
       caller: { key, name, standing: "who is asking you and nobody else" },
     };

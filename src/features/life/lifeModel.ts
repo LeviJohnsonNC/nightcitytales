@@ -37,7 +37,7 @@ import { laidUp } from "@/features/campaign/friendState";
 import { castMemberFrom, guardednessOf, knownFactsOf } from "@/features/campaign/castSeeding";
 import { arcLearnedOf } from "@/features/campaign/arcs";
 import { acquaintanceOf, hauntsOfContact, introduced } from "@/features/campaign/people";
-import type { HauntPerson, PlaceState } from "@/engine";
+import type { CastRole, HauntPerson, PlaceState } from "@/engine";
 import type {
   Campaign,
   CampaignClock,
@@ -578,11 +578,12 @@ export function hauntPeople(
 }
 
 /**
- * The places the character's ripperdoc works out of: their haunts, derived the
- * same way the map and the beats derive them, so the clinic the sheet sends
- * you to is the one the pin shows. Empty when there is no ripperdoc.
+ * The places one of the six works out of: their haunts, derived the same way the
+ * map and the beats derive them, so the clinic the sheet sends you to is the one
+ * the pin shows. Empty when there is nobody by that role.
  */
-export function ripperdocPractice(
+export function placesOf(
+  role: CastRole,
   npcs: CampaignNpc[],
   campaign: Campaign,
   homeDistrictKey?: string | null,
@@ -591,7 +592,10 @@ export function ripperdocPractice(
   return (
     // Their own rooms, whoever's bed they are lying in themselves this week.
     hauntPeople(npcs, { ...campaign, day: Infinity }, homeDistrictKey, places).find(
-      (p) => p.role === "ripperdoc",
+      (p) => p.role === role,
     )?.haunts ?? []
   );
 }
+type Rest = Parameters<typeof placesOf> extends [CastRole, ...infer R] ? R : never;
+/** Where the character's ripperdoc puts things in. */
+export const ripperdocPractice = (...rest: Rest): string[] => placesOf("ripperdoc", ...rest);

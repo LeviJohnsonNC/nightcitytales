@@ -13,11 +13,13 @@ export type Pal<O = Own> = ReturnType<typeof wordsFor> & {
   own: O;
 };
 /** Who that is to the player. */
-export type NightRole = "friend" | "fixer" | "ripperdoc";
+export type NightRole = "friend" | "fixer" | "ripperdoc" | "landlord" | "old_flame";
 const WHO: Record<NightRole, string> = {
   friend: "friend",
   fixer: "fixer, and a friend by now",
   ripperdoc: "ripperdoc, and a friend by now",
+  landlord: "landlord, and a friend by now",
+  old_flame: "old flame, and a friend by now, with nothing starting up again between them",
 };
 /** How the first of them came out, for the second to remember. */
 export type Before = "home" | "bye" | "paid" | "gone" | null;
@@ -40,7 +42,7 @@ export const asThemselves = (
 ): StoryPerson => ({
   id: "pal",
   name: pal.name,
-  card: `Your ${role}`,
+  card: `Your ${role.replace("_", " ")}`,
   is: `the player’s ${WHO[role]}, whose night this is. As a rule ${pal.he} ${pal.own.tell}`,
   voice: "the way they have always talked to the player, only with less put on",
   wants,

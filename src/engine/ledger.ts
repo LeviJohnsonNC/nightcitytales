@@ -55,6 +55,7 @@ import { battlefieldResultText, type battlefieldResult } from "./battlefieldResu
 
 import { isObservation, type Observation } from "./clocks";
 import { isFactionId } from "./factions";
+import { isHeard, type Heard } from "./ties";
 import type { Goal } from "./goals";
 import {
   isFavourKind,
@@ -91,6 +92,7 @@ export const LEDGER_EVENTS = {
   grewCloser: "grew_closer",
   friendCame: "friend_came",
   friendTurning: "friend_turning",
+  wordTravelled: "word_travelled",
   placeChanged: "place_changed",
   favourCalled: "favour_called",
   injuryMended: "injury_mended",
@@ -894,6 +896,8 @@ export type FriendCame = {
   day: number;
   /** The narration whose fight they came to. */
   fight?: string;
+  /** What was put off, so that no one thing is put off twice. */
+  about?: string;
   patchedUp?: number;
   healed?: number;
 };
@@ -901,9 +905,32 @@ export const friendCameEventData = (came: FriendCame): FriendCame => came;
 export function readFriendCame(raw: unknown): FriendCame | null {
   const d = payloadOf({ data: raw });
   const [who, name, day, fight] = [str(d["who"]), str(d["name"]), num(d["day"]), str(d["fight"])];
+  const about = str(d["about"]);
   const { what } = d;
   if (!who || !name || day === null || !isFavourKind(what)) return null;
-  return { who, name, what, day, ...(fight && { fight }) };
+  return { who, name, what, day, ...(fight && { fight }), ...(about && { about }) };
+}
+
+// ---------------------------------------------------------------------------
+// word_travelled — somebody the player knows heard about them from somebody else they know
+// (`ties.ts`). Once for each thing there is to hear.
+// ---------------------------------------------------------------------------
+
+export type WordTravelled = {
+  who: string;
+  about: string;
+  what: Heard;
+  day: number;
+  /** How much better or worse it left them thinking of the player. */
+  by: number;
+};
+export const wordTravelledEventData = (word: WordTravelled): WordTravelled => word;
+export function readWordTravelled(raw: unknown): WordTravelled | null {
+  const d = payloadOf({ data: raw });
+  const [who, about, day] = [str(d["who"]), str(d["about"]), num(d["day"])];
+  const { what } = d;
+  if (!who || !about || day === null || !isHeard(what)) return null;
+  return { who, about, what, day, by: num(d["by"]) ?? 0 };
 }
 
 export function readJobSettledMeta(raw: unknown): JobSettledMeta {

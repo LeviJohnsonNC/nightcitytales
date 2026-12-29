@@ -1,9 +1,10 @@
 /** The nights that are about somebody the player knows, as stories (`engine/stories`).
  *
  * Each is written by hand for whichever of the six a player has: two for the friend
- * (`firstNight.ts`, `secondNight.ts`), and one each for the fixer and the ripperdoc
- * (`fixerNight.ts`, `docNight.ts`), out of what there is behind that one (`friends.ts`,
- * `fixers.ts`, `docs.ts`). What is really going on in
+ * (`firstNight.ts`, `secondNight.ts`), and one each for the fixer, the ripperdoc, the landlord
+ * and the old flame (`fixerNight.ts`, `docNight.ts`, `landlordNight.ts`, `flameNight.ts`), out of
+ * what there is behind that one (`friends.ts`, `fixers.ts`, `docs.ts`, `landlords.ts`,
+ * `flames.ts`). What is really going on in
  * it, and who else is in it, are drawn from the number in its id, which also carries whose it is,
  * where they work and how the last one came out, so nothing is stored but that. Whoever it is
  * brings it, comes along on it, and is somebody in it. House rule. Pure. */
@@ -19,21 +20,36 @@ import { docOf, nightDocs } from "./docs";
 import { FIRST_TRUTHS, firstNight } from "./firstNight";
 import { FIXER_TRUTHS, fixerNight } from "./fixerNight";
 import { fixerOf, nightFixers } from "./fixers";
+import { FLAME_TRUTHS, flameNight } from "./flameNight";
+import { flameOf, nightFlames } from "./flames";
 import { nightFriends, ownOf as friendOf } from "./friends";
+import { LANDLORD_TRUTHS, landlordNight } from "./landlordNight";
+import { landlordOf, nightLandlords } from "./landlords";
 import type { Before, Night, NightRole } from "./night";
 import { SECOND_TRUTHS, secondNight } from "./secondNight";
 
-export { nightDocs, nightFixers, nightFriends };
+export { nightDocs, nightFixers, nightFlames, nightFriends, nightLandlords };
 /** Who somebody would be to the player, for having a night of their own. */
 export const whoseNight = (name: string): NightRole | null =>
-  friendOf(name) ? "friend" : fixerOf(name) ? "fixer" : docOf(name) ? "ripperdoc" : null;
+  friendOf(name)
+    ? "friend"
+    : fixerOf(name)
+      ? "fixer"
+      : docOf(name)
+        ? "ripperdoc"
+        : landlordOf(name)
+          ? "landlord"
+          : flameOf(name)
+            ? "old_flame"
+            : null;
 /** How many of them somebody has. */
 export function nightsWith(name: string): number {
   const role = whoseNight(name);
   return role ? THEIR_NIGHTS.each[role] : 0;
 }
-/** What there is behind somebody, whichever of the three they are. */
-export const ownOf = (name: string) => friendOf(name) ?? fixerOf(name) ?? docOf(name);
+/** What there is behind somebody, whichever of the five they are. */
+export const ownOf = (name: string) =>
+  friendOf(name) ?? fixerOf(name) ?? docOf(name) ?? landlordOf(name) ?? flameOf(name);
 export type { Before };
 
 export type TheirSeed = {
@@ -101,6 +117,9 @@ function told(id: string, from: TheirSeed): Story {
   const deal = (n: number): Night => {
     const d = dealer(n, tier);
     const [doc, fixer] = [docOf(name), fixerOf(name)];
+    const [landlord, flame] = [landlordOf(name), flameOf(name)];
+    if (landlord) return landlordNight(d, as(landlord), d.pick(LANDLORD_TRUTHS));
+    if (flame) return flameNight(d, as(flame), d.pick(FLAME_TRUTHS));
     if (doc) return docNight(d, as(doc), d.pick(DOC_TRUTHS));
     if (fixer) return fixerNight(d, as(fixer), d.pick(FIXER_TRUTHS));
     const pal = as(friendOf(name)!);

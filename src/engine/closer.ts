@@ -21,7 +21,7 @@ export const STEPS = ["know", "trust", "bleed", "family"] as const;
 export type CloserStep = (typeof STEPS)[number];
 export const isStep = (s: unknown): s is CloserStep => STEPS.some((x) => x === s);
 
-export const FAVOURS = ["patch", "look", "come", "call", "chair"] as const;
+export const FAVOURS = ["patch", "look", "come", "call", "chair", "cover", "evening"] as const;
 export type FavourKind = (typeof FAVOURS)[number];
 export const isFavourKind = (w: unknown): w is FavourKind => FAVOURS.some((x) => x === w);
 
@@ -130,10 +130,15 @@ export type Favour = {
 export const FAVOUR_EVERY: number = data.favours.every;
 /** How far one of a fixer's calls sets somebody back. */
 export const CALL_SEGMENTS: number = data.favours.roles.fixer.segments;
+/** How long whoever is asking goes away for. */
+export const COVER_DAYS: number = data.favours.roles.landlord.days;
+/** The Humanity in one evening with somebody who knew them before. */
+export const EVENING_HUMANITY: number = data.favours.roles.old_flame.humanity;
 /** By who they are to the player where that has a thing of its own, and otherwise by what they
  * are good at. */
 export function favourFor(goodAt: GoodAt, name: string, role?: string | null): Favour {
-  const own = role === "fixer" || role === "ripperdoc" ? data.favours.roles[role] : null;
+  const { note: _, ...roles } = data.favours.roles;
+  const own = role && role in roles ? roles[role as keyof typeof roles] : null;
   const { what, minutes, gm, ...from } = own ?? data.favours[goodAt];
   return {
     ...{ what: what as FavourKind, minutes, gm },

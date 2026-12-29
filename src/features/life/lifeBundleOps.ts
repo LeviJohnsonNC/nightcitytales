@@ -116,7 +116,8 @@ import type { OracleAnswer } from "@/features/campaign/oracles";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
 import { doorOf } from "@/features/campaign/wants";
-import { CLOSER_EVENTS, closerNow, type Closeness } from "@/features/campaign/closer";
+import { CLOSER_EVENTS, closerNow, leftBy, type Closeness } from "@/features/campaign/closer";
+import { tiesNow, type Ties } from "@/features/campaign/ties";
 import { homeTurf } from "@/features/campaign/you";
 import { wantsNow } from "./wantOps";
 import {
@@ -134,7 +135,7 @@ import {
 import {
   campaignPhase,
   derivedSituations,
-  ripperdocPractice,
+  placesOf,
   situationFromRow,
   situationToUpsert,
 } from "./lifeModel";
@@ -260,6 +261,10 @@ export type LifeBundle = {
   insideWith: FactionId | null;
   /** Whoever could come to trust them, and how far along that is. */
   closer: Closeness[];
+  /** Which of their people know each other, and what they have told each other. */
+  ties: Ties;
+  /** What they have for good from whoever they were there for. */
+  left: ReturnType<typeof leftBy>;
 };
 
 export async function loadLife(campaignId: string, reconcileOffer = true): Promise<LifeBundle> {
@@ -464,7 +469,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     tier: climb.tier.tier,
     npcs: cast.npcs,
     closer: closer.now,
-    practice: ripperdocPractice(cast.npcs, full.campaign, homeTurf(character), places)[0],
+    worksAt: (role) => placesOf(role, cast.npcs, full.campaign, homeTurf(character), places)[0],
     offered: situationRows.flatMap((row) => {
       const { missionId: id, offeredOn } = (row.data ?? {}) as Record<string, unknown>;
       return typeof id === "string"
@@ -552,6 +557,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     // What was written down a moment ago belongs in the log like the rest of it.
     events: [...events, ...since(wants.rows, wantRows), ...since(closer.rows, closerRows)],
     closer: closer.now,
+    ties: tiesNow({ campaignId, npcs: cast.npcs, closer: closer.now, rows: closer.rows }),
+    left: leftBy(settledJobs),
     want: wants.now,
     insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,
     injury: readInjury(full.flags),
