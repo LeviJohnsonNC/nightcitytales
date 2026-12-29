@@ -62,6 +62,37 @@ describe("light reaching a moving body", () => {
     expect(shade.high).toEqual(lit.high);
     expect(shade.low[2]).toBe(lit.low[2]);
   });
+  it("keeps a bright pool colored at both heights and in the reflection", () => {
+    const arena = {
+      key: "lights",
+      label: "Lights",
+      extent: { width: 8, height: 6 },
+      playerStart: at,
+      hostileSlots: [],
+    };
+    for (const color of [
+      [0.31, 0.48, 1],
+      [1, 0.36, 0.6],
+      [0.4, 1, 0.2],
+    ] as const) {
+      const lamp = {
+        kind: "pool",
+        centre: at,
+        sourceZ: 3,
+        intensity: 9,
+        radius: 8,
+        color,
+      } as const;
+      const lit = onFigure(arena, [], at, [0.23, 0.26, 0.3], [lamp], 1);
+      const peak = color.indexOf(1);
+      expect(lit.high[peak]).toBeCloseTo(1.25);
+      for (let i = 0; i < 3; i++) {
+        expect(lit.source!.color[i]).toBeCloseTo(color[i]! * 1.25);
+        expect(lit.low[i]! - 0.26).toBeCloseTo(lit.high[i]! - 0.52);
+        if (i !== peak) expect(lit.high[i]!).toBeLessThan(1.1);
+      }
+    }
+  });
   it("weakens the projected shadow in cover and cuts the stage spill if power fails", () => {
     const lamp = {
       kind: "pool",

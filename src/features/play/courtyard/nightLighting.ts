@@ -473,14 +473,19 @@ function paintHighlights(
   ctx.restore();
 }
 
-/** A soft key on the side facing the local lamp and darker boots. Use the
- * cast shadow's screen direction, keeping the fill symmetric in unlit areas.
- * As with propTints, the order is upper left, upper right, lower left, lower right. */
-/** The same light as numbers, for somebody drawn in it instead of tinted afterwards. */
-export function figureLight(ambient: Rgb, light: readonly number[] = [0, 0, 0]) {
-  const fill = (v: number) =>
-    [0.07, 0.04, 0].map((warm, c) =>
-      Math.min(1.25, ambient[c]! + v + warm + (light[c] ?? 0)),
-    ) as unknown as [number, number, number];
-  return { low: fill(0.26), high: fill(0.52) };
+/** Expose the incident light once for the whole figure, before adding the
+ * minimum fill needed to read the pose. Independent clamps made even the
+ * blue club spots white. Sharing the gain keeps a shaded foot in shadow. */
+export function figureLight(ambient: Rgb, head: Rgb = [0, 0, 0], foot: Rgb = head) {
+  const r = ambient[0] + 0.07;
+  const g = ambient[1] + 0.04;
+  const b = ambient[2];
+  const room = 1.25 - 0.52;
+  const gain = room / Math.max(room, r + head[0], g + head[1], b + head[2]);
+  const fill = (light: Rgb, floor: number): Rgb => [
+    floor + (r + light[0]) * gain,
+    floor + (g + light[1]) * gain,
+    floor + (b + light[2]) * gain,
+  ];
+  return { low: fill(foot, 0.26), high: fill(head, 0.52) };
 }
