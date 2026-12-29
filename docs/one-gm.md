@@ -105,6 +105,26 @@ you would do is still there on the day. Asked for by the owner on 23 December 20
 The player sees a card when they give their word and when it is settled, the promise in
 Commitments, and what is between them on the person in Contacts.
 
+### Somebody who trusts them
+
+Part 1 of [the people plan](people-loop-plan.md). Switched on for the friend only (`roles` in `people-closer.json`,
+`houseRule: true`).
+
+- **Moments.** Six things two people can have been through: their trouble, a kept word, something found out, a good evening,
+  a fight, a job. `closerNow` (`features/campaign/closer.ts`) reads them off rows that are there anyway, each time a campaign is
+  opened, and writes each down once (`grew_closer`). Two different ones and they trust the player. The GM gives none of it out.
+- **Showing it.** The step counts at once. The next scene the two are in asks the GM to let it show (`trust.showIt`), and the
+  card comes under the scene that names them. If it never lands, nothing is lost. "In a scene with them" includes a flat the GM
+  made up: the narration keeps who was there in the flesh (`gm_notes.with`), and `besideNow` reads it until the player leaves.
+- **Going to see them.** A friend nobody has given an address lives in a made-up room right by the player, so "take it to
+  Nnamdi" gets there.
+- **Once a week** they do one thing, by what they are good at (`features/life/friendOps.ts`): patch the player up, find a way
+  round something on the job, or come when called to a standoff. `offerOf` is the one place that says whether they would and why
+  not. Gone cold, it is all shut until things are put right.
+- **Their trouble** starts by day 2 or 3 and its parts come on their days (`dueForSure`). Talking to them about it makes it what
+  the scene is about, however loud the week is (`onTheirTrouble`).
+- **What is next.** `whatIsNext` says the nearest real thing at bedtime and after a job, or nothing.
+
 ## When they are on a job
 
 The owner chose this on 23 December 2026, and on 27 December that it is the only way there is.

@@ -8,6 +8,7 @@ import {
   DAY_BRIEF_LINES,
   WELCOME_BACK_AFTER_HOURS,
   commitmentsStatus,
+  whatIsNext,
   dayBrief,
   readDayBrief,
   welcomeBack,
@@ -406,6 +407,24 @@ describe("commitments hold what the player caused, and nothing else", () => {
 
   it("says so plainly when nothing is owed", () => {
     expect(commitmentsStatus({ day: 1, clocks: [], situations: [] }).line).toBe("Nothing owed");
+  });
+});
+
+describe("the last thing said at night, or after a job", () => {
+  const next = (situations: LifeSituation[]) =>
+    whatIsNext(commitmentsStatus({ day: 4, situations, clocks: [] }));
+  const due = (title: string, dueDay: number, over: Partial<LifeSituation> = {}) =>
+    situation({ key: title, title, dueDay, status: "live", ...over });
+
+  it("is the nearest real day", () => {
+    expect(next([due("Rent", 7), due("Drinks with Wren", 5)])).toBe("Tomorrow: Drinks with Wren.");
+    expect(next([due("Rent", 4)])).toMatch(/^Rent\. /);
+  });
+
+  it("is nothing when nothing is waiting, or it is too far off to matter", () => {
+    expect(next([])).toBeNull();
+    expect(next([due("Rent", 20)])).toBeNull();
+    expect(next([due("Drinks", 5, { status: "resolved" })])).toBeNull();
   });
 });
 

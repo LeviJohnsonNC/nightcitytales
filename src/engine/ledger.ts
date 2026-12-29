@@ -56,6 +56,14 @@ import { battlefieldResultText, type battlefieldResult } from "./battlefieldResu
 import { isObservation, type Observation } from "./clocks";
 import { isFactionId } from "./factions";
 import type { Goal } from "./goals";
+import {
+  isFavourKind,
+  isMoment,
+  isStep,
+  type CloserStep,
+  type FavourKind,
+  type Moment,
+} from "./closer";
 
 /** The event types whose payloads carry mechanical weight. */
 export const LEDGER_EVENTS = {
@@ -80,6 +88,8 @@ export const LEDGER_EVENTS = {
   movedHouse: "moved_house",
   milestone: "milestone",
   wantReached: "want_reached",
+  grewCloser: "grew_closer",
+  friendCame: "friend_came",
   placeChanged: "place_changed",
   favourCalled: "favour_called",
   injuryMended: "injury_mended",
@@ -842,6 +852,58 @@ export function readWantReachedEventData(raw: unknown): WantReached | null {
   };
 }
 
+// ---------------------------------------------------------------------------
+// grew_closer — something that happened between the player and somebody they know, a step it
+// came to, or the first time that step was shown in a scene (`engine/closer.ts`). Each is
+// written once, so it stays true whatever becomes of the rows it was read from.
+// ---------------------------------------------------------------------------
+
+export type GrewCloser = { who: string; day: number } & (
+  { moment: Moment } | { step: CloserStep } | { shown: CloserStep }
+);
+export const grewCloserEventData = (grew: GrewCloser): GrewCloser => grew;
+export function readGrewCloser(raw: unknown): GrewCloser | null {
+  const d = payloadOf({ data: raw });
+  const [who, day] = [str(d["who"]), num(d["day"])];
+  if (!who || day === null) return null;
+  const { moment, step, shown } = d;
+  if (isMoment(moment)) return { who, day, moment };
+  if (isStep(step)) return { who, day, step };
+  return isStep(shown) ? { who, day, shown } : null;
+}
+
+/** What a finished job says was done beside the player, by id: whoever they brought. Anybody
+ * else a story leaves in their life is on the same list, under an id the story made up. */
+export function readFinishedWith(raw: unknown): string[] {
+  const { keeps } = payloadOf({ data: payloadOf({ data: raw })["story"] });
+  return Array.isArray(keeps) ? keeps.flatMap((k) => str(payloadOf({ data: k })["id"]) ?? []) : [];
+}
+
+// ---------------------------------------------------------------------------
+// friend_came — somebody who trusts the player did the thing they do, because they were
+// asked. The week until they would again is counted from it. `patchedUp` is the day, in the
+// same words as any other patching up, so nobody is seen to twice in one.
+// ---------------------------------------------------------------------------
+
+export type FriendCame = {
+  who: string;
+  name: string;
+  what: FavourKind;
+  day: number;
+  /** The narration whose fight they came to. */
+  fight?: string;
+  patchedUp?: number;
+  healed?: number;
+};
+export const friendCameEventData = (came: FriendCame): FriendCame => came;
+export function readFriendCame(raw: unknown): FriendCame | null {
+  const d = payloadOf({ data: raw });
+  const [who, name, day, fight] = [str(d["who"]), str(d["name"]), num(d["day"]), str(d["fight"])];
+  const { what } = d;
+  if (!who || !name || day === null || !isFavourKind(what)) return null;
+  return { who, name, what, day, ...(fight && { fight }) };
+}
+
 export function readJobSettledMeta(raw: unknown): JobSettledMeta {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { day: null, missionId: null, placeKey: null };
@@ -1591,6 +1653,8 @@ export type GmNotes = {
   /** The room nobody had written down that it ended in, when it ended in one. */
   room?: MadeUpRoom;
   view?: GmSceneView;
+  /** The people the player knows who were in it, in the flesh. */
+  with?: string[];
 };
 
 /** A made-up room on a row of its own, written when it is new or something in it is. A
@@ -1830,8 +1894,10 @@ export function readGmNotes(data: unknown): GmNotes | null {
   const fight = readLifeFight(d["fight"]);
   const room = readRoom(d["room"]);
   const view = readSceneView(d["view"]);
+  const beside = Array.isArray(d["with"]) ? d["with"].flatMap((w) => str(w) ?? []) : [];
   return {
     ...(view && { view }),
+    ...(beside.length && { with: beside }),
     ...(who && over && { threat: { who, over } }),
     ...(fight && { fight }),
     ...(room && { room }),
@@ -1925,6 +1991,8 @@ export type LifeFightMarks = {
   barred?: string;
   /** The player took it back. Whatever anybody said before it still stands. */
   undone?: boolean;
+  /** Whoever fought on the player's side, by id. */
+  beside?: string[];
 };
 
 export function lifeFightSettledEventData(
@@ -1957,6 +2025,7 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
     ...(bag["quiet"] === true && { quiet: true }),
     ...(str(bag["barred"]) && { barred: str(bag["barred"])! }),
     ...(bag["undone"] === true && { undone: true }),
+    ...(texts(bag["beside"]).length && { beside: texts(bag["beside"]) }),
   };
 }
 

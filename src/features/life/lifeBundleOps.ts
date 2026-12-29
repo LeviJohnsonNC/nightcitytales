@@ -109,6 +109,7 @@ import type { OracleAnswer } from "@/features/campaign/oracles";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
 import { doorOf } from "@/features/campaign/wants";
+import { CLOSER_EVENTS, closerNow, type Closeness } from "@/features/campaign/closer";
 import { wantsNow } from "./wantOps";
 import {
   judgeAndAward,
@@ -238,6 +239,8 @@ export type LifeBundle = {
   want: WantNow | null;
   /** Whose door it is, for whoever wants in somewhere. */
   insideWith: FactionId | null;
+  /** Whoever could come to trust them, and how far along that is. */
+  closer: Closeness[];
 };
 
 export async function loadLife(campaignId: string, reconcileOffer = true): Promise<LifeBundle> {
@@ -275,6 +278,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     memoryRows,
     trophyRows,
     wantRows,
+    closerRows,
     jobRows,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
@@ -299,6 +303,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     // What turns into something for the shelf at home.
     listCampaignEventsOfTypes(campaignId, [...TROPHY_EVENTS]),
     listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.wantReached]),
+    listCampaignEventsOfTypes(campaignId, [...CLOSER_EVENTS]),
     // The job they are on: its newest rows, however long the campaign has run.
     isOpenRun(full)
       ? listLatestCampaignEventsOfTypes(campaignId, [
@@ -447,6 +452,20 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     },
     wantRows,
   );
+  // So is anything two people have now been through together.
+  const closer = await closerNow(
+    {
+      campaignId,
+      day: clock.day,
+      npcs: cast.npcs,
+      memories,
+      settledJobs,
+      live: merged.filter((s) => s.status === "live").map((s) => s.key),
+    },
+    closerRows,
+  );
+  const since = (now: readonly CampaignEvent[], was: readonly CampaignEvent[]) =>
+    now.filter((row) => !was.some((r) => r.id === row.id));
   const sheet = screamsheet({
     events: [...newsRows, ...settledJobs, ...wants.rows],
     handle: character.character.handle?.trim() || character.character.name,
@@ -464,7 +483,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ],
     ...input,
     // What was written down a moment ago belongs in the log like the rest of it.
-    events: [...events, ...wants.rows.filter((row) => !wantRows.some((r) => r.id === row.id))],
+    events: [...events, ...since(wants.rows, wantRows), ...since(closer.rows, closerRows)],
+    closer: closer.now,
     want: wants.now,
     insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,
     injury: readInjury(full.flags),

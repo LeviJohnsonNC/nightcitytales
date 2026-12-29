@@ -1849,3 +1849,30 @@
     animation: none;
   }
 }
+
+/* Somebody has shown the player that they trust them: under the scene they did it in. */
+.life-trust {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 0.75rem;
+  border-left: 3px solid var(--color-accent);
+  background: rgb(8 13 18 / 88%);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.life-trust img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  object-position: top;
+}
+.life-trust > :only-child {
+  grid-column: 1 / -1;
+}
+.life-trust .life-trust-says {
+  color: var(--color-accent);
+  font: 700 1.2rem/1.2 var(--font-display);
+}

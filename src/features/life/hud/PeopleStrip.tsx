@@ -15,6 +15,8 @@ import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { NpcDossier, NpcName } from "@/features/cast/NpcName";
 import { getFaction, isHostile, standingBand, type FactionStanding } from "@/engine";
 import { cn } from "@/lib/utils";
+import type { FriendPage } from "../friendOps";
+import { FriendSection } from "../FriendSection";
 import { RING, WORD, dispositionBand } from "./hudModel";
 
 export type HudPerson = {
@@ -28,6 +30,14 @@ export type HudPerson = {
   /** The face they had where the character met them, for somebody without a portrait. */
   face?: string | null | undefined;
   lastSeenDay?: number | undefined;
+  /** Where the two of them stand, for whoever could come to trust the player. */
+  page?: FriendPage | null | undefined;
+};
+/** Asking somebody for what they do, and what came of asking. */
+export type Asking = {
+  onAsk: (key: string) => void;
+  busy: boolean;
+  said: { key: string; ok: boolean; text: string } | null;
 };
 
 /** The picture somebody they know has everywhere, or null when there is none. */
@@ -80,9 +90,10 @@ function Detail({ person }: { person: HudPerson }) {
             WORD[band.tone],
           )}
         >
-          {band.label} ({person.disposition})
+          {band.label}
         </span>
       </div>
+      {person.page?.trusts && <p className="text-xs text-accent">{person.page.step}</p>}
       {person.standing && <p className="text-xs text-muted-foreground">{person.standing}</p>}
       {(person.between ?? []).map((line) => (
         <p key={line} className="text-xs text-foreground">
@@ -99,12 +110,12 @@ function Detail({ person }: { person: HudPerson }) {
 }
 
 /** The same facts as `Detail`, set under the name in a dossier rather than in a popover. */
-function Relation({ person }: { person: HudPerson }) {
+function Relation({ person, asking }: { person: HudPerson; asking?: Asking | undefined }) {
   const band = dispositionBand(person.disposition);
   return (
     <div className="space-y-1 border-y border-hairline/60 py-2">
       <p className={cn("num font-mono text-[10px] uppercase tracking-[0.16em]", WORD[band.tone])}>
-        {band.label} ({person.disposition})
+        {band.label}
       </p>
       {person.standing && <p className="text-sm text-muted-foreground">{person.standing}</p>}
       {(person.between ?? []).map((line) => (
@@ -117,6 +128,7 @@ function Relation({ person }: { person: HudPerson }) {
           {fact}
         </p>
       ))}
+      {person.page && <FriendSection page={person.page} asking={asking} />}
     </div>
   );
 }
@@ -148,7 +160,7 @@ function Standings({ standings }: { standings: readonly FactionStanding[] }) {
   );
 }
 
-function ContactFace({ person }: { person: HudPerson }) {
+function ContactFace({ person, asking }: { person: HudPerson; asking?: Asking | undefined }) {
   const npc = findNpc(person.name);
   const [open, setOpen] = useState(false);
   return npc ? (
@@ -164,7 +176,7 @@ function ContactFace({ person }: { person: HudPerson }) {
         npc={npc}
         open={open}
         onOpenChange={setOpen}
-        relation={<Relation person={person} />}
+        relation={<Relation person={person} asking={asking} />}
       />
     </>
   ) : (
@@ -175,9 +187,11 @@ function ContactFace({ person }: { person: HudPerson }) {
 export function PeopleStrip({
   people,
   standings,
+  asking,
 }: {
   people: readonly HudPerson[];
   standings: readonly FactionStanding[];
+  asking?: Asking | undefined;
 }) {
   return (
     <Sheet>
@@ -196,7 +210,7 @@ export function PeopleStrip({
           <ul className="space-y-4">
             {people.map((person) => (
               <li key={person.key} className="flex gap-3">
-                <ContactFace person={person} />
+                <ContactFace person={person} asking={asking} />
                 <div className="min-w-0 flex-1">
                   <Detail person={person} />
                 </div>
