@@ -26,6 +26,7 @@ import {
   type Readout,
   type Take,
 } from "./case";
+import { armedKrail } from "./stage";
 import { Projector, type Reel } from "./Projector";
 import { lineAt, reaction } from "./score";
 import { soundstage } from "./sound";
@@ -216,7 +217,8 @@ export default function Totentanz() {
   }
   function combat() {
     audio.bed(0.18);
-    setFight(barFight(now));
+    const room = barFight(now, armedKrail());
+    setFight(take ? room : { ...room, rng: Math.random });
   }
   function finish(frame?: HTMLCanvasElement) {
     if (now.edge) {

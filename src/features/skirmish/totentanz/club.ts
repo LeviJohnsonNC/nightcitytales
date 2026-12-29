@@ -55,7 +55,7 @@ const black = 0x24202c,
   plum = 0xd34cff;
 const up: V = [0, 0, 1];
 const turn = 2 * Math.PI;
-export function metalwork() {
+export function metalwork(only?: "optic") {
   const vertices: number[] = [],
     indices: number[] = [];
   let seed = 0x192119;
@@ -163,6 +163,16 @@ export function metalwork() {
       pipe(p, q, r, color, rubber, 6);
       p = q;
     }
+  }
+  function hardware() {
+    implant(lathe, pipe, surface.socket, surface.emitter, surface.iris);
+  }
+  function packed(opaque: number) {
+    return { opaque, vertices: new Float32Array(vertices), indices: new Uint32Array(indices) };
+  }
+  if (only === "optic") {
+    hardware();
+    return packed(indices.length);
   }
   const white = 0xffffff;
   quad([-11, -8, -0.012], [11, -8, -0.012], [11, 6, -0.012], [-11, 6, -0.012], white, floor);
@@ -425,7 +435,7 @@ export function metalwork() {
       );
     }
   }
-  implant(lathe, pipe, surface.socket, surface.emitter, surface.iris);
+  hardware();
   const opaque = indices.length;
   lathe(
     g,
@@ -445,5 +455,5 @@ export function metalwork() {
     44,
   );
 
-  return { opaque, vertices: new Float32Array(vertices), indices: new Uint32Array(indices) };
+  return packed(opaque);
 }

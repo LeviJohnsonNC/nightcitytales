@@ -42,7 +42,7 @@ const night = { events: [], npcs: [], day: 1, minute: 23 * 60 + 48 };
 const gear =
   "model=ember&who=solo&chrome=cyberarm,superchrome_covering,cybereye,cyberaudio_suite,sandevistan&guns=heavy_pistol&body=light_armorjack&carry=&seed=5";
 
-export function barFight(now: Standoff) {
+export function barFight(now: Standoff, veteran = CAST.deacon.look) {
   const { scene } = lifeFightMap(facing(now), night);
   const room = reviewFight(
     new URLSearchParams(gear),
@@ -53,8 +53,8 @@ export function barFight(now: Standoff) {
   // Personal fittings stay on the two actors, including when only one remains.
   const cast: Casting = (f, role) => {
     const p = regular(f, role);
-    const suit = f.id === lead ? CAST.deacon : f.id === second ? CAST.saint : null;
-    return suit ? { ...p, look: suit.look } : p;
+    const look = f.id === lead ? veteran : f.id === second ? CAST.saint.look : null;
+    return look ? { ...p, look } : p;
   };
   return { ...room, cast, state: resume(room.live, room.saved) };
 }

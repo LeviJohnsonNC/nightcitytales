@@ -1,10 +1,14 @@
+import { fitHeadpiece } from "@/features/likeness/models/renderer";
+import { mul, type V } from "@/features/play/people/frames";
+import { turnBy } from "../figures/body";
+import { CAST } from "../skirmishCast";
 import type { BarFight } from "./case";
 import { socket, aperture } from "./optic";
 import type { Moment } from "./score";
 import { barTop, castModels, company, tableau } from "./actors";
 import { film, type Shot } from "./lens";
 import { metalwork } from "./club";
-import { fragment, vertex } from "./lighting";
+import { boardLens, fragment, vertex } from "./lighting";
 import { cover, grade, dustVertex, dustFragment } from "./finish";
 
 type GL = WebGL2RenderingContext;
@@ -40,8 +44,8 @@ function program(gl: GL, vs: string, fs: string) {
     },
   };
 }
-function scenery(gl: GL) {
-  const set = metalwork();
+function scenery(gl: GL, only?: "optic") {
+  const set = metalwork(only);
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -60,12 +64,49 @@ function scenery(gl: GL) {
   return () => {
     gl.bindVertexArray(vao);
     gl.drawElements(gl.TRIANGLES, opaque, gl.UNSIGNED_INT, 0);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawElements(gl.TRIANGLES, count - opaque, gl.UNSIGNED_INT, opaque * 4);
-    gl.disable(gl.BLEND);
+    if (count > opaque) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawElements(gl.TRIANGLES, count - opaque, gl.UNSIGNED_INT, opaque * 4);
+      gl.disable(gl.BLEND);
+    }
     gl.bindVertexArray(null);
   };
+}
+/** Carry Krail's hardware across the cut. The combat renderer owns
+ * a separate context and places actors in their own local frame. */
+function mount(gl: GL) {
+  return { lens: program(gl, vertex, boardLens), draw: scenery(gl, "optic") };
+}
+const mounts = new WeakMap<GL, ReturnType<typeof mount>>();
+export function armedKrail() {
+  return fitHeadpiece(CAST.deacon.look, (gl, who, view, from, alpha) => {
+    let optic = mounts.get(gl);
+    if (!optic) {
+      mounts.set(gl, (optic = mount(gl)));
+      gl.canvas.addEventListener("webglcontextlost", () => mounts.delete(gl), { once: true });
+    }
+    const { lens, draw } = optic,
+      h = who.bones.head,
+      turn = turnBy(who.heading);
+    const axis = (v: V) => mul(turn(v), 0.001);
+    lens.use();
+    gl.uniformMatrix4fv(lens.u("view"), false, view);
+    gl.uniformMatrix4fv(lens.u("head"), false, [
+      ...axis(h.x),
+      0,
+      ...axis(h.y),
+      0,
+      ...axis(h.z),
+      0,
+      ...turn(h.o),
+      1,
+    ]);
+    gl.uniform3fv(lens.u("to"), from.to);
+    gl.uniform3fv(lens.u("key"), from.key);
+    gl.uniform1f(lens.u("alpha"), alpha);
+    draw();
+  });
 }
 function upload(gl: GL, source: TexImageSource) {
   const tex = gl.createTexture()!;
@@ -189,6 +230,25 @@ function target(gl: GL, mips: boolean) {
   };
 }
 
+// The mirror is sampled only by the top of the bar. Cull its second
+// cast pass when the worktop is outside a close shot's frustum.
+function seesRail({ eye, view }: Shot) {
+  if (eye[2] <= barTop + 0.003) return false;
+  for (const sign of [-1, 1])
+    for (const axis of [0, 1]) {
+      // Test the furthest corner of the 9 m rail against w ± x and w ± y.
+      const row = (i: number) => view[4 * i + 3]! + sign * view[4 * i + axis]!;
+      const x = row(0),
+        y = row(1);
+      if (
+        row(3) + row(2) * barTop + 0.15 * x + 4.51 * Math.abs(x) + 0.652 * y + 0.414 * Math.abs(y) <
+        0
+      )
+        return false;
+    }
+  return true;
+}
+
 // Reflect the actual cast across the polished rail. Replace the near plane
 // with the worktop, so no leg or counter fascia appears in the silver.
 function reflected(shot: Shot): Shot {
@@ -240,7 +300,7 @@ export async function openClub(gl: GL, game: BarFight) {
       paint(scene, lens, m);
     };
     reflection.begin(Math.max(2, width >> 1), Math.max(2, height >> 1));
-    if (shot.eye[2] > barTop + 0.003) draw(reflected(shot), true);
+    if (seesRail(shot)) draw(reflected(shot), true);
     reflection.end();
     frame.begin(width, height);
     draw(shot, false);

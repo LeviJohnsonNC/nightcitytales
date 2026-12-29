@@ -52,6 +52,49 @@ void main(){
   gl_Position=view*vec4(P,1.);
 }`;
 
+// Same aperture and knurling in the standoff and on the combat model.
+const iris = `    vec3 centre=(head*vec4(-30.5,91.65,.61,1.)).xyz;
+    float d=length(P-centre)*99.;
+    float a=T.x*6.283185;
+    float pupil=.51-dilation*.267;
+    float r=d+.025*sin(8.*a-5.9*dilation);
+    float ring=stripe(r-pupil-.052,.082);
+    float etching=.58+.42*sin(a*39.+5.4*dilation-4.*r);
+    float blades=pow(.5+.5*cos(8.*a+dilation*5.43-1.41*r),4.);
+    float arc=(.28+.53*etching+.42*blades)*smoothstep(pupil,pupil+.08,r)
+              *(1.-smoothstep(.77,.916,d));
+    float rim=stripe(d-.933,.056)*smoothstep(-.7,.05,sin(a*3.+.24));
+    float g=(.91*ring+arc+.773*rim)*(.47+.6*dilation);
+    float tick=smoothstep(-.34,.15,cos(a*11.));
+    float lit=id==${s.iris}?g:(.25+.69*tick)*(.44+.46*dilation);
+    c=vec3(.03,.02,.046)+vec3(1.57,.076,.037)*lit;
+    c+=vec3(.83,.514,.176)*smoothstep(.59,1.24,lit);
+    vec2 window=vec2(cos(a),sin(a))*d;
+    c+=vec3(.99,.844,.766)*stripe(length(window-vec2(.31,.292)),.183);
+    c+=vec3(.37,.442,.612)*stripe(window.y-.468+window.x*.4,.063)*stripe(window.x+.211,.36);
+`;
+export const boardLens = `#version 300 es
+precision highp float;
+in vec3 P,N,C;
+in vec2 T;
+flat in int id;
+uniform float alpha;
+uniform vec3 to, key;
+uniform mat4 head;
+out vec4 color;
+float stripe(float x,float w){return 1.-smoothstep(w*.22,w,abs(x));}
+void main(){
+  vec3 c;
+  if(id==${s.socket}){
+    vec3 n=normalize(N);
+    c=C*(.42+.29*abs(dot(n,key)))+vec3(.39,.42,.47)*pow(abs(dot(reflect(-to,n),key)),18.);
+  }else{
+    float dilation=.79;
+    ${iris}
+  }
+  color=vec4(min(c,vec3(1.))*alpha,alpha);
+}`;
+
 export const fragment = `#version 300 es
 precision highp float;
 precision highp sampler2D;
@@ -118,25 +161,7 @@ void main(){
   vec3 r=reflect(-v,n);
   float pulse=.5+.5*sin(time*1.69+P.x*.86);
   if(id==${s.iris}||id==${s.emitter}){
-    vec3 centre=(head*vec4(-30.5,91.65,.61,1.)).xyz;
-    float d=length(P-centre)*99.;
-    float a=T.x*6.283185;
-    float pupil=.51-dilation*.267;
-    float r=d+.025*sin(8.*a-5.9*dilation);
-    float ring=stripe(r-pupil-.052,.082);
-    float etching=.58+.42*sin(a*39.+5.4*dilation-4.*r);
-    float blades=pow(.5+.5*cos(8.*a+dilation*5.43-1.41*r),4.);
-    float arc=(.28+.53*etching+.42*blades)*smoothstep(pupil,pupil+.08,r)
-              *(1.-smoothstep(.77,.916,d));
-    float rim=stripe(d-.933,.056)*smoothstep(-.7,.05,sin(a*3.+.24));
-    float g=(.91*ring+arc+.773*rim)*(.47+.6*dilation);
-    float tick=smoothstep(-.34,.15,cos(a*11.));
-    float lit=id==${s.iris}?g:(.25+.69*tick)*(.44+.46*dilation);
-    c=vec3(.03,.02,.046)+vec3(1.57,.076,.037)*lit;
-    c+=vec3(.83,.514,.176)*smoothstep(.59,1.24,lit);
-    vec2 window=vec2(cos(a),sin(a))*d;
-    c+=vec3(.99,.844,.766)*stripe(length(window-vec2(.31,.292)),.183);
-    c+=vec3(.37,.442,.612)*stripe(window.y-.468+window.x*.4,.063)*stripe(window.x+.211,.36);
+    ${iris}
   }else if(id==${s.socket}){
     vec3 streak=polish(r,P);
     vec2 uv=vec2(dot(P,vec3(.13,.665,.57)),dot(P,vec3(-.26,.32,1.)))*6.13;

@@ -18,6 +18,8 @@ Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, 
 
 - 01:51 UTC. Refined the eye exchange, reflective chrome hand and glass, contact shadows, the two distinct retreats and the room mix. Inspected the new close-ups on the development renderer. Focused lint, 53 tests and typecheck passed. GitHub passed both jobs on 16e38d6c.
 
+- 02:03 UTC. 0c9506b5 pushed to #605. The private Krail fitting now survives the switch to combat. Verified the fitted and ordinary portraits side by side. The phone-width WebKit route ran all three branches. A Chromium timeline exposed a 2.7 second false player-turn label. Corrected both visible and spoken turn announcements and checked the sequence from first board frame through round 2. Idle rendering capped at 30 Hz, offscreen rail reflections culled. Typecheck and 95 focused tests passed. Lint had only existing refresh warnings.
+
 ## Next
 
-Keep the fitted lens through the move into combat. Then inspect the final route at phone and desktop widths, verify the fallback paths and prepare the three recordings.
+Check the interactive choices and narrow layouts, capture the desktop and portrait runs, and exercise the production route, standalone copy and full regression suite.

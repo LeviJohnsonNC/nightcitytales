@@ -46,7 +46,8 @@ export function Projector({ game, reel, quiet, paused, audio, ready, done }: Pro
     let local = 0,
       clock = 0,
       then = 0,
-      finished = false;
+      finished = false,
+      idle = 0;
     let lean = false;
     const budget = new FrameBudget();
     const fail = () => {
@@ -97,8 +98,13 @@ export function Projector({ game, reel, quiet, paused, audio, ready, done }: Pro
             node.width = w;
             node.height = h;
           }
-          if (starting || resize || (!s.paused && !s.quiet)) {
-            const step = starting || s.paused || s.quiet ? 0 : Math.min(elapsed * 0.001, 0.1);
+          // The title and choice holds can last minutes. Keep the room
+          // alive at 30 Hz without reducing the speed of the performance.
+          if (s.paused || s.quiet || starting) idle = 0;
+          else idle += elapsed;
+          if (starting || resize || (!s.paused && !s.quiet && (!current.stopped || idle >= 32))) {
+            const step = Math.min(idle * 0.001, 0.1);
+            idle = 0;
             const from = local;
             clock += step;
             if (!current.stopped) local = Math.min(length, local + step);

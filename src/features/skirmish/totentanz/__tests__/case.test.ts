@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { Director } from "../../stage/director";
+import { SkirmishSound } from "../../sound/skirmishSound";
 import { atTheRail, barFight, opening, takeDice, takes, type Take } from "../case";
 
 function run(take: Take) {
@@ -16,6 +18,23 @@ function run(take: Take) {
 }
 
 describe("At the Totentanz rail", () => {
+  it("labels initiative from the first combat frame, before the camera settles", () => {
+    for (const [now, theirs] of [
+      [opening(), false],
+      [run("draw"), true],
+    ] as const) {
+      const { state, cast } = barFight(now);
+      const d = new Director(
+        state,
+        () => null,
+        new SkirmishSound(),
+        () => false,
+        cast,
+      );
+      expect(d.theirs).toBe(theirs);
+      d.dispose();
+    }
+  });
   it("uses the bar, the chosen Solo and two hostile actors", () => {
     const start = opening();
     const game = barFight(start);
