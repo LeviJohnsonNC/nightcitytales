@@ -369,7 +369,6 @@ export function ledgerOf(input: {
         return caught(e.id, e.hurt, `Falling ${thingName(now, e.coverId)}`, i, true);
       case "burn":
         return caught(e.by, [e], "Fire", i, true);
-      case "raise":
       case "mend":
       case "patch":
         hpOf.set("targetId" in e ? e.targetId : e.id, e.hp);
@@ -380,6 +379,24 @@ export function ledgerOf(input: {
           LEDGER_EVENTS.deathSave,
           `${called(e.id)} is dead.`,
           deathSaveEventData({ combatant: called(e.id), died: true }),
+        );
+      case "lost":
+        return push(
+          LEDGER_EVENTS.deathSave,
+          `${called(e.id)} is dead. ${e.left ? "You left without them." : "Nobody got to them in time."}`,
+          deathSaveEventData({ combatant: called(e.id), died: true }),
+        );
+      case "raise":
+      case "staunch":
+        if ("hp" in e) hpOf.set(e.targetId, e.hp);
+        // Only for whoever would have died of it.
+        if (before.fighters[e.targetId]?.side !== "you" || e.targetId === "you") return;
+        return push(
+          LEDGER_EVENTS.fightGoal,
+          e.type === "raise"
+            ? `${called(e.id)} ${e.id === "you" ? "get" : "gets"} ${called(e.targetId)} back up.`
+            : `${called(e.id)} ${e.id === "you" ? "stop" : "stops"} the bleeding. ${called(e.targetId)} will live.`,
+          { combatant: called(e.targetId), saved: called(e.id) },
         );
       case "deathsave":
         return push(

@@ -8,6 +8,9 @@ import {
   healsFor,
   itemOf,
   listens,
+  pairCost,
+  pairNeeds,
+  pairWith,
   ranksOf,
   refusal,
   roleCostOf,
@@ -19,6 +22,7 @@ import {
   type BladeId,
   type CharacterId,
   type ChromeId,
+  type FriendRole,
   type GunId,
   type Injury,
   type ItemId,
@@ -104,6 +108,7 @@ export const kitOf = (state: Skirmish): Exclude<GearId, "item">[] => [
   ...state.fitted,
   // Whoever came along does what anybody could. The rest is the player's own.
   ...(state.lent ? [] : (["role"] as const)),
+  ...(pairWith(state) ? (["pair"] as const) : []),
   ...(!state.lent && standing(state, "them").some((f) => listens(state, f))
     ? (["talk"] as const)
     : []),
@@ -115,9 +120,9 @@ export const INJURY: Record<Injury, { name: string; does: string }> = {
   eye: { name: "Lost eye", does: "Far away is a guess." },
 };
 
-/** A piece of chrome, the Role's own move, whatever they hit people with, their mouth, or
- * something out of their pockets. */
-export type GearId = ChromeId | "role" | "strike" | "talk" | "item";
+/** A piece of chrome, the Role's own move, whatever they hit people with, their mouth,
+ * something out of their pockets, or what they and somebody else do together. */
+export type GearId = ChromeId | "role" | "strike" | "talk" | "item" | "pair";
 /** What it has to be pointed at before it does anything. */
 type Needs = "nothing" | "person" | "square";
 type Words = {
@@ -262,11 +267,13 @@ export type Gear = Words & {
 };
 export type GearAction = Extract<
   SkirmishAction,
-  { kind: "chrome" | "role" | "strike" | "talk" | "item" }
+  { kind: "chrome" | "role" | "strike" | "talk" | "item" | "pair" }
 >;
 export type GearKind = GearAction["kind"];
 export const kindOfGear = (id: GearId): GearKind =>
-  id === "role" || id === "strike" || id === "talk" || id === "item" ? id : "chrome";
+  id === "role" || id === "strike" || id === "talk" || id === "item" || id === "pair"
+    ? id
+    : "chrome";
 const WAYS_OF: Partial<Record<CharacterId, RoleWay[]>> = {
   netrunner: ["jam", "blind", "turn"],
   medtech: ["patch", "dose"],
@@ -307,6 +314,44 @@ const TALK: Words = {
   needs: "person",
   verb: "Say it",
   does: "Tell them it is over. If they believe you, nobody else gets hurt. You get one go at each of them.",
+};
+const P = SKIRMISH.pairs;
+/** What the player and somebody who would bleed for them do together, by what that somebody is
+ * good at: on the button, and once it has been done. */
+type Together = { name: string; says: string; does: (at: string) => string };
+const PAIR = {
+  trigger: {
+    name: "Crossfire",
+    says: "They open up on somebody, and while that has their attention you take your shot.",
+    does: (at) => `both of you, at ${at}.`,
+  },
+  bruiser: {
+    name: "Hold them still",
+    says: "They run in and hit somebody hard enough to put them off their feet. You take the shot.",
+    does: (at) => `they go in, and you take ${at}.`,
+  },
+  wirehead: {
+    name: "Lights out",
+    says: `Every gun near whoever you pick stops working, up to ${P.most} of them. Then you fire.`,
+    does: (at) => `the guns round ${at} go dead, and you fire.`,
+  },
+  sawbones: {
+    name: "On me",
+    says: `They get to you through all of it. ${P.heals} HP back in each of you, and you are both hard to hit until your next turn.`,
+    does: () => "they get to you, and get you moving.",
+  },
+} satisfies Record<string, Together>;
+export const pairOf = (as: FriendRole): Together =>
+  (PAIR as Partial<Record<FriendRole, Together>>)[as] ?? PAIR.trigger;
+const pairWords = (state: Skirmish): Words => {
+  const { name, role } = pairWith(state)!;
+  const { name: label, says } = pairOf(role);
+  return {
+    label,
+    needs: pairNeeds(role) ? "person" : "nothing",
+    verb: "Now",
+    does: `You and ${name ?? "them"}, once a fight. ${says} It costs them ${state.mate?.id === state.pair!.id ? "an action" : "their turn"} too.`,
+  };
 };
 /** Everything there is under the Items button, as a hand reaching for it would put it. */
 type Hands = Parameters<typeof healsFor>[0];
@@ -403,7 +448,9 @@ export function gearOf(state: Skirmish, id: Exclude<GearId, "item">): Gear {
         ? strikeWords(state)
         : id === "talk"
           ? TALK
-          : CHROME[id];
+          : id === "pair"
+            ? pairWords(state)
+            : CHROME[id];
   const kind = kindOfGear(id);
   const base = { kind, ...(kind === "chrome" && { piece: id as ChromeId }) } as GearAction;
   const ways = id === "role" ? (WAYS_OF[state.who] ?? []) : [];
@@ -421,7 +468,12 @@ export function gearOf(state: Skirmish, id: Exclude<GearId, "item">): Gear {
             )
           : foes.map((f) => ({ ...base, targetId: f.id }));
   const can = all.filter((a) => !refusal(state, a));
-  const cost = id === "role" ? roleCostOf(state.who, state.rank) : 1;
+  const cost =
+    id === "role"
+      ? roleCostOf(state.who, state.rank)
+      : id === "pair"
+        ? pairCost(pairWith(state)!.role)
+        : 1;
   const free = kind === "chrome" && chromeOf(id as ChromeId).cost === 0;
   return {
     ...words,
@@ -433,15 +485,19 @@ export function gearOf(state: Skirmish, id: Exclude<GearId, "item">): Gear {
         ? roleMoveOf(state.who).name
         : id === "strike"
           ? bladeOf(youIn(state).blade ?? "fists").name
-          : id === "talk"
-            ? TALK.label
+          : id === "talk" || id === "pair"
+            ? words.label
             : chromeOf(id).name,
     left:
       id === "role"
         ? state.special
-        : id === "strike" || id === "talk"
-          ? null
-          : (state.chrome[id] ?? 0),
+        : id === "pair"
+          ? state.pair!.used
+            ? 0
+            : 1
+          : id === "strike" || id === "talk"
+            ? null
+            : (state.chrome[id] ?? 0),
     // A Rank is something only somebody out of the game has more of to look forward to.
     next: id === "role" && !state.setup ? nextRank(state.who, state.rank ?? 0) : null,
     cost: free || cost < 1 ? "Free" : cost > 1 ? "Your whole turn" : "1 action",

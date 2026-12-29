@@ -10,7 +10,8 @@ import {
   slotFor,
   type AuthoredScene,
 } from "@/engine";
-import { CHARACTERS } from "@/engine/skirmish";
+import { CHARACTERS, type FriendRole } from "@/engine/skirmish";
+import { partnerKind } from "@/engine/stories/partner";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { readReviewQuery } from "@/features/dev/sceneReviewQuery";
 import type { CampaignInventoryItem, CampaignVitals, FullCharacter } from "@/lib/backend";
@@ -34,6 +35,8 @@ export function madeUp(p: URLSearchParams) {
   const query = readReviewQuery(`${p}`);
   const at = query.at!;
   const { fight, outside, inside } = query;
+  const [name, as = "trigger"] = (p.get("beside") ?? "").split(":") as [string, FriendRole?];
+  const friend = name && { id: name, name, kind: partnerKind(as) };
   const scene = composeLifeFight({
     id: "review",
     locationKey: at,
@@ -44,6 +47,7 @@ export function madeUp(p: URLSearchParams) {
       ...(outside && { ground: outside }),
     },
     room: inside,
+    ...(friend && { beside: [friend] }),
     hour: outside?.hour ?? "night",
   });
   return reviewFight(p, scene);
@@ -129,6 +133,7 @@ export function reviewFight(p: URLSearchParams, scene: AuthoredScene, jump?: "fi
     inventory,
     cyberware: list("chrome", "sandevistan").map((item_id) => ({ item_id })),
   };
+  const [near, as = "trigger"] = (p.get("beside") ?? "").split(":") as [string, FriendRole?];
   const saved = openFight({
     ...sheet,
     ...(jump && { jump }),
@@ -138,7 +143,18 @@ export function reviewFight(p: URLSearchParams, scene: AuthoredScene, jump?: "fi
     data: live.data,
     profiles: new Map(scene.actors.flatMap((a) => (a.profile ? [[a.id, a.profile] as const] : []))),
     toKill: p.has("kill"),
+    // `beside=Sam:trigger` is somebody there who would bleed for them, `told=1` when they do
+    // as they are told, and `knows=trouble,word` what the two of them have been through.
+    ...(near && {
+      known: [{ key: near, as, knows: list("knows", ""), pair: true }],
+      ...(p.has("told") && { mate: near }),
+    }),
   });
+  // `bleeding=2` has whoever came along on the floor, with that many turns left.
+  const hurt = Object.values(saved.state.fighters).find(
+    (f) => f.side === "you" && f.role !== "you" && number("bleeding", 0) > 0,
+  );
+  if (hurt) Object.assign(hurt, { hp: 0, down: true, bleeding: number("bleeding", 0) });
   const seed = Number(p.get("seed"));
   const rng = seed > 0 ? seededRng(seed) : Math.random;
   if (equipment) equipment.gunRows = saved.from.guns.map((g) => g.id);

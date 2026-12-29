@@ -124,7 +124,14 @@ export function workWords(state: Skirmish): { label: string; tip: string; next: 
 /** Whoever could be seen to from here, the worst off of them first. */
 export function helpable(state: Skirmish, refuse: (id: string) => string | null): Fighter | null {
   const all = Object.values(state.fighters).filter((f) => f.side === "you" && !refuse(f.id));
-  return all.sort((a, b) => +b.down - +a.down || a.hp / a.hpMax - b.hp / b.hpMax)[0] ?? null;
+  return (
+    all.sort(
+      (a, b) =>
+        +b.down - +a.down ||
+        (a.bleeding ?? 9) - (b.bleeding ?? 9) ||
+        a.hp / a.hpMax - b.hp / b.hpMax,
+    )[0] ?? null
+  );
 }
 /** Whoever is at the end of the bar across the top: the one worth a fight to themselves. */
 export const bossIn = (state: Skirmish): Fighter | null =>

@@ -8,7 +8,7 @@ import { pathTo, type Tile } from "../grid";
 import { burnable, metal } from "./dangers";
 import { goFor, refusal } from "./fight";
 import { groundOf, shieldFrom } from "./ground";
-import { beside, metresOf, shotOdds } from "./odds";
+import { beside, metresOf, shotOdds, strikeOdds } from "./odds";
 import { SKIRMISH, type FriendRole } from "./rules";
 import type { Turn } from "./turn";
 import type { Fighter, Skirmish } from "./types";
@@ -89,6 +89,27 @@ export const jammedBy = (state: Skirmish, target: Fighter): Fighter[] =>
     .filter((f) => metresOf(f.tile, target.tile) <= P.metres)
     .sort((a, b) => metresOf(a.tile, target.tile) - metresOf(b.tile, target.tile))
     .slice(0, P.most);
+
+/** The chance each of them would have, or null for whoever is not rolling for anything. */
+export function pairOdds(state: Skirmish, targetId: string) {
+  const [friend, target] = [pairWith(state)!, state.fighters[targetId]!];
+  const lined = friend.role === "trigger";
+  const you = { ...youIn(state), ...(lined && { marks: target.id }) };
+  const from = lined ? stand(state, friend, target)?.at(-1) : null;
+  const near = friend.role === "bruiser" ? runTo(state, friend, target.tile)?.at(-1) : null;
+  return {
+    yours: (yours(state, target.id) === "shoot"
+      ? shotOdds(state, you, target)
+      : strikeOdds({ ...you, tile: beside(you.tile, target.tile) ? you.tile : target.tile }, target)
+    )?.tenths,
+    theirs: (from
+      ? shotOdds(state, { ...friend, tile: from }, target)
+      : near
+        ? strikeOdds({ ...friend, tile: near }, target)
+        : null
+    )?.tenths,
+  };
+}
 
 export function doPair(turn: Turn, targetId?: string) {
   const { state, you } = turn;
