@@ -854,13 +854,13 @@ describe("earning eddies in Life", () => {
     expect(db.vitals.eurobucks).toBe(0);
   });
 
-  it("the whole day counts after the turn window drops an old find", async () => {
+  async function buryFind(found: number) {
     const { appendCampaignEvent } = await import("@/lib/backend");
     await appendCampaignEvent({
       campaign_id: CAMPAIGN_ID,
       type: "life_action",
       summary: "Found it",
-      data: { day: 3, found: 150 },
+      data: { day: 3, found },
     });
     for (let n = 0; n < 210; ++n)
       await appendCampaignEvent({
@@ -869,6 +869,38 @@ describe("earning eddies in Life", () => {
         summary: "Later",
         data: {},
       });
+  }
+
+  it("keeps work hidden and honors old finds and wagers before the migration", async () => {
+    const backend = await import("@/lib/backend");
+    const { workCard } = await import("../../localWork");
+    const reader = vi.spyOn(backend, "lifeIncomeDay").mockResolvedValue(null);
+    const writer = vi.spyOn(backend, "applyLifeIncome");
+    try {
+      await buryFind(140);
+      expect(workCard(await loadLife(CAMPAIGN_ID))).toBeNull();
+      turns = [
+        said({ roll: { ...lift({ item: "" }), skill: "athletics", against: "", dv: 13, bet: 20 } }),
+        said(),
+        said({ roll: lift({ item: "" }) }),
+        said(),
+      ];
+      await say("Bet him twenty I can do it");
+      await press(9);
+      expect(db.vitals.eurobucks).toBe(510);
+      await say("Lift his wallet");
+      await press(9);
+      expect(packets[3]).toMatchObject({ rolled: { worked: true } });
+      expect(db.vitals.eurobucks).toBe(510);
+      expect(writer).not.toHaveBeenCalled();
+    } finally {
+      reader.mockRestore();
+      writer.mockRestore();
+    }
+  });
+
+  it("the whole day counts after the turn window drops an old find", async () => {
+    await buryFind(150);
     const b = await loadLife(CAMPAIGN_ID);
     expect(b.events.some((event) => event.summary === "Found it")).toBe(false);
     expect(b.income?.earned).toBe(150);
