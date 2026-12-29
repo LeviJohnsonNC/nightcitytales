@@ -10,6 +10,12 @@ import { LandingBackdrop } from "./LandingBackdrop";
 import { useOpening } from "./useOpening";
 import "./opening.css";
 
+// WebKit still sends a mouse down after a cancelled touch pointer down.
+// A second tap on Skip must leave focus on the newly announced passage.
+function keepReading(event: React.MouseEvent) {
+  if (justSkipped(event)) event.preventDefault();
+}
+
 function Retry({ message, retry }: { message: string; retry: () => void }) {
   return (
     <div className="night-failed">
@@ -112,10 +118,8 @@ export function OpeningStage({
     <main
       className="night-scene"
       data-quick={quick || undefined}
-      onPointerDownCapture={(event) => {
-        // Keep focus on the newly announced passage on a second tap of Skip.
-        if (justSkipped(event)) event.preventDefault();
-      }}
+      onPointerDownCapture={keepReading}
+      onMouseDownCapture={keepReading}
     >
       <LandingBackdrop facts={facts} />
       <div className="night-content">

@@ -26,6 +26,7 @@ import { createRenderer } from "./descentRender";
 import {
   CHOICES_MS,
   DIVE_END_MS,
+  ROOF_MS,
   SEARCH_END_MS,
   beatAt,
   populationAt,
@@ -35,6 +36,7 @@ import "./descent.css";
 
 const POPULATION = 7_000_000;
 const format = new Intl.NumberFormat("en-US");
+const INK_AT = { city: 0, pin: SEARCH_END_MS, roof: ROOF_MS, room: DIVE_END_MS, hold: DIVE_END_MS };
 
 type Props = {
   facts: DescentFacts | null;
@@ -70,7 +72,8 @@ export function Descent({ facts, ready = false, saving = false, paragraph, onDon
     () => prefersReducedMotion() || (descentArmed() && descentSkipped()),
   );
   const elapsed = descentArmed() ? descentElapsed() : 0;
-  const [beat, setBeat] = useState(() => beatAt(virtualTime(elapsed, !!facts)));
+  const [entered] = useState(() => virtualTime(elapsed, !!facts));
+  const [beat, setBeat] = useState(() => beatAt(entered));
   const [waiting, setWaiting] = useState(elapsed >= SEARCH_END_MS);
   const [painted, setPainted] = useState(false);
   const low = useMemo(weakDevice, []);
@@ -225,6 +228,8 @@ export function Descent({ facts, ready = false, saving = false, paragraph, onDon
   const who = facts?.name ?? "You";
   const address = facts?.placeName ?? facts?.districtName ?? "Home";
   const line = firstSentence(paragraph) ?? facts?.shelf?.says;
+  // Continue the current cut when the route changes under it.
+  const resume = (at: number) => ({ animationDelay: `${Math.min(0, at - entered)}ms` });
   return (
     <main
       className="descent"
@@ -242,14 +247,25 @@ export function Descent({ facts, ready = false, saving = false, paragraph, onDon
         {(stage === "pin" || stage === "roof") && facts?.placeKey && (
           <div className="dsc-signal">
             <span />
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.15">
+            <svg
+              style={resume(ROOF_MS)}
+              viewBox="0 0 64 64"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.15"
+            >
               <path d="M1 13V1H13 M51 1H63V13 M63 51V63H51 M13 63H1V51" />
             </svg>
           </div>
         )}
         {facts?.portraitPath && <Photo path={facts.portraitPath} />}
       </div>
-      <div className="dsc-type" key={stage === "hold" ? "room" : stage} aria-hidden>
+      <div
+        className="dsc-type"
+        key={stage === "hold" ? "room" : stage}
+        style={resume(INK_AT[stage])}
+        aria-hidden
+      >
         {stage === "city" ? (
           <>
             <p className="dsc-label">

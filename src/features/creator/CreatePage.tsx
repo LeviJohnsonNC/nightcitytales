@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { MAP_PICTURE } from "@/features/atlas/mapWarp";
 import { useChargenStore } from "@/features/chargen/store";
 import { useDraftSync } from "@/features/chargen/useDraftSync";
 import { Descent } from "@/features/opening/descent/Descent";
@@ -23,7 +22,6 @@ export function CreatePage({ userId, draftId }: { userId: string; draftId: strin
   const filed = useSeat((s) => s.page === "file");
   useEffect(() => {
     if (!filed) return;
-    new Image().src = MAP_PICTURE.src;
     warmHome(homeNow(useChargenStore.getState()));
   }, [filed]);
 

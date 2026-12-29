@@ -59,6 +59,25 @@ test("the saved address leads to the chosen room, then a real action and free te
   page,
 }) => {
   const errors = await enter(page, "relay&campaign=2400&choice=650", true);
+  // Ordinary screenshots miss a single blank frame when /play takes over
+  // mid-shot. Check the first paint of each new canvas before its next RAF.
+  const flashes = await page.evaluateHandle(() => {
+    const empty: string[] = [];
+    let previous = document.querySelector(".dsc-city");
+    const watch = new MutationObserver(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>(".dsc-city");
+      if (!canvas || previous === canvas) return;
+      previous = canvas;
+      const stage = canvas.closest("main")?.dataset["beat"];
+      if (stage !== "pin" && stage !== "roof") return;
+      const strip = canvas
+        .getContext("2d")!
+        .getImageData(0, Math.floor(canvas.height / 2), canvas.width, 1);
+      if (!strip.data.some((v, i) => i % 4 !== 3 && v > 40)) empty.push(stage);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    return { watch, empty };
+  });
   await expect(page.getByRole("button", { name: /Skip intro/i })).toBeVisible();
   await expect(page.locator(".descent[data-beat=pin] h1")).toHaveText("Relay");
   await expect(page.locator(".descent[data-beat=roof][data-painted] h1")).toHaveText(
@@ -67,6 +86,12 @@ test("the saved address leads to the chosen room, then a real action and free te
   await expect(page.locator(".dsc-line")).toHaveText("The tape ends on a breath.");
   await expect(page.locator(".night-photo")).toHaveCount(0);
   const doors = await choices(page);
+  expect(
+    await flashes.evaluate(({ watch, empty }) => {
+      watch.disconnect();
+      return empty;
+    }),
+  ).toEqual([]);
   await expect(page.locator(".night-room img")).toHaveAttribute("src", /container/);
   await expect(doors.nth(3)).toContainText("Record the yard");
   await page.keyboard.press("4");
@@ -283,7 +308,8 @@ test("Skip intro bypasses the rest of the cuts and a double tap cannot choose", 
   page,
   isMobile,
 }) => {
-  if (isMobile) await page.setViewportSize({ width: 390, height: 760 });
+  // Place the final choice directly under Skip in both WebKit and Chromium.
+  if (isMobile) await page.setViewportSize({ width: 414, height: 758 });
   const errors = await enter(page, "static", true);
   await page.waitForFunction(() => window.nightAudit.arrived > 0);
   const skip = page.getByRole("button", { name: /Skip intro/i });
