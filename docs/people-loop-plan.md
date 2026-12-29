@@ -1,9 +1,9 @@
 # People, all the way up
 
 A plan, written 2026-12-29 at the owner's request and revised the same day after checking it against the code
-([what that changed](#what-a-second-look-changed)). **Parts 1, 2 and 3 are built, and the first half of part 4** ([how](one-gm.md#somebody-who-trusts-them)): the fixer and the
-ripperdoc. The owner asked for part 4 on 2026-12-29, and has not said they have played any of it. Each part is its own pull request and waits for
-the owner to have played the one before.
+([what that changed](#what-a-second-look-changed)). **All five parts are built** ([how](one-gm.md#somebody-who-trusts-them)).
+Each was its own pull request. The owner merged parts 1 to 4 on 2026-12-29 and asked for part 5 the same day, and has not
+said they have played any of it.
 
 ## What it is for
 
@@ -159,8 +159,50 @@ heard about too. A bad pair can be put right by giving both of them a good eveni
 
 ### Part 5: the one who wants you dead
 
-They learn how the player fights and what they care about, and come better each time. It ends beaten, at peace, or on the
-player's side. Planned in full after part 3.
+Everybody has one from the day they are made, and so far that is a line on a page and some talk. Now they do something about it.
+
+**They come up to three times,** some days apart, and more of them the bigger the grudge. The player always hears first: who, when,
+and where if it isn't for them.
+
+| Time | Who comes                   | What it is                                                                                                           |
+| ---- | --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1    | People they sent            | To hurt the player, and to see how the player fights                                                                 |
+| 2    | More of them                | For the person closest to the player, on a day and at a place the player is told. If nobody is close, for the player |
+| 3    | The enemy, with what's left | To finish it. They run for it when they've seen enough, and the player can stop them                                 |
+
+**They learn.** What they send next is picked by how the player really fought, off the fights' own rows, and the player is told:
+
+| The player            | They bring                                  | What beats it                |
+| --------------------- | ------------------------------------------- | ---------------------------- |
+| Shoots from far off   | Somebody behind a shield                    | Get round the side           |
+| Gets in close         | Somebody with a flamethrower                | Stay back, shoot the tank    |
+| Throws grenades       | A rifle a long way back, and nobody bunched | Move, and stay behind things |
+| Always has help       | One more, going round the back              | Watch the back               |
+| Talks or pays way out | A machine that doesn't listen               | Something heavy              |
+
+**The person they go for** is where they said they would be, all that day. Be there and the two fight it together. Ring them first and
+not make it, and they get away with a few days in a bed. Do neither and it's longer. Nobody named dies of the player not being
+there. It is never at the player's home, and never the pet.
+
+**On the floor and still breathing,** the enemy is the player's to decide about. The game stops and asks, once.
+
+**It ends in a night.** If they are alive when it's all been tried, they ask to see the player: one job like the friend's own, about
+what is really between the two of them, which turns out to be more than what was taken. It can end with them beaten, at peace, or on
+the player's side. Refuse it and they come once more. Somebody who comes over to the player's side can be called to a fight, like a
+friend good in one.
+
+**What the player sees:** a card while somebody is on the way, and the enemy's page in Contacts: what they know about how the player
+fights, every time they came and how it went, and what it left them with. They carry the marks of it.
+
+**What it stays clear of:** jobs (nobody comes while the player is on one), home (they wait outside it), and anybody the player has
+already settled it with some other way.
+
+**Done when**
+
+- All six enemies can be played from the first warning to every ending, in the real turns.
+- Nobody is hurt without a warning first, and nothing happens twice for two tabs or a reload.
+- Somebody who fights a different way the next time does better than somebody who doesn't, over a few hundred made-up fights.
+- A campaign started long before this opens as it was.
 
 ## Kept out
 

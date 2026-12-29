@@ -100,6 +100,12 @@ export function reckon(turn: Turn) {
     state.goal = rest;
   }
   if (state.goal!.now !== "on") return;
+  // They have seen enough, and are off as soon as they have got their breath back.
+  const off = goal.until && goal.who ? state.fighters[goal.who] : undefined;
+  if (off && !off.runs && !off.down && !off.turned) {
+    const alone = !standing(state, "them").some((f) => f.id !== off.id) && !state.waves?.length;
+    if (off.hp <= off.hpMax * goal.until! || (alone && state.round > 1)) off.runs = state.round + 1;
+  }
   const now = verdict(state, goal);
   if (!now) return;
   state.goal = {

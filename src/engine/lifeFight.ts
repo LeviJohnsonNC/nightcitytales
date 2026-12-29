@@ -62,6 +62,8 @@ export type LifeFight = {
   /** A friend who was not there and came because the player called them (`friend_came`). They
    * are one of `others`, and nobody asks how they feel about it tonight. */
   called?: string;
+  /** Which of the times that whoever wants them dead has come for them this is (`feud.ts`). */
+  feud?: number;
 };
 
 const isRare = (kind: FighterKind) => "rare" in data.kinds[kind];

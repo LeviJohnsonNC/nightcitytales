@@ -68,7 +68,7 @@ import { castHere } from "./lifeContextOps";
 import { inventoryPlayerInput } from "@/features/campaign/chatInventory";
 import { acquaintanceOf } from "@/features/campaign/people";
 import { SceneFaces } from "./SceneFaces";
-import { TrustCard, WarnedCard } from "./FriendSection";
+import { FateCard, TrustCard, WarnedCard } from "./FriendSection";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readGrewCloser, readWalkOnsEventData } from "@/engine";
 import { StandoffCard } from "./StandoffCard";
@@ -92,6 +92,7 @@ import { SheetDrawer } from "@/features/play/SheetDrawer";
 import { CharacterCard, VitalBar } from "./hud/CharacterCard";
 import { faceOnFile, PeopleStrip } from "./hud/PeopleStrip";
 import { planFor } from "./lifeStoryOps";
+import { feudPlanFor } from "./gm/feudTurn";
 import { ResourceStrip } from "./hud/ResourceStrip";
 import {
   formatMoney,
@@ -1077,7 +1078,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const told = useRef<string | null>(null);
   const over = life.fight && life.fight.stage !== "start" ? bundle?.events.at(-1)?.id : null;
   useEffect(() => {
-    if (!over || life.busy || life.fightError || told.current === over) return;
+    if (!over || life.fate || life.busy || life.fightError || told.current === over) return;
     told.current = over;
     life.settleFight();
   }, [over, life]);
@@ -1267,13 +1268,14 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       about={
         facing.fight.story
           ? planFor(bundle.story, facing.fight.story, bundle.clock.day)?.goal?.says
-          : undefined
+          : feudPlanFor(bundle, facing.fight)?.goal?.says
       }
+      theirs={facing.fight.feud ? life.beside.find((p) => p.id === facing.fight.mate)?.name : undefined}
       mate={life.beside.find((p) => p.id === facing.fight.mate)?.name}
       cash={bundle.vitals.eurobucks}
       said={
         // It walked in on whatever they had just typed. That is still theirs to try.
-        facing.fight.story && !facing.fight.typed
+        (facing.fight.story || facing.fight.feud) && !facing.fight.typed
           ? inventoryPlayerInput(bundle.events, facing.id)?.summary?.trim()
           : undefined
       }
@@ -1961,7 +1963,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       />
                     )}
                     {life.fight?.stage === "start" && standoffCard(life.fight)}
-                    {life.fight && life.fight.stage !== "start" && !waiting && (
+                    {life.fate && (
+                      <FateCard name={life.fate.name} busy={waiting} onChoose={life.chooseFate} />
+                    )}
+                    {life.fight && life.fight.stage !== "start" && !life.fate && !waiting && (
                       <button
                         type="button"
                         className="life-check-button"

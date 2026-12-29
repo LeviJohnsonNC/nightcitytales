@@ -50,7 +50,7 @@ import {
   type MadeUpRoom,
 } from "@/engine/indoors";
 import { groundIn, readGround, THINGS_MOST, thingsIn } from "@/engine/outdoors";
-import { lookFromWords, readPersonLook } from "@/engine/personLook";
+import { lookFromWords, lookInWords, readPersonLook } from "@/engine/personLook";
 import { isAName, isMatterKind } from "@/engine/memories";
 import type { GmSceneView, TurnProvenance } from "@/engine/ledger";
 import type { JobPart, JobThing } from "@/engine/jobMoves";
@@ -166,7 +166,7 @@ export function gmPacket(ask: GmAsk) {
   const { written, people, prices } = whoAndWhat(ask);
   const { place, you, where, contacts, tonight, player, arrived, happened, ...rest } = ask;
   const { location: _, staff: __, feelings: ___, madeUp: _____, inRoom: ____, ...others } = rest;
-  const { paid, sofar, rolled, around, job, story, ...city } = others;
+  const { paid, sofar, rolled, around, job, story, coming, ...city } = others;
   // Somebody at their own counter is one of the people here, not a voice on the phone.
   const away = contacts
     .filter(({ id }) => !people.some((p) => p.id === id))
@@ -221,6 +221,15 @@ export function gmPacket(ask: GmAsk) {
     ...(job && { job: jobShown(job) }),
     ...(story && { story: storyShown(story) }),
     ...city,
+    ...(coming && {
+      coming: {
+        is: coming.is,
+        who: coming.against.map(({ name, look }) => {
+          const seen = readPersonLook(look);
+          return seen ? `${name}: ${lookInWords(seen)}` : name;
+        }),
+      },
+    }),
     tonight,
     player,
     ...(arrived && { arrived }),
@@ -341,6 +350,25 @@ const spoken = (who: string) =>
 type Named = { find: (who: string) => { id: string } | undefined; nameOf: (who: string) => string };
 const slug = (who: string) => words(who).join("_").slice(0, 60);
 
+/** The one that somebody has been on their way to start, on the turn that they get here. Who is
+ * in it was settled days ago, and nobody here gets to say otherwise. */
+function feudFight({ coming, happened, player }: GmAsk): LifeFight | null {
+  if (!coming || happened || !player.trim()) return null;
+  const side = (people: typeof coming.against) =>
+    people.map(({ look, ...p }) => ({ ...p, look: readPersonLook(look) ?? {} }));
+  const beside = side(coming.beside);
+  const ground = readGround({ at: "here" });
+  return {
+    against: readFighters(side(coming.against)),
+    others: [],
+    crowd: "few",
+    wants: coming.wants,
+    feud: coming.n,
+    ...(beside.length && { beside, mate: beside[0]!.id }),
+    ...(ground && { ground }),
+  };
+}
+
 /** The fight a scene ended on, if it may start one.
  *
  * Never on the GM's word alone. Either the player's own typed words do it, copied here
@@ -353,7 +381,7 @@ function fightFrom(
   room: MadeUpRoom | null,
 ): LifeFight | null {
   const { fight } = turn;
-  const due = dueFight(ask);
+  const due = dueFight(ask) ?? feudFight(ask);
   if (due) return due;
   if (!fight || ask.happened || !ask.player.trim()) return null;
   // The dead do not get up for another round, by either name they went by.

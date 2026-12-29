@@ -53,6 +53,9 @@ export const CLOSER_EVENTS = [
   LEDGER_EVENTS.friendCame,
   LEDGER_EVENTS.wordTravelled,
   HOME_VISIT,
+  LEDGER_EVENTS.enemyComing,
+  LEDGER_EVENTS.enemyCame,
+  LEDGER_EVENTS.enemyFate,
 ] as const;
 
 export type Closeness = {

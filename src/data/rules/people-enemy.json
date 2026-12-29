@@ -1,0 +1,694 @@
+{
+  "houseRule": true,
+  "note": "Whoever wants the player dead, doing something about it. They come a few times, some days apart, each time knowing more about how the player fights, and never without a warning first. `comings` is who comes, in order, by how big the grudge is: people they sent, people sent for whoever is closest to the player, and themselves. None of these numbers has been playtested.",
+  "comings": {
+    "1": ["people", "self"],
+    "2": ["people", "friend", "self"],
+    "3": ["people", "friend", "self"]
+  },
+  "sends": {
+    "note": "How many of their people come, by how big the grudge is. With them there in person it is that many besides.",
+    "1": {
+      "people": 2,
+      "friend": 2,
+      "self": 1
+    },
+    "2": {
+      "people": 2,
+      "friend": 3,
+      "self": 2
+    },
+    "3": {
+      "people": 3,
+      "friend": 3,
+      "self": 2
+    },
+    "last": 2
+  },
+  "days": {
+    "note": "The first day the player could be warned, and the days between one of these being over and the next warning, by how big the grudge is. `notice` is how long the warning is, and `night` how long after the last of it they ask to see the player.",
+    "first": {
+      "1": 12,
+      "2": 9,
+      "3": 6
+    },
+    "gap": {
+      "1": 8,
+      "2": 6,
+      "3": 5
+    },
+    "notice": 2,
+    "night": 3
+  },
+  "habits": {
+    "note": "What the player does in a fight, off the last few of them, and what gets brought because of it. `least` is the share of it that makes it a habit. The first that holds counts. `fights` is how many are looked back at.",
+    "fights": 5,
+    "words": {
+      "least": 0.5,
+      "knows": "You talk your way out of things",
+      "gm": "talks or pays their way out of fights",
+      "brings": "They have brought a machine, and it doesn't listen.",
+      "beats": "It isn't built to last. Hit it first.",
+      "who": {
+        "name": "The machine",
+        "kind": "smg",
+        "as": "drone",
+        "look": {
+          "as": "tech",
+          "color": "gray"
+        }
+      }
+    },
+    "blast": {
+      "least": 0.2,
+      "knows": "You throw things",
+      "gm": "throws grenades",
+      "brings": "They have brought a long rifle, and nobody will be standing together.",
+      "beats": "Get out of its sight and come at it from close.",
+      "who": {
+        "name": "The one with the long rifle",
+        "kind": "smg",
+        "as": "sniper",
+        "look": {
+          "as": "solo",
+          "color": "gray",
+          "hair": "hood"
+        }
+      },
+      "guns": ["grenade", "rocket"]
+    },
+    "company": {
+      "least": 0.5,
+      "knows": "You never come alone",
+      "gm": "never fights alone",
+      "brings": "They have brought one more, to go round the back.",
+      "beats": "Have somebody watch behind you.",
+      "who": {
+        "name": "The one who goes round",
+        "kind": "smg",
+        "as": "flanker",
+        "look": {
+          "as": "courier",
+          "color": "black",
+          "hair": "short"
+        }
+      }
+    },
+    "close": {
+      "least": 0.5,
+      "knows": "You like to get in close",
+      "gm": "gets in close",
+      "brings": "They have brought a flamethrower.",
+      "beats": "Keep away from it, and shoot the tank.",
+      "who": {
+        "name": "The one with the tank on their back",
+        "kind": "smg",
+        "as": "burner",
+        "look": {
+          "as": "firefighter",
+          "color": "orange",
+          "hair": "hood"
+        }
+      },
+      "guns": ["shotgun", "hurricane", "flamethrower"]
+    },
+    "far": {
+      "least": 0.5,
+      "knows": "You keep your distance and shoot",
+      "gm": "keeps their distance and shoots",
+      "brings": "They have brought a shield.",
+      "beats": "Get round the side of it.",
+      "who": {
+        "name": "The one behind the shield",
+        "kind": "guard",
+        "as": "shield",
+        "look": {
+          "as": "guard",
+          "color": "black"
+        }
+      }
+    }
+  },
+  "says": {
+    "note": "What the player is told. {name} is what everybody calls them, {friend} whoever they are after, {at} where, {when} a day.",
+    "people": {
+      "title": "{name} has sent people",
+      "says": "They're looking for you, and they'll have found you by day {on}. They won't come to your door. Anywhere else will do."
+    },
+    "again": {
+      "title": "{name} is sending more people",
+      "says": "They'll have found you by day {on}. They won't come to your door. Anywhere else will do."
+    },
+    "friend": {
+      "title": "{name} is going after {friend}",
+      "says": "{friend} will be at {at} all of day {on}, and {name} knows it. Be there. If you can't, ring {friend} before then."
+    },
+    "self": {
+      "title": "{name} is coming in person",
+      "says": "No more sending people. By day {on}, wherever you are, except at home. When it goes badly {name} will run for it, and you can stop that."
+    },
+    "last": {
+      "title": "{name} asked, and you said no",
+      "says": "So it's the other way. {name} is coming in person by day {on}, and this is the last time."
+    },
+    "now": {
+      "people": "They're close. It could be the next place you go.",
+      "friend": "It's today. {friend} is at {at}.",
+      "self": "{name} is close. It could be the next place you go."
+    }
+  },
+  "goal": {
+    "until": 0.5,
+    "says": "Don't let {name} get away",
+    "met": "{name} never got to the door.",
+    "missed": "{name} got out. The rest of them stayed to make sure of it."
+  },
+  "fate": {
+    "title": "{name} is on the floor, and still breathing",
+    "says": "Nobody else is getting up. You came through all of it, and it's just the two of you.",
+    "kill": "Finish it",
+    "live": "Let {name} live",
+    "killed": "The player finished {name} off where they lay. {name} is dead.",
+    "spared": "{name} was on the floor with nothing left, and the player let them live. Both of them know it."
+  },
+  "missed": {
+    "warned": "{friend} got your call and was half out of the door when they came. It'll be {days} days in a bed at {bed}.",
+    "not": "{friend} never knew. They were left on the floor, and it'll be {days} days in a bed at {bed}."
+  },
+  "left": "The player got out and {friend} did not, at first. {friend} is badly hurt and will live.",
+  "marks": {
+    "note": "What a fight with the player leaves on them, that everybody can see from then on.",
+    "arm": {
+      "page": "{name}'s arm is new, and it's metal. You did the old one",
+      "gm": "wears a new metal arm, for the one the player ruined"
+    },
+    "leg": {
+      "page": "{name} walks with a stick now. That was you",
+      "gm": "walks with a stick now, because of the player"
+    },
+    "face": {
+      "page": "{name} has a scar down one side of the face. That was you",
+      "gm": "has a scar down one side of the face, which the player put there"
+    }
+  },
+  "page": {
+    "waiting": {
+      "1": "Holds a grudge, and is in no hurry about it.",
+      "2": "Is asking around about you.",
+      "3": "Is coming, sooner or later."
+    },
+    "night": "It's gone quiet. {name} hasn't finished with you.",
+    "quiet": "It's gone quiet between you and {name}.",
+    "dead": "{name} is dead.",
+    "side": "{name} wanted you dead, once. Now {name} turns up when you call.",
+    "peace": "You and {name} are done. Neither of you owes the other anything.",
+    "beaten": "{name} lost, and knows it. That's the end of it.",
+    "gone": "{name} came one last time. That's the end of it."
+  },
+  "came": {
+    "people": {
+      "won": "{name} sent people, and you put them down.",
+      "lost": "{name} sent people, and they put you down.",
+      "left": "{name} sent people, and you got away from them.",
+      "quiet": "{name} sent people, and nobody threw a punch."
+    },
+    "friend": {
+      "won": "{name} went after {friend}, and you were there.",
+      "lost": "{name} went after {friend}. You were there, and it wasn't enough.",
+      "left": "{name} went after {friend}, and you got out.",
+      "quiet": "{name} went after {friend}, and you sent them home without a fight.",
+      "missed": "{name} went after {friend}, and you weren't there."
+    },
+    "self": {
+      "won": "{name} came in person, and you won.",
+      "lost": "{name} came in person, and you lost.",
+      "left": "{name} came in person, and you got away.",
+      "quiet": "{name} came in person, and left again without a fight."
+    },
+    "met": {
+      "won": "You and {name} fought it out, and you won.",
+      "lost": "You and {name} fought it out, and you lost.",
+      "left": "You and {name} fought it out, and you got away.",
+      "quiet": "You and {name} came close to it, and it came to nothing."
+    }
+  },
+  "people": {
+    "note": "Who each of them is in a fight, and who they send. The first ones are sent first.",
+    "Corrado \"Razor\" Villanueva": {
+      "as": "chromer",
+      "kind": "chrome",
+      "look": {
+        "as": "chromer",
+        "gender": "male",
+        "hair": "mohawk",
+        "color": "red"
+      },
+      "sent": "Razor's crew, off the dead car lot: loud, chromed on credit, and all of them scared of him",
+      "crew": [
+        {
+          "name": "The one with the car door",
+          "kind": "chrome",
+          "look": {
+            "as": "chromer",
+            "gender": "male",
+            "hair": "bald",
+            "color": "red"
+          }
+        },
+        {
+          "name": "The one in the racing jacket",
+          "kind": "smg",
+          "look": {
+            "as": "ganger",
+            "gender": "female",
+            "hair": "tied",
+            "color": "red"
+          }
+        },
+        {
+          "name": "The kid with the tire iron",
+          "kind": "blade",
+          "look": {
+            "as": "punk",
+            "gender": "male",
+            "hair": "mohawk",
+            "color": "black"
+          }
+        },
+        {
+          "name": "The one with new teeth",
+          "kind": "smg",
+          "look": {
+            "as": "ganger",
+            "gender": "male",
+            "hair": "tied",
+            "color": "red"
+          }
+        },
+        {
+          "name": "Razor's cousin",
+          "kind": "pistol",
+          "look": {
+            "as": "tough",
+            "gender": "male",
+            "hair": "short",
+            "color": "red"
+          }
+        },
+        {
+          "name": "The one who laughs",
+          "kind": "blade",
+          "look": {
+            "as": "punk",
+            "gender": "female",
+            "hair": "mohawk",
+            "color": "red"
+          }
+        }
+      ]
+    },
+    "Song Ha-eun": {
+      "as": "runner",
+      "kind": "pistol",
+      "look": {
+        "as": "suit",
+        "gender": "female",
+        "hair": "tied",
+        "color": "white",
+        "dye": "black"
+      },
+      "sent": "contractors, hired for the afternoon: polite, armored, and reading the player's name off a form",
+      "crew": [
+        {
+          "name": "The contractor with the form",
+          "kind": "guard",
+          "look": {
+            "as": "soldier",
+            "gender": "female",
+            "hair": "short",
+            "color": "gray"
+          }
+        },
+        {
+          "name": "The big contractor",
+          "kind": "enforcer",
+          "look": {
+            "as": "soldier",
+            "gender": "male",
+            "hair": "bald",
+            "color": "gray"
+          }
+        },
+        {
+          "name": "The contractor on the clock",
+          "kind": "guard",
+          "look": {
+            "as": "soldier",
+            "gender": "male",
+            "hair": "hat",
+            "color": "gray"
+          }
+        },
+        {
+          "name": "The contractor who said sorry",
+          "kind": "pistol",
+          "look": {
+            "as": "soldier",
+            "gender": "female",
+            "hair": "tied",
+            "color": "gray"
+          }
+        },
+        {
+          "name": "The contractor with the clipboard",
+          "kind": "guard",
+          "look": {
+            "as": "soldier",
+            "gender": "male",
+            "hair": "short",
+            "color": "gray"
+          }
+        },
+        {
+          "name": "The one covering for somebody else",
+          "kind": "smg",
+          "look": {
+            "as": "soldier",
+            "gender": "female",
+            "hair": "short",
+            "color": "blue"
+          }
+        }
+      ]
+    },
+    "Deacon Ferris": {
+      "as": "enforcer",
+      "kind": "smg",
+      "look": {
+        "as": "robe",
+        "gender": "male",
+        "hair": "short",
+        "color": "black",
+        "dye": "gray"
+      },
+      "sent": "the Deacon's faithful: ordinary people in their good clothes, praying under their breath, with guns they have only just been handed",
+      "crew": [
+        {
+          "name": "The usher",
+          "kind": "smg",
+          "look": {
+            "as": "suit",
+            "gender": "male",
+            "hair": "short",
+            "color": "white"
+          }
+        },
+        {
+          "name": "The woman from the choir",
+          "kind": "pistol",
+          "look": {
+            "as": "robe",
+            "gender": "female",
+            "hair": "long",
+            "color": "white"
+          }
+        },
+        {
+          "name": "The butcher from the front row",
+          "kind": "blade",
+          "look": {
+            "as": "worker",
+            "gender": "male",
+            "hair": "bald",
+            "color": "white"
+          }
+        },
+        {
+          "name": "The boy with the hymn book",
+          "kind": "fists",
+          "look": {
+            "as": "suit",
+            "gender": "male",
+            "hair": "short",
+            "color": "gray"
+          }
+        },
+        {
+          "name": "The widow",
+          "kind": "pistol",
+          "look": {
+            "as": "robe",
+            "gender": "female",
+            "hair": "tied",
+            "color": "black"
+          }
+        },
+        {
+          "name": "The one who used to be a cop",
+          "kind": "smg",
+          "look": {
+            "as": "worker",
+            "gender": "male",
+            "hair": "hat",
+            "color": "brown"
+          }
+        }
+      ]
+    },
+    "Mirela Ionescu": {
+      "as": "runner",
+      "kind": "pistol",
+      "look": {
+        "as": "rich",
+        "gender": "female",
+        "hair": "big",
+        "color": "green",
+        "dye": "brown"
+      },
+      "sent": "a crew who were sold the player's name and a time and a place, and who think that this is a robbery",
+      "crew": [
+        {
+          "name": "The one who paid for the tip",
+          "kind": "smg",
+          "look": {
+            "as": "tough",
+            "gender": "male",
+            "hair": "hood",
+            "color": "black"
+          }
+        },
+        {
+          "name": "The driver",
+          "kind": "pistol",
+          "look": {
+            "as": "courier",
+            "gender": "female",
+            "hair": "short",
+            "color": "blue"
+          }
+        },
+        {
+          "name": "The one who wants a refund",
+          "kind": "blade",
+          "look": {
+            "as": "tough",
+            "gender": "female",
+            "hair": "tied",
+            "color": "purple"
+          }
+        },
+        {
+          "name": "The one with the map",
+          "kind": "smg",
+          "look": {
+            "as": "tough",
+            "gender": "male",
+            "hair": "tied",
+            "color": "green"
+          }
+        },
+        {
+          "name": "The one who counts",
+          "kind": "pistol",
+          "look": {
+            "as": "street",
+            "gender": "female",
+            "hair": "short",
+            "color": "gray"
+          }
+        },
+        {
+          "name": "The one who never liked this",
+          "kind": "blade",
+          "look": {
+            "as": "tough",
+            "gender": "male",
+            "hair": "hood",
+            "color": "brown"
+          }
+        }
+      ]
+    },
+    "Tobias Kanu": {
+      "as": "enforcer",
+      "kind": "enforcer",
+      "look": {
+        "as": "solo",
+        "gender": "male",
+        "hair": "short",
+        "color": "brown",
+        "dye": "black"
+      },
+      "sent": "Kanu's deputies, with a license, a warrant that is nearly real, and a van with the engine running",
+      "crew": [
+        {
+          "name": "The deputy with the warrant",
+          "kind": "guard",
+          "look": {
+            "as": "guard",
+            "gender": "female",
+            "hair": "tied",
+            "color": "brown"
+          }
+        },
+        {
+          "name": "The deputy with the cuffs",
+          "kind": "guard",
+          "look": {
+            "as": "guard",
+            "gender": "male",
+            "hair": "hat",
+            "color": "brown"
+          }
+        },
+        {
+          "name": "The new deputy",
+          "kind": "pistol",
+          "look": {
+            "as": "street",
+            "gender": "male",
+            "hair": "short",
+            "color": "brown"
+          }
+        },
+        {
+          "name": "The deputy who was asleep in the van",
+          "kind": "pistol",
+          "look": {
+            "as": "guard",
+            "gender": "female",
+            "hair": "short",
+            "color": "brown"
+          }
+        },
+        {
+          "name": "The deputy with the dog lead and no dog",
+          "kind": "guard",
+          "look": {
+            "as": "guard",
+            "gender": "male",
+            "hair": "bald",
+            "color": "brown"
+          }
+        },
+        {
+          "name": "The deputy who does the paperwork",
+          "kind": "smg",
+          "look": {
+            "as": "guard",
+            "gender": "female",
+            "hair": "hat",
+            "color": "brown"
+          }
+        }
+      ]
+    },
+    "Lark Ferreira": {
+      "as": "netrunner",
+      "kind": "pistol",
+      "look": {
+        "as": "clubber",
+        "gender": "female",
+        "hair": "short",
+        "color": "pink",
+        "dye": "blue"
+      },
+      "sent": "strangers off a message board, who have never met one another or the player, and are filming it",
+      "crew": [
+        {
+          "name": "The one who is filming",
+          "kind": "pistol",
+          "look": {
+            "as": "clubber",
+            "gender": "male",
+            "hair": "big",
+            "color": "yellow"
+          }
+        },
+        {
+          "name": "The one in the mask",
+          "kind": "smg",
+          "look": {
+            "as": "scavver",
+            "gender": "male",
+            "hair": "hood",
+            "color": "purple"
+          }
+        },
+        {
+          "name": "The one who drove four hours",
+          "kind": "blade",
+          "look": {
+            "as": "nomad",
+            "gender": "female",
+            "hair": "tied",
+            "color": "orange"
+          }
+        },
+        {
+          "name": "The one doing the voice-over",
+          "kind": "smg",
+          "look": {
+            "as": "clubber",
+            "gender": "female",
+            "hair": "big",
+            "color": "blue"
+          }
+        },
+        {
+          "name": "The one who wanted a refund on the ticket",
+          "kind": "pistol",
+          "look": {
+            "as": "courier",
+            "gender": "male",
+            "hair": "short",
+            "color": "green"
+          }
+        },
+        {
+          "name": "The one with the drone and no license",
+          "kind": "pistol",
+          "look": {
+            "as": "tech",
+            "gender": "male",
+            "hair": "hat",
+            "color": "orange"
+          }
+        }
+      ]
+    }
+  },
+  "feels": {
+    "side": 2,
+    "peace": 1,
+    "beaten": -1
+  },
+  "scene": {
+    "note": "What the Game Master is told when they walk in. {who} is what they are, {name} who sent them.",
+    "people": "{who}. {name} sent them for the player, and one of them says so out loud, by name.",
+    "friend": "{who}. {name} sent them for {friend}, who is here with the player and stands their ground. One of them says out loud whose word it is, and that it is about the player.",
+    "self": "{name}, in person, with whoever is left to bring. {name} says what they came to say, in a few words, and means to kill the player. Everybody else in the place can see it.",
+    "habit": "They have heard that the player {gm}, and have come ready for it. {brings}",
+    "scar": "{name} {gm}."
+  }
+}

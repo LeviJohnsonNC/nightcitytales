@@ -45,6 +45,7 @@ import {
 import { logOpenOracle } from "./oracles";
 import { arcPeopleFor, dueForSure, overdueFoe, saveFiredBeat, situationForBeat } from "./arcs";
 import type { Closeness } from "./closer";
+import { feudToday, type FeudDay } from "./feud";
 import { turnToday, upAndAbout } from "./friendState";
 import { acquaintanceOf, rememberDay } from "./people";
 import { wordToday, type Ties } from "./ties";
@@ -216,6 +217,8 @@ export type WorldTickInput = {
   memories?: readonly CampaignEvent[];
   /** Which of them know each other, and what each has heard. */
   ties?: Ties;
+  /** Whoever wants the player dead, and what it takes to know what they do next. */
+  enemy?: Omit<FeudDay, "campaignId" | "day" | "npcs" | "closer">;
 };
 
 /**
@@ -250,6 +253,15 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   // Somebody going over to the other side is the one thing that day.
   const turned = await turnToday({ closer: [], memories: [], ...input });
   if (turned) return { ran: true, personName: turned.npc.name, move: null, gigTaken: null };
+
+  // And so is whoever wants them dead, making a move.
+  const came =
+    input.enemy &&
+    (await feudToday({
+      ...{ campaignId: input.campaignId, day: input.day, npcs: input.npcs, closer },
+      ...input.enemy,
+    }));
+  if (came) return { ran: true, personName: came.name, move: null, gigTaken: null };
 
   // Nobody gets out of a hospital bed to come and see the player.
   const about = upAndAbout(input.npcs, input.day);

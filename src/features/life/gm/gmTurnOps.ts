@@ -69,6 +69,8 @@ import { localForGm } from "../localWork";
 import { feeInWords, jobForGm } from "../lifeJob";
 import { callsBy, partnerNow, storyForGm } from "../lifeStory";
 import { closenessForGm, stateForGm } from "../friendOps";
+import { feudForGm } from "@/features/campaign/feud";
+import { comingForGm } from "./feudTurn";
 import { tiesForGm } from "@/features/campaign/ties";
 import { settleJobRoll } from "../lifeJobOps";
 import type { LifeProposedAction } from "../lifeResponse";
@@ -368,10 +370,16 @@ async function askFor(
           hereTonight: "their guest, asked in to their home" as const,
         }),
         trust: closenessForGm(bundle, p.key, together(p.key)),
-        now: stateForGm(
-          bundle.npcs.find((n) => keyOf(n) === p.key),
-          clock.day,
-        ),
+        now:
+          [
+            stateForGm(
+              bundle.npcs.find((n) => keyOf(n) === p.key),
+              clock.day,
+            ),
+            feudForGm(bundle.feud, p.key, clock.day),
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined,
       }),
     ),
     dead: some(
@@ -419,6 +427,7 @@ async function askFor(
       situation && !shown && !job?.told?.here && !story?.told.here.length
         ? `${situation.title}: ${situation.summary}${situation.npcKey ? ` (${situation.npcKey})` : ""}`
         : undefined,
+    coming: (player && lived && comingForGm(bundle)) || undefined,
     onTheirMind: some(mind, PACKET_BUDGET.otherSituations),
     behindIt: (player && troubled && arcTruthFor(troubled, bundle.campaign.id)) || undefined,
     tonightIs: context.street ?? undefined,

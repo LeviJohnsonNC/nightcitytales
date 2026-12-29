@@ -15,8 +15,9 @@ import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { NpcDossier, NpcName } from "@/features/cast/NpcName";
 import { getFaction, isHostile, standingBand, type FactionStanding } from "@/engine";
 import { cn } from "@/lib/utils";
+import type { FeudPage } from "@/features/campaign/feud";
 import type { FriendPage } from "../friendOps";
-import { FriendSection } from "../FriendSection";
+import { EnemySection, FriendSection } from "../FriendSection";
 import { RING, WORD, dispositionBand } from "./hudModel";
 
 export type HudPerson = {
@@ -32,6 +33,8 @@ export type HudPerson = {
   lastSeenDay?: number | undefined;
   /** Where the two of them stand, for whoever could come to trust the player. */
   page?: FriendPage | null | undefined;
+  /** And for whoever wants them dead. */
+  feud?: FeudPage | null | undefined;
 };
 /** Asking somebody for what they do, and what came of asking. */
 export type Asking = {
@@ -99,6 +102,11 @@ function Detail({ person }: { person: HudPerson }) {
           {person.page.now.says}
         </p>
       )}
+      {person.feud && (
+        <p className={cn("text-xs", person.feud.open ? "text-ember" : "text-foreground")}>
+          {person.feud.says}
+        </p>
+      )}
       {person.standing && <p className="text-xs text-muted-foreground">{person.standing}</p>}
       {(person.between ?? []).map((line) => (
         <p key={line} className="text-xs text-foreground">
@@ -134,6 +142,7 @@ function Relation({ person, asking }: { person: HudPerson; asking?: Asking | und
         </p>
       ))}
       {person.page && <FriendSection page={person.page} asking={asking} />}
+      {person.feud && <EnemySection page={person.feud} />}
     </div>
   );
 }

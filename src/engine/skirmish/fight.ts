@@ -222,7 +222,10 @@ export function startSkirmish(
 }
 
 /** What a fight is to be about, before anybody knows what is standing where. */
-export type Asked = Pick<Goal, "kind" | "rounds" | "who" | "guard" | "says" | "box"> & {
+export type Asked = Pick<
+  Goal,
+  "kind" | "rounds" | "who" | "guard" | "says" | "box" | "until"
+> & {
   /** `name`: what it is they have to see to. `near`: what it looks like, best first. */
   work?: { need: number; name?: string; breaks?: boolean; near?: string[] };
 };
@@ -244,7 +247,8 @@ function setGoal(state: Skirmish, { work, ...asked }: Asked) {
   if (asked.kind === "catch") {
     if (!who || !state.exit) return;
     // Never so near it that they are gone before anybody can lift a hand.
-    who.runs = 1 + Math.max(0, SKIRMISH.goals.start - headStart(state, who));
+    if (!asked.until)
+      who.runs = 1 + Math.max(0, SKIRMISH.goals.start - headStart(state, who));
   }
   if (asked.kind === "out") {
     if (!state.exit) return;

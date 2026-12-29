@@ -71,6 +71,7 @@ export function goalLine(state: Skirmish): GoalLine | null {
     }
     case "catch": {
       const who = state.fighters[goal.who!]!;
+      if (goal.until && !who.runs) return line(`Stop ${named(who)}`, "Runs for it when it goes badly");
       const waits = Math.max(0, (who.runs ?? 0) - state.round);
       return line(
         `Stop ${named(who)}`,

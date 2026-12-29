@@ -3,10 +3,13 @@
  * built. Split out of lifeOps.ts. No React and no TanStack Query in here.
  */
 
-import { looksForWork, partOfDay } from "@/engine";
+import { getPlace, looksForWork, partOfDay } from "@/engine";
+import { homeOf } from "@/features/campaign/home";
 import { peopleRemember } from "@/features/campaign/people";
 import { runWorldTick } from "@/features/campaign/worldTick";
+import { homeTurf } from "@/features/campaign/you";
 import { answerPendingQuestion, consultStreet, consultWire } from "@/features/campaign/oracles";
+import { hauntPeople } from "./lifeModel";
 import type { LifeBundle, TurnOptions } from "./lifeBundleOps";
 
 /**
@@ -36,6 +39,13 @@ export async function consultOracles(
   // turn's board was built before the roll. That is the right shape: the night
   // passed, the player's turn resolves, and the scene that opens after it is
   // the consequence walking in.
+  const home = homeOf(bundle).at;
+  const people = hauntPeople(
+    bundle.npcs,
+    bundle.campaign,
+    homeTurf(bundle.character),
+    bundle.places,
+  );
   await runWorldTick({
     campaignId,
     day: bundle.clock.day,
@@ -47,6 +57,12 @@ export async function consultOracles(
     closer: bundle.closer,
     memories: bundle.memories,
     ties: bundle.ties,
+    enemy: {
+      feud: bundle.feud,
+      busy: bundle.campaign.phase === "job",
+      foundAt: (key) =>
+        people.find((p) => p.key === key)?.haunts.filter((at) => at !== home && getPlace(at)) ?? [],
+    },
   });
   const oracle: NonNullable<TurnOptions["oracle"]> = {};
 
