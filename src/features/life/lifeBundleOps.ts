@@ -127,7 +127,13 @@ import {
   pressureFrom,
   type LivePressure,
 } from "@/features/campaign/pressure";
-import { campaignPhase, derivedSituations, situationFromRow, situationToUpsert } from "./lifeModel";
+import {
+  campaignPhase,
+  derivedSituations,
+  firstMoment,
+  situationFromRow,
+  situationToUpsert,
+} from "./lifeModel";
 
 export type { LifeHook };
 
@@ -395,7 +401,9 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     scene !== null &&
     scene.at === (full.campaign.location_key ?? DEFAULT_START) &&
     scene.day === clock.day;
-  const current = selectSituation(merged, clock.day, lastShownKey, { inScene });
+  const chosen =
+    firstMoment(events) && merged.find((s) => s.key === lastShownKey && s.status === "live");
+  const current = chosen ?? selectSituation(merged, clock.day, lastShownKey, { inScene });
 
   // There is always a job somewhere in Night City. Its seed is drawn once and
   // stored, so the same work is still on the wire after a reload, and so the

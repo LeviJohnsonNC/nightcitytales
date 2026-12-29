@@ -8,7 +8,7 @@ import { LifeScreen } from "@/features/life/LifeScreen";
 import { letGoOfOldJob } from "@/features/life/oldJob";
 import { OpeningScreen } from "@/features/opening/OpeningScreen";
 import { Descent } from "@/features/opening/descent/Descent";
-import { descentArmed } from "@/features/opening/descent/descentClock";
+import { descentArmed, savedHome } from "@/features/opening/descent/descentClock";
 import { needsOpening, QUICK_OPENING_FLAG } from "@/features/opening/openingOps";
 import { useGameMusic } from "@/features/music/useGameMusic";
 import { getCampaignScreen } from "@/lib/backend";
@@ -58,7 +58,7 @@ function PlayPage() {
   // descent; the campaign loading is part of it, not a page of its own.
   if (isPending) {
     return descentArmed() ? (
-      <Descent facts={null} ready={false} onDone={() => undefined} />
+      <Descent facts={savedHome(id)} />
     ) : (
       <p className="p-8 text-sm text-muted-foreground">Loading the campaign…</p>
     );

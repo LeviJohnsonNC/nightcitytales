@@ -54,6 +54,7 @@ import { battlefieldResultText, type battlefieldResult } from "./battlefieldResu
  */
 
 import { isObservation, type Observation } from "./clocks";
+import { isOpeningChoice, type OpeningChoice } from "./opening";
 import { isFactionId } from "./factions";
 import type { Goal } from "./goals";
 import {
@@ -971,6 +972,46 @@ export type AgentCall = {
 };
 
 export const AGENT_CALL_ENDED = "agent_call_ended";
+
+/** The first life_narration (or hook_offered) keeps just the door the player
+ * took, even if the subsequent situation write needs to be resumed. */
+export type FirstNight = {
+  choice: OpeningChoice;
+  label: string;
+  line: string;
+  person: string | null;
+  lead: string;
+  gear?: string;
+  good?: string;
+};
+
+export function firstNightEventData(firstNight: FirstNight) {
+  return { firstNight };
+}
+
+export function readFirstNight(raw: unknown): FirstNight | null {
+  const value = (raw as RawPayload | null)?.["firstNight"];
+  if (!value || typeof value !== "object") return null;
+  const { choice, label, line, person, lead, gear, good } = value as RawPayload;
+  if (
+    !isOpeningChoice(choice) ||
+    typeof label !== "string" ||
+    typeof line !== "string" ||
+    (person !== null && typeof person !== "string") ||
+    typeof lead !== "string"
+  )
+    return null;
+  const slug = (id: unknown): id is string => typeof id === "string" && /^[a-z0-9_-]+$/.test(id);
+  return {
+    choice,
+    label,
+    line,
+    person,
+    lead,
+    ...(slug(gear) && { gear }),
+    ...(slug(good) && { good }),
+  };
+}
 
 export function agentCallEventData(call: AgentCall): { agentCall: AgentCall } {
   return { agentCall: call };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DIVE_END_MS, SEARCH_END_MS } from "../descentTimeline";
-const THUNDER_AT_MS = SEARCH_END_MS + 1250;
+import { DIVE_END_MS, ROOF_MS } from "../descentTimeline";
+const THUNDER_AT_MS = ROOF_MS + 580;
 import {
   LAYERS,
   MAX_RESIDUE,
@@ -82,9 +82,9 @@ describe("lightningAt", () => {
   });
 
   it("strikes full a beat before the thunder is heard", () => {
-    expect(lightningAt(7600)).toBe(1);
-    expect(lightningAt(THUNDER_AT_MS)).toBeLessThan(1);
-    expect(THUNDER_AT_MS).toBeGreaterThan(7600);
+    expect(lightningAt(ROOF_MS + 430)).toBeCloseTo(0.32);
+    expect(lightningAt(THUNDER_AT_MS)).toBeLessThan(0.32);
+    expect(THUNDER_AT_MS).toBeGreaterThan(ROOF_MS + 430);
   });
 });
 

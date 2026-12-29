@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { armDescent, descentArmed, descentElapsed, disarmDescent } from "../descentClock";
+import {
+  armDescent,
+  descentArmed,
+  descentElapsed,
+  disarmDescent,
+  skipDescent,
+  descentSkipped,
+  justSkipped,
+} from "../descentClock";
 
 afterEach(() => disarmDescent());
 
@@ -31,4 +39,15 @@ describe("when the descent began", () => {
     disarmDescent();
     expect(descentArmed(10)).toBe(false);
   });
+});
+
+it("shares one skip through navigation, consumes rapid taps and resets on a new press", () => {
+  armDescent(100);
+  skipDescent(500);
+  expect(descentElapsed(750)).toBe(650);
+  expect(descentSkipped()).toBe(true);
+  expect(justSkipped(710)).toBe(true);
+  expect(justSkipped(900)).toBe(false);
+  armDescent(920);
+  expect(descentSkipped()).toBe(false);
 });

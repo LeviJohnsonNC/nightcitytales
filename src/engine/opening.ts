@@ -1,18 +1,8 @@
-/**
- * The first choice: what the character does with their first night.
- *
- * A closed vocabulary, for the same reason `OBSERVATIONS` is one. The model
- * writes how each option SOUNDS in this character's mouth; the engine owns what
- * each option DOES. Nothing the model returns can invent a fifth door, rename a
- * door, or make two doors lead to the same place.
- *
- * That split is what keeps the opening off the "fake agency" list in
- * PRODUCT.md — "no choices whose outcome is predetermined, and no suggestion
- * lists that are secretly the only legal moves". These four genuinely diverge:
- * one puts a job on the table, and the other three do not.
- *
- * Pure data and types. The feature layer applies them.
- */
+/** Four actual actions. The GM writes the scene and the words on the other
+ * side. Names, gear, calls and consequences all come from the same plan. */
+import night from "@/data/rules/night-one.json";
+import type { CastMember } from "./cast";
+import type { ShelfThing } from "./firstDoors";
 
 export const OPENING_CHOICES = ["take_work", "see_someone", "just_living", "role_action"] as const;
 
@@ -32,22 +22,14 @@ export function isOpeningChoice(value: unknown): value is OpeningChoice {
 export const OPENING_MEANINGS: Record<OpeningChoice, string> = {
   take_work:
     "the character goes looking for paying work tonight, and finds some. A real job lands on the table as an offer they can question, argue over or turn down.",
-  see_someone:
-    "the character goes to see one specific person they already know, because something between them is unfinished.",
+  see_someone: "the character reaches out to the one person named on this door, from home.",
   just_living:
     "the character stays home for the night, no plan and no appointment, and the game shows them their own life as it actually stands right now: the apartment, what they own, what they owe.",
   role_action:
     "the character does one small thing tonight that only someone with their training and instincts would think to do — not a job, no client, no pay, just the kind of move their Role makes without thinking about it.",
 };
 
-/**
- * The fallback wording, used when the model returns nothing usable for a door.
- *
- * Never used for the opening PROSE — a failed generation is retried rather than
- * papered over, because the prose is the experience. A door's label is not: the
- * door exists whatever it is called, and a campaign that cannot start because
- * one label came back empty would be a worse answer than a plain one.
- */
+/** Generic doors for the roster recap and older characters. */
 export const OPENING_FALLBACK: Record<OpeningChoice, { label: string; line: string }> = {
   take_work: {
     label: "Find work tonight",
@@ -70,4 +52,93 @@ export const OPENING_FALLBACK: Record<OpeningChoice, { label: string; line: stri
 /** Every door, in the order they should be offered. */
 export function openingChoiceList(): OpeningChoice[] {
   return [...OPENING_CHOICES];
+}
+
+export type OpeningDoor = {
+  choice: OpeningChoice;
+  label: string;
+  line: string;
+  person?: Pick<CastMember, "key" | "name" | "role">;
+  gear?: string;
+  good?: string;
+};
+
+type Habit = { move: string[]; with?: string[]; cue: string };
+const habits: Record<string, Habit> = night.roles;
+const quiet: Record<string, string> = night.quiet;
+
+export function nightOne(input: {
+  cast: readonly CastMember[];
+  role: string | null;
+  home: string | null;
+  shelf: ShelfThing | null;
+  inventory: readonly { kind: string; item_id: string; quantity: number; condition: string }[];
+}) {
+  const { cast, role, home, shelf, inventory } = input;
+  const broker = cast.find((m) => m.role === "fixer");
+  // Different from the work call whenever possible. Break ties consistently
+  // across database reads, even when the order of the six rows changes.
+  const person =
+    [...cast]
+      .filter((m) => m !== broker && m.role !== "enemy")
+      .sort((a, b) => b.disposition - a.disposition || a.key.localeCompare(b.key))[0] ?? broker;
+  const named = ({ key, name, role }: CastMember) => ({ key, name, role });
+  const first = (member: CastMember) => member.name.trim().split(/\s+/)[0];
+  const habit = role && Object.hasOwn(habits, role) ? habits[role] : undefined;
+  const kit = habit?.with;
+  const equipped =
+    kit &&
+    inventory.some(
+      (row) =>
+        row.item_id === kit[0] &&
+        row.kind === "gear" &&
+        row.quantity > 0 &&
+        !["broken", "destroyed"].includes(row.condition),
+    );
+  const yard = role === "media" && home === night.yard.place;
+  const doors: OpeningDoor[] = [
+    {
+      choice: "take_work",
+      label: broker ? `Ask ${first(broker)} for work` : "Ask for work",
+      line: "Hear the offer. You can pass.",
+      ...(broker && { person: named(broker) }),
+    },
+    {
+      choice: "see_someone",
+      label: person ? `Talk to ${first(person)}` : "Answer the knock",
+      line: !person
+        ? "See who’s at the door."
+        : role === "media" && equipped
+          ? "For once, leave the mic off."
+          : "See how they’re doing.",
+      ...(person && { person: named(person) }),
+    },
+    {
+      choice: "just_living",
+      label: "Stay home",
+      line: (shelf && quiet[shelf.value]) ?? "Take a moment for yourself.",
+      ...(shelf && { good: shelf.stands }),
+    },
+    {
+      choice: "role_action",
+      label: equipped ? (yard ? night.yard.label : kit[1]!) : (habit?.move[0] ?? "Listen in"),
+      line: equipped ? kit[2]! : (habit?.move[1] ?? "Catch the next sound outside."),
+      ...(equipped && { gear: kit[0]! }),
+    },
+  ];
+  const cue = yard ? night.yard.cue : (habit?.cue ?? "Something catches their ear outside.");
+  return { doors, cue, shelf };
+}
+
+/** Opportunities expire at the start of their due day. Give this one the
+ * whole first evening. Neither an instinct nor a quiet room is a debt. */
+export function openingSituation(choice: Exclude<OpeningChoice, "take_work">, day: number) {
+  switch (choice) {
+    case "see_someone":
+      return { category: "people", severity: 4, dueDay: day };
+    case "just_living":
+      return { category: "need", severity: 3, data: { premise: true } };
+    case "role_action":
+      return { category: "opportunity", severity: 2, dueDay: day + 1, data: { premise: true } };
+  }
 }

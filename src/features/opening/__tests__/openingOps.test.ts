@@ -5,7 +5,7 @@ import type { CastMember } from "@/engine";
 /**
  * What each door actually does.
  *
- * The model wrote the wording and chose none of this. The test that matters is
+ * The model writes the room and chooses none of this. The test that matters is
  * that the four DIVERGE: one puts a job on the table and moves the phase, and
  * the other three seed different situations and leave the campaign in Life.
  * Four doors onto the same corridor would be the "fake agency" PRODUCT.md names
@@ -23,11 +23,11 @@ vi.mock("@/lib/backend", () => ({
   upsertSituations: (id: string, rows: Situation[]) => upsertSituations(id, rows),
   setCampaignFlag: (id: string, flag: string, value: unknown) => setCampaignFlag(id, flag, value),
   setCampaignPhase: (id: string, phase: string) => setCampaignPhase(id, phase),
-  appendCampaignEvent: (row: { type: string }) => appendCampaignEvent(row),
+  getStartingEvent: async () => appendCampaignEvent.mock.calls.at(-1)?.[0] ?? null,
+  fileStartingEvent: (_id: string, _key: string, row: { type: string }) => appendCampaignEvent(row),
   getCampaign: vi.fn(),
   getCharacter: vi.fn(),
-  listCampaignFlags: vi.fn(),
-  listCampaignNpcs: vi.fn(),
+  listCampaignFlags: vi.fn(async () => []),
 }));
 
 vi.mock("@/features/campaign/castSeeding", () => ({
@@ -123,7 +123,7 @@ describe("the four doors diverge", () => {
   it("role_action grounds the situation in the character's own Role", async () => {
     await chooseOpening(bundle([], "rockerboy"), "role_action");
     const row = upsertSituations.mock.calls[0]?.[1]?.[0] as { summary?: string };
-    expect(row?.summary).toMatch(/lever/);
+    expect(row?.summary).toBe("Sing the next part.");
   });
 
   it("role_action still works for a Role the affordance data does not know", async () => {

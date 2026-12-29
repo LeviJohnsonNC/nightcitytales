@@ -10,21 +10,21 @@
  * oscillators a hair apart, the heartbeat is two sine thumps, and the ticks are
  * the counter falling.
  */
-import { BLACK_END_MS, CITY_END_MS, DIVE_END_MS, SEARCH_END_MS, ease } from "./descentTimeline";
+import { CITY_END_MS, DIVE_END_MS, ROOF_MS, SEARCH_END_MS, ease } from "./descentTimeline";
 
 export type OneShot = "city" | "lock" | "whoosh" | "thunder" | "window";
 
 /** The moments that happen once, each at the instant its picture does. */
 export const ONE_SHOTS: { at: number; kind: OneShot }[] = [
-  { at: BLACK_END_MS, kind: "city" },
+  { at: 150, kind: "city" },
   { at: SEARCH_END_MS, kind: "lock" },
-  { at: SEARCH_END_MS + 120, kind: "whoosh" },
-  { at: SEARCH_END_MS + 1250, kind: "thunder" },
+  { at: ROOF_MS - 660, kind: "whoosh" },
+  { at: ROOF_MS + 580, kind: "thunder" },
   { at: DIVE_END_MS, kind: "window" },
 ];
 
 /** The heart: first felt as the search begins to close, quickening to the lock. */
-const HEART_FROM_MS = CITY_END_MS + 1200;
+const HEART_FROM_MS = CITY_END_MS + 100;
 const HEART_SLOW_MS = 1100;
 const HEART_FAST_MS = 480;
 
@@ -85,15 +85,13 @@ export function rainLevel(ms: number): number {
 
 /** How much of the sound is heard through glass, 0 open to 1 shut in. */
 export function glassAmount(ms: number): number {
-  return ease((ms - (SEARCH_END_MS + 1000)) / 2200);
+  return ease((ms - ROOF_MS) / (DIVE_END_MS - ROOF_MS));
 }
 
 /** The drone under the search: in with the city, swelling to the lock, then easing to a hum in the room. */
 export function droneLevel(ms: number): number {
-  if (ms < BLACK_END_MS) return 0.15 * ease(ms / BLACK_END_MS);
-  if (ms < SEARCH_END_MS)
-    return 0.15 + 0.85 * ease((ms - BLACK_END_MS) / (SEARCH_END_MS - BLACK_END_MS));
-  return 1 - 0.85 * ease((ms - (SEARCH_END_MS + 1500)) / 1800);
+  if (ms < SEARCH_END_MS) return ease(ms / SEARCH_END_MS);
+  return 1 - 0.85 * ease((ms - (ROOF_MS - 300)) / 1700);
 }
 
 /** The drone's pitch in Hz: it climbs through the search and the fall. */

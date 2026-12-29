@@ -10,6 +10,7 @@ type Props = {
   onHangUp?: ((keyboard: boolean) => void) | undefined;
   busy: boolean;
   suggestions: ReactNode;
+  first?: boolean;
 };
 
 export function LifeComposer({
@@ -20,8 +21,21 @@ export function LifeComposer({
   onHangUp,
   busy,
   suggestions,
+  first = false,
 }: Props) {
   const composing = useRef(false);
+  const heading = (
+    <div className="life-composer-heading">
+      <label htmlFor="life-intent" className={first ? "sr-only" : undefined}>
+        {onHangUp ? "What do you say?" : "What do you do?"}
+      </label>
+      {!onHangUp && onSuggest && (
+        <button type="button" className="life-link" onClick={onSuggest} disabled={busy}>
+          Suggest actions
+        </button>
+      )}
+    </div>
+  );
   return (
     <form
       className="life-composer"
@@ -30,19 +44,13 @@ export function LifeComposer({
         if (!busy && draft.trim()) onAct();
       }}
     >
-      <div className="life-composer-heading">
-        <label htmlFor="life-intent">{onHangUp ? "What do you say?" : "What do you do?"}</label>
-        {!onHangUp && onSuggest && (
-          <button type="button" className="life-link" onClick={onSuggest} disabled={busy}>
-            Suggest actions
-          </button>
-        )}
-      </div>
+      {!first && heading}
       {!onHangUp && suggestions}
       <div className="life-entry">
         <Textarea
           id="life-intent"
-          rows={2}
+          rows={first ? 1 : 2}
+          placeholder={first ? (onHangUp ? "What do you say?" : "Say or do anything…") : undefined}
           value={draft}
           readOnly={busy}
           onChange={(e) => onDraft(e.target.value)}
@@ -67,7 +75,7 @@ export function LifeComposer({
         />
         <div className="life-entry-actions">
           <button type="submit" className="life-act" disabled={busy || !draft.trim()}>
-            {onHangUp ? "Reply" : "Act"}{" "}
+            <span className={first ? "sr-only" : undefined}>{onHangUp ? "Reply" : "Act"}</span>{" "}
             <ArrowRight size={18} aria-hidden="true" className="life-act-arrow" />
           </button>
           {onHangUp && (
@@ -82,6 +90,7 @@ export function LifeComposer({
           )}
         </div>
       </div>
+      {first && heading}
       <p className="life-composer-keys">
         Enter to {onHangUp ? "reply" : "act"} <span aria-hidden="true">/</span> Shift + Enter for a
         new line

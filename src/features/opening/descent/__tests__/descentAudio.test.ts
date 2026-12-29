@@ -5,9 +5,16 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const music = vi.hoisted(() => ({ enabled: true, ducks: [] as number[], releases: 0 }));
+const music = vi.hoisted(() => ({
+  enabled: true,
+  volume: 0.35,
+  ducks: [] as number[],
+  releases: 0,
+}));
 vi.mock("@/features/music/musicDirector", () => ({
   isMusicEnabled: () => music.enabled,
+  getPlayerState: () => ({ volume: music.volume }),
+  subscribePlayer: () => () => undefined,
   duckMusic: (_ms: number, depth?: number) => music.ducks.push(depth ?? 0.65),
   releaseDuck: () => {
     music.releases += 1;
@@ -96,6 +103,16 @@ describe("the sound of the descent", () => {
     expect(music.ducks).toEqual([]);
   });
 
+  it("does not override a player who has turned the volume down to zero", async () => {
+    const { acquireDescentAudio } = await import("../descentAudio");
+    music.volume = 0;
+    try {
+      expect(acquireDescentAudio()).toBeNull();
+      expect(made.contexts).toBe(0);
+    } finally {
+      music.volume = 0.35;
+    }
+  });
   it("is silent in a browser with no audio, and does not throw", async () => {
     vi.stubGlobal("window", {
       setTimeout: globalThis.setTimeout,
@@ -119,22 +136,21 @@ describe("the sound of the descent", () => {
       audio.update(ms, prev);
       prev = ms;
     }
-    audio.hinge();
+    audio.inside("A recording");
     audio.landed();
     expect(made.contexts).toBe(1);
   });
 
-  it("keeps being played with after it lands: keys, signs and a door, none of which throw", async () => {
+  it("plays the sound of the shelf item and releases it with the door", async () => {
     const { acquireDescentAudio, landDescentAudio, liveDescentAudio } =
       await import("../descentAudio");
     acquireDescentAudio();
     landDescentAudio();
     const audio = liveDescentAudio()!;
-    for (let i = 0; i < 20; i++) audio.type();
-    audio.sign();
+    audio.inside("A toy");
     audio.door();
     audio.dispose();
-    audio.type();
+    audio.inside();
     expect(made.contexts).toBe(1);
   });
 

@@ -27,6 +27,7 @@ import {
 import {
   isEveningAction,
   readCashFound,
+  readFirstNight,
   readGmNotes,
   readGmStakes,
   readRoomMadeUp,
@@ -91,7 +92,9 @@ function lived(events: readonly Row[], here: string): Lived[] {
     if (typeof data?.at === "string" && data.at !== here)
       row.at = getPlace(data.at)?.name ?? data.at;
     if (typeof data?.day === "number") row.day = data.day;
-    row.scene = [row.scene, e.summary].filter(Boolean).join("\n\n");
+    const first = readFirstNight(e.data);
+    if (first) row.player = `${first.label}. ${first.line}`;
+    row.scene = [row.scene, first?.lead, e.summary].filter(Boolean).join("\n\n");
   }
   return out;
 }

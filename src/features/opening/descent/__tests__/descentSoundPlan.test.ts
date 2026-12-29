@@ -35,15 +35,15 @@ describe("the score", () => {
     expect(ticksBetween(0, CITY_END_MS)).toEqual([]);
     expect(ticksBetween(SEARCH_END_MS, DIVE_END_MS)).toEqual([]);
     const ticks = ticksBetween(CITY_END_MS, SEARCH_END_MS);
-    expect(ticks.length).toBeGreaterThan(30);
+    expect(ticks.length).toBeGreaterThan(8);
     expect(ticks[1]!.at - ticks[0]!.at).toBe(TICK_EVERY_MS);
     expect(ticks[0]!.along).toBeLessThan(0.1);
     expect(ticks[ticks.length - 1]!.along).toBeGreaterThan(0.9);
   });
 
   it("never plays a moment twice across two spans that join", () => {
-    const a = cuesBetween(6000, 6600);
-    const b = cuesBetween(6600, 7200);
+    const a = cuesBetween(1100, 1500);
+    const b = cuesBetween(1500, 1900);
     expect(a.oneShots.filter((k) => b.oneShots.includes(k))).toEqual([]);
     expect(a.heartbeats.filter((t) => b.heartbeats.includes(t))).toEqual([]);
   });
@@ -53,7 +53,7 @@ describe("the score", () => {
     expect(jump.oneShots).not.toContain("lock");
     expect(jump.ticks).toEqual([]);
     expect(jump.heartbeats.every((t) => t > 8800 - CUE_WINDOW_MS)).toBe(true);
-    expect(cuesBetween(8700, 9100).oneShots).toContain("window");
+    expect(cuesBetween(DIVE_END_MS - 250, DIVE_END_MS + 10).oneShots).toContain("window");
   });
 });
 

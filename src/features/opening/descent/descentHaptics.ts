@@ -1,6 +1,5 @@
 /**
- * A phone in the hand at the two moments that matter: the lock, and the cut to
- * the prose. A browser without vibration, and anybody who has asked for less
+ * A brief pulse when the name resolves. A browser without vibration and anyone who has asked for less
  * motion, gets nothing.
  */
 export function haptic(pattern: number[]): void {
@@ -18,5 +17,4 @@ export function haptic(pattern: number[]): void {
   }
 }
 
-export const LOCK_BUZZ = [30, 40, 30];
-export const HINGE_BUZZ = [70];
+export const LOCK_BUZZ = [26];

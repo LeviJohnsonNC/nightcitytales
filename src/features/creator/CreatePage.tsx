@@ -1,7 +1,13 @@
+import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { MAP_PICTURE } from "@/features/atlas/mapWarp";
+import { useChargenStore } from "@/features/chargen/store";
 import { useDraftSync } from "@/features/chargen/useDraftSync";
-import { Curtain } from "@/features/opening/descent/Curtain";
-import { armDescent, disarmDescent } from "@/features/opening/descent/descentClock";
+import { Descent } from "@/features/opening/descent/Descent";
+import { armDescent, carryHome, disarmDescent } from "@/features/opening/descent/descentClock";
+import { factsForHome } from "@/features/opening/descent/descentFacts";
+import { warmHome } from "@/features/opening/descent/windows";
+import { homeNow, shelfThingNow } from "./street";
 import { Chair } from "./Chair";
 import { putOnFile, type Gone } from "./saveOps";
 import { sitBack, sitDown, useSeat } from "./seat";
@@ -13,6 +19,12 @@ export function CreatePage({ userId, draftId }: { userId: string; draftId: strin
     sitBack(userId, draftId, draft),
   );
   const leaving = useSeat((s) => s.leaving);
+  const filed = useSeat((s) => s.page === "file");
+  useEffect(() => {
+    if (!filed) return;
+    new Image().src = MAP_PICTURE.src;
+    warmHome(homeNow(useChargenStore.getState()));
+  }, [filed]);
 
   const leave = async (to: Gone["to"]) => {
     if (useSeat.getState().leaving) return;
@@ -22,6 +34,21 @@ export function CreatePage({ userId, draftId }: { userId: string; draftId: strin
     try {
       const gone = await putOnFile(to);
       if (!gone.opens) disarmDescent();
+      else {
+        const state = useChargenStore.getState();
+        const { placeKey, kind } = homeNow(state);
+        carryHome(
+          gone.id,
+          factsForHome({
+            key: placeKey,
+            kind,
+            name: state.name,
+            handle: state.handle,
+            role: state.roleId,
+            shelf: shelfThingNow(state) ?? null,
+          }),
+        );
+      }
       const params = { id: gone.id };
       await (gone.to === "play"
         ? navigate({ to: "/play/$id", params })
@@ -47,10 +74,6 @@ export function CreatePage({ userId, draftId }: { userId: string; draftId: strin
         </button>
       </div>
     );
-  return (
-    <>
-      <Chair leave={(to) => void leave(to)} unsaved={unsaved} />
-      {leaving === "play" && <Curtain />}
-    </>
-  );
+  if (leaving === "play") return <Descent facts={null} saving />;
+  return <Chair leave={(to) => void leave(to)} unsaved={unsaved} />;
 }
