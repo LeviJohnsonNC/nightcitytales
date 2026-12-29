@@ -45,7 +45,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ChevronDown, House, ShoppingBag } from "lucide-react";
+import { ChevronDown, House, MessageSquare, ShoppingBag } from "lucide-react";
 import {
   A_NIGHT_AT_THE_OPERA,
   formatLifeClock,
@@ -861,9 +861,11 @@ export function LifeScreen(props: { campaignId: string }) {
 function CampaignLife({ campaignId }: { campaignId: string }) {
   const life = useLife(campaignId);
   const [homeOpen, setHomeOpen] = useState(false);
+  const switchingView = useRef(false);
   const bundle = life.bundle;
   // Theirs only while they are standing in it, and not with somebody swinging at them.
-  const inside = homeOpen && !!bundle?.homeRoom && homeOf(bundle).here && !life.fight;
+  const myRoom = bundle?.homeRoom && homeOf(bundle).here ? bundle.homeRoom : null;
+  const inside = homeOpen && !!myRoom && !life.fight;
   const atlas = useCityMap({
     compact: true,
     bundle,
@@ -1402,13 +1404,47 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   });
   const featured = moment.portrait;
   const scene = sceneArt(locationKey);
-  const myRoom = bundle.homeRoom && homeOf(bundle).here ? bundle.homeRoom : null;
   // In their own room, the picture is of their own room, once they have been in it.
   const picture =
     myRoom && moment.scene.title === scene.title ? pictureOf(bundle.campaign.id, myRoom.at) : null;
+  // Both views unmount on a switch. Return focus only after an explicit choice,
+  // including when the apartment has to load before its controls are ready.
+  const focusSelectedView = (button: HTMLButtonElement | null) => {
+    if (button && switchingView.current) {
+      switchingView.current = false;
+      button.focus();
+    }
+  };
+  const switchView = () => {
+    switchingView.current = true;
+    if (inside) setHomeOpen(false);
+    else void goHome();
+  };
+  const homeSwitch = myRoom && !life.fight && (
+    <div role="group" aria-label="Home view" className="life-home-switch">
+      <button
+        type="button"
+        aria-pressed={!inside}
+        ref={!inside ? focusSelectedView : undefined}
+        onClick={inside ? switchView : undefined}
+      >
+        <MessageSquare aria-hidden size={20} />
+        Scene
+      </button>
+      <button
+        type="button"
+        aria-pressed={inside}
+        ref={inside ? focusSelectedView : undefined}
+        disabled={!inside && life.travelBusy}
+        onClick={inside ? undefined : switchView}
+      >
+        <House aria-hidden size={20} />
+        Your place
+      </button>
+    </div>
+  );
   const localActions = (faces.length > 0 ||
     sellerHere ||
-    myRoom ||
     (atHome && bundle.character.character.role === "tech")) && (
     <div className="life-presence">
       <SceneFaces faces={faces} compact />
@@ -1421,17 +1457,6 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
             onClick={() => openShop(sellerHere.id)}
           >
             Browse the counter
-          </button>
-        )}
-        {myRoom && (
-          <button
-            type="button"
-            className="life-link"
-            disabled={life.travelBusy}
-            onClick={() => void goHome()}
-          >
-            <House aria-hidden className="mr-1.5 inline size-4" />
-            Your place
           </button>
         )}
         {atHome && bundle.character.character.role === "tech" && (
@@ -1483,10 +1508,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
               life={life}
               onMap={atlas.show}
               planning={atlas.open}
-              key={bundle.homeRoom!.at}
-              home={bundle.homeRoom!}
+              key={myRoom.at}
+              home={myRoom}
               talk={talkFrom(() => setHomeOpen(false))}
-              onClose={() => setHomeOpen(false)}
+              viewSwitch={homeSwitch}
             />
           </Suspense>
         </div>
@@ -1594,6 +1619,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       <span className="life-scene-clock">{formatLifeClock(bundle.clock)}</span>
                     </div>
                   )}
+                  {illustrated && homeSwitch}
                   {/* What happened on the job they just finished: the peak, and what it left open. */}
                   {previously && bundle.lastFrame && (
                     <PreviouslyCard

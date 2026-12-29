@@ -4,7 +4,7 @@
  * light outside is the clock's, and the story's text box is still there: a room is somewhere to
  * be, not a pause in the game. */
 import { MirrorButton } from "../likeness/MirrorButton";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { House } from "lucide-react";
 import { districtOfPlace, formatLifeClock, formatTimeOfDay } from "@/engine";
@@ -51,7 +51,7 @@ export function AtHome({
   talk,
   onMap,
   planning,
-  onClose,
+  viewSwitch,
 }: {
   life: Life;
   home: LivedIn;
@@ -63,7 +63,7 @@ export function AtHome({
     bearing: number,
   ) => void;
   talk: Talk;
-  onClose: () => void;
+  viewSwitch: ReactNode;
 }) {
   const bundle = life.bundle!;
   const id = bundle.campaign.id;
@@ -319,11 +319,7 @@ export function AtHome({
         had: bundle.home.had,
         humanity: humanityIn(seen.home, vitals, bundle.cyberware, seen.pets),
       })}
-      leave={
-        <button type="button" className="hm-icon hm-leave" onClick={onClose}>
-          Leave
-        </button>
-      }
+      viewSwitch={viewSwitch}
       help={(seen) =>
         seen.doing === "sleep"
           ? `Sleeping until ${formatTimeOfDay(wakeAt(clock).minute)}. ${press()} the floor to stay up.`
