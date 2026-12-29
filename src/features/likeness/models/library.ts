@@ -297,6 +297,15 @@ class Library {
     return results.find((r) => r.status === "rejected");
   }
 }
+// The hunter stores red and cyan visor lights on separate joints.
+// A standalone machine portrait needs the same visibility mask as
+// the board, even though it never takes damage in that view.
+export function needsCombatShader(mode: Mode, packs: ReadonlySet<string>) {
+  if (mode === "board" || mode === "brief") return true;
+  for (const pack of packs) if (isMachine(pack)) return true;
+  return false;
+}
+
 const catalogs = new WeakMap<GL, Library>();
 export function library(gl: GL, packs: ReadonlySet<string>, mode: Mode, finish = "") {
   // The signature file carries the Solo's original head. Any selection
@@ -306,7 +315,7 @@ export function library(gl: GL, packs: ReadonlySet<string>, mode: Mode, finish =
     : mode === "portrait" && !packs.has("signature")
       ? "portrait"
       : "mixed";
-  const combat = mode === "board" || mode === "brief";
+  const combat = needsCombatShader(mode, packs);
   let store = catalogs.get(gl);
   if (!store) {
     store = new Library(gl, kind, finish, combat);

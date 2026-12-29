@@ -6,6 +6,7 @@ import { CAST } from "@/features/skirmish/skirmishCast";
 import { design } from "../models/design";
 import { readModel } from "../models/format";
 import { castsFringe, fringeOf, SECTORS } from "../models/fringe";
+import { needsCombatShader } from "../models/library";
 import { boardFile, detailFile } from "../models/packs";
 import { PANEL_COUNT, reflectors, writePanels } from "../models/reflectedLight";
 
@@ -71,6 +72,16 @@ describe("light reflected onto one person", () => {
     expect(amount(0.4)).toBeLessThan(amount(1));
     expect(amount(1)).toBe(1);
   });
+});
+
+it("preserves the hunter visor mask in a portrait and the wound mask in a fight", () => {
+  const sitter = new Set(["fitted-kaia", "detail"]);
+  expect(needsCombatShader("portrait", sitter)).toBe(false);
+  expect(needsCombatShader("room", sitter)).toBe(false);
+  expect(needsCombatShader("brief", sitter)).toBe(true);
+  expect(needsCombatShader("board", sitter)).toBe(true);
+  const hunter = CAST.magpie.thing!;
+  expect(needsCombatShader("portrait", new Set([detailFile(hunter)]))).toBe(true);
 });
 
 function trace(name: string, file: (name: string) => string) {
