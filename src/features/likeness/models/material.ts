@@ -9,7 +9,7 @@ import { complexion } from "./complexion";
 import { fit } from "./tailor";
 import { WOUNDS } from "@/features/skirmish/figures/shaders";
 import { bind } from "./hands";
-import { COLLAR_FLEX, SHOULDER_FLEX, FINISH as F } from "./format";
+import { COLLAR_FLEX, SHOULDER_FLEX, FINISH as F, STRIDE } from "./format";
 
 // Back of the neck. The jaw and neck have independent UVs and the neck
 // follows the shoulders. Meet on a single patch of skin behind the ears.
@@ -20,13 +20,34 @@ float nape(vec3 p){
 }
 `;
 
-// A context with only the standard meshes can drop the extra skin,
-// eye and cloth branches at compile time. The mixed program still
-// chooses the fitting independently on each draw.
-const fitting = (mixed: boolean) => (mixed ? "(reg[2].y<0.)" : "false");
+// A bare sitting has only fitted heads and no equipment to light. Keep
+// the same materials and let the compiler discard the unreachable branches.
+// The full program can share one canvas across both kinds of head.
+export type Lighting = "standard" | "portrait" | "mixed";
+const fitting = (light: Lighting) =>
+  light === "mixed" ? "(reg[2].y<0.)" : String(light === "portrait");
 
-export const vertex = (mixed: boolean) => `#version 300 es
-#define FITTED ${fitting(mixed)}
+// These are the optional finishes under #if EQUIPMENT below. Check the
+// packed data as it arrives so a new accessory, even in a shared file,
+// always gets the full shader before its first draw.
+export function needsEquipment(vertices: Uint8Array) {
+  for (let i = 22; i < vertices.length; i += STRIDE) {
+    const id = vertices[i]!;
+    if (
+      (id >= F.ceramic && id <= F.hat) ||
+      (id >= F.canvas && id <= F.signal) ||
+      id === F.titanium ||
+      id === F.utility ||
+      (id >= F.suede && id <= F.turbine) ||
+      (id >= F.laminate && id <= F.twill)
+    )
+      return true;
+  }
+  return false;
+}
+
+export const vertex = (light: Lighting) => `#version 300 es
+#define FITTED ${fitting(light)}
 precision highp float;
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 normalFlex;
@@ -268,8 +289,9 @@ void main() {
   part=int(material.z+.5);
 }`;
 
-export const fragment = (mixed: boolean, finish = "") => `#version 300 es
-#define FITTED ${fitting(mixed)}
+export const fragment = (light: Lighting, finish = "") => `#version 300 es
+#define FITTED ${fitting(light)}
+#define EQUIPMENT ${light === "portrait" ? 0 : 1}
 precision highp float;
 in vec3 N;
 in vec3 W;
@@ -392,10 +414,13 @@ void main(){
   bool hair=part==${F.hair};
   bool metal=part==${F.alloy} || part==${F.bright};
   float cornea=0.;
-  bool vex=reg[2].y>0.;
+  bool vex=${light === "portrait" ? "false" : "reg[2].y>0."};
+#if EQUIPMENT
   if(part>=${F.chassis} && part<=${F.turbine}){
     base=industrial(part,uv,fres,glossy,hard,glint);
-  }else if(FITTED && part==${F.cornea}){
+  }else
+#endif
+  if(FITTED && part==${F.cornea}){
     base=globeColor(uv,normal,glint);
     hard=108.;
     glossy=.028;
@@ -677,6 +702,7 @@ void main(){
          glossy+=.072;
       }
     }else{base=mix(base,vec3(.079,.058,.051),.28);glossy=.016;hard=24.;}
+#if EQUIPMENT
   }else if(part==${F.utility}){
     base=swatch(utilityMap,vec2(1254),uv,by);
     float shade=smoothstep(.07,.44,base.r-base.b);
@@ -687,20 +713,23 @@ void main(){
     vec3 tex=texture(hide,uv.xy/vec2(1774,887),-.31).rgb;
     base=vec3(.061,.041,.027)+tex*vec3(1.19,.872,.651);
     glossy=.045;hard=33.;
+#endif
   }else if(part==${F.glove}){
     vec3 relief=swatch(sleeves,vec2(1536,1024),uv,by);
     base=vec3(.149,.148,.166)*(.27+relief.r*1.17);
     glossy=.057;hard=37.;
+#if EQUIPMENT
   }else if(part==${F.titanium}){
     base=chromeFinish(swatch(titaniumMap,vec2(1254),uv,by),true,glossy,hard);
     metal=true;
-   }else if(part==${F.barrier}){
+  }else if(part==${F.barrier}){
     // Fold the woven swatch at the joins instead of stretching a single
     // narrow strip across the height of a full riot shield.
     vec2 grain=abs(fract(uv.xy/vec2(504.,144.)) * 2. - 1.);
     vec3 plate=texture(hardware,(vec2(910.,94.)+grain*vec2(244.,67.))/vec2(1536.,1024.)).rgb;
     base=mix(plate,dye(plate,paint[5],.27),.55);
     glossy=.105;hard=43.;
+#endif
   }else if(part==${F.road}){
     vec3 worn=swatch(hardware,vec2(1536,1024),uv,by);
     float seam=smoothstep(.115,.335,worn.r-worn.g);
@@ -727,17 +756,20 @@ void main(){
       float led=smoothstep(.22,.52,max(base.b-base.r,base.r-base.b))*smoothstep(.49,.81,max(base.r,base.b));
       base+=led*base*.62;
     }
+#if EQUIPMENT
   }else if(part==${F.vest}||part==${F.guard}){
     base=lamination(uv,by);
     glossy=condition.x;hard=29.+166.*condition.x;
     if(part==${F.vest})badge(base,glossy);
     base=abrasion(base,bound);
+#endif
   }else if(part==${F.webbing}){
     float crosshatch=.029*sin(.54*uv.y+sin(uv.x)*.89);
     float seam=max(band(uv.x,7.,1.62),band(uv.x,58.,1.62));
     float thread=.117*seam*step(.42,fract(uv.y*.112));
     base=vec3(.083,.078,.1)+crosshatch+thread+.036*seam;
     glossy=.043;hard=29.;
+#if EQUIPMENT
   }else if(part==${F.piping}){
     base=abrasion(armorDye[1]*.86,bound);
     hard=37.;glossy=.11;
@@ -818,6 +850,7 @@ void main(){
       base=mix(base*(.48+.86*scratch),plate,smoothstep(.29,.61,scratch)*.86);
       glossy=.12;hard=48.;
     }
+#endif
   }else if(part==${F.led}){
     base=headDye[2]*1.34;glint=.18;
   }else if(part==${F.hatEdge}){
@@ -1114,6 +1147,7 @@ void main(){
   if(part==${F.frame}||part==${F.laminate})shade+=.122*bandlight;
   if(part==${F.nickel})shade+=.19*bandlight*ao;
   if(part==${F.lens})shade+=.096*bandlight;
+#if EQUIPMENT
   if(part==${F.faceglass}){
     // A second, tinted reflection beneath the bright outer pane. Drive
     // this from the view and the two scene lights, including in still mode.
@@ -1124,6 +1158,7 @@ void main(){
     shade+=.38*bandlight+headDye[2]*(fres*.23+.11*pane)+city*(.105*side+.13*pane);
   }
   if(part==${F.ceramic})shade+=.072*bandlight*ao;
+#endif
   if(part==${F.iris})shade+=.51*bandlight*ao;
   if(part==${F.chassis}||part==${F.graphite})shade+=.108*bandlight*ao;
   if(scalp||neck){

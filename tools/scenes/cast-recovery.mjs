@@ -59,10 +59,13 @@ try {
     let actors, rigs, uniforms;
     window.test = {
       choose(fitted) {
-        actors = [
+        this.show([
           CAST.solo.look,
           fitted === "solo" ? CAST.solo.look : fitted ? CAST.netrunner.look : CAST.saint.look,
-        ];
+        ]);
+      },
+      show(looks) {
+        actors = looks;
         rigs = actors.map(sitterForCard);
         uniforms = rigs.map((r) => r.parts.map((p) => p.part));
       },
@@ -199,9 +202,9 @@ try {
     const mixed = test.render().alpha;
     test.choose(false);
     await test.load();
-    return [first.mixed, second.mixed, bank.light === second, mixed.every((n) => n > 12000)];
+    return [first.kind, second.kind, bank.light === second, mixed.every((n) => n > 12000)];
   });
-  assert.deepEqual(transition, [false, true, true, true]);
+  assert.deepEqual(transition, ["standard", "mixed", true, true]);
   await sample("returned", [true, true]);
   assert.deepEqual(results.returned.alpha, results.normal.alpha);
   await page.evaluate(async () => {
@@ -232,6 +235,41 @@ try {
     await sample("restored", [true, true]);
     assert.deepEqual(results.restored.alpha, results.mixed.alpha);
   }
+  // Start with a fitted head, then load armor on another fitted head.
+  // The new mesh finishes alone must trigger the upgrade, without Vex.
+  const fitting = await page.evaluate(async () => {
+    const [{ dressed }, { BASE_FACE }, { CAST }] = await Promise.all([
+      import("/src/features/creator/figureLook.ts"),
+      import("/src/engine/likeness.ts"),
+      import("/src/features/skirmish/skirmishCast.ts"),
+    ]);
+    const look = (outfit) =>
+      dressed({ role: "tech", manner: "steady", outfit, face: { ...BASE_FACE, hair: "bun" } });
+    const pair = [look("asia_pop"), look("businesswear")];
+    const test = window.test;
+    test.open("portrait");
+    test.show(pair);
+    await test.load();
+    const bank = test.studio.models.bank;
+    const first = bank.light.kind;
+    const before = test.render().alpha;
+    test.show([pair[0], CAST.bulwark.look]);
+    await test.load();
+    const second = bank.light;
+    const armored = test.render();
+    test.show(pair);
+    await test.load();
+    return {
+      kinds: [first, second.kind],
+      retained: bank.light === second,
+      equipped: armored.ready.every(Boolean) && armored.alpha.every((n) => n > 12000),
+      before,
+      after: test.render().alpha,
+    };
+  });
+  assert.deepEqual(fitting.kinds, ["portrait", "mixed"]);
+  assert.ok(fitting.retained && fitting.equipped);
+  assert.deepEqual(fitting.after, fitting.before);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ results, restored }));
 } finally {
