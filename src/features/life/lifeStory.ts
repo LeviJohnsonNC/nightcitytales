@@ -43,7 +43,7 @@ import { goodAtOf } from "@/features/campaign/fromBefore";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import type { Campaign, CampaignEvent, CampaignNpc } from "@/lib/backend";
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
-import { runOf, type HeldRun, type JobRun } from "./lifeJob";
+import { feeInWords, runOf, type HeldRun, type JobRun } from "./lifeJob";
 
 export type LifeStory = JobRun & { story: Story; moves: StoryMove[] };
 
@@ -87,7 +87,8 @@ const roleOf = (npc: CampaignNpc) => castMemberFrom(npc)?.role ?? "met";
 /** Whoever the player could ask along. Not the one who passed the work on, who has never
  * heard of it, and nobody who is in it already. */
 export function couldCome({ story: run, npcs = [], campaign }: AtStory & Knows) {
-  if (!run || partnerIn(run.moves)) return [];
+  // On somebody's own night it is the two of them, and nobody else.
+  if (!run || run.story.brings || partnerIn(run.moves)) return [];
   const not = new Set([
     run.broker.key,
     ...run.story.people.map((p) => p.id),
@@ -137,6 +138,16 @@ function playedPartner(partner: NonNullable<ReturnType<typeof partnerNow>>) {
     look,
   };
 }
+
+/** Whoever brought the player along on a night of their own is somebody in it as well as who
+ * they always are, so they are told as one person who is both. */
+const ownNight = (
+  partner: ReturnType<typeof playedPartner>,
+  own: ReturnType<typeof played> | null | undefined,
+) =>
+  own
+    ? { ...partner, is: `${partner.is} ${own.is}.`, wants: own.wants, shows: own.shows }
+    : partner;
 
 /** Whether going there is going to something in the story, which gets a scene of its own. */
 export function leadsTo(at: AtStory, placeKey: string): boolean {
@@ -230,9 +241,12 @@ export function storyForGm(
     (p) => (here.includes(p) || brought.includes(p.id)) && !now.flags.has(`${p.id}.out`),
   );
   const partner = partnerNow(input);
+  const own = partner && present.find((p) => p.id === partner.id);
   const reach = [
-    ...(partner ? [playedPartner(partner)] : []),
-    ...present.map((p) => played(story, now, p, whereIs(p, now) === "with" ? "with" : "here")),
+    ...(partner ? [ownNight(playedPartner(partner), own && played(story, now, own, "with"))] : []),
+    ...present
+      .filter((p) => p !== own)
+      .map((p) => played(story, now, p, whereIs(p, now) === "with" ? "with" : "here")),
     ...phone.filter((p) => !present.includes(p)).map((p) => played(story, now, p, "phone")),
   ];
   // With somebody in the way, what else could be done here waits for what comes of them.
@@ -250,7 +264,7 @@ export function storyForGm(
       const spot = story.spots.find((s) => s.id === fight.at);
       const beside = [
         ...(partner ? [partner.id] : []),
-        ...sideOf(fight.beside, now).filter((id) => !who.includes(id)),
+        ...sideOf(fight.beside, now).filter((id) => !who.includes(id) && id !== partner?.id),
       ].slice(0, 3);
       // Somebody who is there to be looked after is not also there to be told what to do.
       const guard = planOf(story, fight.id, now)?.goal?.guard;
@@ -278,7 +292,7 @@ export function storyForGm(
     goal: firstOf(story.goal, now)!.is,
     broker: broker.name,
     brokerId: broker.key,
-    pays: `${payout}eb`,
+    pays: feeInWords(payout),
     by: `the end of day ${now.due}: ${daysLeft(now.due - input.campaign.day)}`,
     knows: now.notes.slice(-PACKET_BUDGET.storyNotes).map((n) => n.note),
     here: spots.map((s) => ({
@@ -373,7 +387,9 @@ export function storyCard({
         minutes: travelMinutes(from, placeKey, vehicle ?? undefined),
       })),
     /** Whoever is where the player is, met or not. */
-    near: peopleHere(story, now, { placeKey: from }).here.map((p) => p.id),
+    near: peopleHere(story, now, { placeKey: from })
+      .here.map((p) => p.id)
+      .filter((id) => id !== story.brings),
     /** What they know, newest first. */
     knows: [...now.notes].reverse().map((n) => n.note),
     /** Where somebody has told them to look, until they have. */
@@ -381,7 +397,7 @@ export function storyCard({
       .filter((s) => s.hint && now.hinted.has(s.id) && !now.flags.has(s.id))
       .map((s) => s.hint!),
     people: story.people
-      .filter((p) => now.flags.has(`${p.id}.met`))
+      .filter((p) => now.flags.has(`${p.id}.met`) && p.id !== story.brings)
       .map((p) => ({
         id: p.id,
         name: p.name,

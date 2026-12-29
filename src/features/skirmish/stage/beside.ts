@@ -4,7 +4,7 @@
 import type { SkirmishEvent } from "@/engine/skirmish";
 import { CALL, REACH, SHOUT } from "../figures/moves";
 import { nameOf } from "../skirmishCast";
-import { pairOf } from "../skirmishGear";
+import { learnedOf, pairOf } from "../skirmishGear";
 import { turnsLeft } from "../skirmishWords";
 import type { Director } from "./director";
 import type { Beat } from "./script";
@@ -26,6 +26,8 @@ export function* besides(d: Director, e: SkirmishEvent): Beat {
       return yield* staunch(d, e);
     case "pair":
       return yield* together(d, e);
+    case "learned":
+      return yield* shown(d, e);
   }
 }
 
@@ -91,6 +93,24 @@ function* staunch(d: Director, e: Of<"staunch">): Beat {
   d.pop(e.targetId, "They will live", "good");
   yield 760;
   done(d);
+}
+
+/** Nobody there but them, and the name of whoever it came from. */
+function* shown(d: Director, e: Of<"learned">): Beat {
+  const you = d.troupe.get(e.id);
+  d.tell(() => {}, { learned: { as: e.as, from: e.from, used: true } });
+  d.cinema(true);
+  d.acting = e.id;
+  d.lens?.set({ dark: 0.55, cold: 0.3 });
+  d.camera.frame([you.body.at], 2.3, 420, { snap: true, roll: -1.4, creep: 0.06 });
+  if (e.targetId) face(you, d.troupe.get(e.targetId).body.at);
+  d.sound.play("breath", d.pan(e.id), 0.9);
+  yield 260;
+  d.effects?.ring(you.body.at, 1.5, OURS, 520);
+  d.pop(e.id, learnedOf(e.as).name, "good");
+  yield 640;
+  done(d);
+  yield 80;
 }
 
 /** One look between them, and the name of it. What it comes to is told after, as it happens. */

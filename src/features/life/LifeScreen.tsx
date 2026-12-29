@@ -18,6 +18,7 @@ import {
   AGENT_CALL_ENDED,
   FIXER_VENDOR,
   readAgentCallEventData,
+  calledBy,
   readSceneCombatEnd,
   shopsAt,
   travelMinutes,
@@ -535,6 +536,7 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
   if (!hook) return null;
 
   const { offer, terms, mission } = hook;
+  const free = !terms.basePayout;
   const raised = terms.payout !== terms.basePayout;
   const learned = knownTerms(terms, offer);
   const asks = openAsks(terms);
@@ -561,7 +563,7 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
             aria-label="Toggle job offer details"
           >
             <div className="min-w-0 flex-1">
-              <Label>Work on the table</Label>
+              <Label>{free ? "Somebody is asking" : "Work on the table"}</Label>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h3 className="text-base font-bold">{mission.title}</h3>
                 <p className="text-sm text-muted-foreground">
@@ -573,7 +575,9 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
                       {terms.basePayout}eb
                     </span>
                   )}
-                  <span className="font-bold text-neon-pink">{terms.payout}eb</span>
+                  <span className="font-bold text-neon-pink">
+                    {free ? "Nobody is paying" : `${terms.payout}eb`}
+                  </span>
                   <span className="ml-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
                     {offer.district}
                   </span>
@@ -644,7 +648,10 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
               </div>
             )}
 
-            <p className="text-xs text-muted-foreground">Nothing starts until you say yes.</p>
+            <p className="text-xs text-muted-foreground">
+              Nothing starts until you say yes.
+              {free && ` Say no, and ${calledBy(offer.brokerName)} goes without you.`}
+            </p>
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
@@ -654,7 +661,7 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
                   life.acceptHook();
                 }}
               >
-                Take the job
+                {free ? "Go with them" : "Take the job"}
               </Button>
               <Button
                 size="sm"
@@ -666,7 +673,7 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
                   life.declineHook(reason || "Not this one.");
                 }}
               >
-                Turn it down
+                {free ? "Not this time" : "Turn it down"}
               </Button>
               <input
                 value={reason}

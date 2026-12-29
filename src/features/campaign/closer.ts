@@ -15,6 +15,7 @@ import {
   isAbout,
   isPlayersWord,
   momentSays,
+  readTheirId,
   stepFor,
   stepSays,
   wentCold,
@@ -27,7 +28,9 @@ import {
   readFinishedWith,
   readFriendCame,
   readGrewCloser,
+  readJobSettledMeta,
   readLifeFightMarks,
+  readStoryEnd,
   type GrewCloser,
 } from "@/engine/ledger";
 import {
@@ -53,6 +56,8 @@ export type Closeness = {
   key: string;
   name: string;
   step: CloserStep;
+  /** The day they came to it. Null while they only know each other. */
+  since: number | null;
   /** What the two of them have been through, oldest first. */
   had: { moment: Moment; day: number }[];
   /** As far as the two of them can get. */
@@ -80,6 +85,22 @@ type Measured = {
   live: readonly string[];
 };
 
+/** Whose nights the player was there for (`engine/theirs`), and what each of them was good at.
+ * Read off the receipts, so it is true whatever has become of them since. */
+export const nightsThere = (settledJobs: readonly Pick<CampaignEvent, "data">[]) =>
+  settledJobs.flatMap((r) => {
+    const { missionId, day } = readJobSettledMeta(r.data);
+    const theirs = readTheirId(missionId);
+    return theirs && readStoryEnd(r.data)?.there ? [{ ...theirs, day }] : [];
+  });
+
+/** What one of them showed the player how to do, which stays with the player whatever has
+ * become of whoever it was. */
+export function taughtBy(settledJobs: readonly Pick<CampaignEvent, "data">[]) {
+  const [first] = nightsThere(settledJobs);
+  return first ? { as: first.friend.good, from: calledBy(first.friend.name) } : null;
+}
+
 /** Every different thing the two of them have been through, off the campaign as it stands. */
 export function momentsWith(
   npc: CampaignNpc,
@@ -106,6 +127,7 @@ export function momentsWith(
     ...(evening ? ["evening" as const] : []),
     ...(fight ? ["fight" as const] : []),
     ...(job ? ["job" as const] : []),
+    ...(nightsThere(settledJobs).some((n) => n.friend.key === who.key) ? ["night" as const] : []),
   ];
 }
 
@@ -158,6 +180,10 @@ function read(
     key,
     name: npc.name,
     step,
+    since: about.reduce<number | null>(
+      (day, g) => ("step" in g && g.step === step ? (day ?? g.day) : day),
+      null,
+    ),
     most: mostWith(npc)!,
     met: !castMemberFrom(npc),
     had: had.filter((h, i) => had.findIndex((o) => o.moment === h.moment) === i),

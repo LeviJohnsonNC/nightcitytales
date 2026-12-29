@@ -18,6 +18,7 @@ import {
   type LifeFight,
   type LifeFightResult,
   type PlanNow,
+  type Story,
   type StoryMove,
 } from "@/engine";
 import { storyMovedEventData, type GmStakes } from "@/engine/ledger";
@@ -74,10 +75,11 @@ async function step(bundle: LifeBundle, on: LifeStory, what: Step): Promise<Life
 /** The first row there is: the day it was taken, which its last day is counted from. */
 export async function startTheStory(
   campaignId: string,
-  { id, days }: { id: string; days: { most: number } },
+  { id, days, brings, people }: Pick<Story, "id" | "days" | "brings" | "people">,
   day: number,
   hinted: string | null,
 ): Promise<void> {
+  const crew = people.find((p) => p.id === brings);
   await appendCampaignEvent({
     campaign_id: campaignId,
     type: LEDGER_EVENTS.storyMoved,
@@ -86,6 +88,7 @@ export async function startTheStory(
       missionId: id,
       day,
       ...(hinted && { hinted: [hinted] }),
+      ...(crew && { crew: { id: crew.id, name: crew.name } }),
     }) as unknown as Json,
   });
 }
@@ -206,8 +209,6 @@ export async function fightOnStory(
     people.map((p) => p.id).filter((x) => story.people.some((p) => p.id === x));
   const ending = calm && result.ending === "won" ? "calm" : result.ending;
   const dead = theirs(result.dead);
-  // Whoever is beaten is out of it. Whoever was talked round may yet be back.
-  const out = ending === "won" ? theirs(against) : theirs(result.down);
   const known = id && story.fights.some((f) => f.id === id);
   const { goal } = result;
   const plan = known ? planOf(story, id, on.now)?.goal : undefined;
@@ -215,12 +216,14 @@ export async function fightOnStory(
   const partner = partnerIn(run.moves);
   const down = [...result.dead, ...result.down].some((p) => p.id === partner?.id);
   const home = beside && partner && down && { ...partner, gone: true as const };
+  // Whoever is beaten is out of it. Whoever was talked round may yet be back.
+  const out = theirs([...(ending === "won" ? against : result.down), ...(home ? [home] : [])]);
   if (!known && !dead.length && !out.length && !home) return null;
   const after = await step(bundle, run, {
     ...(known && { fight: { id, ending, ...(goal && { goal }) } }),
     ...(home && { crew: home }),
     dead: some(dead),
-    out: some(out.filter((x) => !dead.includes(x))),
+    out: some([...new Set(out)].filter((x) => !dead.includes(x))),
     met: some(theirs(against).filter((x) => !on.now.flags.has(`${x}.met`))),
   } as Step);
   const now = storyNow(story, after.moves, bundle.clock.day);
@@ -245,10 +248,11 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
   const now = storyNow(story, moves, clock.day);
   if (!now.over) throw new Error("This job is not finished yet.");
   const closing = closeStory(story, now, now.over, payout);
-  const met = closing.pays > 0 && closing.brokerStanding >= 0;
+  // Nobody was ever going to pay for some of them, and seeing it through is what counts.
+  const met = (closing.pays > 0 || !story.pays) && closing.brokerStanding >= 0;
   // Somebody who saw it through beside them thinks the more of them for it.
   const partner = met && partnerNow(bundle);
-  if (partner) {
+  if (partner && partner.id !== run.broker.key) {
     // Whoever came at them does not count. Anybody else who did not go home does.
     const came = story.fights
       .filter((f) => now.flags.has(`${f.id}.over`))

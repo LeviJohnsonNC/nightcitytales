@@ -14,7 +14,7 @@ export type Offer = Askable & { asks: number; as: FriendRole };
 
 /** The same person is good at the same thing every time: what they were always good at, if the
  * player said, and otherwise what goes with who they are. */
-const hashed = (text: string) =>
+export const hashed = (text: string) =>
   [...text].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 export const goodAt = ({ id, role, good }: Pick<Askable, "id" | "role" | "good">): FriendRole =>
   good ??

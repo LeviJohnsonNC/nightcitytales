@@ -20,6 +20,7 @@ import {
   newMate,
   toldOf,
 } from "./mate";
+import { doLearned, learnedRefusal } from "./learned";
 import { doPair, pairRefusal } from "./pairs";
 import { spoken } from "./banter";
 import { finishable } from "./foes";
@@ -354,6 +355,8 @@ export function startFight(
     mate?: string;
     /** Which of `others` would bleed for the player, and who has something to say. */
     pair?: string;
+    /** What somebody showed the player how to do, and who. */
+    learned?: { as: FriendRole; from: string };
     voices?: Voice[];
   },
   rng: RNG = defaultRng,
@@ -415,6 +418,7 @@ export function startFight(
     ...(input.waves?.length && { waves: input.waves }),
     ...(input.mate && { mate: newMate(input.mate) }),
     ...(input.pair && { pair: { id: input.pair } }),
+    ...(input.learned && { learned: input.learned }),
     ...(input.voices?.length && { voices: input.voices }),
   });
   if (input.goal) setGoal(state, input.goal);
@@ -622,6 +626,8 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return helpRefusal(state, action.targetId);
     case "pair":
       return pairRefusal(state, action.targetId);
+    case "learned":
+      return learnedRefusal(state, action.targetId);
   }
 }
 /** Over to somebody, and at them with whatever they hit people with. */
@@ -657,6 +663,8 @@ function loud(state: Skirmish, action: SkirmishAction): boolean {
     case "work":
     case "pair":
       return true;
+    case "learned":
+      return state.learned?.as !== "sawbones";
     case "chrome":
       return pieceOf(state, action) === "wolvers" || pieceOf(state, action) === "cyberarm";
     case "item":
@@ -834,6 +842,9 @@ function does(
       break;
     case "pair":
       doPair(turn, action.targetId);
+      break;
+    case "learned":
+      doLearned(turn, action.targetId);
       break;
     case "help":
       doHelp(turn, action.targetId);

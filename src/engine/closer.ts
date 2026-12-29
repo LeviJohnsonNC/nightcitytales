@@ -13,11 +13,11 @@ import data from "@/data/rules/people-closer.json";
 import type { CastRole } from "./cast";
 import type { GoodAt } from "./yourPeople";
 
-export const MOMENTS = ["trouble", "word", "secret", "evening", "fight", "job"] as const;
+export const MOMENTS = ["trouble", "word", "secret", "evening", "fight", "job", "night"] as const;
 export type Moment = (typeof MOMENTS)[number];
 export const isMoment = (m: unknown): m is Moment => MOMENTS.some((x) => x === m);
 
-export const STEPS = ["know", "trust", "bleed"] as const;
+export const STEPS = ["know", "trust", "bleed", "family"] as const;
 export type CloserStep = (typeof STEPS)[number];
 export const isStep = (s: unknown): s is CloserStep => STEPS.some((x) => x === s);
 
@@ -42,12 +42,15 @@ export const troubleFrom = (role: CastRole): number | null =>
   (data.trouble.from as Partial<Record<CastRole, number>>)[role] ?? null;
 
 /** Which step that many different moments come to, for somebody who goes as far as `most`. */
-export function stepFor(moments: readonly Moment[], most: CloserStep = "bleed"): CloserStep {
-  const had = new Set(moments);
+export function stepFor(moments: readonly Moment[], most: CloserStep = "family"): CloserStep {
+  const night = moments.includes("night");
+  const had = new Set(moments.filter((m) => m !== "night"));
   const { needs, without } = data.steps.bleed;
   const step: CloserStep =
     had.size >= (had.has("trouble") ? needs : without)
-      ? "bleed"
+      ? night
+        ? "family"
+        : "bleed"
       : had.size >= data.steps.trust.needs
         ? "trust"
         : "know";
@@ -87,12 +90,15 @@ export function hintFor(input: {
   wouldVisit: boolean;
   /** As far as the two of them can get. */
   most?: CloserStep;
+  /** Whether there is a night of their own still to come. */
+  nights?: boolean;
   /** Somebody met by chance has no story of their own, and nothing on file to find out. */
   met?: boolean;
 }): string | null {
   const { name, disposition, step, had, inTrouble, promised, wouldVisit, met } = input;
   if (wentCold(disposition)) return data.cold;
-  if (cameTo(step, input.most ?? "bleed")) return null;
+  if (cameTo(step, input.most ?? "family")) return null;
+  if (cameTo(step, "bleed")) return input.nights ? fill(data.moments.night.hint, name) : null;
   const open = (m: Moment) => !had.includes(m);
   const { moments } = data;
   if (inTrouble && open("trouble")) return fill(moments.trouble.hint, name);
@@ -100,8 +106,11 @@ export function hintFor(input: {
   const next = (["secret", "evening", "word", "job", "fight"] as const).find(
     (m) => open(m) && (m !== "secret" || !met) && (m !== "evening" || wouldVisit),
   );
-  return fill(next ? moments[next].hint : data.later, name);
+  return next ? fill(moments[next].hint, name) : null;
 }
+
+/** When somebody asks the player along on a night of their own. */
+export const THEIR_NIGHTS = data.nights;
 
 /** Days in a bed for somebody who went down beside the player. */
 export const daysLaidUp = (saved: boolean): number =>

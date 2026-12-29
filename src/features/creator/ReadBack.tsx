@@ -108,6 +108,25 @@ function OneCard({ card }: { card: Card }) {
   );
 }
 
+// Only the named 5:4 tiles need these crops. Key by pin ID so a nickname or
+// a different deal can't move the frame. Other portraits keep the CSS default.
+const SHEET_FOCUS: Record<string, string> = {
+  "Sasha Bright-Ito": "50% 8%",
+  "Wren Kovalenko": "50% 18%",
+  'Beniamino "Benny" Sarto': "50% 7%",
+  "Song Ha-eun": "50% 6%",
+  "fixer:Ilsa Bräun": "50% 2%",
+  'fixer:Marcus "Tally" Oyelaran': "50% 6%",
+  "fixer:Dinh Bao Tran": "50% 18%",
+  "fixer:Yuri Pastrana": "50% 4%",
+  "fixer:Kit Mwangi": "50% 25%",
+  rosa: "50% 26%",
+  umeko: "50% 31%",
+  sung: "50% 5%",
+  vane: "50% 7%",
+  "armorer@t2": "50% 43%",
+};
+
 /** The four pins in the read-back and on the final sheet. */
 export function Crowd({ named }: { named?: boolean }) {
   const state = useChargenStore();
@@ -121,6 +140,7 @@ export function Crowd({ named }: { named?: boolean }) {
               <img
                 {...who.portrait}
                 sizes={named ? "25vw" : "(max-aspect-ratio: 4/5) 50vw, max(25vw, 60vh)"}
+                style={named ? { objectPosition: SHEET_FOCUS[who.id] } : undefined}
                 alt=""
               />
               {named && (

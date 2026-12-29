@@ -2372,6 +2372,13 @@
     "first": 3,
     "again": 2
   },
+  "learned": {
+    "note": "What a friend showed the player how to do, by what that friend is good at. Once a fight, for `cost` actions (whoever is off their feet can be finished, which is why `bruiser` is the last thing they do that turn), and theirs for good whatever becomes of the friend. `trigger`: a shot with the target already lined up. `bruiser`: a blow that takes whoever it is off their feet as well. `sawbones`: `heals` HP back. `wirehead`: somebody's gun stops working from as far as `far` metres, and the nearest other gun of theirs within `arc` metres of that one, and somebody with no gun has nothing to stop.",
+    "cost": { "trigger": 0, "bruiser": 1, "sawbones": 1, "wirehead": 1 },
+    "arc": 5,
+    "heals": 8,
+    "far": 24
+  },
   "pairs": {
     "note": "What two people who would bleed for each other do together, once a fight, for `cost` actions of the player's and the friend's turn, or one action of theirs when they do as they are told. `trigger`: both of them fire at the same person, the friend first, which leaves them lined up for the player. `bruiser`: they run in and hit somebody from within `reach` turns of running, who loses their footing, and the player fires. `wirehead`: somebody's gun stops working, or whatever else they have throws them off balance, and the player fires. `sawbones`: they get to the player from as far as that, put `heals` back in both of them, and nobody hits either of them well until the player's next turn.",
     "cost": { "trigger": 1, "bruiser": 1, "sawbones": 2, "wirehead": 2 },
