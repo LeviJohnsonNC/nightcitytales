@@ -82,6 +82,8 @@ export class Sculpt {
   remount: ((name: string) => string | undefined) | undefined;
   cast = true;
   detail = false;
+  /** A compound part can share one deformation across all its trims. */
+  flex: ((point: V) => Vertex["flex"]) | undefined;
   get vertices() {
     return new Float32Array(this.data);
   }
@@ -174,7 +176,7 @@ export class Sculpt {
           BONES.indexOf(a),
           BONES.indexOf(b),
           clamp(t),
-          ...(point.flex ?? [-1, 0, 0, 0]),
+          ...(point.flex ?? this.flex?.(point.p) ?? [-1, 0, 0, 0]),
           ...motion,
         );
         if (y === rows || x === cols) continue;

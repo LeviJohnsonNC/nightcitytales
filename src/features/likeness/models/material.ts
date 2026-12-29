@@ -8,14 +8,14 @@ import { detail } from "./detail";
 import { complexion } from "./complexion";
 import { fit } from "./tailor";
 import { WOUNDS } from "@/features/skirmish/figures/shaders";
-import { FINISH as F } from "./format";
+import { COLLAR_FLEX, FINISH as F } from "./format";
 
 // Back of the neck. The jaw and neck have independent UVs and the neck
 // follows the shoulders. Meet on a single patch of skin behind the ears.
 const nape = `
 float nape(vec3 p){
   float band=p.z+.008*p.x*p.x;
-  return (1.-smoothstep(-20.,4.,p.y))*smoothstep(1544.,1591.,band)*(1.-smoothstep(1651.,1693.,band));
+  return (1.-smoothstep(-4.,24.,p.y))*smoothstep(1534.,1582.,band)*(1.-smoothstep(1651.,1693.,band));
 }
 `;
 
@@ -65,7 +65,27 @@ void main() {
   vec4 uv=pixel/8.;
   lost=mix(missing[int(bones.x)],missing[int(bones.y)],joints.z);
   vec3 local=p;
-  if(flex.x>=0.0){
+  if(flex.x==${COLLAR_FLEX}.){
+    // The measured heads share a point under the jaw. Project it into
+    // chest space, letting the high side of a turned collar yield too.
+    float jaw=1.548+.0028*reg[2].z-.096*profileShape.w;
+    vec3 point=(skin[${BONES.indexOf("head")}]*vec4(0.,.074,jaw,1.)).xyz;
+    mat4 torso=skin[${BONES.indexOf("chest")}];
+    vec3 chin=1000.*(transpose(mat3(torso))*(point-torso[3].xyz));
+    vec2 pivot=vec2(0.,-19.);
+    float toward=dot(normalize(p.xy-pivot),normalize(chin.xy-pivot));
+    float height=flex.y-flex.z;
+    float along=clamp((p.z-1500.-flex.z)/height,0.,1.);
+    // Compress the softer cloth below the buckle first. In a deep
+    // nod the rim slips behind the jaw rather than flattening the tab.
+    float reach=1551.+.32*(flex.y-47.)-chin.z;
+    float contact=min(.52*height,.5*(reach+sqrt(reach*reach+7.)));
+    float deep=smoothstep(.17,.51,contact/height);
+    float press=mix(smoothstep(0.,.64,along),along,deep*.76);
+    float front=smoothstep(-.097,.948,toward);
+    local.z-=contact*front*press;
+    local.xy-=normalize(p.xy-pivot)*front*deep*along*7.;
+  }else if(flex.x>=0.0){
     int j=int(flex.x+0.5);
     if(j==10){
       if(style.w<0.){local.x=-local.x; n.x=-n.x;}
@@ -185,6 +205,12 @@ void main() {
       // the shoulder has the full thickness and roll of the upper arm.
       vec3 chest=fitTo(local,joints.x,n);
       local=mix(chest,fitTo(local,joints.y,n),joints.z);
+    }else if(material.z==${F.neck}.){
+      // Let the base of the throat follow build independently of chin
+      // width. Keep a narrow clearance beneath the stand collar.
+      float weight=smoothstep(1490.,1531.,p.z)*(1.-smoothstep(1570.,1624.,p.z));
+      local.x*=1.+weight*(.49*reg[2].w-.102*reg[2].z);
+      local.y+=(local.y+16.)*weight*(.34*reg[2].w-.068*reg[2].z);
     }else local=fitTo(local,joints.x,n);
   }
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
@@ -488,17 +514,33 @@ void main(){
     if(!vex){
       base=exposed(uv,by,scalp,neck,part==${F.face});
       float blend=(scalp||neck)?nape(bound):0.;
+      base=dyedSkin(base,cornea);
+      if(neck){
+        // Keep the nape in the wearer's skin tone below the hairline.
+        // Let the chin shade the front without a hard rim under the jaw.
+        float throat=1.-smoothstep(1591.,1636.,bound.z);
+        float below=gauss(bound.z-1554.,36.);
+        float tendon=gauss(abs(bound.x)+.394*bound.y-52.,8.);
+        float pore=hash2(floor(bound.xz*1.63+bound.y*vec2(.67,1.21)))-.5;
+        vec3 tone=paint[1]*vec3(.876,.789,.757)*(1.+.102*tendon+.085*pore);
+        base=mix(base,tone,throat*.49);
+        float beneath=smoothstep(-42.,33.,bound.y)*smoothstep(1514.,1568.,bound.z);
+        ao*=1.-.213*beneath-.086*below;
+      }
       if(blend>0.){
-        // The clean upper profile avoids forehead creases on bare skin.
-        vec2 patchUV=vec2(reg[1].w-110.+bound.x*2.11,170.-(bound.z-1623.)*1.44);
-        vec3 patchColor=texture(portrait,patchUV/vec2(1774.,887.),-.36).rgb;
+        // Both surfaces turn through the same colour below the ear.
+        // The profile carries pigment, the grain stays at skin scale.
+        vec2 patchUV=vec2(reg[1].w-110.+bound.x*1.42,170.-(bound.z-1623.)*1.44);
+        vec3 pigment=texture(portrait,patchUV/vec2(1774.,887.),.57).rgb;
         float spine=gauss(bound.x,8.6);
         float fold=gauss(bound.z+.013*bound.x*bound.x-1622.,7.3);
-        base=mix(base,patchColor*(.78-.052*spine-.034*fold),blend);
-        ao=mix(ao,.89,blend);
+        vec3 cell=floor(bound*1.44);
+        float nap=hash2(cell.xy+cell.z*vec2(.726,.837))-.5;
+        vec3 napeSkin=mix(paint[1]*vec3(.914,.836,.805),dyedSkin(pigment,0.),.25);
+        base=mix(base,napeSkin*(.916-.074*spine-.064*fold+.072*nap),blend);
+        ao=mix(ao,.877,blend);
+        if(neck)base=mix(base,scalpHair(base,bound-vec3(0.,-2.,1666.)),blend);
       }
-      base=dyedSkin(base,cornea);
-      if(neck&&blend>0.)base=mix(base,scalpHair(base,bound-vec3(0.,-2.,1666.)),blend);
       if(scalp) {
          base=characterSkin(base,uv,eye,cornea,glint);
          vec3 whisker=bound-vec3(0.,-2.,1666.);
@@ -708,6 +750,10 @@ void main(){
     base=mix(paint[5],vec3(.024,.027,.042),.44)*nap;
     base+=vec3(.042,.068,.096)*pow(sat(facing),.86);
     glossy=.155;hard=38.;
+  }else if(part==${F.belting}){
+    base=belting(uv,by,glossy);hard=39.;
+  }else if(part==${F.brushed}){
+    base=brushed(uv.xy,by,glossy);hard=65.;
   }else if(part==${F.knit}){
     base=ribbed(uv.xy);hard=16.;glossy=.012;
   }else if(part==${F.welt}){
@@ -933,6 +979,12 @@ void main(){
     shade+=base*vec3(.16,.065,.046)*wrap*ao;
     shade+=.24*sheen*ao*(.23+.77*cheek)*mix(vec3(1.,.75,.61),tint,.44);
     strength=.43;
+    if(neck)strength*=.97-.84*smoothstep(-6.,39.,bound.y);
+    if(scalp){
+      float underside=(1.-smoothstep(1551.,1603.,bound.z))*(1.-smoothstep(-.86,.31,normal.z));
+      strength*=1.-.95*underside;
+      shade*=1.-.36*underside;
+    }
   }
   if(FITTED){
     // Let the lamp nearest the subject cut a warm and cool silhouette.
@@ -950,9 +1002,18 @@ void main(){
       shade*=depth;
       shade+=bandlight*reflectance*(.36+1.08*grazing)*ao;
       strength=outer?.52:.299;
+      if(outer&&fabric.w==13.)strength=.279;
       // Soft pool of shadow from the collar and the belt at their joins.
       float meet=gauss(bound.z-990.,29.)+gauss(bound.z-1486.,38.);
       shade*=1.-.124*meet*(1.-smoothstep(109.,224.,abs(bound.x)));
+    }
+    if(part==${F.brushed}){
+      shade+=bandlight*ao*(.051+.087*fres);
+      strength=.287;
+    }
+    if(part==${F.belting}){
+      shade+=bandlight*ao*.031;
+      strength=.214;
     }
     if(pin){
       shade+=bandlight*ao*(.168+.15*fres);

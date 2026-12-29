@@ -218,25 +218,27 @@ function ears(m: Sculpt, side: number) {
     [416, 1397, 1509, 209, 268],
     [449, 1390, 1500, 202, 261],
     [473, 1383, 1484, 199, 255],
-    [497, 1387, 1466, 197, 248],
-    [519, 1398, 1440, 200, 239],
-    [533, 1404, 1420, 206, 228],
-    [536, 1410, 1411, 211, 215],
+    [497, 1381, 1469, 194, 248],
+    [515, 1381, 1459, 191, 243],
+    [529, 1390, 1445, 194, 235],
+    [537, 1401, 1431, 204, 226],
+    [539, 1410, 1411, 221, 211],
   ];
   m.ring(
     "face",
     36,
     33,
     (a, t) => {
-      const y = lerp(355, 536, t),
+      const y = lerp(355, 539, t),
         s = Math.sin(a),
         c = Math.cos(a);
       const d = lerp(section(rim, y, 1), section(rim, y, 2), 0.5 - 0.5 * c);
       const wall = section(rim, y, 4);
-      const bowl = 23 * bell(d - 1441, 34) * bell(y - 437, 57);
+      const bowl = 22 * bell(d - 1433, 32) * bell(y - 439, 52);
+      const ridge = 9.3 * bell(d - 1463 + 0.37 * (y - 421), 11.5) * bell(y - 437, 37);
       const x =
         lerp(section(rim, y, 3) - 19, wall, 0.5 + 0.5 * s) -
-        bowl * s -
+        (bowl - ridge) * s -
         12 * bell(d - 1419, 13) * bell(y - 445, 19);
       return {
         p: xyz(side * x, y, d),
@@ -249,7 +251,7 @@ function ears(m: Sculpt, side: number) {
           clamp(y + 5, 372, 512),
           smooth(0.78, 0.21, c),
         ],
-        occlusion: lerp(0.48, 1, smooth(189, 231, x)),
+        occlusion: lerp(0.48, 1, smooth(189, 231, x)) - 0.013 * bowl * Math.max(0, s),
       };
     },
     side < 0,
@@ -283,26 +285,33 @@ function ears(m: Sculpt, side: number) {
   }
 }
 function throat(m: Sculpt) {
-  m.ring("neck", 64, 25, (a, t) => {
+  m.ring("neck", 64, 32, (a, t) => {
     const s = Math.sin(a),
       c = Math.cos(a),
       y = lerp(438, 941, t);
-    const base = smooth(618, 940, y);
+    const base = smooth(579, 900, y);
     // Sternomastoid bands sweep from the mastoids towards the inside
     // edges of the clavicles. Keep a narrow recess just behind each.
-    const muscle = lerp(-0.28, 0.94, smooth(526, 912, y));
-    const tendon = bell(c - muscle, 0.18) * bell(y - 730, 189);
-    const recess = bell(c - muscle + 0.24, 0.17) * bell(y - 721, 155);
-    const cord = 14 * tendon - 5 * recess;
-    const r = lerp(161, 215, base) - 17 * bell(y - 723, 91) + cord;
+    const muscle = lerp(-0.49, 0.94, smooth(493, 889, y));
+    const tendon = bell(c - muscle, 0.214) * bell(y - 706, 175);
+    const recess = bell(c - muscle + 0.275, 0.185) * bell(y - 727, 147);
+    const cord = 15 * tendon - 7 * recess;
+    // Narrow the notch just below the ear. The back then flares towards
+    // the shoulder blades while the front tucks in behind the mandible.
+    const pit = bell(y - 629, 73);
+    const r = lerp(160, 214, base) - 10 * pit + cord;
+    const nape = bell(c + 0.79, 0.34) * smooth(532, 846, y);
+    const larynx = bell(c - 1, 0.066) * bell(y - 754, 34);
     const depth =
-      1430 -
-      39 * base -
+      1432 -
+      40 * base -
       c *
-        (lerp(c > 0 ? 174 : 161, c > 0 ? 194 : 182, base) +
+        (lerp(c > 0 ? 171 : 156, c > 0 ? 191 : 184, base) +
           cord +
-          11 * bell(c - 1, 0.055) * bell(y - 791, 24)) +
-      9 * bell(Math.abs(s) - 0.39, 0.12) * base;
+          17 * larynx +
+          14 * nape -
+          12 * pit) +
+      11 * bell(Math.abs(s) - 0.36, 0.14) * base;
     return {
       p: xyz(s * r, y, depth),
       uv: [
@@ -312,9 +321,9 @@ function throat(m: Sculpt) {
         lerp(541, 703, t),
         smooth(0.83, 0.42, c),
       ],
-      joint: ["head", "chest", smooth(558, 838, y)],
+      joint: ["head", "chest", smooth(526, 812, y)],
       occlusion:
-        lerp(0.85 - 0.48 * smooth(-0.47, 0.77, c), 0.78, base) -
+        lerp(0.93 - 0.39 * smooth(-0.44, 0.74, c), 0.83, base) -
         0.14 * smooth(0.8, 1, t) +
         0.06 * tendon -
         0.135 * recess,

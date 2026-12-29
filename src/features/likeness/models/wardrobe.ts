@@ -28,7 +28,7 @@ export const MATERIALS = {
   field: [0.239, 0.093, "long", "cargo"],
   formal: [0.166, 0.038, "long", "pressed"],
   ribbed: [0.204, 0.019, "bare", "plain"],
-  clubber: [0.195, 0.164, "bare", "slim"],
+  clubber: [0.195, 0.052, "bare", "slim"],
   hoodie: [0.224, 0.025, "long", "plain"],
   shell: [0.202, 0.119, "long", "slim"],
 } as const;
@@ -49,6 +49,7 @@ const pigments: Partial<Record<Pattern, number>> = {
   outlaw: 10,
   duster: 11,
   ribbed: 12,
+  clubber: 13,
 };
 export type Wear = Look["wear"] | Equipment["layer"];
 export const cuts = {

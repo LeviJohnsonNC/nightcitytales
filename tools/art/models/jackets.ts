@@ -2,6 +2,8 @@ import { tailoring } from "./tailoring";
 import { webbing } from "./webbing";
 import { saddle, tags, zip } from "./yoke";
 import { sleeveless, upperBody } from "./armhole";
+import { clubberFinish, vestUV } from "./clubber";
+import { standCollar } from "./stand";
 import { pressed } from "./pressed";
 import { type V } from "@/features/play/people/frames";
 import { type Cut, patterns } from "./patterns";
@@ -128,7 +130,10 @@ export const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
   return {
     p: [x, depth, z],
     joint: hinge(z),
-    uv: [g.centre - u, v, 1331 + u, Math.max(v - 20 * neck, 42), smooth(0.115, -0.115, c)],
+    uv:
+      cut === "clubber"
+        ? vestUV(a, d)
+        : [g.centre - u, v, 1331 + u, Math.max(v - 20 * neck, 42), smooth(0.115, -0.115, c)],
     occlusion: shadow,
   };
 };
@@ -139,6 +144,8 @@ export const spineDepth = (z: number) => point("street", Math.PI, 1503 - z).p[1]
 
 function collar(m: Sculpt, cut: Cut) {
   if (cut === "formal") return;
+  if (cut === "clubber" || cut === "field" || cut === "shell" || cut === "splice")
+    return standCollar(m, cut, (a, d, h) => point(cut, a, d, h));
   if (cut === "ribbed" || cut === "jersey")
     return crewNeck(m, (a, d, h) => point(cut, a, d, h), cut === "ribbed");
   if (cut === "street") return streetCollar(m);
@@ -166,21 +173,7 @@ function collar(m: Sculpt, cut: Cut) {
     };
   };
   m.joint = "chest";
-  const turtleneck = ["field", "shell", "worker", "clubber", "splice"].includes(cut);
-  m.ring(turtleneck ? "rubber" : "sleeve", 46, 12, (a, t) => neck(a, t));
-  if (turtleneck) {
-    m.tube("frame", 6, 48, (t) => neck(t * TAU, 0.146, 2).p, 1.92);
-    m.tube("rubber", 6, 48, (t) => neck(t * TAU, 0.27, 2).p, 2.36);
-    m.tube("lining", 6, 48, (t) => neck(t * TAU, 0.055, 1).p, 1.95);
-    m.detail = true;
-    // Clasps either side of the zip, fastened through the rolled edge.
-    for (const side of [-1, 1]) {
-      const at = (t: number) => neck(side * (0.43 + t * 0.21), 0.176, 3).p;
-      m.tube("frame", 6, 6, at, 3.05);
-      m.tube("trim", 5, 6, (t) => neck(side * (0.45 + t * 0.17), 0.165, 6).p, 1.36);
-    }
-    m.detail = false;
-  }
+  m.ring("sleeve", 46, 12, (a, t) => neck(a, t));
   // The rolled lip and the shadowed interior of the opening are both
   // visible when the camera comes down from above.
   m.ring(
@@ -244,6 +237,7 @@ export function jackets(m: Sculpt) {
       };
     });
     collar(m, cut);
+    if (cut === "clubber") clubberFinish(m, (a, d, h) => point(cut, a, d, h));
     tailoring(m, cut, (a, d, h) => point(cut, a, d, h));
     if (cut === "ribbed") {
       tags(m, (a, d, h) => point(cut, a, d, h));

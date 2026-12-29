@@ -53,6 +53,11 @@ const fitted = (presence: (typeof directed)[number]): Bearing => ({
   presence,
 });
 describe("stance and handoff for the fitted cast", () => {
+  it("keeps a personal Tech's eyes level at rest", () => {
+    const tech: Bearing = { ...bearing("tech", undefined, "steady"), presence: "personal" };
+    for (const still of [true, false])
+      expect(Math.abs(idle(tech, 0, still)[AT.head + 1]!)).toBeLessThan(4);
+  });
   it.each(directed)(
     "keeps %s planted from rest through the personal gesture, with an independent still pose",
     (id) => {

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { BONES } from "@/features/play/people/bones";
-import { FINISH, readModel, STRIDE, type Model } from "../models/format";
+import { COLLAR_FLEX, FINISH, readModel, STRIDE, type Model } from "../models/format";
 import { boardFile, detailFile } from "../models/packs";
 import { garment, MATERIALS, type Pattern } from "../models/wardrobe";
 
@@ -27,6 +27,9 @@ function meshes(fileOf: (part: string) => string) {
         x: mm(0),
         y: mm(2),
         z: mm(4),
+        flex: view.getInt8(j + 11),
+        rim: view.getInt16(j + 24, true) / 32 + 1500,
+        foot: view.getInt16(j + 26, true) / 32 + 1500,
         finish: vertices[j + 22],
         bone: w === 0 ? BONES[vertices[j + 6]!] : w === 255 ? BONES[vertices[j + 7]!] : undefined,
       };
@@ -85,4 +88,48 @@ describe("shoulder fit", () => {
       }
     }
   });
+});
+
+describe("neck fit", () => {
+  for (const [name, tier] of [
+    ["close", detailFile],
+    ["board", boardFile],
+  ] as const) {
+    const points = meshes(tier);
+    it("blends the " + name + " throat from the head down into the chest", () => {
+      const neck = points("head").filter((p) => p.finish === FINISH.neck);
+      expect(new Set(neck.map((p) => p.bone))).toEqual(new Set(["head", undefined, "chest"]));
+      expect(neck.some((p) => p.flex === COLLAR_FLEX)).toBe(false);
+    });
+    it("keeps the " + name + " stands clear of the chin and anchored at the clavicles", () => {
+      for (const cut of ["clubber", "splice", "shell", "field"]) {
+        const coat = points("coat-" + cut);
+        const collar = coat.filter((p) => p.flex === COLLAR_FLEX);
+        // Positive clearance is also a divisor in the nod deformation.
+        expect(
+          collar.every(
+            (p) => p.bone === "chest" && p.rim - p.foot > 30 && p.finish !== FINISH.fabric,
+          ),
+          cut,
+        ).toBe(true);
+        const centre = collar.filter((p) => Math.abs(p.x) < 16);
+        const front = centre.filter((p) => p.y > 0);
+        const back = centre.filter((p) => p.y < 0);
+        expect(front.length, cut).toBeGreaterThan(0);
+        expect(back.length, cut).toBeGreaterThan(0);
+        const chin = Math.max(...front.map((p) => p.rim));
+        expect(chin, cut).toBeLessThan(1554);
+        expect(Math.min(...back.map((p) => p.rim)) - chin, cut).toBeGreaterThan(24);
+        if (cut === "clubber") {
+          // The buckle and piping move with the collar. The chest
+          // plate below them must stay still when the head bows.
+          expect(collar.some((p) => p.finish === FINISH.brushed)).toBe(true);
+          expect(collar.some((p) => p.finish === FINISH.glow)).toBe(true);
+          expect(
+            coat.some((p) => p.finish === FINISH.brushed && p.z < 1480 && p.flex !== COLLAR_FLEX),
+          ).toBe(true);
+        }
+      }
+    });
+  }
 });

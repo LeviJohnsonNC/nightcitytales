@@ -11,7 +11,7 @@ const shoulder = 8;
 const pit = 141;
 const half = Math.PI / 2;
 const drop = (s: number) => lerp(shoulder, pit, (1 - s) / 2);
-const opening = (d: number) => {
+export const opening = (d: number) => {
   const up = 1 - (2 * (d - shoulder)) / (pit - shoulder);
   return half - (0.655 + 0.054 * up) * Math.sqrt(Math.max(0, 1 - up * up));
 };
@@ -93,13 +93,21 @@ export function sleeveless(m: Sculpt, cut: Cut, hem: number, panel: Panel) {
       return {
         p,
         uv:
-          cut === "ribbed"
-            ? [85 * a, t * width]
-            : leather(62 * Math.sin(a), 83 * Math.cos(a) + t * width, 0.35, 0, 0.2),
+          cut === "clubber"
+            ? [70 * a, t * width, width, 28, 0.28]
+            : cut === "ribbed"
+              ? [85 * a, t * width]
+              : leather(62 * Math.sin(a), 83 * Math.cos(a) + t * width, 0.35, 0, 0.2),
         occlusion: 0.63 + 0.35 * Math.sin(Math.PI * t),
       };
     };
-    m.ring(cut === "ribbed" ? "knit" : "welt", STATIONS, 6, bound, side > 0);
+    m.ring(
+      cut === "ribbed" ? "knit" : cut === "clubber" ? "belting" : "welt",
+      STATIONS,
+      6,
+      bound,
+      side > 0,
+    );
     m.tube("rubber", 7, STATIONS, (t) => bound(TAU * t, 0, -1.48).p, 3.1);
     m.detail = true;
     m.tube("frame", 5, STATIONS, (t) => bound(TAU * t, 0.9, 0.22).p, 1.11);
