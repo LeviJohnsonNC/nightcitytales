@@ -30,9 +30,6 @@ export type Friend = {
   calls: string;
   goodAt: GoodAt;
   gain: string;
-  price: string;
-  /** What they were promised, for the books. */
-  asks: string;
   told: string;
   files: string;
 };

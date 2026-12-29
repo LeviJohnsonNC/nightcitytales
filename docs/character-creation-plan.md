@@ -347,7 +347,7 @@ Each has a recommendation, and silence can mean "go with it".
 
 1. The tragic love question goes, and the old flame turns up as a surprise. **Yes.**
 2. The bad night is played, with real rolls. **Yes.**
-3. A reroll keeps the better die. **Yes.**
+3. A reroll keeps the better die. **Yes**, and after playing it, no: the new number stands.
 4. A more dangerous enemy leaves you with something better. **Yes.**
 5. What you want is tracked in Life with three rungs. **Yes.**
 
@@ -388,7 +388,7 @@ the cast and the prompts read a complete character. What the cards promise, [par
 - **Where you're from**: eight, over `origins.json`. The street's Skill is two levels on top of the points, never past 6.
 - **Your people**: `your-people.json`. A dangerous enemy leaves something better, picked for whoever lost it.
 - **What you want**: six, with three rungs each.
-- **Your numbers**: 62 points already where your way of working wants them, or ten dice with two throws again. The better
+- **Your numbers**: 62 points already where your way of working wants them, or ten dice with two throws again. The new
   throw stands, and the points and the dice are both kept.
 - **What you're good at**: eight things people say (`sayings.json`), three of them true. "Every Skill" has all of it.
 - **The bad night**: three of them (`bad-nights.json`), two real rolls each, and a last choice with none. Losing the
@@ -416,7 +416,7 @@ part 4**. Somebody made on `/create` plays exactly as before, but for the one ru
 | The card            | What a campaign does with it                                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Where you're from   | The district is on their map, the street's Skill is on their sheet, and one organization starts a step colder.                                                                       |
-| Has your back       | One promise open from the first day. In a fight, or on a big job, they do the thing they are good at.                                                                                |
+| Has your back       | In a fight, or on a big job, they do the thing they are good at.                                                                                                                     |
 | Wants you dead      | What they left is in the character's pocket. The danger sets how soon they move, and how often they are in a job.                                                                    |
 | Pays you            | In the phone and warm. Some of the work on offer is theirs: they ring, haggle and remember. Whoever they are against is colder. A second fixer costs something with the first, once. |
 | Supplies you        | A regular at a real shop, back room open, and a favor owed. Or one strange find and no shop.                                                                                         |
@@ -449,7 +449,7 @@ prompts have not been run with a real model, which costs money.
 [a desktop](character-creation/part-4-desktop.jpg), beside [what it replaced](character-creation/before.jpg).
 
 - **The chair**: the campaign's own ripperdoc. Three jobs for every Role, or a part of the figure and one piece at a time.
-  What it costs is said in Humanity, in eurobucks and in how often you catch somebody lying, and once a lot of you has gone,
+  What it costs is said in Humanity and in eurobucks, and once a lot of you has gone,
   your friend says something.
 - **What you carry**: six places to put things, already full. It packs itself for the Role, the way they work and what the
   chair left. Three swaps a tap away, and everything else on the full shelves.
@@ -508,3 +508,25 @@ Pictures: [a phone](character-creation/fixes-phone.jpg) and [a desktop](characte
 
 Found on the way and mended: dice that had been read lay over the bottom of the picture, and on the shortest phones the
 last two STATs sat on the panel under them.
+
+### The second list
+
+After playing it again the same day. Pictures: [a phone](character-creation/second-phone.jpg) and
+[a desktop](character-creation/second-desktop.jpg).
+
+1. **The Role details** open on the Role's own moment, cut so the face is above the name.
+2. **"Take another" is gone** from the photos. "Have it painted" is still there for a picture that never came.
+3. **Who has your back is all good, and who wants you dead is all bad.** Who pays you and who supplies you keep both. A
+   friend no longer asks for a promise on day one: that was their price, and it is out of the game and not only off the card.
+4. **The board's labels are tape**, bigger, green for a friend and red for an enemy.
+5. **Points and dice are pictures** (set 10 of [the art list](character-creation-art.md), with stand-ins until they come).
+6. **A STAT is thrown by pressing it.** The button throws whichever are left.
+7. **A reroll is the number you get**, better or worse. Dice already kept under the old rule keep the number they had.
+8. **The bad night says what it is first**: one night from your past, you decide what you did, the dice say how it went, and
+   what goes wrong stays with you. Every choice says what is at stake, and every moment ends on what you kept or lost.
+9. **The chair says what there is to spend**, in the biggest type on it, and that a gun and armor are set aside and the rest is
+   for gear and for living on. The liar line is gone.
+10. **The chair is laid out like the owner's mock-up**: cut plates with what is in each part, and a line from the one being
+    pointed at to where it is on the body.
+11. **Where you sleep asks for one thing to keep there**, says it is free, and ticks the one you picked.
+12. **"Every number" and "Save for later"** are plates, with an icon each.

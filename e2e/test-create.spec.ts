@@ -195,6 +195,12 @@ for (const { on, scan, ...size } of SIZES) {
     await expect(go(page)).toHaveText("Spend 1 more");
     await page.locator(".numbers-by button").last().click();
     await expect(go(page)).toHaveText("Throw all ten");
+    // One of them on its own, and then the rest.
+    await page.locator(".stat").first().click();
+    await expect(page.locator(".tray[data-landed]")).toBeVisible();
+    await expect(page.locator(".tray")).toHaveCount(0, { timeout: 10_000 });
+    await check("numbers", "one die thrown");
+    await expect(go(page)).toHaveText("Throw the other 9");
     await go(page).click();
     await expect(page.locator(".tray[data-landed]")).toBeVisible();
     await expect(page.locator(".tray")).toHaveCount(0, { timeout: 10_000 });
@@ -211,6 +217,9 @@ for (const { on, scan, ...size } of SIZES) {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await go(page).click();
 
+    await check("night", "what this is");
+    await expect(go(page)).toHaveText("Go back to it");
+    await go(page).click();
     for (const beat of ["the first", "the second", "the third"]) {
       await check("night", `${beat} thing that happened`);
       await page.locator(".night-do button").first().click();
@@ -351,6 +360,7 @@ test("a line can be put another way, or struck out, or put back", async ({ page 
     await throwAndGo(page);
   }
   await at(page, "night");
+  await go(page).click();
   for (let beat = 0; beat < 3; beat += 1) {
     await page.locator(".night-do button").last().click();
     await expect(go(page)).toHaveText("Go on");

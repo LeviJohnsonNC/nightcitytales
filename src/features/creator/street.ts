@@ -40,7 +40,6 @@ import {
   type StatBlock,
 } from "@/engine";
 import { readGeneralLifepath } from "@/features/chargen/lifepathState";
-import { taskOdds } from "@/features/chargen/skillTasks";
 import type { ChargenState } from "@/features/chargen/store";
 import { outfitNow, saying, youOf } from "./answers";
 import { skillsNow } from "./past";
@@ -130,36 +129,6 @@ export function putIn(state: ChargenState, itemId: string): { patch: Patch } | {
 }
 export const takeOut = (state: ChargenState, itemId: string): Patch =>
   sitting(state, takeChrome(chromeNow(state), itemId));
-
-const TENTH = 10;
-/** How often they catch somebody lying to them, out of ten: before the chair, and after. */
-export function liarsCaught(
-  state: ChargenState,
-  chrome: readonly CartLine[] = chromeNow(state),
-): { before: number; after: number } {
-  const skillId = "human_perception";
-  const level = Math.max(
-    0,
-    ...skillsNow(state)
-      .filter((e) => e.skillId === skillId)
-      .map((e) => e.level),
-  );
-  const caught = (emp: number, carried: string[]) => {
-    const odds = taskOdds(
-      { skillId, specialization: null, level },
-      { ...state.stats, emp },
-      carried,
-    )!;
-    return Math.round(odds.percent / TENTH);
-  };
-  return {
-    before: caught(state.stats.emp!, []),
-    after: caught(
-      weigh(state, chrome).toll.emp,
-      chrome.map((l) => l.itemId),
-    ),
-  };
-}
 
 // ── What they carry ──────────────────────────────────────────────────────
 

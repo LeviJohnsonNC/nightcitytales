@@ -14,11 +14,24 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { roleOpening } from "@/engine";
 import { cn } from "@/lib/utils";
 import { ArtSlot } from "./ArtSlot";
-import { roleArt } from "./art";
+import { roleArt, uploadedAsset } from "./art";
 import { ROLE_ABILITY_SHOWCASE } from "./roleAbilityShowcase";
 import "./interview.css";
 
 const MAX_RANK = 10;
+/** How far down each Role's painting to look: the hero is a wide strip out of a taller picture. */
+const EYES: Record<string, number> = {
+  exec: 28,
+  fixer: 8,
+  lawman: 17,
+  media: 45,
+  medtech: 10,
+  netrunner: 45,
+  nomad: 30,
+  rockerboy: 3,
+  solo: 42,
+  tech: 16,
+};
 
 export type ModalRole = {
   id: string;
@@ -79,6 +92,8 @@ export function RoleAbilityModal({
   const [rulesOpen, setRulesOpen] = useState(false);
   const showcase = ROLE_ABILITY_SHOWCASE[role.id];
   const start = role.roleAbility.startingRank;
+  // The same moment the Role is sold on, still: its loop has the same name.
+  const painted = uploadedAsset(`moment-${role.id}.webp`);
   const opening = roleOpening(role.id, start);
 
   return (
@@ -86,16 +101,27 @@ export function RoleAbilityModal({
       <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto overflow-x-hidden border-primary/40 p-0 sm:max-w-3xl sm:rounded-none">
         {/* The hero: the Role's own art, the name of the power over it. */}
         <div className="relative h-56 overflow-hidden sm:h-72">
-          <ArtSlot
-            art={roleArt(role.id, role.name)}
-            label={role.name}
-            className="cg-ken-burns border-0"
-            focalOverride={[0.5, 0.2]}
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/50 to-background/0" />
+          {painted ? (
+            <img
+              src={painted}
+              alt=""
+              className="cg-ken-burns absolute inset-0 size-full object-cover"
+              style={{ objectPosition: `50% ${EYES[role.id] ?? 30}%` }}
+            />
+          ) : (
+            <ArtSlot
+              art={roleArt(role.id, role.name)}
+              label={role.name}
+              className="cg-ken-burns border-0"
+              focalOverride={[0.5, 0.2]}
+            />
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/70 via-45% to-background/0" />
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_100%,color-mix(in_oklab,var(--color-primary)_35%,transparent),transparent_60%)] mix-blend-screen" />
           <div className="absolute inset-x-0 bottom-0 space-y-2 p-5 sm:p-8">
-            <Eyebrow className="text-accent">The {role.name}'s Role Ability</Eyebrow>
+            <Eyebrow className="font-semibold text-foreground [text-shadow:0_1px_8px_#000]">
+              The {role.name}'s Role Ability
+            </Eyebrow>
             <DialogTitle
               key={role.id}
               className="cg-glitch font-display text-5xl font-bold uppercase leading-none tracking-tight sm:text-7xl"

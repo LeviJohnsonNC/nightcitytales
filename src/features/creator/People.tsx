@@ -15,23 +15,27 @@ type Face = {
   name: string;
   src: string;
   line?: string;
-  gain: string;
-  price: string;
+  /** A friend is only good news and an enemy only bad. The other two are business. */
+  gains?: string[];
+  prices?: string[];
   danger?: number;
   /** Nobody at all, which is an answer too. */
   slim?: boolean;
 };
 
-const gained = (loot: string) =>
-  loot === "the money" ? `You have ${dangerOf(1).cash}eb of theirs` : `You have ${loot}`;
+const wants = (loot: string) =>
+  loot === "the money"
+    ? `Wants back the ${dangerOf(1).cash}eb you took`
+    : `Wants back ${loot} you took`;
 
 function faces(pin: Pin, state: ChargenState): Face[] {
   const all = facesFor(state);
   switch (pin) {
     case "friend":
       return all.friend.map((name) => {
-        const { calls, gain, price } = friendOf(name)!;
-        return { id: name, name: calls, src: personFace(name), gain, price };
+        const { calls, gain, told } = friendOf(name)!;
+        const line = sentence(told);
+        return { id: name, name: calls, src: personFace(name), line, gains: [gain] };
       });
     case "enemy":
       return all.enemy.map((enemy) => ({
@@ -39,8 +43,7 @@ function faces(pin: Pin, state: ChargenState): Face[] {
         name: sentence(shortName(enemy.name)),
         src: personFace(enemy.name),
         line: enemyOf(enemy.name)!.line,
-        gain: gained(lootOf(enemy)),
-        price: dangerOf(enemy.danger).says,
+        prices: [wants(lootOf(enemy)), dangerOf(enemy.danger).says],
         danger: enemy.danger,
       }));
     case "payer":
@@ -48,11 +51,15 @@ function faces(pin: Pin, state: ChargenState): Face[] {
         ...payer,
         name: shortName(payer.name),
         src: payerFace(payer),
+        gains: [payer.gain],
+        prices: [payer.price],
       }));
     case "supplier":
       return all.supplier.map((shop) => ({
         ...shop,
         src: supplierFace(shop),
+        gains: [shop.gain],
+        prices: [shop.price],
         slim: !shop.shop,
       }));
   }
@@ -131,7 +138,7 @@ function Faces({ pin }: { pin: Pin }) {
                 {face.danger && <Danger level={face.danger} />}
               </b>
               {face.line && <span>{face.line}</span>}
-              <Deal gain={face.gain} price={face.price} />
+              <Deal gains={face.gains} prices={face.prices} />
             </span>
           </button>
         ))}
@@ -174,7 +181,7 @@ function Board() {
                 </>
               )}
             </span>
-            <small>{PIN_SAYS[pin].name}</small>
+            <b>{PIN_SAYS[pin].name}</b>
           </button>
         );
       })}

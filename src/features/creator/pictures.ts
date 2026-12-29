@@ -94,6 +94,12 @@ export const wantPicture = ({ id, place }: Want): Picture => placed(`want-${id}`
 export const nightPicture = (night: BadNight, beat: number): Picture =>
   placed(`night-${night.id}-${beat + 1}`, night.places[beat]!);
 
+/** The two ways to come by their numbers. */
+export const numbersPicture = (by: "points" | "dice"): Picture => ({
+  src: uploadedAsset(`numbers-${by}`) ?? uploadedAsset(NUMBERS[by])!,
+});
+const NUMBERS = { points: "chapter-work", dice: "chapter-self" };
+
 /** The room with the chair in it, and what is on over it. */
 export const clinicPicture = (): Picture & { film: string | null } => ({
   src: uploadedAsset("chair-clinic") ?? uploadedAsset("scene-chrome")!,

@@ -20,7 +20,6 @@ import {
   SAYINGS_PICKED,
   sexLabel,
   SHELF,
-  STAT_ORDER,
   statThrown,
   throwAge,
   throwAmong,
@@ -176,17 +175,9 @@ export function decide(page: PageId, state: ChargenState, rng: RNG): Decision {
       const thrown = throwWant(rng);
       return { dice, patch: wanting(state, say("What you want", thrown, thrown.value.name).id) };
     }
-    case "numbers": {
-      // Ten dice are thrown once. After that this only turns the page to them.
-      if (youOf(state).numbers?.dice) return { dice, patch: numbered(state, { by: "dice" }) };
-      const thrown = throwTenDice(state.roleId!, rng);
-      STAT_ORDER.forEach((stat, i) => {
-        const { result } = thrown.rolls[i]!;
-        const value = statThrown(state.roleId!, stat, thrown.dice[stat]);
-        say(stat.toUpperCase(), { value, sides: 10, rolls: result.rolls, result }, String(value));
-      });
-      return { dice, patch: numbered(state, { by: "dice", dice: thrown.dice }) };
-    }
+    // Each is thrown once. When there are none left this only turns the page to them.
+    case "numbers":
+      return throwStats(state, rng);
     case "skills": {
       const { offered } = saidNow(state);
       const picks = new Set<string>();
@@ -231,7 +222,24 @@ export function decide(page: PageId, state: ChargenState, rng: RNG): Decision {
       return { dice, patch: {} };
   }
 }
-/** Throw one of their ten again, if there is a throw left for it. */
+/** Throw one of their ten, or every one there is still to throw. */
+export function throwStats(state: ChargenState, rng: RNG, only?: StatKey): Decision {
+  const roleId = state.roleId!;
+  const before = youOf(state).numbers?.dice ?? undefined;
+  const { dice, rolls } = throwTenDice(roleId, rng, before, only);
+  return {
+    dice: rolls.map(({ stat, result }) => ({
+      label: stat.toUpperCase(),
+      sides: 10,
+      rolls: result.rolls,
+      result,
+      says: String(statThrown(roleId, stat, result.rolls)),
+    })),
+    patch: numbered(state, { by: "dice", ...(rolls.length && { dice }) }),
+  };
+}
+
+/** Throw one of their ten again, if there is a throw left for it. What it comes to stands. */
 export function again(state: ChargenState, stat: StatKey, rng: RNG): Decision | null {
   const roleId = state.roleId!;
   const before = youOf(state).numbers?.dice;
@@ -239,7 +247,7 @@ export function again(state: ChargenState, stat: StatKey, rng: RNG): Decision | 
   if (!thrown) return null;
   const { result } = thrown.roll;
   const value = statThrown(roleId, stat, result.rolls);
-  const kept = value > statThrown(roleId, stat, before[stat]);
+  const was = statThrown(roleId, stat, before[stat]);
   return {
     dice: [
       {
@@ -247,7 +255,7 @@ export function again(state: ChargenState, stat: StatKey, rng: RNG): Decision | 
         sides: 10,
         rolls: result.rolls,
         result,
-        says: kept ? `${value}. That's better` : `${value}. Keep the old one`,
+        says: value === was ? `${value}. Same again` : `${value}. It was ${was}`,
       },
     ],
     patch: numbered(state, { dice: thrown.dice }),
