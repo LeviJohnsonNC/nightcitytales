@@ -281,6 +281,13 @@
       "when": 1797830454613,
       "tag": "0039_evening_fight",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798573234461,
+      "tag": "0040_life_income",
+      "breakpoints": true
     }
   ]
 }
