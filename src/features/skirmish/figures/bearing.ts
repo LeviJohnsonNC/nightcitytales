@@ -10,6 +10,7 @@ import type { Pose } from "../../play/people/skeleton";
 import type { HeldKind } from "../../play/people/figureParts";
 import { holdIt, type Mode } from "./moves";
 import { AT, type Row, type Stand } from "./pose";
+import { fittedRest, guardPosture, type Presence } from "../../likeness/models/stance";
 
 type Mood = Exclude<Wardrobe["attitude"], "role">;
 type Habit = {
@@ -29,7 +30,7 @@ type Habit = {
     head: [number, number];
   };
   /** The gesture at full extension. Both hands are free at home. */
-  pose: (beat: number, t: number) => Stand;
+  pose: (beat: number, t: number, row: Readonly<Row>) => Stand;
 };
 export const HABITS: Record<CharacterId, Habit> = {
   solo: {
@@ -175,15 +176,17 @@ export const HABITS: Record<CharacterId, Habit> = {
     },
     mood: "steady",
     gesture: "Listen in",
-    pose: () => ({
-      left: [-0.18, 0.105, 1.55],
-      leftElbow: [-0.95, 0.34, -0.6],
+    pose: (_beat, _time, row) => ({
+      // Two fingers to the ear. Keep the elbow low and track the
+      // wearer's weight so the hand stays clear of both coat and brim.
+      left: [row[AT.hip]! - 0.205, row[AT.hip + 1]! + 0.124, row[AT.hip + 2]! + 0.639],
+      leftElbow: [-0.53, 1, -0.91],
       right: [0.224, 0.05, 1.01],
       rightElbow: [0.65, -0.85, 0],
-      lean: 3,
-      yaw: -7,
+      lean: 2,
+      yaw: -5,
       roll: -4,
-      head: [12, 14],
+      head: [10, -3],
     }),
   },
   exec: {
@@ -268,6 +271,8 @@ export type Bearing = {
   offset?: number;
   tempo?: number;
   waist?: number;
+  /** Direction for the performer on the existing skeleton. */
+  presence?: Presence;
   beltRig?: boolean;
   toolRoll?: boolean;
 };
@@ -333,7 +338,8 @@ const character = {
   restless: { cadence: 1.32, shift: 0.033, gaze: 32, hip: 0.018, twist: 8, forward: 5 },
   watchful: { cadence: 1.04, shift: 0.024, gaze: 38, hip: -0.019, twist: 14, forward: 3 },
 };
-const behindBack = (p: Bearing) => p.load === 0 && !p.coat && p.injury !== "arm";
+const behindBack = (p: Bearing) =>
+  p.presence !== "exec" && p.load === 0 && !p.coat && p.injury !== "arm";
 
 /** Carry each wrist round the coat between the two poses. A straight
  * blend from the small of the back to a cuff would cross the torso. */
@@ -364,7 +370,10 @@ export function clearWaist(pose: Pose, p: Bearing) {
     const h = z - pose.hip[2];
     const depth = (y - pose.hip[1] - h * Math.sin(((pose.lean ?? 0) * Math.PI) / 180)) / 0.162;
     if (Math.abs(depth) >= 1 || h < -0.09) continue;
-    const edge = 0.224 * (1 - depth * depth) * ease((h + 0.09) / 0.096);
+    // Above the shoulder the raised hand can come in to the earpiece.
+    // Carrying the width of the coat up to eye level pushes it off the jaw.
+    const taper = 1 - ease((h - 0.46) / 0.12);
+    const edge = 0.224 * (1 - depth * depth) * ease((h + 0.09) / 0.096) * taper;
     const span = (x - pose.hip[0]) * side;
     if (span < edge && span > 0) pose[key] = [pose.hip[0] + edge * side, y, z];
   }
@@ -477,12 +486,14 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
   rest(row, p, shift);
   const loop = t % 17.7;
   const glance = arrived * (hold(loop, 6.2, 9.1, 0.61) - hold(loop, 11.5, 14.05, 0.77));
+  const turn = 8 * glance;
+  if (p.presence) fittedRest(row, p, p.presence, t, shift, turn);
   row[AT.head]! += style.gaze * glance;
-  row[AT.yaw]! += 8 * glance;
+  row[AT.yaw]! += turn;
   const gesture = arrived * hold(loop, 1.6, 4.95, 0.77);
   if (gesture > 0 && injury !== "arm") {
     const wave = Math.sin(t * (p.role === "rockerboy" ? 8 : 6));
-    const pose = HABITS[p.role].pose(wave, t);
+    const pose = HABITS[p.role].pose(wave, t, row);
     for (const key of ["yaw", "lean", "roll"] as const)
       if (pose[key] !== undefined) row[AT[key]] = leanOn(row[AT[key]]!, pose[key], gesture);
     for (const key of ["left", "right", "leftElbow", "rightElbow", "aim"] as const)
@@ -492,8 +503,9 @@ export function atEase(row: Row, p: Bearing, time: number, reduced = false) {
       row[AT.head + 1] = leanOn(row[AT.head + 1]!, pose.head[1], gesture);
     }
     reachRound(row, p, gesture);
-    // Clear the webbing on a bulky jacket.
-    row[AT.left + 1]! += 0.042 * gesture * load;
+    // Clear the webbing on a bulky jacket. The radio hand passes
+    // above the jacket and returns to the ear at full extension.
+    row[AT.left + 1]! += 0.042 * gesture * load * (p.role === "lawman" ? 1 - gesture : 1);
     row[AT.right + 1]! += 0.042 * gesture * load;
   }
   if (injury === "leg") {
@@ -609,6 +621,7 @@ export function onGuard(
   row[AT.roll]! += shift * (1 + hurt * 3) + (injury === "leg" ? -4 : 0);
   row[AT.yaw]! += 0.48 * style.twist + shift * 2;
   row[AT.head + 1]! += settle * (mood === "watchful" ? -3 : 4) + (injury === "eye" ? 5 : 0);
+  if (p.presence && !down && !injury) guardPosture(row, p, t, settle);
   if (holdIt(kind) === "pistol") {
     row[AT.right + 1]! -= (down ? 0.015 : 0.042) * settle;
     row[AT.right + 2]! += 0.078 * settle;
@@ -650,7 +663,24 @@ export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out
     if (p.role === "netrunner" && i < 3)
       extend -= 0.41 * Math.max(0, Math.sin(t * 10 - 2.1 * i)) ** 2;
     if (p.role === "rockerboy" && i >= 4) extend += 0.08 * Math.sin(t * 8 - i * 0.43);
-    out[i] = leanOn(p.injury === "arm" && i < 4 ? 0.19 : relaxed[i]!, extend, gesture);
+    let rest = relaxed[i]!;
+    if (
+      idleAt !== null &&
+      p.injury !== "arm" &&
+      p.load === 0 &&
+      !p.beltRig &&
+      !p.toolRoll &&
+      !p.coat
+    ) {
+      // The last fingers close first at a zipper or lapel. Leave the
+      // index and thumb loose until the gesture takes over.
+      const hook =
+        i < 4
+          ? p.presence === "exec" || p.presence === "media" || p.presence === "fixer"
+          : p.presence === "netrunner" || p.presence === "tech";
+      if (hook) rest -= 0.06 + 0.056 * (i % 4);
+    }
+    out[i] = leanOn(p.injury === "arm" && i < 4 ? 0.19 : rest, extend, gesture);
   }
 }
 

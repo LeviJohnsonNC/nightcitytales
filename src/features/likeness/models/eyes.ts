@@ -40,4 +40,30 @@ vec3 focusEye(vec3 base,vec2 at,float cornea,float implant,inout float glint) {
   pigment+=bounce;
   return mix(base,pigment,cornea*sight);
 }
+
+// A convex cap carries the iris under the lash line. Use the measured
+// pigment but leave the sclera and the tear duct in the eye socket.
+vec3 globeColor(vec4 uv,vec3 n,inout float glint){
+  vec2 pupil=vec2(uv.x<448.?350.:545.,402.);
+  vec2 gaze=vec2(8.4*expression.y,1.3*min(0.,expression.z));
+  vec2 q=uv.xy-pupil-gaze;
+  float r=length(q);
+  vec2 ft=uv.zw/256.;
+  vec3 shot=texture(portrait,frontUV(pupil+q)/vec2(1774.,887.),-.32).rgb;
+  float implant=uv.x<448.?marks[3].x:marks[3].y;
+  float shade=1.-.29*gauss(ft.y,.27)-.23*smoothstep(.25,.51,abs(ft.x-.5));
+  vec3 white=mix(shot,vec3(.47,.382,.326),.087)*shade;
+  white*=.76+.22*smoothstep(.18,.68,ft.y);
+  vec3 iris=focusEye(shot,q*.938,1.,implant,glint);
+  iris*=1.-.29*gauss(r-16.,1.7);
+  vec3 eye=mix(iris,white,smoothstep(15.,18.,r));
+  float closing=expression.x;
+  float edge=smoothstep(.03,.31,ft.y-closing);
+  float meniscus=gauss(ft.y-.901,.046)*gauss(ft.x-.38,.24);
+  glint+=.088*meniscus+.61*gauss(length(q-vec2(-5.4+dot(key,right)*3.6,-2.9)),2.73);
+  glint+=.125*gauss(length((q-vec2(5.2,-1.8))*vec2(.54,1.)),1.95);
+  glint+=.19*light(dot(n,normalize(key+to)),134.);
+  glint*=edge;
+  return eye*(.39+.61*edge)*(1.-.29*smoothstep(.81,1.,ft.y));
+}
 `;

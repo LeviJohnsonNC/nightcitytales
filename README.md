@@ -65,7 +65,7 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   eye or ear under Appearance → Details. Open the [wardrobe](docs/player-style.md) with
   the shirt button to try street clothes, change your stance and watch your Role's idle
   gesture. The moving combat board uses your equipped gear. The
-  [3D cast](docs/character-models/REVIEW.md) shows what carries between the mirror,
+  [3D cast](docs/character-cast/REVIEW.md) shows what carries between the mirror,
   the apartment, the people you meet and the close-ups in a fight.
 - A new way to make a character is being built beside the old one: [the plan](docs/character-creation-plan.md). Try the first
   two acts in `/test-create`, with no account. With one, your picture is painted. The game already acts on every answer,

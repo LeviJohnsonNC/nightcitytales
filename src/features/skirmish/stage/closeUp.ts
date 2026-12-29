@@ -45,6 +45,55 @@ export function firingAngle(
   return perspective({ width, height }, ratio, side, t, { to, right, up, centre, distance, high });
 }
 
+/** Sweep from the face toward the weapon in profile, on the same side
+ * of the line throughout. Rise above the scope on long guns. */
+export function portraitAngle(
+  size: Size,
+  ratio: number,
+  head: V,
+  muzzle: V,
+  heading: number,
+  side: number,
+  t: number,
+) {
+  const aspect = size.width / size.height;
+  const narrow = Math.min(1, Math.max(0, (1.25 - aspect) / 0.8));
+  const reach = sub(muzzle, head);
+  const long = Math.min(1, Math.max(0, (Math.hypot(...reach) - 0.76) / 0.35));
+  const sweep = t * (0.6 + 0.4 * t);
+  const yaw = heading - side * (0.54 + 1.08 * sweep - 0.12 * long * narrow);
+  const slope = 0.169 - 0.224 * sweep + long * (0.284 - 0.17 * sweep);
+  const to = unit([Math.cos(yaw), Math.sin(yaw), slope]);
+  const across: V = [-Math.sin(yaw), Math.cos(yaw), 0];
+  const roll = 0.118 - 0.23 * long + 0.08 * sweep;
+  const right = unit(add(across, mul(cross(to, across), -side * roll)));
+  const up = cross(to, right);
+  const distance = 2.36 - 0.4 * sweep;
+  const bias = 0.424 + (0.23 * dot(reach, to)) / distance;
+  const centre = add(mix(head, muzzle, bias), [
+    0,
+    0,
+    -0.093 - narrow * 0.091 + 0.047 * long * (1 - narrow),
+  ]);
+  // Fit both anchors in perspective. Allow room for hair at the far end,
+  // and for the flash at the near end without losing the muzzle offscreen.
+  const margin = (v: V, x: number, y: number) => {
+    const offset = sub(v, centre);
+    const scale = distance / Math.max(0.26, distance - dot(offset, to));
+    return (
+      2 *
+      scale *
+      Math.max((Math.abs(dot(offset, right)) + x) / aspect, Math.abs(dot(offset, up)) + y)
+    );
+  };
+  const high = Math.max(
+    0.946 - 0.142 * sweep,
+    margin(head, 0.176, 0.248),
+    margin(muzzle, 0.088, 0.161),
+  );
+  return perspective(size, ratio, side, t, { to, right, up, centre, distance, high });
+}
+
 /** Move from the side of the pair toward the defender's shoulder as
  * the blade rises. In portrait look along the line from the outset. */
 export function duelAngle(

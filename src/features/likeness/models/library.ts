@@ -1,4 +1,5 @@
 import { elementBlocks, type Model, type Piece, readModel, STRIDE } from "./format";
+import { isBoardFile, needsFittings } from "./packs";
 import { vertex, fragment } from "./material";
 import { type Mode, compactSheet, ROOM_WIDTH, ROOM_HEIGHT } from "./room";
 
@@ -101,11 +102,11 @@ class Shapes {
   }
 }
 
-function lighting(gl: GL) {
+function lighting(gl: GL, mixed: boolean) {
   const program = gl.createProgram();
   for (const [kind, code] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
+    [gl.VERTEX_SHADER, vertex(mixed)],
+    [gl.FRAGMENT_SHADER, fragment(mixed)],
   ] as const) {
     const shader = gl.createShader(kind)!;
     gl.shaderSource(shader, code);
@@ -124,7 +125,7 @@ function lighting(gl: GL) {
     return locations.get(name)!;
   };
 
-  return { program, u };
+  return { program, u, mixed };
 }
 
 async function decode(path: string) {
@@ -174,14 +175,17 @@ async function photo(name: string, gl: GL, mode: Mode) {
 /** One copy per WebGL context. Apartment guests, mirrors and the
  * actor who lives there may all be preparing their outfits concurrently. */
 class Library {
-  readonly light;
+  light;
   readonly textures = new Map<string, WebGLTexture>();
   readonly sizes = new Map<string, { area: number; original: number }>();
   private calls = new Map<string, Promise<void>>();
   readonly board = new Shapes();
   readonly detail = new Shapes();
-  constructor(private gl: GL) {
-    this.light = lighting(gl);
+  constructor(
+    private gl: GL,
+    mixed: boolean,
+  ) {
+    this.light = lighting(gl, mixed);
   }
   private once(name: string, task: () => Promise<void>) {
     let pending = this.calls.get(name);
@@ -205,6 +209,7 @@ class Library {
         this.calls.delete(name + ".webp");
       }
     this.detail.trim(this.gl, packs, this.calls);
+    this.board.trim(this.gl, packs, this.calls);
   }
   async load(images: ReadonlySet<string>, packs: ReadonlySet<string>, mode: Mode) {
     const jobs = [...images].map((name) =>
@@ -219,7 +224,7 @@ class Library {
         this.once(id + ".bin", async () => {
           const shape = await file(id);
           if (this.gl.isContextLost()) throw Error("Character context lost");
-          (id === "board" ? this.board : this.detail).add(this.gl, id, shape);
+          (isBoardFile(id) ? this.board : this.detail).add(this.gl, id, shape);
         }),
       );
     }
@@ -230,12 +235,19 @@ class Library {
   }
 }
 const catalogs = new WeakMap<GL, Library>();
-export function library(gl: GL) {
+export function library(gl: GL, packs: ReadonlySet<string>) {
   let store = catalogs.get(gl);
   if (!store) {
-    store = new Library(gl);
+    store = new Library(gl, needsFittings(packs));
     catalogs.set(gl, store);
     gl.canvas.addEventListener("webglcontextlost", () => catalogs.delete(gl), { once: true });
+  } else if (!store.light.mixed && needsFittings(packs)) {
+    // A fitted visitor or a wardrobe edit can arrive after the first
+    // load. Upgrade once, before their meshes are installed. Compile
+    // first so an error leaves the current program intact.
+    const old = store.light;
+    store.light = lighting(gl, true);
+    gl.deleteProgram(old.program);
   }
   return store;
 }

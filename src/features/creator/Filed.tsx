@@ -10,7 +10,7 @@ import { useChargenStore } from "@/features/chargen/store";
 import { wayOf } from "./answers";
 import { originNow, wantNow } from "./past";
 import { Photo } from "./Photo";
-import { Crowd } from "./ReadBack";
+import { Crowd } from "./ReadBack.tsx";
 import { ROLE_NAME } from "./roleCards";
 import { eb } from "./says";
 import { useSeat } from "./seat";

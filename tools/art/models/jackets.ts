@@ -1,3 +1,4 @@
+import { tailoring } from "./tailoring";
 import { webbing } from "./webbing";
 import { binding, saddle, tags, zip } from "./yoke";
 import { pressed } from "./pressed";
@@ -54,7 +55,7 @@ function frontSeam(cut: Cut, d: number) {
       return 0;
   }
 }
-const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
+export const point = (cut: Cut, a: number, d: number, extra = 0): Vertex => {
   const g = patterns[cut];
   const s = Math.sin(a),
     c = Math.cos(a),
@@ -238,6 +239,7 @@ export function jackets(m: Sculpt) {
       };
     });
     collar(m, cut);
+    tailoring(m, cut, (a, d, h) => point(cut, a, d, h));
     if (cut === "ribbed") {
       binding(m, (a, d, h) => point(cut, a, d, h));
       tags(m, (a, d, h) => point(cut, a, d, h));

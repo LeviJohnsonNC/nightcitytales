@@ -78,6 +78,8 @@ export class Sculpt {
   readonly pieces: Piece[] = [];
   joint: Joint = "head";
   part = "";
+  /** A second fitting reuses the patterns and only emits altered parts. */
+  remount: ((name: string) => string | undefined) | undefined;
   cast = true;
   detail = false;
   get vertices() {
@@ -91,6 +93,9 @@ export class Sculpt {
   }
   /** A grid, optionally joined along its vertical seam. u cross v points out. */
   patch(finish: Finish, cols: number, rows: number, f: Surface, loop = false, reverse = false) {
+    const name = this.remount ? this.remount(this.part) : this.part;
+    if (!name && this.remount) return;
+    if (!name) throw Error("Missing name for " + finish);
     const casts = !this.detail && this.cast && cols * rows >= 119 && finish !== "hair";
     if (this.room) {
       if (this.detail) return;
@@ -105,11 +110,10 @@ export class Sculpt {
     const index = (x: number, y: number) =>
       clamp(y, 0, rows) * stride + (loop ? (x + cols) % cols : clamp(x, 0, cols));
     const p = (x: number, y: number) => patch[index(x, y)]!.p;
-    if (!this.part) throw Error("Missing name for " + finish);
     let piece = this.pieces.at(-1);
-    if (piece?.name !== this.part) {
+    if (piece?.name !== name) {
       piece = {
-        name: this.part,
+        name,
         first: this.indices.length,
         count: 0,
         start: this.shadow.length,

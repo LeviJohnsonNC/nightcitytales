@@ -50,7 +50,7 @@ function seam(y: number, side: number) {
   return section(coatMap, y, side > 0 ? 3 : 4) / 2.5;
 }
 /** Rounded cross section with thicker rolled hide to either side of the opening. */
-function shell(x: number, y: number, front = true): Vertex & { joint: Joint } {
+export function shell(x: number, y: number, front = true): Vertex & { joint: Joint } {
   const wx = section(torso, y, 1);
   const s = clamp(x / wx, -1, 1);
   const side = x < 0 ? -1 : 1;

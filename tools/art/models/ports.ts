@@ -6,13 +6,13 @@ type Way = readonly (readonly [number, number])[];
 
 /** Machined optic rails, seams and audio sockets. Each item follows
  * the same moving surface as the tissue beneath it. */
-export function ports(m: Sculpt) {
+export function ports(m: Sculpt, surface = skin, cut?: "ren" | "canyon") {
   m.joint = "head";
   m.cast = false;
   for (const side of [-1, 1]) {
     const id = side > 0 ? "R" : "L";
     const at = (x: number, y: number, h: number): V => {
-      const p = skin(side * x, y, true).p;
+      const p = surface(side * x, y, true).p;
       return add(p, mul(unit([(side * x) / 162, 0.82, 0]), h));
     };
     const trace = (coords: Way, metal: Finish, r: number, h: number) => {
@@ -78,25 +78,105 @@ export function ports(m: Sculpt) {
       m.stud(material, at(178, 400, h), [r * 0.9, r, r], {}, 12);
 
     m.part = "seams";
-    const seam: Way = [
-      [187, 450],
-      [177, 482],
-      [136, 519],
-      [130, 551],
-      [95, 605],
-    ];
-    trace(seam, "ink", 1.14, 0.27);
-    trace(seam, "nickel", 0.63, 1.22);
-    trace(
-      [
-        [184, 486],
-        [151, 524],
-        [147, 559],
-      ],
-      "brass",
-      0.72,
-      0.94,
-    );
+    const stud = (x: number, row: number, size: number, metal: Finish, centre: Finish) => {
+      m.stud("ink", at(x, row, 0.36), [size, size, size], {}, 10);
+      m.stud(metal, at(x, row, 0.85 * size), [size * 0.76, size * 0.72, size * 0.74], {}, 10);
+      m.stud(centre, at(x, row, 1.43 * size), [size * 0.36, size * 0.36, size * 0.36], {}, 8);
+    };
+    if (cut === "ren") {
+      // An inlaid wing on each cheek bone. The lower trace runs farther
+      // on her left and finishes in a single sapphire on the bevel.
+      const route: Way = [
+        [189, 411],
+        [177, 440],
+        [142, 465],
+        [112, 468],
+      ];
+      trace(route, "ink", 1.54, 0.29);
+      trace(route, "brass", 0.81, 1.19);
+      const tip = side < 0 ? 131 : 154;
+      const lower: Way = [
+        [184, 442],
+        [159, 464],
+        [tip, side < 0 ? 504 : 478],
+      ];
+      trace(lower, "ink", 1.15, 0.23);
+      trace(lower, "nickel", 0.55, 1.05);
+      trace(
+        [
+          [148, 461],
+          [124, 467],
+        ],
+        "glow",
+        0.68,
+        1.94,
+      );
+      stud(176, 440, 2.38, "brass", "frame");
+      stud(tip, side < 0 ? 504 : 478, 1.86, "nickel", "glow");
+    } else if (cut === "canyon") {
+      // He wears a cut down left rail on the cheek with the scar.
+      // The bevel on the other side drops to a locking pin on the jaw.
+      const route: Way =
+        side > 0
+          ? [
+              [188, 421],
+              [183, 456],
+              [164, 489],
+              [166, 523],
+            ]
+          : [
+              [188, 415],
+              [181, 454],
+              [137, 488],
+              [123, 525],
+              [107, 533],
+            ];
+      trace(route, "ink", 2.21, 0.37);
+      trace(route, "frame", 1.57, 1.55);
+      trace(route, "nickel", 0.76, 2.63);
+      trace(
+        [
+          [177, 447],
+          [178, 464],
+          [162, 480],
+        ],
+        "brass",
+        1.21,
+        0.96,
+      );
+      trace(
+        [
+          [186, 435],
+          [182, 457],
+        ],
+        "glow",
+        1.04,
+        3.13,
+      );
+      stud(183, 456, 3.4, "brass", "ink");
+      const [x, y] = route.at(-1)!;
+      stud(x, y, 2.5, "nickel", "frame");
+    } else {
+      const seam: Way = [
+        [187, 450],
+        [177, 482],
+        [136, 519],
+        [130, 551],
+        [95, 605],
+      ];
+      trace(seam, "ink", 1.14, 0.27);
+      trace(seam, "nickel", 0.63, 1.22);
+      trace(
+        [
+          [184, 486],
+          [151, 524],
+          [147, 559],
+        ],
+        "brass",
+        0.72,
+        0.94,
+      );
+    }
     if (side < 0) {
       m.part = "tattoo";
       for (const i of [0, 1, 2]) {
