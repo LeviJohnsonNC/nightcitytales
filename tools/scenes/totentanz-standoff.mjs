@@ -32,6 +32,9 @@ async function watch(width, height, deviceScaleFactor) {
   const take = async (name) => title.getByRole("button", { name }).click();
   const result = (clip) => page.locator(`.tz[data-phase=decision][data-clip=${clip}]`).waitFor();
   await title.waitFor();
+  await title
+    .getByRole("heading", { name: "Two Fingers of Chrome" })
+    .waitFor({ state: "attached" });
   // Observe the final full-screen pass. Counting animation callbacks would
   // also count skipped idle frames. This measures submissions, not GPU time.
   const renderer = await page.evaluate(() => {
@@ -43,7 +46,8 @@ async function watch(width, height, deviceScaleFactor) {
     let last, clip;
     gl.drawArrays = (mode, start, count) => {
       draw(mode, start, count);
-      if (mode !== gl.TRIANGLES || count !== 3) return;
+      // The fight can replace the stage before its pending frame retires.
+      if (mode !== gl.TRIANGLES || count !== 3 || !canvas.isConnected) return;
       const { phase, clip: next } = canvas.closest("main").dataset;
       if (phase !== "scene") {
         clip = null;

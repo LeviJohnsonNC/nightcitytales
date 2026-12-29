@@ -136,7 +136,7 @@ function Menu({ play, close, reset }: { play: Run; close: () => void; reset: () 
   return (
     <dialog ref={dlg} onCancel={close} aria-label="Play the scene" className="tz-menu">
       <div className="tz-tools">
-        <strong>Who blinks first?</strong>
+        <strong>Two Fingers of Chrome</strong>
         <button onClick={close} aria-label="Resume">
           <X />
         </button>
@@ -158,6 +158,13 @@ function Menu({ play, close, reset }: { play: Run; close: () => void; reset: () 
 
 export default function Totentanz() {
   const [game] = useState(() => barFight(opening()));
+  useEffect(() => {
+    const previous = document.title;
+    document.title = "Two Fingers of Chrome · Night City Tales";
+    return () => {
+      document.title = previous;
+    };
+  }, []);
   const [audio] = useState(soundstage);
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
   const [menu, setMenu] = useState(false);

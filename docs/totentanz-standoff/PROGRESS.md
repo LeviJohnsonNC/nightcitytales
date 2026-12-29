@@ -1,4 +1,4 @@
-# Who blinks first · Totentanz
+# Two Fingers of Chrome · Totentanz
 
 Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, playable case with three performances and a handoff to the real fight. Keep all campaign rolls, rewards, opponents and saves authoritative. No model calls, paid services or live writes. No further rollout without review.
 
@@ -24,6 +24,8 @@ Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, 
 
 - 02:16 UTC. Confirmed the motor type fix with full typecheck. Added the local Playwright check in tools/scenes/totentanz-standoff.mjs. Six real-time captures used the disconnected preview, three desktop and three in a 414 × 896 CSS viewport at 2×. Inspected the same three transitions in the portrait material. The new framing keeps the full group in the first phone shot. Full suite and built-browser checks outstanding.
 
+- 02:28 UTC. ed61309a pushed. Full suite passed with 7,055 tests across 497 files. Build, typecheck and lint passed with 21 existing warnings. Chromium and WebKit both played the three takes and advanced combat to the third round on the local production build at 1440 × 900 and 390 × 844. Corrected an instrumentation race on the retired canvas. Owner requested a more distinctive title. Replaced the lettering with Two Fingers of Chrome, updated the menu, browser title and PR, and rechecked the title, menu and choices at 14 sizes. Re-recording all six views from the renamed build.
+
 ## Next
 
-Run the automated review against the production build, inspect the encoded motion, finish the review guide and report CI.
+Complete verification of the renamed build and screening room, publish the review guide and confirm the checks on #605.
