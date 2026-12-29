@@ -282,7 +282,7 @@
       "key": "look_for_a_shift",
       "tags": ["factory"],
       "label": "Look for a shift",
-      "description": "They are always short, and it always pays less than the board said.",
+      "description": "Ask the shift lead about hours and pay. You can decide after you hear the terms.",
       "minutes": 60,
       "cost": null
     },

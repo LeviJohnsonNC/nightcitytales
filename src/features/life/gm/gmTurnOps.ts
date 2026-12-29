@@ -32,6 +32,7 @@ import {
   rollHaul,
   seenAsLine,
   shopsAt,
+  type LifeIncome,
   type LifeSituation,
   type Observation,
   looksForWork,
@@ -39,6 +40,7 @@ import {
 import {
   appendCampaignEvent,
   listCampaignEvents,
+  legacyLifeFinds,
   updateCampaignVitals,
   type Json,
 } from "@/lib/backend";
@@ -63,6 +65,7 @@ import { huntRoll } from "../wantOps";
 import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
 import type { LifeContext } from "../lifeContext";
+import { localForGm } from "../localWork";
 import { jobForGm } from "../lifeJob";
 import { callsBy, partnerNow, storyForGm } from "../lifeStory";
 import { closenessForGm } from "../friendOps";
@@ -432,6 +435,7 @@ async function askFor(
           theyKnow: some(wire.familiar, PACKET_BUDGET.placeKnown),
         })
       : undefined,
+    local: !turn.fixedResult && !turn.settled ? localForGm(bundle, player) : undefined,
     noWork:
       (!wire && !hookOnTable && bundle.phase === "life" && !settled && looksForWork(player)) ||
       undefined,
@@ -562,11 +566,14 @@ export async function settleGmCheck(
   roll: CheckRoll,
   /** What the engine says they learned by it: a fact of the place, a tell. */
   also: string[],
+  money: LifeIncome | null = null,
 ): Promise<{ bundle: LifeBundle; turn: TurnOptions }> {
   const campaignId = bundle.campaign.id;
   const here = bundle.campaign.location_key ?? DEFAULT_START;
   const events = await listCampaignEvents(campaignId);
-  const prompt = events.find((e) => e.id === pending.eventId);
+  const prompt =
+    events.find((e) => e.id === pending.eventId) ??
+    bundle.events.find((e) => e.id === pending.eventId);
   const stakes = readGmStakes(prompt?.data);
   if (!stakes) throw new Error("The roll could not be matched to its scene.");
   const live: LifeBundle = { ...(await onLiveState(bundle)), events };
@@ -582,8 +589,19 @@ export async function settleGmCheck(
     ...(onJob?.kept && { kept: onJob.kept }),
   };
 
-  if (worked && stakes.cash !== "none") {
-    const amount = rollHaul(stakes.cash, foundOn(events, live.clock.day), Math.random);
+  if (money) {
+    if (money.source === "bet")
+      rolled.bet = money.fee ? money.fee + "eb" : "nothing. Nobody here would cover it";
+    else if (worked)
+      rolled.found = money.fee ? money.fee + "eb" : "nothing. There was no money in it after all";
+  }
+  // Saves on a database awaiting the income migration keep the old find / bet path.
+  const legacy =
+    !money && !live.job && !live.story && (stakes.bet || (worked && stakes.cash !== "none"))
+      ? foundOn(await legacyLifeFinds(campaignId, live.clock.day), live.clock.day)
+      : null;
+  if (legacy !== null && !stakes.bet && worked && stakes.cash !== "none") {
+    const amount = rollHaul(stakes.cash, legacy, Math.random);
     rolled.found = amount ? `${amount}eb` : "nothing. There was no money in it after all";
     if (amount) {
       await updateCampaignVitals(campaignId, { eurobucks: live.vitals.eurobucks + amount });
@@ -607,8 +625,8 @@ export async function settleGmCheck(
     if (got) rolled.got = got;
     else rolled.kept = stakes.item;
   }
-  if (stakes.bet) {
-    const amount = betCovered(stakes.bet, live.vitals.eurobucks, foundOn(events, live.clock.day));
+  if (legacy !== null && stakes.bet) {
+    const amount = betCovered(stakes.bet, live.vitals.eurobucks, legacy);
     rolled.bet = amount ? `${amount}eb` : "nothing. Nobody here would cover it";
     if (amount) {
       await updateCampaignVitals(campaignId, {
@@ -642,6 +660,8 @@ export async function settleGmCheck(
     },
     turn: {
       requestId: `${pending.eventId}:after`,
+      ...(money && { minutes: 0 }),
+      ...(stakes.income && { fixedResult: true }),
       resolvedCheckId: pending.eventId,
       said: player,
       settled: { before, player, sofar, rolled, heard: noticed },

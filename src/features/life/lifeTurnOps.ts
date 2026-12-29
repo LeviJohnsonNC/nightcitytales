@@ -18,6 +18,11 @@ import { travelTo } from "@/features/atlas/travel";
 import { currentAgentCall, resolveAgentCall } from "./lifeAgentCall";
 import { checkResolvedLine } from "./checkResult";
 import {
+  asksForLocalWork,
+  clampActionMinutes,
+  looksForWork,
+  readGmStakes,
+  readLifeIncome,
   AGENT_CALL_ENDED,
   agentCallEventData,
   clampDisposition,
@@ -72,6 +77,8 @@ import { arrivalLine, describeTravelOutcome } from "./lifeModel";
 import { type LifeBundle, type TurnOptions, loadLife, onLiveState } from "./lifeBundleOps";
 import { buildContext } from "./lifeContextOps";
 import { applyResponse } from "./lifeApplyOps";
+import { takeLocalTurn, saveIncomeRoll } from "./lifeIncomeOps";
+import { noPay, shiftCommand, workHere } from "./localWork";
 import { consultOracles } from "./lifeOracleOps";
 import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
 import { onTheirTrouble } from "./friendOps";
@@ -101,6 +108,19 @@ export async function liveTurn(
   turn: TurnOptions = {},
 ): Promise<void> {
   let requestId = turn.requestId;
+  // Replaying an accepted shift or pitch must leave the original saved scene
+  // in place too. The database still arbitrates races between stale tabs.
+  if (
+    requestId &&
+    input.trim() &&
+    bundle.events.some(
+      (event) =>
+        (event.type === "life_action" && readLifeIncome(event.data)?.requestId === requestId) ||
+        (event.type === "check_prompt" &&
+          readGmStakes(event.data)?.income?.requestId === requestId),
+    )
+  )
+    return;
   if (input.trim()) {
     const playerInput = await appendCampaignEvent({
       campaign_id: bundle.campaign.id,
@@ -122,12 +142,62 @@ export async function liveTurn(
     recognition: turn.recognition ?? recognitionRoll(bundle.climb.reputation.level),
     ...(input.trim() && !turn.said ? { said: input.trim() } : {}),
   };
+  const player = asked.said ?? input;
+  const local =
+    requestId &&
+    player &&
+    !turn.options &&
+    !turn.fixedResult &&
+    !turn.settled &&
+    !turn.resolvedCheckId &&
+    (!turn.resolved || turn.continuation) &&
+    !turn.spend &&
+    workHere(bundle);
+  const direct = local && !noPay(player) && (turn.local ?? shiftCommand(player));
+  if (direct && requestId) {
+    await takeLocalTurn(bundle, requestId, direct);
+    return;
+  }
   bundle = onTheirTrouble(bundle, input);
   const context = buildContext(bundle, asked);
   // The GM answers for all of Life. What it wants done is applied below exactly as the
   // old narrator's proposals were: that one is left with the list of options, which is
   // not something anybody lived.
   const gm = gmTakes(turn) ? await gmTurn(bundle, context, input, asked) : null;
+  if (
+    gm &&
+    local &&
+    requestId &&
+    !gm.answer.notes.fight &&
+    !gm.answer.does.some((a) => a.kind === "travel")
+  ) {
+    const pitch = gm.answer.earn;
+    const askingHere = asksForLocalWork(player);
+    const quietWire = !bundle.hook && !context.wire && looksForWork(player);
+    // Only a deliberate shift choice above can spend four hours. If the GM
+    // hears an inquiry as acceptance, show the terms and leave the choice open.
+    if (!noPay(player)) {
+      if (pitch && (pitch.payer === "house" || pitch.payer === "crowd")) {
+        await takeLocalTurn(bundle, requestId, pitch, gm.answer);
+        return;
+      }
+      if (
+        (pitch || askingHere || quietWire) &&
+        (!context.wire || askingHere || gm.answer.offer !== "made") &&
+        !gm.answer.check &&
+        !gm.answer.does.length
+      ) {
+        await takeLocalTurn(
+          bundle,
+          requestId,
+          { kind: "ask" },
+          gm.answer,
+          quietWire && !askingHere,
+        );
+        return;
+      }
+    }
+  }
   const answered = gm?.response ?? (await narrated(bundle, context, input, asked));
   // A continuation finishes what the player asked; it does not go anywhere
   // else. Dropped here, before anything is applied, so a second trip can
@@ -141,6 +211,16 @@ export async function liveTurn(
       }
     : answered;
   bundle = await onLiveState(bundle);
+  const stakes = gm?.answer.check?.stakes;
+  if (stakes && local && (noPay(player) || gm?.answer.earn)) {
+    stakes.cash = "none";
+    stakes.bet = 0;
+  }
+  if (stakes && workHere(bundle) && (stakes.bet || stakes.cash !== "none")) {
+    // As with a wage, the roll and its time must survive or fail together.
+    stakes.incomeMinutes = clampActionMinutes(asked.minutes ?? response.timeSpent);
+    asked.minutes = 0;
+  }
   let agentCall = resolveAgentCall(response.agentCall, context, asked.said ?? input);
   // A reply may arrive after a hang-up or travel in another tab.
   if (agentCall && agentCall.contactKey === context.agentCall?.contactKey) {
@@ -153,7 +233,10 @@ export async function liveTurn(
   if (gm && !turn.fixedResult) {
     // Somebody walking up while they only looked round has not been dealt with yet.
     if (asked.said) await dealtWith(bundle, gm.answer);
-    const ended = await answerOffer(bundle, gm.answer.offer, asked.said);
+    const ended =
+      !asksForLocalWork(player) &&
+      !gm.answer.earn &&
+      (await answerOffer(bundle, gm.answer.offer, asked.said));
     // "I'm in, on my way": the job is theirs, and they still have to get there.
     if (ended && !outcome.travelled) return;
   }
@@ -575,10 +658,15 @@ export async function commitLifeCheck(
       ? opposedCheckEvent(campaignId, roll.result, { ...context, ...(npcKey ? { npcKey } : {}) })
       : skillCheckEvent(campaignId, roll.result, context);
 
-  // Auto-rolls don't spend Luck. Player rolls are locked to one record per prompt.
-  if (opts.auto) {
+  const stakes = readGmStakes(bundle.events.find((e) => e.id === pending.eventId)?.data);
+  const money = tag
+    ? null
+    : await saveIncomeRoll(bundle, stakes, event, pending.eventId, roll.result.success === true);
+  if (money === false) return;
+  // Auto-rolls don't spend Luck. Money rolls already saved the result with the receipt.
+  if (money === null && opts.auto) {
     await appendCampaignEvent(event);
-  } else {
+  } else if (money === null) {
     const save = bundle.job || bundle.story ? recordCheckOnJob : recordLifeCheck;
     if (!(await save(event, bundle.vitals.luck_current))) return;
     // What they got ready at home was for one roll, and that was it.
@@ -604,13 +692,19 @@ export async function commitLifeCheck(
           today: bundle.clock.day,
         })
       : null;
-    const found = await applySearch(bundle, pending, roll, true);
+    const found = stakes?.income ? null : await applySearch(bundle, pending, roll, true);
     const backedDown = facedownOutcomeLine(pending, roll.result.success === true).trim();
-    const settled = await settleGmCheck(bundle, pending, roll, [
-      ...(backedDown ? [backedDown] : []),
-      ...(found ? [found] : []),
-      ...(read ? [read.text] : []),
-    ]);
+    const settled = await settleGmCheck(
+      bundle,
+      pending,
+      roll,
+      [
+        ...(backedDown ? [backedDown] : []),
+        ...(found ? [found] : []),
+        ...(read ? [read.text] : []),
+      ],
+      money,
+    );
     await liveTurn(settled.bundle, "", settled.turn);
     return;
   }

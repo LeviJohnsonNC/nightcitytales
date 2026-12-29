@@ -90,6 +90,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "a quiet drink",
   scene: "Gio slides a glass across the bar.",
   roll: null,
+  earn: null,
   go: null,
   does: [],
   buys: [],

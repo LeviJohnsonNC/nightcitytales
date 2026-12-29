@@ -3,10 +3,62 @@
   "note": "What the engine decides for the GM in Life (features/life/gm). The GM says what is at stake, never an amount, a number of minutes or how good somebody is. None of these are printed values, and none has been playtested yet.",
   "minutes": { "moments": 5, "a while": 20, "an hour": 60 },
   "found": {
-    "note": "Cash a won roll can put in a pocket. perDay is the most one in-world day of light fingers and won bets can bring in, wherever it happens.",
+    "note": "Cash a won roll can put in a pocket. perDay is the most one in-world day of paid work, light fingers and won bets can bring in, wherever it happens.",
     "small": { "from": 10, "to": 30, "step": 5 },
     "decent": { "from": 50, "to": 150, "step": 10 },
     "perDay": 150
+  },
+  "work": {
+    "note": "Trial rates. The business has one need, whoever solves it. A crowd has a separate purse. A failed pitch uses the opening too.",
+    "shift": { "fee": 50, "minutes": 240 },
+    "house": { "fee": 100, "minutes": 120, "dv": 13 },
+    "crowd": { "fee": 75, "minutes": 120, "dv": 13 },
+    "shifts": {
+      "l3": "pack chip trays",
+      "u3": "sort spare parts",
+      "u7": "stock the supply room",
+      "u8": "sort returned tools"
+    },
+    "evening": { "from": 1020, "until": 120 },
+    "daytime": { "from": 480, "until": 1260 },
+    "skills": {
+      "show": ["acting", "dance", "play_instrument", "composition", "contortionist", "athletics"],
+      "craft": ["photography_film", "paint_draw_sculpt", "wardrobe_style", "personal_grooming"],
+      "repair": [
+        "basic_tech",
+        "electronics_security_tech",
+        "land_vehicle_tech",
+        "cybertech",
+        "weaponstech"
+      ],
+      "people": [
+        "conversation",
+        "persuasion",
+        "trading",
+        "streetwise",
+        "human_perception",
+        "language",
+        "local_expert"
+      ],
+      "trade": [
+        "business",
+        "accounting",
+        "bureaucracy",
+        "education",
+        "tactics",
+        "deduction",
+        "library_search",
+        "perception",
+        "endurance"
+      ],
+      "care": ["first_aid", "paramedic"]
+    },
+    "kit": {
+      "tools": ["techtool", "tech_bag"],
+      "camera": ["video_camera"],
+      "instrument": ["electric_guitar_other_instrument"],
+      "medical": ["medtech_bag"]
+    }
   },
   "tip": {
     "note": "The most the GM may hand over when the player did not say how much.",

@@ -1,3 +1,4 @@
+import { availableCard, workCard } from "./localWork";
 import { currentAgentCall } from "./lifeAgentCall";
 import { newestBrowse } from "./browseIntent";
 import { sceneBeforeTrip } from "./lifeArrival";
@@ -393,6 +394,7 @@ export function useLife(campaignId: string) {
   const actions: LifeActionCard[] = (() => {
     if (!bundle) return [];
     let written: LifeActionCard[] = [];
+    let requested = false;
     for (let i = bundle.events.length - 1; i >= 0; i -= 1) {
       const event = bundle.events[i];
       if (!event) continue;
@@ -402,6 +404,7 @@ export function useLife(campaignId: string) {
       // Whichever came last wins, so acting on anything clears the list: an
       // ordinary turn always answers with none of its own.
       const data = event.data as { actions?: unknown } | null;
+      requested = event.type === "life_options";
       written = Array.isArray(data?.actions) ? (data.actions as LifeActionCard[]) : [];
       break;
     }
@@ -409,7 +412,10 @@ export function useLife(campaignId: string) {
     // business of the venues. Derived here rather than stored with the event,
     // because where the character is standing can change without the options
     // being asked for again.
-    if (!written.length) return [];
+    if (!written.length && !requested) return [];
+    const lead =
+      requested && !atNeighborhoodScene && !fight && !pendingCheck ? workCard(bundle) : null;
+    if (lead) written = [lead, ...written.filter((c) => c.label !== lead.label)];
     const position = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
     const district = position?.districtKey ? getDistrict(position.districtKey) : undefined;
     if (!district) return written.slice(0, MAX_LIFE_OPTIONS);
@@ -432,8 +438,9 @@ export function useLife(campaignId: string) {
         localExpertLevel: localExpertIn(bundle.character, district.key),
         conclusionAvailable,
         roleId: bundle.character.character.role,
-      }),
+      }).flatMap((card) => availableCard(bundle, card)),
       district.locations.map((l) => l.name),
+      requested,
     );
   })();
 
@@ -580,7 +587,10 @@ export function useLife(campaignId: string) {
      * the minutes and eurobucks the player was shown, instead of whatever the
      * model decides afterwards.
      */
-    act: async (input: string, costs?: { minutes?: number; spend?: TurnOptions["spend"] }) => {
+    act: async (
+      input: string,
+      costs?: { minutes?: number; spend?: TurnOptions["spend"]; local?: TurnOptions["local"] },
+    ) => {
       try {
         const requestId =
           turn.isError && turn.variables?.input === input
@@ -590,6 +600,7 @@ export function useLife(campaignId: string) {
           input,
           requestId,
           ...(costs?.minutes !== undefined ? { minutes: costs.minutes } : {}),
+          ...(costs?.local ? { local: costs.local } : {}),
           ...(costs?.spend ? { spend: costs.spend } : {}),
         });
         const refreshed = queryClient.getQueryData<typeof bundle>(["life", campaignId]);

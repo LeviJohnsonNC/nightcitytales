@@ -75,6 +75,7 @@ vi.mock("@/features/life/gm/gmTurn.server", async () => {
 });
 const canned = () => ({
   ...{ speaker: "", area: "", after: "a chat", scene: "Nnamdi nods.", roll: null, go: null },
+  earn: null,
   ...{ does: [], buys: [], pays: [], hands: [], call: "", offer: "none", job: null, story: null },
   ...{ time: "moments", where: "the bar", met: [], remember: [], settled: [], numbers: [] },
   ...{ warmer: [], room: null, faces: [], noticed: [], threat: null, fight: null },

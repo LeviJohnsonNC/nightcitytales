@@ -878,6 +878,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
         card
           ? {
               minutes: card.timeMinutes,
+              ...(card.local && { local: card.local }),
               ...(card.knownCost ? { spend: { amount: card.knownCost, reason: card.label } } : {}),
             }
           : undefined,

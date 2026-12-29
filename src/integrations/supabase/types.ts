@@ -1319,6 +1319,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_life_income: { Args: { payload: Json }; Returns: boolean }
       award_improvement_points: { Args: { payload: Json }; Returns: number }
       can_append_campaign_event: {
         Args: { target_campaign_id: string }
@@ -1349,6 +1350,7 @@ export type Database = {
       commit_office_rendezvous: { Args: { payload: Json }; Returns: undefined }
       commit_opera_action: { Args: { payload: Json }; Returns: undefined }
       install_cyberware: { Args: { payload: Json }; Returns: Json }
+      life_income_day: { Args: { p_campaign: string; p_day: number }; Returns: Json }
       move_house: { Args: { payload: Json }; Returns: Json }
       owns_campaign: { Args: { _campaign_id: string }; Returns: boolean }
       owns_character: { Args: { _character_id: string }; Returns: boolean }

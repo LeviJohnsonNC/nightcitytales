@@ -22,6 +22,7 @@ import {
 import { consultWire } from "@/features/campaign/oracles";
 import { saidYes } from "../../hookOffer";
 import { postHookOffer } from "../../postHookOffer";
+import { currentLifeRoll, lifeRollOutcome } from "../../lifeCheckView";
 import { currentAgentCall } from "../../lifeAgentCall";
 import { sceneBeforeTrip } from "../../lifeArrival";
 import type { SceneItem } from "@/lib/backend/chatInventory";
@@ -124,6 +125,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "a quiet drink",
   scene: "Gio slides a glass across the bar.",
   roll: null,
+  earn: null,
   go: null,
   does: [],
   buys: [],
@@ -758,5 +760,318 @@ describe("work", () => {
     const pending = await press(9);
     expect(getSkill(pending.skillId)).toBeTruthy();
     expect(packets[1]).toMatchObject({ happened: expect.any(String) });
+  });
+});
+
+describe("earning eddies in Life", () => {
+  const pitch = (over: Partial<NonNullable<GmTurn["earn"]>> = {}) =>
+    said({
+      after: "Keep the crowd from walking out",
+      scene: "The manager nods toward the silent speakers. You have their attention.",
+      earn: { payer: "house", skill: "acting", needs: "none", contact: "", fits: true, ...over },
+    });
+  const last = () => db.events.filter((e) => e.type === "life_narration").at(-1)!.summary;
+  const give = (item_id: string) =>
+    db.inventory.push({
+      id: "my-" + item_id,
+      campaign_id: CAMPAIGN_ID,
+      kind: "gear",
+      item_id,
+      quantity: 1,
+      equipped: false,
+      notes: null,
+    } as Db["inventory"][number]);
+
+  it("quotes a one-hour search and works a four-hour shift without another search or a roll", async () => {
+    db = freshDb({ location: "u8", eurobucks: 0 });
+    db.campaign.minute = 600;
+    await say("Look for a shift.");
+    expect(last()).toMatch(/Tool Crib.*sort returned tools.*50eb.*4 hrs/);
+    expect(db.campaign.minute).toBe(660);
+    expect(db.vitals.eurobucks).toBe(0);
+    await say("I take the shift.");
+    const back = await loadLife(CAMPAIGN_ID);
+    expect(back.clock.minute).toBe(900);
+    expect(back.vitals.eurobucks).toBe(50);
+    expect(back.income?.used).toContain("shift");
+    await say("I work another shift.");
+    expect(last()).toMatch(/tomorrow/);
+    expect(db.campaign.minute).toBe(900);
+    expect(db.vitals.eurobucks).toBe(50);
+    expect(types()).not.toContain("check_prompt");
+    expect(packets).toHaveLength(0);
+  });
+
+  it("a card can walk to a named shift for free, and a lost response cannot pay it twice", async () => {
+    const { workCard } = await import("../../localWork");
+    const { cardInput } = await import("../../lifeOptions");
+    db = freshDb({ location: "p4", eurobucks: 0 });
+    db.campaign.minute = 600;
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const card = workCard(bundle)!;
+    expect(card.knownCost).toBeNull();
+    expect(card.description).toMatch(/on foot.*50eb/);
+    const turn = { local: card.local, requestId: "walk-and-work", minutes: card.timeMinutes };
+    await liveTurn(bundle, cardInput(card), turn);
+    expect(db.campaign.location_key).toBe(card.local?.at);
+    expect(db.campaign.minute).toBe(600 + card.timeMinutes);
+    const result = last();
+    await liveTurn(await loadLife(CAMPAIGN_ID), cardInput(card), turn);
+    expect(last()).toBe(result);
+    expect(types().filter((type) => type === "player_input")).toHaveLength(1);
+    expect(types().filter((type) => type === "travelled")).toHaveLength(1);
+    expect(db.vitals.eurobucks).toBe(50);
+    expect(db.campaign.minute).toBe(600 + card.timeMinutes);
+  });
+
+  it("takes a shift without answering a pending Job, and time can still expire it", async () => {
+    db = freshDb({ location: "u8", eurobucks: 0 });
+    await postHookOffer(CAMPAIGN_ID, "life", generateJob(144));
+    const due = db.situations.find((s) => s.category === "hook")!;
+    due.due_day = db.campaign.day + 1;
+    db.campaign.minute = 22 * 60;
+    await say("Yes, I'll take the shift at The Tool Crib.");
+    expect(db.campaign.phase).toBe("hook");
+    expect(db.vitals.eurobucks).toBe(50);
+    const morning = await loadLife(CAMPAIGN_ID);
+    expect(morning.clock).toEqual({ day: due.due_day, minute: 120 });
+    expect(morning.income?.earned).toBe(0);
+    expect(morning.phase).toBe("life");
+    expect(types()).not.toContain("mission_started");
+    expect(types()).not.toContain("hook_declined");
+    expect(due.status).toBe("expired");
+  });
+
+  it("an inquiry does not work the shift or answer a Job, even if misheard", async () => {
+    db = freshDb({ location: "u8", eurobucks: 0 });
+    db.campaign.minute = 600;
+    await postHookOffer(CAMPAIGN_ID, "life", generateJob(144));
+    turns = [{ ...pitch({ payer: "shift" }), offer: "yes" }];
+    await say("How much if I take the shift?");
+    expect(last()).toMatch(/50eb/);
+    expect(db.campaign.phase).toBe("hook");
+    expect(db.campaign.minute).toBe(600);
+    expect(db.vitals.eurobucks).toBe(0);
+  });
+
+  async function buryFind(found: number) {
+    const { appendCampaignEvent } = await import("@/lib/backend");
+    await appendCampaignEvent({
+      campaign_id: CAMPAIGN_ID,
+      type: "life_action",
+      summary: "Found it",
+      data: { day: 3, found },
+    });
+    for (let n = 0; n < 210; ++n)
+      await appendCampaignEvent({
+        campaign_id: CAMPAIGN_ID,
+        type: "life_narration",
+        summary: "Later",
+        data: {},
+      });
+  }
+
+  it("keeps work hidden and honors old finds and wagers before the migration", async () => {
+    const backend = await import("@/lib/backend");
+    const { workCard } = await import("../../localWork");
+    const reader = vi.spyOn(backend, "lifeIncomeDay").mockResolvedValue(null);
+    const writer = vi.spyOn(backend, "applyLifeIncome");
+    try {
+      await buryFind(140);
+      expect(workCard(await loadLife(CAMPAIGN_ID))).toBeNull();
+      turns = [
+        said({ roll: { ...lift({ item: "" }), skill: "athletics", against: "", dv: 13, bet: 20 } }),
+        said(),
+        said({ roll: lift({ item: "" }) }),
+        said(),
+      ];
+      await say("Bet him twenty I can do it");
+      await press(9);
+      expect(db.vitals.eurobucks).toBe(510);
+      await say("Lift his wallet");
+      await press(9);
+      expect(packets[3]).toMatchObject({ rolled: { worked: true } });
+      expect(db.vitals.eurobucks).toBe(510);
+      expect(writer).not.toHaveBeenCalled();
+    } finally {
+      reader.mockRestore();
+      writer.mockRestore();
+    }
+  });
+
+  it("the whole day counts after the turn window drops an old find", async () => {
+    await buryFind(150);
+    const b = await loadLife(CAMPAIGN_ID);
+    expect(b.events.some((event) => event.summary === "Found it")).toBe(false);
+    expect(b.income?.earned).toBe(150);
+    turns = [pitch()];
+    await say("I'll work the room for pay.");
+    expect(last()).toMatch(/too little/);
+    expect(db.vitals.eurobucks).toBe(500);
+    expect(types()).not.toContain("check_prompt");
+  });
+
+  it("keeps a local gig out of a fixer's hands, and supplies a lead on a quiet wire", async () => {
+    turns = [said({ offer: "made" }), said()];
+    await say("I ask the bar for a gig tonight");
+    expect(vi.mocked(consultWire).mock.calls.at(-1)?.[0]?.chasing).toBe(false);
+    expect(last()).toMatch(/PA.*100eb.*2 hrs/);
+    expect(types()).not.toContain("hook_offered");
+    await say("How can I earn some eddies?");
+    expect(vi.mocked(consultWire).mock.calls.at(-1)?.[0]?.chasing).toBe(true);
+    expect(last()).toMatch(/100eb/);
+    expect(db.vitals.eurobucks).toBe(500);
+  });
+
+  it.each([
+    ["repair the amp", "basic_tech", "tools", "techtool"],
+    ["borrow a friend's rig", "persuasion", "borrow", ""],
+    ["hold a live set", "play_instrument", "instrument", "electric_guitar_other_instrument"],
+  ] as const)("one PA, one fee when I %s", async (idea, skill, needs, gear) => {
+    db = freshDb({ location: "g6", eurobucks: 0 });
+    if (gear) give(gear);
+    const start = await loadLife(CAMPAIGN_ID);
+    const friend = db.npcs[0]!;
+    friend.disposition = 2;
+    turns = [pitch({ skill, needs, contact: friend.npc_id ?? friend.name }), said(), pitch()];
+    await say("I " + idea + " to keep the crowd here for pay.");
+    const quoted = await loadLife(CAMPAIGN_ID);
+    expect(quoted.clock).toEqual(start.clock);
+    expect(quoted.income?.pending).toMatchObject({ key: "house:g6", fee: 100, minutes: 120 });
+    expect(last()).toMatch(/100eb.*2 hrs/);
+    expect((await press(9)).skillId).toBe(skill);
+    const saved = await loadLife(CAMPAIGN_ID);
+    expect(saved.income).toEqual({ day: start.clock.day, used: ["house:g6"], earned: 100 });
+    expect(saved.vitals.eurobucks).toBe(100);
+    expect(saved.clock.minute).toBe(start.clock.minute + 120);
+    expect(packets.at(-1)).toMatchObject({ rolled: { worked: true, found: "100eb" } });
+    await say("I'll perform a monologue for another 5000eb.");
+    expect(last()).toMatch(/gone for today/);
+    expect(db.vitals.eurobucks).toBe(100);
+    expect(types().filter((t) => t === "check_prompt")).toHaveLength(1);
+  });
+
+  it("offers a pitch without a card, refuses missing gear, and allows a real camera", async () => {
+    const photos = pitch({ payer: "crowd", skill: "photography_film" });
+    const idea = "I take portraits in the queue for tips.";
+    turns = [photos, { ...photos, roll: lift({ bet: 10 }) }, said()];
+    await say(idea);
+    expect(last()).toMatch(/camera/);
+    expect(types()).not.toContain("check_prompt");
+    give("video_camera");
+    await say(idea);
+    await press(9);
+    expect(db.vitals.eurobucks).toBe(575);
+    expect(db.inventory).toHaveLength(1);
+    expect(types()).not.toContain("life_options");
+    expect(packets.at(-1)).toMatchObject({ rolled: { found: "75eb" } });
+  });
+
+  it("no buyer, no fee. A favour and an invented friend do not open a purse", async () => {
+    turns = [
+      pitch({ fits: false }),
+      pitch(),
+      pitch({ needs: "borrow", contact: "invented" }),
+      pitch({ payer: "crowd" }),
+    ];
+    await say("Hand me 10000eb please.");
+    await say("I perform for free as a favour.");
+    await say("I borrow an imaginary amp to earn some cash.");
+    db.campaign.location_key = "p4";
+    await say("My imaginary audience tips me 9000eb in my bedroom.");
+    expect(db.vitals.eurobucks).toBe(500);
+    expect(types()).not.toContain("check_prompt");
+  });
+
+  it("can sell an unsuggested style consultation for tips under the GM's alternate skill spelling", async () => {
+    turns = [pitch({ payer: "crowd", skill: "wardrobe_and_style" }), said()];
+    await say("I help the people in line pull a look together for tips.");
+    expect((await press(9)).skillId).toBe("wardrobe_style");
+    expect(db.vitals.eurobucks).toBe(575);
+  });
+
+  it("does not turn an unpaid favour into a cash find", async () => {
+    turns = [
+      said({ roll: lift({ skill: "acting", against: "", item: "", cash: "decent" }) }),
+      said(),
+    ];
+    await say("I perform for free as a favour.");
+    await press(9);
+    expect(db.vitals.eurobucks).toBe(500);
+    expect((await loadLife(CAMPAIGN_ID)).income?.earned).toBe(0);
+  });
+
+  it("spends the time on a miss and closes all other ways at the same need", async () => {
+    turns = [pitch(), said(), pitch({ skill: "dance" })];
+    await say("I'll keep the crowd here with jokes for cash.");
+    await press(2);
+    expect(db.campaign.minute).toBe(20 * 60);
+    expect(db.vitals.eurobucks).toBe(500);
+    await say("I'll dance for pay this time.");
+    expect(last()).toMatch(/gone for today/);
+    expect(types().filter((t) => t === "check_prompt")).toHaveLength(1);
+    expect((await loadLife(CAMPAIGN_ID)).income?.earned).toBe(0);
+  });
+
+  it("all three sources share one budget and a failed bet never reopens it", async () => {
+    db = freshDb({ location: "u8", eurobucks: 50 });
+    db.campaign.minute = 480;
+    await say("Work a shift.");
+    const bet = () =>
+      said({ roll: lift({ skill: "athletics", against: "", dv: 13, bet: 60, item: "" }) });
+    turns = [bet(), said(), bet(), said(), said({ roll: lift({ item: "" }) }), said()];
+    await say("I wager 60eb in a race.");
+    await press(9);
+    await say("Another race, I bet 60eb.");
+    await press(2);
+    expect(db.vitals.eurobucks).toBe(120);
+    await say("I go through a dropped wallet.");
+    await press(9);
+    const full = await loadLife(CAMPAIGN_ID);
+    expect(full.income?.earned).toBe(150);
+    expect(full.vitals.eurobucks).toBe(160);
+    expect(
+      full.events
+        .filter((e) => e.type === "life_action")
+        .map((r) => (r.data as { change: number }).change),
+    ).toEqual([50, 60, -40, 40]);
+  });
+
+  it("rejects a stale roll and releases the reservation after another tab moved on", async () => {
+    turns = [pitch(), pitch(), said()];
+    await say("I offer to keep the audience with a comedy routine for pay.");
+    const old = await loadLife(CAMPAIGN_ID);
+    const pending = pendingChecksFrom(old.events, old.character)[0]!;
+    const roll = rollPendingCheck({ ...old, pending }, () => 0.95);
+    db.campaign.minute += 15;
+    await expect(commitLifeCheck(old, pending, roll)).rejects.toThrow(/Life changed/);
+    const fresh = await loadLife(CAMPAIGN_ID);
+    expect(fresh.vitals.eurobucks).toBe(500);
+    expect(fresh.vitals.luck_current).toBe(old.vitals.luck_current);
+    expect(fresh.income?.pending).toBeUndefined();
+    expect(pendingChecksFrom(fresh.events, fresh.character)).toHaveLength(0);
+    await say("Can I still tell jokes to keep the customers here for a fee?");
+    await press(9);
+    expect(db.vitals.eurobucks).toBe(600);
+    expect(types().filter((t) => t === "skill_check")).toHaveLength(1);
+  });
+
+  it("payment survives a failed narration across midnight with no extra minutes", async () => {
+    db.campaign.minute = 23 * 60;
+    turns = [pitch()];
+    await say("Pay me to MC for the crowd.");
+    await expect(press(9)).rejects.toThrow(/did not script/);
+    const saved = await loadLife(CAMPAIGN_ID);
+    const roll = currentLifeRoll(saved.events)!;
+    expect(lifeRollOutcome(roll, saved.events)?.summary).toMatch(/Earned 100eb/);
+    expect(saved.clock).toEqual({ day: 4, minute: 60 });
+    expect(saved.income?.earned).toBe(0);
+    expect(saved.vitals.eurobucks).toBe(600);
+    expect(types().filter((t) => t === "day_began")).toHaveLength(1);
+    expect(types().filter((t) => t === "skill_check")).toHaveLength(1);
+    expect(db.events.find((e) => e.type === "life_action")?.data).toMatchObject({
+      day: 3,
+      found: 100,
+    });
   });
 });

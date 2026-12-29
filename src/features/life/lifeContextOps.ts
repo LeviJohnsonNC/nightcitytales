@@ -4,10 +4,12 @@
  * lifeOps.ts. No React and no TanStack Query in here.
  */
 
+import { localLead, workHere } from "./localWork";
 import { homeTurf } from "@/features/campaign/you";
 import { neighborhoodMoment } from "@/engine/neighborhood";
 import { neighborhoodContext } from "./neighborhoodOps";
 import {
+  terms,
   knownTerms,
   directionName,
   neighboursOf,
@@ -200,6 +202,8 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
   // worth its Level in one neighbourhood and the summary has to say which.
   const position = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
   const standingDistrictKey = position?.districtKey ?? null;
+  const hereForWork = bundle.current?.key === "broke" && workHere(bundle);
+  const shift = hereForWork && localLead(hereForWork, true);
   const summary = characterSummary(
     bundle.character,
     bundle.vitals,
@@ -408,7 +412,10 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
         base: s.base,
       })),
     },
-    situation: bundle.current,
+    situation:
+      bundle.current && shift
+        ? { ...bundle.current, summary: bundle.current.summary + " " + terms(shift) }
+        : bundle.current,
     inScene: bundle.inScene,
     otherSituations: bundle.situations.filter(
       (s) => s.status === "live" && s.key !== bundle.current?.key,

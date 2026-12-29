@@ -82,6 +82,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "the job",
   scene: "Rain ticks on the glass.",
   roll: null,
+  earn: null,
   go: null,
   does: [],
   buys: [],

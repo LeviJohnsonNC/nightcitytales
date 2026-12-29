@@ -1,7 +1,7 @@
 # One GM in Life
 
-Since 22 December 2026 whatever the player types in Life goes to one Game Master,
-wherever they are standing. There is no button, no mode and nothing to confirm. The
+One Game Master interprets what the player types in Life, wherever they are standing.
+The engine can settle a clearly named routine shift directly. There is no button, no mode and nothing to confirm. The
 owner picked it blind over evenings and the old Life narrator on two nights of three
 ([results](../evals/oneGm/RESULTS.md)), then played it at three places: "I LOVE it. [...] I'm
 ready to commit to this."
@@ -35,14 +35,31 @@ are hunting is found by asking and winning, and the roll says where they go.
 
 Three things it is told so that it can't promise what the game won't keep:
 
-- **No work tonight** (`noWork`). They asked for a job and the game has none, so whoever they
-  asked says so, and nobody is invented who has one.
+- **A quiet wire** (`noWork`). If there is no Job, the GM cannot invent one. A local
+  shift or a service pitched to someone here can still pay.
 - **Already paid** (`rolled.paid`). A drink bought before the dice isn't bought again after them.
 - **Seen to already** (`you.seenTo`). Having wounds cleaned and closed (`patch_up`) gives back a
   day's rest worth of HP, once a day, and twice that from a medic or a Medtech Bag (`patchUp` in
   `recovery.json`, ours).
 
 "I'm in, on my way" is both a yes and a trip: the job starts and they set off.
+
+## Earning in Life
+
+A free **Suggest actions** request can reveal a lead even when the narrator has no
+ideas. A shift has separate choices to ask about the work or take it. The engine
+quotes the walk, work and fee. Choosing either leaves a pending Job for the player
+to decide, subject to its usual deadline.
+
+For an original pitch the GM reads the customer's need, the proposed Skill and
+what the player would use. `engine/lifeEarnings.ts` checks the venue, hours,
+supplies, contacts and budget. The GM has no amount field. A paid check locks in
+its terms before the dice. Its receipt includes the time on a miss too. In a
+campaign with the income migration, the receipt, roll, Luck, cash and clock are
+saved in a single transaction before the next scene is written.
+
+See [Life income rules and playtest](life-earnings.md) for the trial rates, examples,
+balance runs and deployment check.
 
 ## Rooms it makes up
 

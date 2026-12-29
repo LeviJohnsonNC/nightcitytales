@@ -27,7 +27,11 @@ export const labelled = (x: string) => (label = x);
 
 export type Offline = (body: { messages: { role: string; content: string }[] }) => unknown;
 
-export function meteredFetch(offline?: Offline): typeof fetch {
+/** Direct GPT-5.6 Sol replies have token counts, no dollar figure. Reserve
+ * enough even treating each UTF-8 byte as a token, then charge all reported
+ * input as 30-minute cache writes (no read discount) and the full output.
+ * https://developers.openai.com/api/docs/models/gpt-5.6-sol */
+export function meteredFetch(offline?: Offline, directSol = false): typeof fetch {
   return (async (url: string | URL | Request, init?: RequestInit) => {
     const body = String(init?.body);
     if (offline) {
@@ -49,9 +53,38 @@ export function meteredFetch(offline?: Offline): typeof fetch {
       return new Response(readFileSync(kept, "utf8"), {
         headers: { "content-type": "application/json" },
       });
-    if (spent() + ROOM > CEILING) throw new Error("SPEND CEILING: stopped at $" + spent());
-    const res = await fetch(url, init);
-    const text = await res.text();
+    const room = directSol ? (Buffer.byteLength(body) + 5000) * 6.25e-6 + 2000 * 30e-6 : ROOM;
+    if (directSol) {
+      const request = JSON.parse(body);
+      if (request.model !== "gpt-5.6-sol" || request.max_completion_tokens !== 2000)
+        throw new Error("Unexpected model or completion limit for the direct meter.");
+    }
+    if (!Number.isFinite(CEILING) || spent() + room > CEILING)
+      throw new Error("SPEND CEILING: stopped at $" + spent());
+    // A timeout may have happened after the provider started work. Hold
+    // the full allowance until there is a response with measured usage.
+    const reserve = () => {
+      if (directSol)
+        appendFileSync(
+          ledger,
+          JSON.stringify({
+            usd: room,
+            label,
+            model: "unverified",
+            in: 0,
+            cached: 0,
+            out: 0,
+          }) + "\n",
+        );
+    };
+    const res = await fetch(url, init).catch((error) => {
+      reserve();
+      throw error;
+    });
+    const text = await res.text().catch((error) => {
+      reserve();
+      throw error;
+    });
     if (res.ok) {
       const reply = JSON.parse(text) as {
         model?: string;
@@ -66,7 +99,10 @@ export function meteredFetch(offline?: Offline): typeof fetch {
       const u = reply.usage;
       const row: Row = {
         // An unpriced reply is charged at the most a call is allowed to be.
-        usd: u?.cost ?? ROOM,
+        usd:
+          directSol && u?.prompt_tokens && u.completion_tokens
+            ? u.prompt_tokens * 6.25e-6 + u.completion_tokens * 30e-6
+            : (u?.cost ?? room),
         label,
         model: reply.model ?? "?",
         in: u?.prompt_tokens ?? 0,

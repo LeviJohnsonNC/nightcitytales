@@ -28,6 +28,7 @@
  *
  * Pure: cards in, cards out, no React and no network.
  */
+import { shiftSearchCard, workCardInput } from "./localWork";
 import { placeActions, type PlaceAction, type PlaceState } from "@/engine";
 import type { LifeActionCard } from "./lifeResponse";
 
@@ -99,6 +100,7 @@ export function venueOptions(input: {
  * to be found and the engine is the one that knows.
  */
 export function cardInput(card: LifeActionCard): string {
+  if (card.local) return workCardInput(card);
   const said = `${card.label}. ${card.description}`.trim();
   if (!card.skillId) return said;
   return (
@@ -108,7 +110,7 @@ export function cardInput(card: LifeActionCard): string {
 }
 
 function toCard(action: PlaceAction): LifeActionCard {
-  return {
+  const card = {
     label: action.label,
     // The venue is named in the description rather than in the label, so an
     // engine card reads like the model's cards rather than like a menu row.
@@ -120,6 +122,7 @@ function toCard(action: PlaceAction): LifeActionCard {
     // the same as a card the model tagged.
     skillId: action.skillId ?? null,
   };
+  return action.action === "look_for_a_shift" ? shiftSearchCard(card, action.placeKey) : card;
 }
 
 /** Everything a card mentions, flattened for comparison. */
@@ -144,11 +147,12 @@ export function mergeOptions(
   model: LifeActionCard[],
   venue: LifeActionCard[],
   venueNames: string[] = [],
+  requested = false,
 ): LifeActionCard[] {
   // No menu unless one was asked for. An ordinary turn returns no options, and
   // the standing business of the district must not quietly reinstate the strip
   // on its own — which is the whole thing this change removed.
-  if (!model.length) return [];
+  if (!model.length && !requested) return [];
 
   const modelText = model.map(textOf).join(" ");
   const taken = new Set(model.map((c) => c.label.toLowerCase().trim()));
@@ -157,6 +161,9 @@ export function mergeOptions(
 
   const fill = venue.filter((card) => {
     if (taken.has(card.label.toLowerCase().trim())) return false;
+    // The one-hour inquiry and accepting a four-hour shift at the same
+    // factory are different choices.
+    if (card.local?.kind === "search") return true;
     // A venue the model has already written about is the model's to describe.
     return !spoken.some((name) => textOf(card).includes(name.toLowerCase()));
   });
