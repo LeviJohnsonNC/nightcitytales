@@ -28,6 +28,8 @@ Milestone 1 only. Ember, the veteran and the lookout at the bar in D4. A local, 
 
 - 02:36 UTC. 7eff0b9b pushed. The renamed playable preview and six new real-time captures were produced offline. All five exported films decoded and matched the captured shots at 492 sample points. Verified a complete unsaved loss, return from the result screen and title reload. A targeted axe scan flagged the patience pips, now labeled as a grouped indicator. Rechecked five views with zero reported violations in that scan. Final production build, typecheck, 7,055 tests, changed-file lint and Chromium desktop and phone-width walkthroughs passed. Full lint previously reported 21 refresh warnings, zero errors.
 
+- 02:39 UTC. Confirmed 7eff0b9b on #605. The final local implementation at 2a3c9148 also passed the production WebKit walkthroughs at 1440 × 900 and 390 × 844, including visible initiative and a playable third round. Added frame intervals, three in-game panels and replay instructions in [the review guide](REVIEW.md). The playable offline copy and captioned recordings are local review files. No physical phone, signed-in campaign or hosted preview tested.
+
 ## Next
 
-Finish WebKit and the reviewer package, add measured results, update #605 and hold at this single-case milestone.
+Check the latest jobs on [#605](https://github.com/LeviJohnsonNC/nightcitytales/pull/605). Owner to review Both walk, One stays and They draw before any expansion or merge. No other venue or campaign integration in this milestone.
