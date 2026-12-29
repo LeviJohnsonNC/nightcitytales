@@ -175,7 +175,7 @@ export function metalwork(only?: "optic") {
     return packed(indices.length);
   }
   const white = 0xffffff;
-  quad([-11, -8, -0.012], [11, -8, -0.012], [11, 6, -0.012], [-11, 6, -0.012], white, floor);
+  quad([-11, -8, 0.003], [11, -8, 0.003], [11, 6, 0.003], [-11, 6, 0.003], white, floor);
   quad([-8, -6, -0.15], [-8, 6, -0.15], [-8, 6, 7.85], [-8, -6, 7.85], white, stage);
   quad([8, 5, -0.26], [8, -7, -0.26], [8, -7, 7.74], [8, 5, 7.74], white, hall);
   quad([8, -6, -0.46], [-8, -6, -0.46], [-8, -6, 8.42], [8, -6, 8.42], white, club);

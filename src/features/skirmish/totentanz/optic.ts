@@ -1,4 +1,4 @@
-import { mul, unit, type V } from "@/features/play/people/frames";
+import { add, mul, unit, type V } from "@/features/play/people/frames";
 import type { Tableau } from "./actors";
 import { beat, ease, type Moment } from "./score";
 
@@ -18,11 +18,11 @@ export function implant(
   emitter: number,
   lens: number,
 ) {
-  const blued = 0x343039,
-    burnt = 0xa18c7c,
-    copper = 0xbb5321,
+  const blued = 0x242029,
+    burnt = 0x65585b,
+    copper = 0x8f503b,
     ruby = 0xff0912,
-    iron = 0x666171;
+    iron = 0x423f4c;
   const forward = unit([-0.263, 1, 0.073]);
   function thread(points: V[], radius: number, colour: number, lit = false) {
     for (let i = 1; i < points.length; i++)
@@ -70,6 +70,33 @@ export function implant(
       8,
     );
   }
+  function screw(p: V, axis: V, width: number) {
+    lathe(
+      p,
+      axis,
+      [
+        [-0.94, width],
+        [0, width],
+        [0.267, width * 0.81],
+        [0.28, 0],
+      ],
+      iron,
+      casing,
+      12,
+    );
+    lathe(
+      p,
+      axis,
+      [
+        [0.296, 0.59 * width],
+        [0.4, 0.47 * width],
+        [0.411, 0],
+      ],
+      0x0d0a12,
+      casing,
+      6,
+    );
+  }
   // Socket, hood, retaining ring and an independently powered iris.
   const pupil: V = [-29, 86.1, 0.4];
   lathe(
@@ -79,6 +106,8 @@ export function implant(
       [-28, 13],
       [-18, 21.6],
       [-8, 22.4],
+      [-1.51, 20.96],
+      [-0.34, 20.96],
       [0.04, 19.8],
       [2, 17.6],
       [2, 0],
@@ -152,18 +181,48 @@ export function implant(
     lens,
     40,
   );
+  // Two machined lips standing proud of the iris. A shallow bevel
+  // catches the key all the way round the inner black gasket.
+  lathe(
+    pupil,
+    forward,
+    [
+      [0.73, 18.41],
+      [1.42, 18.29],
+      [1.72, 17.7],
+      [1.69, 17.24],
+      [1.16, 17.11],
+    ],
+    iron,
+    casing,
+    48,
+  );
+  lathe(
+    pupil,
+    forward,
+    [
+      [3.62, 12.35],
+      [4.16, 12.12],
+      [4.18, 11.47],
+      [3.59, 11.27],
+    ],
+    0x28222c,
+    casing,
+    48,
+  );
   // Slotted retaining lugs and a phase of tiny machine screws break
   // the outline, especially against the white side of the bar.
   for (let i = 0; i < 12; i++) {
     const a = ((i + 0.5) * Math.PI) / 6;
     const r = 18.71 * Math.cos(a);
-    plate(
-      [-29 + r * 0.965, 86.8 + r * 0.254, 0.4 + 18.71 * Math.sin(a)],
-      i % 3 === 0 ? 2.52 : 1.28,
-      forward,
-    );
+    const seat: V = [
+      -29 + r * 0.965,
+      87.21 + r * 0.254 - 0.075 * 18.71 * Math.sin(a),
+      0.4 + 18.71 * Math.sin(a),
+    ];
+    if (i % 3 === 0) plate(seat, 2.38, forward);
+    else screw(add(seat, mul(forward, 0.41)), forward, 1.29);
   }
-  const side = unit([-1, 0.25, 0.09]);
   const temple = unit([-0.821, 0.57, 0.051]);
   lathe(
     [-54, 48, -2.3],
@@ -192,12 +251,54 @@ export function implant(
     casing,
     8,
   );
-  plate([-62, 40, -4], 6.4, temple, true);
-  plate([-53, 56, 11], 11.5, unit([-0.68, 0.75, 0.16]), true);
-  plate([-56, 55, -7], 8.3, unit([-0.7, 0.82, 0]), true);
-  plate([-67, 27, 18], 13, side);
-  plate([-67, 14, 27], 5, side, true);
-  plate([-69, 5, 29], 4, side, true);
+  // A recessed orange service dial and strain reliefs sit on one
+  // continuous bridge between the housing and the temple.
+  const hinge: V = [-57.9, 56.1, 2.7];
+  const hub = unit([-0.68, 0.75, 0.095]);
+  lathe(
+    hinge,
+    hub,
+    [
+      [-16, 14.7],
+      [-3.8, 14.4],
+      [-1.28, 12.33],
+      [-0.68, 10.96],
+      [-0.5, 0],
+    ],
+    0x272026,
+    casing,
+    8,
+  );
+  plate(hinge, 10.9, hub, true);
+  for (const z of [-8.7, 9.2]) screw([-62.3, 46.1, z], temple, 1.88);
+  // Ribbed coupler between the rail and the three leads over his ear.
+  const bridge = unit([-1, 0.28, 0.18]);
+  lathe(
+    [-66.5, 30, 13],
+    bridge,
+    [
+      [-6, 12.7],
+      [0, 13.7],
+      [2.3, 12],
+      [2.3, 0],
+    ],
+    blued,
+    casing,
+    7,
+  );
+  plate([-68.15, 30.6, 13.2], 8.8, bridge);
+  screw([-70.6, 31.3, 13.6], bridge, 2.6);
+  for (const h of [0, 1, 2]) {
+    thread(
+      [
+        [-67.9, 31.3, 13.1 + h * 2.96],
+        [-69, 24.4, 19 + h * 3.2],
+        [-68, 20, 25 + h * 3.9],
+      ],
+      1.96,
+      iron,
+    );
+  }
   for (const h of [-1, 1]) {
     thread(
       [
@@ -232,9 +333,9 @@ export function implant(
     [
       [-42, 72, -13],
       [-48, 63, -22],
-      [-61, 42, -29],
-      [-66, 21, -28],
-      [-67, 9, -18],
+      [-61, 42, -24],
+      [-66, 24, -23],
+      [-66, 16, -14],
     ],
     2.5,
     blued,
@@ -243,8 +344,8 @@ export function implant(
     [
       [-38, 78, -14],
       [-46, 67, -22],
-      [-61, 47, -29],
-      [-66, 35, -29],
+      [-60, 46, -24],
+      [-64, 35, -24],
     ],
     0.63,
     ruby,
@@ -254,7 +355,7 @@ export function implant(
     const h = i * 3.9;
     thread(
       [
-        [-63, 36, 16 + h],
+        [-65.67, 32, 15.3 + h],
         [-68, 20, 25 + h],
         [-71, -11, 28 + h],
         [-62, -44, 17 + h],
@@ -266,8 +367,30 @@ export function implant(
       i === 1 ? copper : blued,
     );
   }
-  for (let i = 0; i < 4; i++)
-    plate([-32 - 4 * i, 73 - i * 3, 25 + 4 * i], 3.05, unit([-0.42, 0.95, 0.4]));
+  for (const h of [-1, 1]) {
+    const spine: V[] = [
+      [-43, 77, 9 * h],
+      [-54, 66, 10.8 * h],
+      [-60.2, 54, 11 * h],
+      [-65, 40, 11.94 * h],
+      [-67, 25, 12 * h],
+    ];
+    thread(spine, 2.41, 0x27252d);
+    thread(
+      spine.map(([x, y, z]) => [x - 1.79, y + 1.42, z + 0.81 * h]),
+      0.52,
+      iron,
+    );
+  }
+  // Flush anchors follow the measured curve of the brow.
+  for (const p of [
+    [-35, 76.2, 25.6],
+    [-41, 71.5, 31.4],
+  ] as V[]) {
+    const axis = unit([-0.6, 0.85, 0.42]);
+    plate(p, 2.43, axis);
+    screw(add(p, mul(axis, 0.59)), axis, 1.31);
+  }
 }
 export function socket({ krail }: Tableau) {
   const { head } = krail.sitter.bones;

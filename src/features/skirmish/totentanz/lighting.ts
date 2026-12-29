@@ -1,31 +1,5 @@
 import { surface as s } from "./club";
 
-// In the character material, before the highlight shoulder. W is the
-// position in metres relative to the actor. The model's room lights remain
-// unchanged everywhere outside this program.
-export const footlights = `
-  {
-    float pool=dot(normal,key);
-    float sideKey=smoothstep(-.19,.76,pool);
-    float bounced=smoothstep(.08,.91,dot(normal,normalize(vec3(.13,.89,-.36))));
-    float wheel=smoothstep(-.51,.72,W.y);
-    vec3 spill=mix(vec3(.41,.28,.51),vec3(.94,.85,.91),sideKey);
-    float crown=1.-smoothstep(1.697,1.856,W.z);
-    shade*=spill*(.79+.2*crown);
-    float grazing=pow(1.-sat(dot(normal,to)),1.75);
-    vec3 bounceLight=vec3(1.,.092,.039)*(.28+fixture.r*.76);
-    shade+=ao*bounced*bounceLight*(.37*base+vec3(.138,.082,.091)*grazing);
-    vec3 stageBlue=vec3(.079,.519,1.);
-    float cyan=light(dot(normal,normalize(vec3(-.73,-.651,.641))),2.82);
-    shade+=stageBlue*cyan*ao*(base*.44+grazing*.31);
-    vec3 contour=normal.y>0.?bounceLight:stageBlue;
-    shade+=contour*grazing*ao*(.112+glossy*.376)*(.61+.39*wheel);
-    float sweat=light(dot(normal,normalize(key+to)),57.);
-    shade+=vec3(1.,.624,.4)*sweat*(face?.154:.038)*ao;
-    if(face)shade+=glint*.33;
-  }
-`;
-
 export const vertex = `#version 300 es
 layout(location=0) in vec3 p;
 layout(location=1) in vec3 normal;
@@ -35,11 +9,12 @@ layout(location=4) in float kind;
 uniform mat4 view, head;
 uniform float time;
 out vec3 P,N,C;
+out vec3 local;
 out vec2 T;
 flat out int id;
 void main(){
   id=int(kind);
-  P=p;N=normal;C=colour;T=uv;
+  local=p;P=p;N=normal;C=colour;T=uv;
   if(id>=${s.socket}&&id<=${s.iris}){
     P=(head*vec4(p,1.)).xyz;
     N=normalize(mat3(head)*normal);
@@ -53,29 +28,31 @@ void main(){
 }`;
 
 // Same aperture and knurling in the standoff and on the combat model.
-const iris = `    vec3 centre=(head*vec4(-30.5,91.65,.61,1.)).xyz;
-    float d=length(P-centre)*99.;
+const iris = `    float d=length(local-vec3(-30.5,91.65,.61))*.088;
     float a=T.x*6.283185;
-    float pupil=.51-dilation*.267;
-    float r=d+.025*sin(8.*a-5.9*dilation);
-    float ring=stripe(r-pupil-.052,.082);
+    float pupil=.379-dilation*.211;
+    float r=d+.012*sin(8.*a-5.9*dilation);
+    float ring=stripe(r-pupil-.052,.047);
     float etching=.58+.42*sin(a*39.+5.4*dilation-4.*r);
     float blades=pow(.5+.5*cos(8.*a+dilation*5.43-1.41*r),4.);
-    float arc=(.28+.53*etching+.42*blades)*smoothstep(pupil,pupil+.08,r)
+    float arc=(.052+.272*etching+.622*blades)*smoothstep(pupil,pupil+.08,r)
               *(1.-smoothstep(.77,.916,d));
     float rim=stripe(d-.933,.056)*smoothstep(-.7,.05,sin(a*3.+.24));
-    float g=(.91*ring+arc+.773*rim)*(.47+.6*dilation);
+    float inside=stripe(d-.68,.041)*smoothstep(-.46,.21,cos(a*11.));
+    float g=(1.21*ring+arc+.826*rim+.59*inside)*(.61+.42*dilation);
     float tick=smoothstep(-.34,.15,cos(a*11.));
-    float lit=id==${s.iris}?g:(.25+.69*tick)*(.44+.46*dilation);
-    c=vec3(.03,.02,.046)+vec3(1.57,.076,.037)*lit;
-    c+=vec3(.83,.514,.176)*smoothstep(.59,1.24,lit);
+    float lit=id==${s.iris}?g:(.172+.87*tick)*(.57+.37*dilation);
+    c=vec3(.03,.02,.046)+vec3(1.085,.042,.024)*lit;
+    c+=vec3(.62,.35,.11)*smoothstep(.796,1.44,lit);
+    if(id==${s.emitter})c+=vec3(.014,.164,.039)*lit;
     vec2 window=vec2(cos(a),sin(a))*d;
-    c+=vec3(.99,.844,.766)*stripe(length(window-vec2(.31,.292)),.183);
+    c+=vec3(.88,.64,.51)*stripe(length(window-vec2(.31,.292)),.119);
     c+=vec3(.37,.442,.612)*stripe(window.y-.468+window.x*.4,.063)*stripe(window.x+.211,.36);
 `;
 export const boardLens = `#version 300 es
 precision highp float;
 in vec3 P,N,C;
+in vec3 local;
 in vec2 T;
 flat in int id;
 uniform float alpha;
@@ -99,10 +76,11 @@ export const fragment = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 in vec3 P,N,C;
+in vec3 local;
 in vec2 T;
 flat in int id;
 uniform sampler2D atlas, sign, hall, stage, dancers, nick, mirror, bottles;
-uniform vec3 feet[6];
+uniform vec3 feet[12];
 uniform vec3 eye,hand;
 uniform float dilation;
 uniform mat4 head;
@@ -163,17 +141,18 @@ void main(){
   if(id==${s.iris}||id==${s.emitter}){
     ${iris}
   }else if(id==${s.socket}){
-    vec3 streak=polish(r,P);
-    vec2 uv=vec2(dot(P,vec3(.13,.665,.57)),dot(P,vec3(-.26,.32,1.)))*6.13;
-    vec3 pits=texture(nick,uv).rgb;
-    float flute=stripe(fract(44.*T.x)-.5,.083);
-    float chamfer=stripe(T.y-.04,.06)+stripe(T.y-.17,.042);
-    c=C*(.129+.31*sat(n.z))+.24*streak;
-    c+=vec3(1.,.59,.37)*gloss(r,vec3(-.91,-.36,.58),41.);
-    c+=vec3(.28,.571,.74)*pow(1.-sat(dot(n,v)),2.)*.381;
-    c+=(.246*chamfer+.09*flute)*vec3(.75,.784,.88);
-    c*=.53+.51*pits.r+pits.b*.6;
-    c+=pits.b*.324;
+    // Brushing and wear stay put when the socket turns. Edge reflections
+    // travel with the camera. Keep the broad earpiece clear of lens ticks.
+    vec3 pits=texture(nick,(local.xz+local.y*vec2(.587,-.632))*.029).rgb;
+    float rim=pow(1.-sat(dot(n,v)),2.36);
+    float top=gloss(r,vec3(-.68,.21,.74),33.);
+    float strip=stripe(dot(r,vec3(.32,.24,.911))-.54,.116);
+    float inner=.16+.48*sat(dot(n,normalize(vec3(-.749,-.12,.673))));
+    c=C*inner+polish(r,P)*.147;
+    c+=vec3(1.,.836,.711)*top*.59;
+    c+=vec3(.69,.761,.92)*(rim*.249+strip*.182);
+    c*=.756+.453*pits.r;
+    c+=pits.b*.107;
   }else if(id==${s.stock}){
     vec2 uv=vec2(.41+T.x*.232,.088+T.y*.128);
     c=texture(bottles,uv).rgb*vec3(1.04,.748,.837);
@@ -206,12 +185,14 @@ void main(){
     c=texture(atlas,uv*.496+.002).rgb*vec3(.81,.61,.94);
     c+=polish(r,P)*c.r*.49;
     c*=.48+.51*smoothstep(.0,.6,abs(P.y-.3));
-    for(int i=0;i<6;i++){
-      vec3 p=feet[i];
-      vec2 diff=(P.xy-p.xy)*vec2(6.4,9.1);
-      c*=1.-.806*exp(-dot(diff,diff))*sat(1.32-p.z*4.);
-      vec2 trail=(P.xy-p.xy+vec2(-.094,.213))*vec2(3.6,2.16);
-      c*=1.-.457*exp(-dot(trail,trail));
+    for(int i=0;i<12;i+=2){
+      vec3 heel=feet[i],line=feet[i+1]-heel;
+      float s=clamp(dot(P.xy-heel.xy,line.xy)/max(.0001,dot(line.xy,line.xy)),.14,.89);
+      vec3 p=heel+s*line;
+      vec2 diff=(P.xy-p.xy)/(0.089+.58*p.z);
+      float contact=.88*exp(-dot(diff,diff))/(1.+24.*p.z);
+      vec2 trail=(P.xy-heel.xy-.41*line.xy+vec2(-.094,.213))*vec2(3.6,2.16);
+      c*=(1.-contact)*(1.-.47*exp(-dot(trail,trail)));
     }
   }else if(id==${s.sticker}||id==${s.speaker}){
     c=texture(atlas,T*.481+(id==${s.sticker}?vec2(.008,.509):vec2(.509,.509))).rgb;

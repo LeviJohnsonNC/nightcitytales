@@ -1,10 +1,11 @@
 import { fitHeadpiece } from "@/features/likeness/models/renderer";
-import { mul, type V } from "@/features/play/people/frames";
+import { at, mul, type V } from "@/features/play/people/frames";
 import { turnBy } from "../figures/body";
 import { CAST } from "../skirmishCast";
 import type { BarFight } from "./case";
 import { socket, aperture } from "./optic";
 import type { Moment } from "./score";
+import { sole } from "./steps";
 import { barTop, castModels, company, tableau } from "./actors";
 import { film, type Shot } from "./lens";
 import { metalwork } from "./club";
@@ -174,13 +175,31 @@ function target(gl: GL, mips: boolean) {
     depth = gl.createTexture()!;
   let w = 0,
     h = 0;
+  // The resolved depth still drives the lens. Resolve the lit fibres
+  // before the focus pass, only on a device with matching sample counts.
+  const samples = (format: number) =>
+    Array.from<number>(gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) ?? []);
+  const depths = mips ? samples(gl.DEPTH_COMPONENT24) : [];
+  const count = depths.length
+    ? samples(gl.RGBA8)
+        .filter((n) => n > 1 && n <= 4 && depths.includes(n))
+        .sort((a, b) => a - b)[0]
+    : 0;
+  let multi = count ? gl.createFramebuffer() : null;
+  let resolving = false;
+  const buffers: WebGLRenderbuffer[] = [];
+  const release = () => {
+    for (const buffer of buffers) gl.deleteRenderbuffer(buffer);
+    buffers.length = 0;
+  };
   return {
     color,
     depth,
-    begin(width: number, height: number) {
+    begin(width: number, height: number, smooth = false) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.viewport(0, 0, width, height);
-      if (w !== width || h !== height) {
+      const changed = w !== width || h !== height;
+      if (changed) {
         w = width;
         h = height;
         gl.activeTexture(gl.TEXTURE0);
@@ -215,10 +234,54 @@ function target(gl: GL, mips: boolean) {
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
           throw new Error("Unavailable colour or depth target");
       }
+      if (changed) release();
+      resolving = false;
+      if (smooth && multi && count) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, multi);
+        if (!buffers.length) {
+          for (const [format, attachment] of [
+            [gl.RGBA8, gl.COLOR_ATTACHMENT0],
+            [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT],
+          ] as const) {
+            const b = gl.createRenderbuffer();
+            if (!b) break;
+            gl.bindRenderbuffer(gl.RENDERBUFFER, b);
+            gl.renderbufferStorageMultisample(gl.RENDERBUFFER, count, format, width, height);
+            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, b);
+            buffers.push(b);
+          }
+          gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+          if (
+            buffers.length !== 2 ||
+            gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE
+          ) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+            gl.deleteFramebuffer(multi);
+            multi = null;
+            release();
+          }
+        }
+        resolving = buffers.length === 2;
+      }
       gl.clearColor(0.056, 0.018, 0.079, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     },
     end() {
+      if (resolving) {
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb);
+        gl.blitFramebuffer(
+          0,
+          0,
+          w,
+          h,
+          0,
+          0,
+          w,
+          h,
+          gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT,
+          gl.NEAREST,
+        );
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       if (mips) {
         gl.activeTexture(gl.TEXTURE0);
@@ -259,7 +322,7 @@ function reflected(shot: Shot): Shot {
   }
   for (let i = 0; i < 4; i++)
     view[i * 4 + 2] = [0, 0, 0.74, -0.74 * (barTop + 0.001)][i]! - view[i * 4 + 3]!;
-  return { ...shot, view, eye: [shot.eye[0], shot.eye[1], 2 * barTop - shot.eye[2]] };
+  return { ...shot, close: false, view, eye: [shot.eye[0], shot.eye[1], 2 * barTop - shot.eye[2]] };
 }
 
 export async function openClub(gl: GL, game: BarFight) {
@@ -271,16 +334,16 @@ export async function openClub(gl: GL, game: BarFight) {
     frame = target(gl, true),
     props = scenery(gl);
   const [art, paint] = await Promise.all([images(gl), castModels(gl, cast)]);
-  return (m: Moment) => {
+  return (m: Moment, lean = false) => {
     const width = gl.drawingBufferWidth,
       height = gl.drawingBufferHeight;
     if (!width || !height || gl.isContextLost()) return;
     const scene = tableau(cast, m);
     const shot = film(scene, m, width / height);
     const feet = Object.values(scene).flatMap(({ sitter, world, id }) =>
-      id === "pin" && m.alone
-        ? [50, 50, 0, 50, 50, 0]
-        : [...world(sitter.bones.footL.o), ...world(sitter.bones.footR.o)],
+      [sitter.bones.footL, sitter.bones.footR].flatMap((boot) =>
+        sole.flatMap((p) => (id === "pin" && m.alone ? [50, 50, 0] : world(at(boot, p)))),
+      ),
     );
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
@@ -302,7 +365,7 @@ export async function openClub(gl: GL, game: BarFight) {
     reflection.begin(Math.max(2, width >> 1), Math.max(2, height >> 1));
     if (seesRail(shot)) draw(reflected(shot), true);
     reflection.end();
-    frame.begin(width, height);
+    frame.begin(width, height, !lean && shot.close);
     draw(shot, false);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
