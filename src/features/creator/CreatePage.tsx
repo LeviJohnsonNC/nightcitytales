@@ -1,0 +1,54 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useDraftSync } from "@/features/chargen/useDraftSync";
+import { Curtain } from "@/features/opening/descent/Curtain";
+import { armDescent, disarmDescent } from "@/features/opening/descent/descentClock";
+import { Chair } from "./Chair";
+import { putOnFile, type Gone } from "./saveOps";
+import { sitBack, sitDown, useSeat } from "./seat";
+
+/** Character creation, for keeps: the draft and the picture live on the account. */
+export function CreatePage({ userId }: { userId: string }) {
+  const navigate = useNavigate();
+  const { opened, unsaved, again, anew } = useDraftSync(userId, (draft) => sitBack(userId, draft));
+  const leaving = useSeat((s) => s.leaving);
+
+  const leave = async (to: Gone["to"]) => {
+    if (useSeat.getState().leaving) return;
+    useSeat.setState({ leaving: to, refused: null });
+    // The way down is timed from this press, so the seconds the city takes to open are part of it.
+    if (to === "play") armDescent();
+    try {
+      const gone = await putOnFile(to);
+      if (!gone.opens) disarmDescent();
+      const params = { id: gone.id };
+      await (gone.to === "play"
+        ? navigate({ to: "/play/$id", params })
+        : navigate({ to: "/character/$id", params }));
+      sitDown();
+    } catch (error) {
+      disarmDescent();
+      const refused = error instanceof Error ? error.message : "It wouldn't save. Try again.";
+      useSeat.setState({ leaving: null, refused });
+    }
+  };
+
+  if (opened === "loading") return <p className="chair-wait">Finding your chair…</p>;
+  if (opened === "failed")
+    return (
+      <div className="chair-wait" role="alert">
+        <p>Your file wouldn't open. Nothing on it has been touched.</p>
+        <button type="button" onClick={again}>
+          Try again
+        </button>
+        <button type="button" onClick={anew}>
+          Start somebody new
+        </button>
+      </div>
+    );
+  return (
+    <>
+      <Chair leave={(to) => void leave(to)} unsaved={unsaved} />
+      {leaving === "play" && <Curtain />}
+    </>
+  );
+}

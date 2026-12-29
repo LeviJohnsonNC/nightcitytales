@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { seededRng } from "@/engine";
-import { playlist, shuffleRound, songOf, TRACK_PREFIX } from "../soundtrack";
+import { allTracks, playlist, shuffleRound, songOf, TRACK_PREFIX } from "../soundtrack";
 import {
   currentTrack,
   holdMusic,
@@ -21,6 +22,13 @@ describe("the creator's playlist", () => {
     }
     expect(new Set(tracks).size).toBe(tracks.length);
     for (const name of tracks) expect(name.startsWith(TRACK_PREFIX)).toBe(true);
+  });
+
+  it("has a written prompt for every track, under the name it is uploaded as", () => {
+    const written = readFileSync("docs/soundtrack.md", "utf8");
+    // A second take (-v2) shares its song's prompt.
+    for (const track of allTracks())
+      expect(written, track).toMatch(new RegExp(`\`${songOf(track)}\\.(mp3|m4a)\``));
   });
 });
 

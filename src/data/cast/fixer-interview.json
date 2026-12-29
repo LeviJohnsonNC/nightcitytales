@@ -1,24 +1,9 @@
 {
-  "note": "What each fixer says while a new character is being made. Presentation copy in the house voice (src/lib/prose-style.ts): no rules values, no numbers, no em-dashes. Keys are the names in cast-content.json's fixer pool, and a test holds every fixer to a line for every step and every Role. `ask` is the question on each step; `roles` is the reaction to the Role the player picks; `verdict` closes the file. `sitdown` is what they say in the new creator (src/features/creator): `{handle}` and `{role}` are filled in with what the player answered.",
+  "note": "What each fixer says while a character is being made. Hand-written, from each fixer's bio in npcBios.json. `roles` is their answer to the Role in front of them, `sitdown` everything else they say, one line a scene. Presentation copy only: no numbers and no rules values, because the engine owns those. Every fixer in the pool must have a line for every scene and every Role.",
   "fixers": {
     "Ilsa Bräun": {
       "where": "An office above a Northside freight yard. Heated, quiet, and full of actual paper.",
       "venue": "venue-ilsa-braun",
-      "pitch": "Moves things that are not supposed to move, on time, every time. Hates waste. Pays in full.",
-      "greeting": "Sit. You are four minutes early, which I will note in your favour. I am going to ask you some questions and write the answers down. On paper. Paper can be burned.",
-      "ask": {
-        "role": "First question. What is it that you do?",
-        "method": "How would you like this assessed? Quickly, by chance, or in full detail? I have time for all three.",
-        "lifepath": "Where do you come from? Leave nothing out. The things people leave out are the things that arrive at my door later.",
-        "stats": "Stand there, please. I want to see what I am working with.",
-        "skills": "Now the part that matters to a manifest. What can you actually do?",
-        "package": "What are you carrying today? Itemise it.",
-        "gear": "You have money. Spend it on things that will still work at four in the morning.",
-        "cyberware": "Chrome. Declare it. Everything installed in you is cargo somebody else may want.",
-        "lifestyle": "Where do you sleep? I need an address I can send paper to.",
-        "identity": "And the name that goes at the top of the file?",
-        "review": "Let me read it back to you."
-      },
       "roles": {
         "rockerboy": "A performer. Crowds are unpredictable cargo. I will not put you anywhere near a schedule.",
         "solo": "A Solo. Good. Most of my problems are solved by somebody standing in the right doorway.",
@@ -31,24 +16,12 @@
         "fixer": "Another fixer. Then you know I am not going to tell you who else I work with.",
         "nomad": "A Nomad. You know roads. I know cargo. We will get along very well."
       },
-      "methods": {
-        "streetrat": "Quickly. Good. A standard form, filled in correctly, is worth more than a clever one.",
-        "edgerunner": "By chance. I disapprove, and I will write down exactly what the dice say.",
-        "complete_package": "In full detail. Take your time. I have a pen, and I am never in a hurry."
-      },
-      "verdict": "It is all in order. I will pay you on the hour and in full. Do not make me call anybody else.",
-      "chapters": {
-        "origin": "Start at the beginning. Where were you born, who raised you, and what went wrong. Something always went wrong.",
-        "self": "Now describe yourself. Not how you would like to be seen. How a customs officer would write you down.",
-        "people": "Who knows you? Who owes you, and who would like to see you fail? These are the people who arrive at my door.",
-        "drive": "And what do you want? A person who does not know is a person who can be bought by anyone.",
-        "work": "Last. The work itself. How did you come to do what you do?"
-      },
       "sitdown": {
         "hook": "Moves freight that does not exist.",
         "hello": "Sit. You are four minutes early. I will write that down. On paper. Paper can be burned.",
         "who": "First line of the form. What do people call you?",
         "named": "{handle}. It fits on the line. Good.",
+        "role": "First question. What is it that you do?",
         "way": "{role}. There is more than one kind. Be precise.",
         "look": "Stand up, please. I describe people for a living and I dislike guessing.",
         "photo": "Clear, and in focus. You have no idea how rare that is.",
@@ -70,21 +43,6 @@
     "Marcus \"Tally\" Oyelaran": {
       "where": "The back half of a Heywood laundromat that has not washed a shirt in ten years.",
       "venue": "venue-tally",
-      "pitch": "Warm, generous, buys the first drink and the second. Keeps a ledger of every favour, including this one.",
-      "greeting": "Come in, come in, sit, you want something? On me. No, I insist. We'll call it a welcome. I'm just going to make a little note.",
-      "ask": {
-        "role": "So tell me, friend. What is it you do?",
-        "method": "How do you want to play this? Quick and easy, let the dice talk, or the whole long conversation? I'm in no hurry.",
-        "lifepath": "Where'd you come up? Family, friends, the people who hate you. Especially them. I like to know who I'm dealing with.",
-        "stats": "Stand up a second, let me get a look at you. Humour me.",
-        "skills": "What are you good at? Not modest good. Actually good.",
-        "package": "What'd you walk in with? Show me.",
-        "gear": "You've got a little money. Spend it well and I'll front you the rest some other time. Small favour.",
-        "cyberware": "Any chrome? Don't be shy, half this block is more machine than meat.",
-        "lifestyle": "And where are you sleeping these days? For the ledger.",
-        "identity": "Now what do I write at the top of the page?",
-        "review": "Let's see what we've got here."
-      },
       "roles": {
         "rockerboy": "A Rockerboy! Oh, I've got people who'd pay just to have you in the room. Just to be seen with you.",
         "solo": "A Solo. Good. I always need somebody who can stand in a doorway and look expensive.",
@@ -97,24 +55,12 @@
         "fixer": "Another fixer. Then you know how this works. I'll owe you one. You'll owe me two.",
         "nomad": "A Nomad! Family. You people keep your word, and I keep a very good record of who does."
       },
-      "methods": {
-        "streetrat": "Quick and easy! Less paperwork for me, more drinks for you. I'll still make a little note.",
-        "edgerunner": "Let the dice talk! A gambler. I like gamblers. They always end up owing somebody.",
-        "complete_package": "The whole conversation, eh? Sit back, get comfortable, this one's on me. Well. On the ledger."
-      },
-      "verdict": "There. That's a person I can work with. Small favour to start. Nothing you'll even notice.",
-      "chapters": {
-        "origin": "Start me at the start, friend. Mama, papa, the block, the bad year. Everybody's got a bad year.",
-        "self": "Now tell me about you. The look, the habits, the thing you always carry. I like details.",
-        "people": "Okay, the good part. Who loves you, who hates you, who got away? I want names. Names are my whole business.",
-        "drive": "What are you after, in the end? Money, revenge, a quiet life? No wrong answers. Some expensive ones.",
-        "work": "And the job. How'd you end up doing what you do? There's always a story."
-      },
       "sitdown": {
         "hook": "Buys the first drink. Writes it down.",
         "hello": "Come in, come in, sit. You want something? On me. I'm just going to make a little note.",
         "who": "Now what do I write at the top of the page?",
         "named": "{handle}. Look at that. Already sounds like somebody who owes me a drink.",
+        "role": "So tell me, friend. What is it you do?",
         "way": "{role}. Good. What kind? They all say the same word and mean something else.",
         "look": "Stand up a second, let me get a look at you. Humor me.",
         "photo": "Oh, that's good. That's going on the inside cover.",
@@ -136,21 +82,6 @@
     "Dinh Bao Tran": {
       "where": "A food court on the second level. He picked the table nearest two exits.",
       "venue": "venue-dinh-bao-tran",
-      "pitch": "Sells access to buildings, and nothing else. Talks in timings. Right often enough that crews who ignore him stop booking.",
-      "greeting": "Sit facing the escalator. We have about twenty minutes before the lunch rush. I will ask. You will answer. Short is fine.",
-      "ask": {
-        "role": "What do you do. One word is enough.",
-        "method": "How do you want to do this. Fast, by chance, or slowly. Fast is usually better.",
-        "lifepath": "Where you come from. Who knows your face. Who wants it gone.",
-        "stats": "Stand up. Walk to the pillar and back. I want to see how you move.",
-        "skills": "What can you do in ninety seconds that other people cannot.",
-        "package": "What are you carrying. Anything that shows on a scanner, say so now.",
-        "gear": "Buy what gets you through a door and back out. Nothing that rattles.",
-        "cyberware": "Chrome. Some doors can smell it. Tell me what is in you.",
-        "lifestyle": "Where do you sleep. How many ways out.",
-        "identity": "Name.",
-        "review": "Four minutes left. Let me read it back."
-      },
       "roles": {
         "rockerboy": "A Rockerboy. You bring a crowd. A crowd is cover. Good.",
         "solo": "A Solo. Stand where I tell you and nobody gets hurt. Most jobs, that is the whole job.",
@@ -163,24 +94,12 @@
         "fixer": "A fixer. Then you already know I will not tell you whose building it is.",
         "nomad": "A Nomad. Somebody has to be waiting at the loading dock with the engine running."
       },
-      "methods": {
-        "streetrat": "Fast. Good. We will beat the lunch rush.",
-        "edgerunner": "By chance. Fine. Roll where I can see it.",
-        "complete_package": "Slowly. Then we skip lunch. Start now."
-      },
-      "verdict": "Good. Ninety seconds on the landing. Do not stop. We will talk again.",
-      "chapters": {
-        "origin": "Where you come from. Short.",
-        "self": "What you look like. What people remember about you. That is what gets you stopped at a door.",
-        "people": "Who knows your face. Who wants it gone. Who you would go back for.",
-        "drive": "What you want. One sentence.",
-        "work": "How you learned the work. Where. Who taught you."
-      },
       "sitdown": {
         "hook": "Sells doors. Times them to the second.",
         "hello": "Sit facing the escalator. Twenty minutes before the lunch rush. I ask. You answer. Short is fine.",
         "who": "What do I call you. Say it once.",
         "named": "{handle}. Good. I only need to hear it once.",
+        "role": "What do you do. One word is enough.",
         "way": "{role}. Which kind. It changes which door I send you through.",
         "look": "Stand up. Guards remember clothes first, hair second, faces last.",
         "photo": "Good. I will know you from across a lobby.",
@@ -202,21 +121,6 @@
     "Rosalind Achebe": {
       "where": "A members' lounge in the Executive Zone. The drinks cost more than a week of ammunition. She is paying.",
       "venue": "venue-rosalind-achebe",
-      "pitch": "Brokers for people who own things. Charming in a way that feels like being professionally handled, because it is.",
-      "greeting": "Darling, sit. Order anything, the house knows me. My clients will never meet you, so tonight I am going to find out everything they would have wanted to know.",
-      "ask": {
-        "role": "Tell me what it is you do. Make it sound interesting.",
-        "method": "How shall we do this? Briskly, by fate, or the long elegant way? I adore the long way.",
-        "lifepath": "Where did you come from? I want the family, the friends, the heartbreak, and whoever would like you dead.",
-        "stats": "Stand in the light for me. Let me see what I would be selling.",
-        "skills": "What are you actually good at? Please do not say violence. Say it more tastefully.",
-        "package": "And what did you arrive with? Let me see.",
-        "gear": "You have a little money. Buy something that will not embarrass me in a lobby.",
-        "cyberware": "Any chrome? Discreet is better. My clients prefer not to see the wiring.",
-        "lifestyle": "Where do you live? I promise not to visit.",
-        "identity": "And the name? I need something I can say out loud in nice rooms.",
-        "review": "Let me look at the whole of you."
-      },
       "roles": {
         "rockerboy": "A Rockerboy. How thrilling. My clients adore a little danger at a party. From a distance.",
         "solo": "A Solo. Wonderful. Please never break anything that has a provenance.",
@@ -229,24 +133,12 @@
         "fixer": "A colleague! We must never, ever work for the same person.",
         "nomad": "A Nomad. My clients' things sometimes need to leave the city quietly. You would be perfect."
       },
-      "methods": {
-        "streetrat": "Briskly. Darling, some of my best clients came off the rack. We tailor later.",
-        "edgerunner": "By fate. How romantic. My clients never leave anything to chance.",
-        "complete_package": "The long elegant way. I knew I was going to like you."
-      },
-      "verdict": "Yes. You will do very nicely. Wear something clean. Break nothing that is insured.",
-      "chapters": {
-        "origin": "Tell me where you come from, darling. Every good story has a terrible first chapter.",
-        "self": "Now yourself. The clothes, the hair, the little habits. I am deciding which rooms you can walk into.",
-        "people": "The fun part. Who adores you, who loathes you, and who broke your heart? Leave nothing out.",
-        "drive": "What do you want, in the end? Be honest. I find ambition terribly attractive.",
-        "work": "And the work. How did someone like you become someone like this?"
-      },
       "sitdown": {
         "hook": "Charming on behalf of dangerous people.",
         "hello": "Darling, sit. Order anything, the house knows me. My clients will never meet you, so tonight I do it for them.",
         "who": "Let us start with something I can say out loud in nice rooms.",
         "named": "{handle}. I can already hear it on the right sort of guest list.",
+        "role": "Tell me what it is you do. Make it sound interesting.",
         "way": "{role}. Lovely. Clients always ask which sort, and they pay by the answer.",
         "look": "Stand up for me, darling. Turn. The clothes speak before you do.",
         "photo": "Oh, that will do nicely. I know three people who would frame it.",
@@ -268,21 +160,6 @@
     "Yuri Pastrana": {
       "where": "A truck stop bar on the Badlands edge. The parking lot is worth more than the building.",
       "venue": "venue-yuri-pastrana",
-      "pitch": "Loud, fast, calls you family and means it. Moves cargo the corps wrote off. Nobody gets left on the sand.",
-      "greeting": "Sit down, sit down! You look like you drove here in something terrible. Drink this. Now, family, let's find out who you are.",
-      "ask": {
-        "role": "So what do you do, eh? What are you for?",
-        "method": "How do we do this? Fast like a border run, roll the dice like a real gambler, or slow like my cousin's truck?",
-        "lifepath": "Where do you come from? Who are your people? Who's got a grudge? Out here that is the first thing we ask.",
-        "stats": "Stand up! Let me see you. Arms, legs, the eyes. Out here the eyes matter.",
-        "skills": "What can you do? Drive? Shoot? Talk? Fix a radiator in a dust storm?",
-        "package": "What'd you bring? Throw it on the table.",
-        "gear": "Money! Spend it on things that work with sand in them.",
-        "cyberware": "Any chrome in you? Out here we say chrome is fine until it needs a mechanic.",
-        "lifestyle": "Where do you sleep? A roof? A container? The back of a truck is no shame.",
-        "identity": "And what do we call you, eh? A real name. Something the family can shout.",
-        "review": "Okay, okay. Let me see the whole thing."
-      },
       "roles": {
         "rockerboy": "A Rockerboy! Every convoy needs music. You ride with me, you play.",
         "solo": "A Solo. Good. The road is long and the people on it are not all family.",
@@ -295,24 +172,12 @@
         "fixer": "Another fixer! Good, good. You take the city, I take the roads, nobody fights.",
         "nomad": "Nomad! Family! Which clan? No, don't tell me, I'll find out. Welcome home."
       },
-      "methods": {
-        "streetrat": "Fast! That's family. Grab your kit, the convoy doesn't wait for anybody.",
-        "edgerunner": "Dice! Ha! The road rolls dice on you every day, might as well start now.",
-        "complete_package": "Slow like my cousin's truck, eh? Fine, fine. Somebody get this one another drink."
-      },
-      "verdict": "Good. You're family now. That means something. Nobody gets left on the sand, and neither do you.",
-      "chapters": {
-        "origin": "Where are you from, eh? Which family, which road, which bad luck? Out here we all have some.",
-        "self": "Tell me about you. How you dress, what you care about. I can tell a lot from boots.",
-        "people": "Who's your family, who's your enemy, who broke your heart? Out here that is the whole story of a person.",
-        "drive": "And what do you want? A road? A home? Somebody's head? I don't judge.",
-        "work": "The work now. How did you learn it? Who taught you?"
-      },
       "sitdown": {
         "hook": "Calls you family. Drives like it too.",
         "hello": "Sit down, sit down! You look like you drove here in something terrible. Drink this.",
         "who": "What do we shout when your truck is on fire, eh?",
         "named": "{handle}! Ha! I can shout that over an engine.",
+        "role": "So what do you do, eh? What are you for?",
         "way": "{role}! Good! What kind? My cousin was the other kind. We don't talk about it.",
         "look": "Up, up, on your feet! Let the whole bar see what the road dragged in.",
         "photo": "Look at that face! That one goes on the wall behind the bar.",
@@ -334,21 +199,6 @@
     "Kit Mwangi": {
       "where": "Whichever noodle bar has the best privacy this week. Kit is already halfway through a bowl.",
       "venue": "venue-kit-mwangi",
-      "pitch": "Best information broker under forty. Two hundred people on a small monthly retainer. Burned three corps and keeps score.",
-      "greeting": "Hey. Sit, sit. I already know some of this, I just want to hear how you tell it. Go fast, I get bored.",
-      "ask": {
-        "role": "What do you do? I have a guess. Let's see if I'm right.",
-        "method": "How do you want to do this? Fast, dice, or the full build? Fast. Pick fast.",
-        "lifepath": "Where'd you come from? Family, friends, exes, enemies. I probably have files on two of them.",
-        "stats": "Hold still, I'm scanning you. Joking. Mostly. Let's see what you've got.",
-        "skills": "What are you actually good at? The real list, not the resume.",
-        "package": "What'd you walk in with? I'll know if you leave something out.",
-        "gear": "You've got some money. Spend it before you overthink it.",
-        "cyberware": "Chrome? Brand and model. I like to know what I'm working with.",
-        "lifestyle": "Where do you crash? I'll find out anyway, save me the afternoon.",
-        "identity": "Name, handle. The handle matters more. Make it good.",
-        "review": "Okay. Let me see the whole file."
-      },
       "roles": {
         "rockerboy": "A Rockerboy. Oh, you're going to make so much noise. I love noise. Noise is data.",
         "solo": "A Solo. Called it. You sat down like somebody who checks the exits.",
@@ -361,24 +211,12 @@
         "fixer": "A fixer! Competition. I love it. You're going to lose, but I love it.",
         "nomad": "A Nomad. Roads, clans, borders. Nobody sells me road intel. Change that."
       },
-      "methods": {
-        "streetrat": "Fast. See? This is why we get along.",
-        "edgerunner": "Dice. Chaotic. Respect. Go.",
-        "complete_package": "The full build. Ugh. Okay. I'm ordering another bowl."
-      },
-      "verdict": "Got it. Filed. You're more interesting than I thought, which is rare. I'll call you.",
-      "chapters": {
-        "origin": "Origin story, go. Family, block, the moment it all went sideways. Fast version.",
-        "self": "Now you. Look, vibe, habits. The stuff my sources would notice.",
-        "people": "Friends, enemies, exes. I probably have a file on at least one of them. Let's see if I'm right.",
-        "drive": "End game? What do you actually want? Everybody lies on this one. Try not to.",
-        "work": "And the work. How'd you get into it? I love a good origin."
-      },
       "sitdown": {
         "hook": "Knows your secrets. Wants your version.",
         "hello": "Hey. Sit, sit. I already know some of this, I just want to hear how you tell it.",
         "who": "Handle first. That's the one that matters. Make it good.",
         "named": "{handle}. Nobody's using it. I checked while you were saying it.",
+        "role": "What do you do? I have a guess. Let's see if I'm right.",
         "way": "{role}, sure, I had that. What I don't have is which kind.",
         "look": "Stand up. I've got you on four cameras and none of them does you justice.",
         "photo": "Better than the one I had. Don't ask which one I had.",

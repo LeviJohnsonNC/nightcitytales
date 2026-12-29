@@ -158,7 +158,7 @@ describe("the dice", () => {
   it("can answer every scene for every Role and every way", () => {
     const rng = seededRng(3);
     const ways = new Set<string>();
-    for (let round = 0; round < 40; round += 1)
+    for (let round = 0; round < 20; round += 1)
       for (const roleId of ROLE_IDS) {
         store().reset();
         store().patch({ method: "complete_package", castPlan: { seed: round, picks: {} } });

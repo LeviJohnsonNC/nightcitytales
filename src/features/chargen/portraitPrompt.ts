@@ -1,38 +1,14 @@
 /**
  * Portrait generation input and prompt.
  *
- * The player never writes the image prompt. It is assembled from what the
- * character already is: Role, pronouns and the gender read from them, the
- * Lifepath glance facts already rolled, and everything they actually bought,
- * wore and installed. One house look constant lives here so every character in
- * the roster comes out of the same art department.
+ * The player never writes the image prompt. It is put together from what the
+ * character already is (`features/creator/painting.ts` gathers it). One house
+ * look constant lives here so every character in the roster comes out of the
+ * same art department.
  */
-import {
-  ageBand,
-  getCyberware,
-  getFashion,
-  getGearPackage,
-  getLifepathTable,
-  getRoleLifepathOrder,
-  getRoleLifepathTable,
-  isChoice,
-  itemName,
-  packageCyberwareIds,
-  resolvePackageItem,
-  startingLifestylePlan,
-  validAge,
-  wornArmor,
-  type CartLine,
-} from "@/engine";
-import { displayValue, readGeneralLifepath } from "./lifepathState";
-import { readRoleLifepath } from "./roleLifepathState";
-import { genderFromPronouns, type GenderRead } from "./selfDescription";
-import { stepsFor } from "./steps";
-import { validateStep } from "./validation";
-import type { ChargenState } from "./store";
-import { faceFact } from "./portraitStages";
+import { ageBand } from "@/engine";
+import type { GenderRead } from "./selfDescription";
 
-export const MAX_PORTRAIT_TAKES = 4;
 export const MAX_PORTRAIT_GENERATIONS = 6;
 
 /** The size every portrait is generated at. The file's crop is worked out from it. */
@@ -50,11 +26,9 @@ export type PortraitFacts = {
   /** Years, so the face is drawn at the age the file says. */
   age: number | null;
   role: string | null;
-  roleAbility: string | null;
   facts: { label: string; value: string }[];
-  /** Read from BODY. One adjective, never a number. */
+  /** A word or two, never a number. */
   build: string | null;
-  /** Fashion bought on the Lifestyle step, plus any package outfit. */
   wardrobe: string[];
   /** Externally visible cyberware only. Internal implants stay invisible. */
   chrome: string[];
@@ -64,50 +38,8 @@ export type PortraitFacts = {
   weapon: string | null;
   /** How much of themselves the chrome has cost them, as a look. */
   humanity: string | null;
-  /** Where they live, as a wear-and-tear cue. */
-  home: string | null;
-  /**
-   * What makes the backdrop theirs rather than their Role's: the Role
-   * Lifepath answers about where they work, the district they live in, the
-   * thing they would grab in a fire. Empty until those are answered.
-   */
-  setting: { label: string; value: string }[];
-  selfDescription: string;
   /** Where they are caught, when it is not at their work. */
   moment?: PortraitMoment | null;
-};
-
-/** Lifepath tables that describe how someone looks, not what they have done. */
-const LOOK_TABLES = [
-  "personality",
-  "clothing_style",
-  "hairstyle",
-  "affectation",
-  "cultural_origin",
-];
-
-/**
- * The Role Lifepath answers that say WHERE this person works — a Netrunner's
- * workspace, a Solo's territory, an Exec's corp and division — read into the
- * backdrop so two characters of the same Role are not painted in the same room.
- * Ids from lifepath-roles.json; a table the Role does not have is skipped.
- */
-const SETTING_TABLES: Record<string, string[]> = {
-  rockerboy: ["where_do_you_perform", "are_you_in_a_group_or_a_solo_act"],
-  solo: ["what_s_your_operational_territory", "what_kind_of_solo_are_you"],
-  netrunner: ["what_s_your_workspace_like", "what_kind_of_runner_are_you"],
-  tech: ["what_s_your_workspace_like", "what_kind_of_tech_are_you"],
-  medtech: ["what_s_your_workspace_like", "what_kind_of_medtech_are_you"],
-  media: ["how_does_your_work_reach_the_public", "what_types_of_stories_do_you_want_to_tell"],
-  exec: ["what_kind_of_corp_do_you_work_for", "what_division_do_you_work_in"],
-  lawman: ["what_is_your_position_on_the_force", "who_is_your_group_s_major_target"],
-  fixer: ["what_s_your_office_like", "what_kind_of_fixer_are_you"],
-  nomad: [
-    "is_your_pack_based_on_land_air_or_sea",
-    "if_on_land_what_do_they_do",
-    "if_in_air_what_do_they_do",
-    "if_at_sea_what_do_they_do",
-  ],
 };
 
 /** Cyberware categories a stranger on the street could actually see. */
@@ -121,172 +53,11 @@ export const VISIBLE_CYBERWARE = new Set([
   "neuralware",
 ]);
 
-function safe<T>(read: () => T): T | null {
-  try {
-    return read();
-  } catch {
-    return null;
-  }
-}
-
-function buildFromBody(body: number | undefined): string | null {
-  if (typeof body !== "number") return null;
-  if (body <= 3) return "slight, wiry frame";
-  if (body <= 6) return "average, workaday frame";
-  if (body <= 8) return "broad and powerfully built";
-  return "huge, slab-shouldered frame";
-}
-
 export function humanityRead(loss: number): string | null {
   if (loss <= 0) return null;
   if (loss <= 10) return "lightly chromed; still warm-eyed and clearly human";
   if (loss <= 25) return "visibly chromed; the expression has cooled";
   return "heavily chromed; cold, hard-eyed, more machine than most people are comfortable with";
-}
-
-/** Every cyberware line installed, bought or granted by the Role package. */
-function cyberwareIds(state: ChargenState): string[] {
-  const bought = state.loadout.lines.filter((l) => l.kind === "cyberware").map((l) => l.itemId);
-  const fromPackage =
-    safe(() =>
-      state.roleId && state.method
-        ? packageCyberwareIds(state.roleId, state.method, state.loadout.packageChoices)
-        : [],
-    ) ?? [];
-  return [...new Set([...bought, ...fromPackage])];
-}
-
-/** Package labels, with each either/or choice point resolved to the pick. */
-function packageLabels(state: ChargenState, field: "weaponsArmor" | "gear"): string[] {
-  if (!state.roleId || !state.method || state.method === "complete_package") return [];
-  const pkg = safe(() => getGearPackage(state.roleId!));
-  if (!pkg) return [];
-  const out: string[] = [];
-  pkg[field].forEach((entry, index) => {
-    if (isChoice(entry)) {
-      const picked = state.loadout.packageChoices[`${field}.${index}`];
-      if (picked) out.push(picked);
-    } else {
-      out.push(entry.item);
-    }
-  });
-  return out;
-}
-
-function weaponLabel(line: CartLine): string {
-  return line.variant?.trim() || (safe(() => itemName("weapon", line.itemId)) ?? line.itemId);
-}
-
-export function buildPortraitFacts(state: ChargenState, roleName?: string): PortraitFacts {
-  const general = readGeneralLifepath(state.lifepath.general);
-  const facts: { label: string; value: string }[] = [];
-  for (const id of LOOK_TABLES) {
-    const entry = general.entries[id];
-    const label = safe(() => getLifepathTable(id).label);
-    if (entry && label) facts.push({ label, value: displayValue(entry) });
-  }
-
-  // The Role's own "what kind of X are you" answer: the one Role Lifepath
-  // table that reads on a person rather than in a backstory.
-  if (state.roleId) {
-    const role = readRoleLifepath(state.lifepath.roleSpecific, state.roleId);
-    const firstId = safe(() => getRoleLifepathOrder(state.roleId!)[0]);
-    const entry = firstId ? role.entries[firstId] : undefined;
-    const label = firstId ? safe(() => getRoleLifepathTable(state.roleId!, firstId).label) : null;
-    if (entry && label) facts.push({ label, value: displayValue(entry) });
-  }
-
-  // Where they are painted: their own answers about where they work, the
-  // district they live in, and the one thing they would never leave behind.
-  const setting: { label: string; value: string }[] = [];
-  if (state.roleId) {
-    const role = readRoleLifepath(state.lifepath.roleSpecific, state.roleId);
-    for (const id of SETTING_TABLES[state.roleId] ?? []) {
-      const entry = role.entries[id];
-      const label = safe(() => getRoleLifepathTable(state.roleId!, id).label);
-      if (entry && label) setting.push({ label, value: displayValue(entry) });
-    }
-  }
-  if (state.lifestyle.location) {
-    setting.push({ label: "Their part of Night City", value: state.lifestyle.location });
-  }
-  const keepsake = general.entries["most_valued_possession"];
-  if (keepsake) {
-    setting.push({ label: "Somewhere in the scene", value: displayValue(keepsake) });
-  }
-
-  // The same face at every stage of the picture, and after every reload.
-  const face = faceFact(state.castPlan?.seed);
-  if (face) facts.push(face);
-
-  // Wardrobe: what they paid for beats what they rolled, and both are shown.
-  const wardrobe = state.loadout.lines
-    .filter((l) => l.kind === "fashion")
-    .map((l) => safe(() => getFashion(l.itemId).name))
-    .filter((n): n is string => Boolean(n));
-  const outfit = state.roleId &&
-    state.method &&
-    state.method !== "complete_package" && [
-      ...(safe(() => getGearPackage(state.roleId!).outfit) ?? []),
-    ];
-  if (outfit) wardrobe.push(...outfit);
-
-  // Chrome: only the pieces someone could see.
-  const chrome = cyberwareIds(state)
-    .map((id) => safe(() => getCyberware(id)))
-    .filter((c): c is NonNullable<typeof c> => Boolean(c))
-    .filter((c) => VISIBLE_CYBERWARE.has(c.category))
-    .map((c) => c.name);
-
-  const humanityLoss = cyberwareIds(state).reduce(
-    (sum, id) => sum + (safe(() => getCyberware(id).humanityLoss) ?? 0),
-    0,
-  );
-
-  // Armor: bought and worn first, then whatever the package handed them.
-  const worn = wornArmor(state.loadout);
-  const armor = Object.entries(worn)
-    .map(([location, line]) => {
-      const name = safe(() => itemName("armor", line.itemId));
-      return name ? `${name} worn on the ${location}` : null;
-    })
-    .filter((a): a is string => Boolean(a));
-  const packageGear = packageLabels(state, "weaponsArmor");
-  for (const label of packageGear) {
-    if (safe(() => resolvePackageItem(label))?.kind === "armor") armor.push(label);
-  }
-
-  // One signature weapon, bought if they bought one, otherwise from the package.
-  const boughtWeapon = state.loadout.lines.find((l) => l.kind === "weapon");
-  const packageWeapon = packageGear.find(
-    (label) => safe(() => resolvePackageItem(label))?.kind === "weapon",
-  );
-  const weapon = boughtWeapon ? weaponLabel(boughtWeapon) : (packageWeapon ?? null);
-
-  const plan = safe(() => startingLifestylePlan(state.roleId, state.lifestyle.housingId));
-  const location = state.lifestyle.location;
-  const home = plan
-    ? `${plan.housingName}${location ? ` in ${location}` : ""}, ${plan.lifestyleName} lifestyle`
-    : null;
-
-  return {
-    handle: state.handle.trim(),
-    pronouns: state.pronouns.trim(),
-    gender: genderFromPronouns(state.pronouns),
-    age: validAge(state.age),
-    role: roleName ?? null,
-    roleAbility: state.roleAbility?.name ?? null,
-    facts,
-    build: buildFromBody(state.stats.body),
-    wardrobe: [...new Set(wardrobe)],
-    chrome: [...new Set(chrome)],
-    armor: [...new Set(armor)],
-    weapon,
-    humanity: humanityRead(humanityLoss),
-    home,
-    setting,
-    selfDescription: state.selfDescription.trim(),
-  };
 }
 
 const HOUSE_LOOK = [
@@ -356,14 +127,9 @@ export function buildPortraitPrompt(facts: PortraitFacts, reference = false): st
     lines.push(
       "This is the finished picture, the one on their file: posed, a strong key light on the face, every piece of metal and cloth sharp.",
     );
-  if (facts.setting.length) {
-    lines.push("Make the backdrop specifically theirs, from their own file:");
-    for (const s of facts.setting) lines.push(`- ${s.label}: ${s.value}`);
-  }
   lines.push("");
   lines.push("Subject:");
   if (facts.role) lines.push(`- Occupation on The Street: ${facts.role}`);
-  if (facts.roleAbility) lines.push(`- Known for: ${facts.roleAbility}`);
   lines.push(`- Presents as: ${genderPhrase(facts.gender)} (pronouns ${facts.pronouns || "n/a"})`);
   if (facts.age !== null) {
     lines.push(
@@ -381,8 +147,6 @@ export function buildPortraitPrompt(facts: PortraitFacts, reference = false): st
   if (facts.weapon) {
     lines.push(`- Carries a ${facts.weapon}, holstered or slung, never pointed at the camera`);
   }
-  if (facts.home) lines.push(`- Lives: ${facts.home} — let it show in the wear`);
-  if (facts.selfDescription) lines.push(`- Reads at a glance as: ${facts.selfDescription}`);
   lines.push("");
   lines.push(
     "Render exactly the person described. Do not add gear, tattoos, or cybernetics that were not described.",

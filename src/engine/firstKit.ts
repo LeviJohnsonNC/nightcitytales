@@ -166,13 +166,6 @@ export function packKit(who: Packing, money: number): PackedSlot[] {
     in: packed.get(id) ?? null,
   }));
 }
-/** Whether one more pick could be paid for without leaving another slot with nothing in it. */
-export function canPack(who: Packing, money: number, slot: KitSlot, id: string): boolean {
-  const now = packKit(who, money);
-  const then = packKit({ ...who, picks: { ...who.picks, [slot]: id } }, money);
-  return then.every((s, i) => (s.id === slot ? s.in?.id === id : !!s.in || !now[i]!.in));
-}
-
 /** Where every eurobuck went. */
 export type Purse = { all: number; chrome: number; clothes: number; shelf: number; kit: number };
 export const leftIn = (p: Purse): number => p.all - p.chrome - p.clothes - p.shelf - p.kit;

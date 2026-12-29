@@ -68,15 +68,10 @@ function lit(g: CanvasRenderingContext2D, cold: number): void {
   g.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-const KINDS: [string, string][] = [
-  ["iVBOR", "png"],
-  ["/9j/", "jpeg"],
-  ["UklGR", "webp"],
-];
-/** A painting as it came, cut down to what a browser can keep hold of. */
-export async function printed(base64: string): Promise<string> {
-  const kind = KINDS.find(([start]) => base64.startsWith(start))?.[1] ?? "png";
-  const img = await loaded(`data:image/${kind};base64,${base64}`);
+/** A painting as it came, cut down to what a page can keep hold of. */
+export async function printed(picture: Blob): Promise<string> {
+  const at = URL.createObjectURL(picture);
+  const img = await loaded(at).finally(() => URL.revokeObjectURL(at));
   if (!img) throw new Error("The picture came back damaged.");
   const { canvas, g } = paper(WIDTH, Math.round((WIDTH / img.naturalWidth) * img.naturalHeight));
   g.imageSmoothingQuality = "high";

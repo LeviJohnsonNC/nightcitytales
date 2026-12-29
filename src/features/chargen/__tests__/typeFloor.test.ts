@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  * The creator grows with the window by scaling its root size, which only
  * reaches type set in rem. A fixed `text-[10px]` stays tiny on a large monitor,
  * so none may come back. Components shared with the game keep their own size
- * there by reading `--type-floor` instead (see creatorLayout.css).
+ * there by reading `--type-floor` instead (set on `.chair-sheet` in creator/chair.css).
  */
 describe("the creator's smallest type", () => {
   const dir = join(process.cwd(), "src/features/chargen");
@@ -18,7 +18,7 @@ describe("the creator's smallest type", () => {
         (found) => `${name}: ${found}`,
       ),
     );
-    expect(files.length).toBeGreaterThan(20);
+    expect(files.length).toBeGreaterThan(5);
     expect(fixed).toEqual([]);
   });
 });

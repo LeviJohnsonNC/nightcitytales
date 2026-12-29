@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   Dialog,
   DialogContent,
@@ -8,19 +9,24 @@ import {
 } from "@/components/ui/dialog";
 import { useChargenStore } from "@/features/chargen/store";
 import { ACTS, furthest, PAGES, SCENES } from "./scenes";
-import { goTo, isOf, useSeat } from "./seat";
+import { goTo, isOf, startOver, useSeat } from "./seat";
 
 /** Four acts, how far along, and a way back to anything already answered. */
 export function Road() {
   const state = useChargenStore();
-  const { page, photo } = useSeat();
+  const { page, photo, account } = useSeat();
   const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
+  const show = (next: boolean) => {
+    setOpen(next);
+    setSure(false);
+  };
   const reach = PAGES.indexOf(furthest(state, isOf(photo, state)));
   // Hearing it read back is the last of the night it follows.
   const at = SCENES.findIndex((s) => s.id === (page === "end" ? "night" : page));
   const act = SCENES[at]?.act ?? 0;
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={show}>
       <DialogTrigger asChild>
         <button
           type="button"
@@ -53,7 +59,7 @@ export function Road() {
                         type="button"
                         aria-current={id === page ? "step" : undefined}
                         onClick={() => {
-                          setOpen(false);
+                          show(false);
                           goTo(id);
                         }}
                       >
@@ -67,6 +73,24 @@ export function Road() {
               </ul>
             </section>
           ))}
+        </div>
+        <div className="road-out">
+          {account && (
+            <Link to="/roster" className="quiet">
+              Leave it for now
+            </Link>
+          )}
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              if (!sure) return setSure(true);
+              show(false);
+              startOver();
+            }}
+          >
+            {sure ? "Yes, forget all of this" : "Start over"}
+          </button>
         </div>
       </DialogContent>
     </Dialog>

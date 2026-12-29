@@ -35,6 +35,7 @@ import {
   type KitOption,
   type KitPicks,
   type KitSlot,
+  type PackedSlot,
   type Purse,
   type StatBlock,
 } from "@/engine";
@@ -48,6 +49,12 @@ type Patch = Partial<ChargenState>;
 
 const isChrome = (line: CartLine) => line.kind === "cyberware";
 export const chromeNow = (state: ChargenState) => state.loadout.lines.filter(isChrome);
+/** What is in them, for telling one picture's chrome from another's. */
+export const chromeIn = (state: ChargenState): string =>
+  chromeNow(state)
+    .map((l) => l.itemId)
+    .sort()
+    .join();
 /** What they took off the shelves themselves. */
 export const shelfNow = (state: ChargenState) => state.loadout.lines.filter((l) => !isChrome(l));
 
@@ -73,18 +80,21 @@ export function weigh(state: ChargenState, chrome: readonly CartLine[] = chromeN
   const { humanityMax } = deriveStats(state.stats as StatBlock);
   const { all, clothes, shelf } = belongings(state).purse;
   const toll = chromeToll(humanityMax, chrome);
+  const cost = chromeCost(chrome);
+  const kept = all - clothes - kitFloor(packing(state, chrome)) - cost;
   return {
     toll,
     cold: isCold(toll),
-    cost: chromeCost(chrome),
+    cost,
     /** What is still theirs to put in themselves, with a gun, armor and their tools kept back. */
-    spare: all - clothes - shelf - kitFloor(packing(state, chrome)) - chromeCost(chrome),
+    spare: kept - shelf,
+    /** Whether the chair can be paid for. What came off the shelves goes back there, not here. */
+    paid: kept >= 0,
   };
 }
 export type Weighed = ReturnType<typeof weigh>;
 /** Whether they can get up like that. */
-export const canWalk = ({ toll, spare }: Weighed): boolean =>
-  !toll.cyberpsychosisRisk && spare >= 0;
+export const canWalk = ({ toll, paid }: Weighed): boolean => !toll.cyberpsychosisRisk && paid;
 
 const sitting = (state: ChargenState, chrome: readonly CartLine[]): Patch => ({
   ...saying(state, { chair: true }),
@@ -158,13 +168,13 @@ export const paidFor = (state: ChargenState): boolean => leftIn(belongings(state
 /** What they would have if nothing were in their kit. */
 const forKit = (purse: Purse) => leftIn({ ...purse, kit: 0 });
 
-/** Their kit with one thing in it changed, as a list of what they picked. */
+/** What is in every slot, as a list of what they picked. */
+export const inKit = (slots: readonly PackedSlot[]): KitPicks =>
+  Object.fromEntries(slots.map((s) => [s.id, s.in?.id ?? ""]));
+/** Their kit with one thing in it changed. */
 function moved(state: ChargenState, slot: KitSlot, id: string): KitPicks | null {
   const { slots, purse } = belongings(state);
-  const picks: KitPicks = {
-    ...Object.fromEntries(slots.map((s) => [s.id, s.in?.id ?? ""])),
-    [slot]: id,
-  };
+  const picks: KitPicks = { ...inKit(slots), [slot]: id };
   const who = { ...packing(state, chromeNow(state)), picks };
   const then = packKit(who, forKit(purse));
   return then.every((s) => (s.in?.id ?? "") === picks[s.id]) ? picks : null;
@@ -215,13 +225,18 @@ export const putDown = (state: ChargenState, value: string): Patch =>
 // ── The file ─────────────────────────────────────────────────────────────
 
 /** The whole of them, the way the rest of the game has always been handed a character. */
-export const asSaved = (state: ChargenState): ChargenState => ({
-  ...state,
-  method: "complete_package",
-  // Nobody has to have a real name. The file wants one, so it gets the one they answer to.
-  name: state.name.trim() || state.handle.trim(),
-  handle: state.handle.trim(),
-  skills: skillsNow(state),
-  loadout: belongings(state).loadout,
-  lifestyle: homeNow(state).choice,
-});
+export function asSaved(state: ChargenState): ChargenState {
+  const { loadout, slots } = belongings(state);
+  return {
+    ...state,
+    // What was packed for them is written down, so it can be told from the rest again.
+    ...saying(state, { kit: inKit(slots) }),
+    method: "complete_package",
+    // Nobody has to have a real name. The file wants one, so it gets the one they answer to.
+    name: state.name.trim() || state.handle.trim(),
+    handle: state.handle.trim(),
+    skills: skillsNow(state),
+    loadout,
+    lifestyle: homeNow(state).choice,
+  };
+}

@@ -6,7 +6,6 @@
 import {
   AMMUNITION,
   ammoFormFor,
-  ammoForms,
   ammoTypeIsSoldEach,
   ammoTypeOptions,
   ammoVariantLabel,
@@ -27,7 +26,7 @@ import {
 } from "@/engine";
 import type { ChargenState } from "@/features/chargen/store";
 import { saying, youOf } from "./answers";
-import { belongings, shelfNow } from "./street";
+import { belongings, inKit, shelfNow } from "./street";
 
 export type ShelfId = "guns" | "blades" | "armor" | "rounds" | "grenades" | "gear" | "clothes";
 export const SHELVES: { id: ShelfId; name: string }[] = [
@@ -181,13 +180,11 @@ export function take(
   }
   return {
     patch: {
-      ...(suit && back.in && saying(state, { kit: { ...asPicked(slots), back: "" } })),
+      ...(suit && back.in && saying(state, { kit: { ...inKit(slots), back: "" } })),
       loadout: { ...state.loadout, lines },
     },
   };
 }
-const asPicked = (slots: ReturnType<typeof belongings>["slots"]) =>
-  Object.fromEntries(slots.map((s) => [s.id, s.in?.id ?? ""]));
 const nextId = (lines: readonly CartLine[]) => {
   const used = lines.map((l) => Number(/^shelf-(\d+)$/.exec(l.lineId)?.[1] ?? -1));
   return `shelf-${Math.max(-1, ...used) + 1}`;

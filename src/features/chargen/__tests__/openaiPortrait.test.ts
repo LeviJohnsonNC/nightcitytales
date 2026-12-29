@@ -1,13 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route } from "@/routes/api/generate-portrait";
-import { getAccessToken, uploadPortrait } from "@/lib/backend";
-import { generatePortrait } from "../portraitGeneration";
-import { buildPortraitFacts } from "../portraitPrompt";
-import { roleAbilityForRole, useChargenStore } from "../store";
+import { getAccessToken } from "@/lib/backend";
+import { askForPortrait } from "../portraitGeneration";
+import type { PortraitFacts } from "../portraitPrompt";
 
 vi.mock("@/lib/backend", () => ({
   getAccessToken: vi.fn().mockResolvedValue("player-token"),
-  uploadPortrait: vi.fn().mockResolvedValue("stored-portrait"),
 }));
 vi.mock("@/integrations/supabase/requestAuth.server", () => ({
   UnauthorizedError: class extends Error {},
@@ -17,30 +15,23 @@ vi.mock("@/integrations/supabase/requestAuth.server", () => ({
   },
 }));
 
-// The first automatic portrait from the hosted Solo playtest.
-function soloFacts() {
-  const entries = Object.fromEntries(
-    Object.entries({
-      clothing_style: "Urban Flash",
-      hairstyle: "Short and spiked",
-      affectation: "Mirrorshades",
-    }).map(([tableId, value]) => [tableId, { tableId, roll: 1, value, source: "rolled" }]),
-  );
-  return buildPortraitFacts(
-    {
-      ...useChargenStore.getState(),
-      method: "edgerunner",
-      roleId: "solo",
-      roleAbility: roleAbilityForRole("solo"),
-      sex: "female",
-      pronouns: "she/her",
-      age: 30,
-      castPlan: { seed: 1234, picks: {} },
-      lifepath: { general: { entries }, roleSpecific: {} },
-    },
-    "Solo",
-  );
-}
+const soloFacts = (): PortraitFacts => ({
+  handle: "Static",
+  pronouns: "she/her",
+  gender: "female",
+  age: 30,
+  role: "Solo",
+  facts: [
+    { label: "Hair", value: "Short and spiked" },
+    { label: "Face", value: "Mirrorshades" },
+  ],
+  build: "athletic",
+  wardrobe: ["Urban Flash style, head to toe"],
+  chrome: [],
+  armor: [],
+  weapon: null,
+  humanity: null,
+});
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -58,7 +49,7 @@ const post = (
 it.each([
   ["", "gpt-image-2.6-flare"],
   [" gpt-image-2 ", "gpt-image-2"],
-])("generates and uploads the Solo using the configured model %j", async (setting, model) => {
+])("paints the Solo using the configured model %j", async (setting, model) => {
   vi.stubEnv("OPENAI_IMAGE_MODEL", setting);
   vi.stubEnv("OPENAI_API_KEY", "portrait-test-key");
   const transport = vi.fn(async (url: string, init: RequestInit) => {
@@ -80,13 +71,10 @@ it.each([
     return Response.json({ data: [{ b64_json: "Yg==" }] });
   });
   vi.stubGlobal("fetch", transport);
-  const onImage = vi.fn();
-  expect(await generatePortrait(soloFacts(), "player", null, onImage)).toBe("stored-portrait");
-  expect(onImage).toHaveBeenCalledExactlyOnceWith("data:image/png;base64,Yg==");
+  const picture = await askForPortrait({ ...soloFacts(), reference: null });
+  expect(await picture.text()).toBe("b");
   expect(transport).toHaveBeenCalledTimes(2);
   expect(getAccessToken).toHaveBeenCalledOnce();
-  expect(uploadPortrait).toHaveBeenCalledExactlyOnceWith("player", null, expect.any(Blob));
-  expect(await vi.mocked(uploadPortrait).mock.calls[0]?.[2].text()).toBe("b");
 });
 
 it("distinguishes upstream refusal from validation and retains a safe support reference", async () => {

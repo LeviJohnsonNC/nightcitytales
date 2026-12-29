@@ -66,6 +66,15 @@ export async function deleteCharacter(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/** Give a saved character the picture that was still being painted when they were filed. */
+export async function setPortrait(id: string, path: string): Promise<void> {
+  const { error } = await backendClient
+    .from("characters")
+    .update({ portrait_path: path })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
 export async function saveStats(stats: CharacterStatsInsert) {
   return unwrap(
     await backendClient

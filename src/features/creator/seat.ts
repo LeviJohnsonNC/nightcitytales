@@ -2,26 +2,35 @@
  * Where the player is in the chair: the page, the Role they have turned to, the picture
  * on the file and the dice in the air. The character itself stays in the chargen store.
  *
- * The test page keeps both in this browser under its own key. It never touches the
- * draft `/create` keeps, and there is no account behind it.
+ * On `/create` there is an account behind it: the draft and the picture are kept there
+ * (`useDraftSync.ts`, `keepPicture.ts`) and `sitBack` opens them again. The test page keeps
+ * both in this browser under its own key and never touches that draft.
  */
 import { create } from "zustand";
 import { nightOf, rollJobSeed, seededRng, type Pin, type SkillCheckResult } from "@/engine";
-import { appendRoll } from "@/features/chargen/rollLogStore";
-import { PORTRAIT_MOMENTS, type PortraitMoment } from "@/features/chargen/portraitPrompt";
-import { draftPayload, useChargenStore, type ChargenState } from "@/features/chargen/store";
+import { PORTRAIT_MOMENTS } from "@/features/chargen/portraitPrompt";
+import {
+  appendRoll,
+  draftPayload,
+  useChargenStore,
+  type ChargenState,
+  type Sitting,
+} from "@/features/chargen/store";
+import type { KeptDraft } from "@/features/chargen/useDraftSync";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
-import { forgetWay, lookBasis } from "./answers";
+import { downloadPortrait } from "@/lib/backend";
+import { faceNow, forgetWay, lookBasis, outfitNow } from "./answers";
 import { decide, type Decision } from "./dice";
 import { actOut, nightNow } from "./past";
+import { outfitStill } from "./pictures";
 import { CARDS } from "./readback";
 import { ROLE_IDS } from "./roleCards";
 import { filmLeft } from "./film";
 import { askOf, furthest, isPage, nextPin, PAGES, type PageId, type Showing } from "./scenes";
-import { chromeNow } from "./street";
+import { reopened } from "./oldDraft";
+import { printed } from "./developPhoto";
+import { chromeIn } from "./street";
 
-/** Who was standing there when a picture was taken, what was in them, and how far along. */
-export type Sitting = { basis: string; moment: PortraitMoment; chrome: string };
 /** A picture. Until somebody has painted it, it is only what the camera saw. */
 export type Photo = Sitting & { src: string; painted: boolean };
 
@@ -86,12 +95,6 @@ export function rolesDealt(seed: number): string[] {
 export const isOf = (photo: Photo | null, state: ChargenState): boolean =>
   photo !== null && photo.basis === lookBasis(state);
 
-/** What is in them, for telling one picture's chrome from another's. */
-export const chromeIn = (state: ChargenState): string =>
-  chromeNow(state)
-    .map((l) => l.itemId)
-    .sort()
-    .join();
 /** Whether the picture will do for the file: them with all of it in, or the last of the film. */
 const filed = (photo: Photo | null, state: ChargenState): boolean =>
   !!photo &&
@@ -120,16 +123,36 @@ export const askNow = () => {
   return askOf(seat.page, state, showingNow(state, seat));
 };
 
-/** Somebody nobody has met yet. */
-export function sitDown() {
+/** Somebody nobody has met yet. On an account they take over the draft that is there. */
+export function sitDown(account: string | null = null, draftId: string | null = null) {
   const seed = rollJobSeed();
-  useChargenStore.getState().reset();
-  useChargenStore.setState({
+  useChargenStore.getState().hydrate({
+    draftId,
     method: "complete_package",
     castPlan: { seed, picks: {} },
   });
-  useSeat.setState(({ account }) => ({ ...EMPTY, account, front: rolesDealt(seed)[0]! }));
+  useSeat.setState({ ...EMPTY, account, front: rolesDealt(seed)[0]! });
 }
+export const startOver = () =>
+  sitDown(useSeat.getState().account, useChargenStore.getState().draftId);
+
+/** Whoever this account had begun, on the page they were left on, or a new face at the door. */
+export async function sitBack(account: string, draft: KeptDraft | null): Promise<void> {
+  sitDown(account);
+  if (!draft) return;
+  const state = { ...reopened(draft.state, rollJobSeed()), draftId: draft.id };
+  const { sitting, portraitPath, roleId } = state;
+  const photo =
+    sitting && portraitPath ? { ...sitting, src: await onFile(portraitPath, state) } : null;
+  useChargenStore.getState().hydrate(state);
+  useSeat.setState({ photo, ...(roleId && { front: roleId, turned: true }) });
+  goTo(isPage(state.page) ? state.page : furthest(state, isOf(photo, state)));
+}
+/** The picture as it was kept. One that will not come down is no reason to have it taken again. */
+const onFile = (path: string, state: ChargenState): Promise<string> =>
+  downloadPortrait(path)
+    .then(printed)
+    .catch(() => outfitStill(outfitNow(state), faceNow(state).frame));
 
 export function goTo(page: PageId) {
   const { photo, front, throwing, landed, page: from } = useSeat.getState();
@@ -139,8 +162,10 @@ export function goTo(page: PageId) {
   // A page past an answer that has since been taken back is not there yet.
   const reach = PAGES.indexOf(furthest(state, isOf(photo, state)));
   const end = PAGES.indexOf("end");
+  const to = PAGES[Math.min(reach, PAGES.indexOf(page))]!;
+  if (state.page !== to) state.patch({ page: to });
   useSeat.setState({
-    page: PAGES[Math.min(reach, PAGES.indexOf(page))]!,
+    page: to,
     looking: false,
     throwing: null,
     landed: false,
@@ -228,7 +253,7 @@ export function comeBack() {
     const saved = JSON.parse(remembered(KEY) ?? "null") as
       (Partial<Seat> & { draft?: Partial<ChargenState> }) | null;
     if (!saved?.draft?.castPlan) return;
-    useChargenStore.getState().hydrate(saved.draft);
+    useChargenStore.getState().hydrate(reopened(saved.draft, saved.draft.castPlan.seed));
     const { photo, front, turned, page } = saved;
     useSeat.setState({
       ...EMPTY,

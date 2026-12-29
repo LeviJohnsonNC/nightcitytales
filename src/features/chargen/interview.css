@@ -1,10 +1,7 @@
 /*
- * The meet.
- *
- * Creation is told as an interview, so the motion here is a conversation's: a
- * line arrives, a face turns toward you, a name gets typed onto a file. Every
- * animation is a fade, a short rise or a flicker, which the global
- * prefers-reduced-motion block in styles.css already collapses to nothing.
+ * A line of dialogue landing, and the page a Role Ability opens on. Every animation is a fade,
+ * a short rise or a flicker, which the global prefers-reduced-motion block in styles.css
+ * already collapses to nothing.
  */
 
 /* A line of dialogue landing. Re-keyed on the text, so every new line plays. */
@@ -22,61 +19,6 @@
     opacity: 1;
     transform: none;
     filter: none;
-  }
-}
-
-/* The three fixers, arriving one after another. */
-.cg-arrive {
-  animation: cg-arrive 800ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes cg-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(1rem) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Rain on the glass behind the meet: two slow layers of thin streaks. */
-.cg-rain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.18;
-  background-image:
-    repeating-linear-gradient(
-      102deg,
-      transparent 0 22px,
-      color-mix(in oklab, var(--color-accent, #5ee) 55%, transparent) 22px 23px,
-      transparent 23px 61px
-    ),
-    repeating-linear-gradient(
-      98deg,
-      transparent 0 37px,
-      color-mix(in oklab, var(--color-foreground, #fff) 30%, transparent) 37px 38px,
-      transparent 38px 90px
-    );
-  background-size:
-    100% 180px,
-    100% 260px;
-  animation: cg-rain 1.4s linear infinite;
-  mask-image: linear-gradient(to bottom, black, transparent 85%);
-}
-
-@keyframes cg-rain {
-  from {
-    background-position:
-      0 0,
-      0 0;
-  }
-  to {
-    background-position:
-      -40px 180px,
-      -45px 260px;
   }
 }
 
@@ -121,84 +63,6 @@
   }
 }
 
-/* The three faces on the reveal, turning up one at a time. */
-.cg-face {
-  animation: cg-arrive 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-/* While a picture develops. */
-.cg-breathe {
-  animation: cg-breathe 2.4s ease-in-out infinite;
-}
-
-@keyframes cg-breathe {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* A scene the player sits on: a push-in too slow to notice until it has moved. */
-.cg-drift {
-  transform-origin: 62% 40%;
-  animation: cg-drift 40s ease-in-out infinite alternate;
-}
-
-@keyframes cg-drift {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.07);
-  }
-}
-
-/* A new picture on the file, coming up out of the black like instant film. */
-.cg-develop {
-  animation: cg-develop 6s ease-out backwards;
-}
-
-@keyframes cg-develop {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* A later picture dissolving in over the one it replaces; the old one stays under it. */
-.cg-fade-in {
-  animation: cg-develop 1.6s ease-in-out backwards;
-}
-
-/* The chemistry at work while a picture is still being taken. */
-.cg-sheen {
-  background: linear-gradient(
-    120deg,
-    transparent 30%,
-    color-mix(in oklab, var(--color-accent, #5ee) 18%, transparent) 50%,
-    transparent 70%
-  );
-}
-
-/* A STAT number landing after a point is bought or given back. Re-keyed on the value. */
-.stat-pop {
-  animation: stat-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes stat-pop {
-  from {
-    transform: scale(1.22);
-  }
-  to {
-    transform: none;
-  }
-}
-
 /*
  * The Role Ability, opened: the art drifts, the Ranks you start with light up
  * one after another, and the ladder above them arrives a rung at a time.
@@ -235,65 +99,4 @@
 
 .cg-tier {
   animation: cg-say 650ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-/*
- * A STAT landing. The top of the Role's range flares green, the floor glitches
- * red; the ones between get a smaller version of the same. Outline and shadow
- * only, so nothing in the grid moves but the card that rolled.
- */
-.cg-roll-best,
-.cg-roll-good,
-.cg-roll-poor,
-.cg-roll-worst {
-  --roll-color: var(--color-success, #3f6);
-  animation: cg-roll-flare 1.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cg-roll-good {
-  animation-duration: 0.9s;
-}
-
-.cg-roll-poor,
-.cg-roll-worst {
-  --roll-color: var(--color-danger, #f44);
-}
-
-.cg-roll-poor {
-  animation-duration: 0.9s;
-}
-
-.cg-roll-worst {
-  animation:
-    cg-roll-flare 1.4s cubic-bezier(0.22, 1, 0.36, 1),
-    cg-roll-shake 420ms steps(2, end);
-}
-
-@keyframes cg-roll-flare {
-  0% {
-    box-shadow:
-      0 0 0 2px var(--roll-color),
-      0 0 40px 4px color-mix(in oklab, var(--roll-color) 70%, transparent);
-  }
-  100% {
-    box-shadow:
-      0 0 0 0 transparent,
-      0 0 0 0 transparent;
-  }
-}
-
-@keyframes cg-roll-shake {
-  0%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: translateX(-3px);
-  }
-  50% {
-    transform: translateX(3px);
-  }
-  75% {
-    transform: translateX(-2px);
-  }
 }

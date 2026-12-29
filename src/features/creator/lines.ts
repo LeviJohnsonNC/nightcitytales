@@ -65,7 +65,7 @@ export function saidTo(
     case "who":
       return state.handle.trim() && state.sex ? say(sitdown.named) : say(sitdown.who);
     case "role":
-      return say((showing.turned && voice.roles[showing.role]) || voice.ask.role || "");
+      return say((showing.turned && voice.roles[showing.role]) || sitdown.role);
     case "way":
       return say(sitdown.way);
     case "look":

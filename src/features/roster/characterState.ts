@@ -1,5 +1,5 @@
 /**
- * Rebuilds a wizard-shaped ChargenState from the saved rows of a FullCharacter.
+ * Rebuilds a ChargenState from the saved rows of a FullCharacter.
  * No arithmetic lives here: the engine assembles every number from this state.
  */
 import {
@@ -14,7 +14,6 @@ import {
   getGearPackage,
   isChoice,
   isFashionItem,
-  variantOptionsFor,
   type ArmorLocation,
   type CartLine,
   type CreationMethod,
@@ -24,8 +23,8 @@ import {
   type StatBlock,
   pronounsFor,
 } from "@/engine";
-import { roleAbilityForRole, type ChargenState } from "@/features/chargen/store";
-import { STEP_IDS } from "@/features/chargen/steps";
+import { BLANK, roleAbilityForRole, type ChargenState } from "@/features/chargen/store";
+import { takenApart } from "@/features/creator/oldDraft";
 import type { CharacterGear, FullCharacter } from "@/lib/backend";
 import { savedLikeness } from "@/engine/likeness";
 import { castPlanFrom, identityFrom } from "@/features/campaign/castSeeding";
@@ -45,6 +44,10 @@ function gearKind(itemId: string): ItemKind {
   if (AMMO_IDS.has(itemId)) return "ammunition";
   return "fashion";
 }
+
+/** What a generic weapon can turn out to be: which knife, which bat. */
+const kindsOf = (itemId: string): readonly string[] =>
+  WEAPONS.find((w) => w.id === itemId)?.variants ?? [];
 
 function isPackageRow(row: CharacterGear): boolean {
   return (row.slot ?? "").startsWith("package:");
@@ -90,7 +93,7 @@ function packageVariants(
       const options = isChoice(entry) ? entry.choice : [entry.item];
       const row = rows.find((r) => options.includes(r.item_id));
       const saved = row?.notes?.split(" · ")[1];
-      if (saved && variantOptionsFor(row!.item_id).includes(saved)) {
+      if (saved && kindsOf(row!.item_id).includes(saved)) {
         out[`${field}.${index}`] = saved;
       }
     });
@@ -119,6 +122,9 @@ function loadoutFrom(full: FullCharacter, method: CreationMethod | null): Loadou
             : ("free" as const),
         location,
         currentSp: row.current_sp,
+        ...(kind === "weapon" &&
+          row.notes &&
+          kindsOf(row.item_id).includes(row.notes) && { variant: row.notes }),
         ...(kind === "ammunition" && boxesOf(row)),
       };
     }),
@@ -172,7 +178,7 @@ function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
 
-/** The saved character, expressed in the shape the sheet and the wizard read. */
+/** The saved character, expressed in the shape the sheet and the creator read. */
 export function stateFromCharacter(full: FullCharacter): ChargenState {
   const method = full.character.creation_method as CreationMethod;
   const roleId = full.character.role;
@@ -182,8 +188,7 @@ export function stateFromCharacter(full: FullCharacter): ChargenState {
   const housingId = firstHousing(full);
 
   return {
-    draftId: null,
-    step: "review",
+    ...BLANK,
     method,
     roleId,
     roleAbility: full.roleAbility
@@ -204,15 +209,7 @@ export function stateFromCharacter(full: FullCharacter): ChargenState {
     likeness: face.traits ?? null,
     portrait: full.character.portrait_id,
     portraitPath: (full.character as { portrait_path?: string | null }).portrait_path ?? null,
-    portraitTakes: [],
-    portraitGenerations: 0,
-    // A saved character already has its face; nothing develops over it.
-    portraitStage: 3,
-    portraitBasis: null,
-    portraitAttempt: null,
     stats: statsFrom(full),
-    statRolls: { row: null, rows: {} },
-    statRerollsUsed: 0,
     skills: full.skills.map((row) => ({
       skillId: row.skill_id,
       level: row.level,
@@ -233,15 +230,12 @@ export function stateFromCharacter(full: FullCharacter): ChargenState {
       placeKey: full.finance?.home_place_key ?? null,
       ...(housingId ? { housingId } : {}),
     },
-    visited: [...STEP_IDS],
-    rollLog: [],
-    background: "",
     castPlan: castPlanFrom(full),
   };
 }
 
 /** The same character as a fresh, editable draft. */
 export function draftStateFromCharacter(full: FullCharacter, name?: string): ChargenState {
-  const state = stateFromCharacter(full);
-  return { ...state, name: name ?? state.name, step: "review" };
+  const state = takenApart(stateFromCharacter(full));
+  return name ? { ...state, name } : state;
 }

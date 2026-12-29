@@ -19,7 +19,7 @@ import {
   type LifepathEntryRecord,
 } from "./lifepath";
 import { SKILL_PACKAGE_RULES } from "./rulesData";
-import type { SkillEntry } from "./skillAllocation";
+import { validateSkillEntries, type SkillEntry } from "./skillAllocation";
 import type { RNG } from "./types";
 
 export type Origin = {
@@ -109,4 +109,35 @@ export function withStreet(entries: readonly SkillEntry[], origin: Origin | null
     left -= taught;
   }
   return out;
+}
+
+/** What somebody's points had bought before the street taught them, from what is on the file. */
+export function beforeStreet(filed: readonly SkillEntry[], origin: Origin | null): SkillEntry[] {
+  if (!origin) return [...filed];
+  const key = (list: readonly SkillEntry[]) =>
+    list
+      .filter((e) => e.level > 0)
+      .map((e) => `${e.skillId}:${e.specialization}:${e.level}`)
+      .sort()
+      .join();
+  // Whatever it was, being taught again has to come out as what is there now.
+  const could = lessons(filed, origin).filter((b) => key(withStreet(b, origin)) === key(filed));
+  const paid = (entries: SkillEntry[]) =>
+    validateSkillEntries({ method: "complete_package", entries }).valid;
+  return could.find(paid) ?? could[0] ?? [...filed];
+}
+/** Every way of taking the street's levels off again, the Skills it teaches first. */
+function lessons(filed: readonly SkillEntry[], { skill, second }: Origin): SkillEntry[][] {
+  const from = [...new Set([skill, second, ...filed.map((e) => e.skillId)])];
+  let left: { list: SkillEntry[]; at: number }[] = [{ list: [...filed], at: 0 }];
+  for (let i = 0; i < STREET_LEVELS; i += 1)
+    left = left.flatMap(({ list, at }) =>
+      from.slice(at).flatMap((id, j) => {
+        const line = list.find((e) => e.skillId === id && e.level > 0);
+        if (!line) return [];
+        const less = list.map((e) => (e === line ? { ...e, level: e.level - 1 } : e));
+        return [{ list: less, at: at + j }];
+      }),
+    );
+  return left.map(({ list }) => list.filter((e) => e.level > 0));
 }

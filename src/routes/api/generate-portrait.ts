@@ -24,7 +24,6 @@ const Facts = z.object({
   gender: z.enum(["female", "male", "non-binary", "unspecified"]),
   age: z.number().int().min(10).max(120).nullable().default(null),
   role: z.string().max(60).nullable(),
-  roleAbility: z.string().max(60).nullable(),
   facts: z.array(z.object({ label: z.string().max(60), value: z.string().max(300) })).max(20),
   build: z.string().max(80).nullable().default(null),
   wardrobe: z.array(z.string().max(160)).max(20).default([]),
@@ -32,12 +31,6 @@ const Facts = z.object({
   armor: z.array(z.string().max(120)).max(6).default([]),
   weapon: z.string().max(80).nullable().default(null),
   humanity: z.string().max(160).nullable().default(null),
-  home: z.string().max(160).nullable().default(null),
-  setting: z
-    .array(z.object({ label: z.string().max(60), value: z.string().max(300) }))
-    .max(8)
-    .default([]),
-  selfDescription: z.string().max(400).default(""),
   moment: z.enum(PORTRAIT_MOMENTS).nullable().default(null),
   /** Who is to be painted, as the picture creation already has of them. */
   reference: z

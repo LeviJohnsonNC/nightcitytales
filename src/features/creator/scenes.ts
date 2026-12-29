@@ -73,7 +73,7 @@ export type Showing = {
   account: boolean;
 };
 /** A page nobody is on: only what is saved counts. */
-const NOTHING: Showing = {
+export const NOTHING: Showing = {
   role: "",
   photographed: false,
   morning: false,

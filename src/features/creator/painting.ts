@@ -169,7 +169,6 @@ export function sitterFacts(state: ChargenState, moment: PortraitMoment): Portra
     gender: genderFromPronouns(state.pronouns),
     age: ageNow(state),
     role: ROLE_NAME[state.roleId ?? ""] ?? null,
-    roleAbility: null,
     facts: [
       ...faceSays(face),
       ...(way
@@ -185,9 +184,6 @@ export function sitterFacts(state: ChargenState, moment: PortraitMoment): Portra
     ...(moment === "file"
       ? geared(state)
       : { chrome: [], armor: [], weapon: null, humanity: null }),
-    home: null,
-    setting: [],
-    selfDescription: "",
     moment,
   };
 }

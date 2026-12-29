@@ -8,7 +8,6 @@
 import { placeDossier } from "@/features/atlas/placeDossiers";
 import { uploadedAsset } from "@/features/chargen/art";
 import { fixerVoice } from "@/features/chargen/interview";
-import { wayArtName } from "@/features/chargen/SkillWays";
 import type { BadNight, Origin, Payer, Supplier, Want } from "@/engine";
 import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { itemPictures } from "@/features/life/shop/itemArt";
@@ -75,7 +74,7 @@ export function rolePicture(role: string): Picture & { film: string | null } {
 
 /** Each way at work. Until it has a painting, somewhere it would be found. */
 export function wayPicture(role: string, way: string): Picture {
-  const painted = uploadedAsset(wayArtName(role, way));
+  const painted = uploadedAsset(`way-${role}-${way.replaceAll("_", "-")}`);
   if (painted) return { src: painted };
   const place = WAYS[role]?.[way]?.at ?? "the-glen";
   return placePicture(place);

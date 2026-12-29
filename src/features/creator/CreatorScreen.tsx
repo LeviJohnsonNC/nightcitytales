@@ -3,7 +3,7 @@ import { useChargenStore } from "@/features/chargen/store";
 import { Chair } from "./Chair";
 import { comeBack, keepNotes } from "./seat";
 
-/** Character creation, rebuilt: act one, on its own. Kept in this browser and nowhere else. */
+/** Character creation on its own, with no account behind it. Kept in this browser and nowhere else. */
 export function CreatorScreen() {
   const [here, setHere] = useState(false);
   useEffect(() => {

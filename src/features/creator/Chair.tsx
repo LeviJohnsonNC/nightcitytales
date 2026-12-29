@@ -42,7 +42,7 @@ import {
   wayPicture,
   type Picture,
 } from "./pictures";
-import { ReadBack } from "./ReadBack";
+import { ReadBack } from "./ReadBack.tsx";
 import { Road } from "./Road";
 import { Role } from "./Role";
 import { CARDS } from "./readback";
@@ -51,7 +51,7 @@ import {
   askNow,
   isOf,
   showingNow,
-  sitDown,
+  startOver,
   step,
   takeRole,
   throwDice,
@@ -130,7 +130,15 @@ function useBehind(page: PageId): Picture & { blur?: boolean; plays?: string | n
  * and along the bottom the way back, the music, the dice, how far you have come and the
  * one lit button. The button never moves, and Enter presses it.
  */
-export function Chair({ leave }: { leave?: (to: "play" | "roster") => void }) {
+export function Chair({
+  leave,
+  unsaved = false,
+}: {
+  /** Out of the chair with whoever they have made, where there is an account to keep them on. */
+  leave?: (to: "play" | "roster") => void;
+  /** The last answer could not be kept. */
+  unsaved?: boolean;
+}) {
   useGameMusic();
   const state = useChargenStore();
   const seat = useSeat();
@@ -206,7 +214,7 @@ export function Chair({ leave }: { leave?: (to: "play" | "roster") => void }) {
     if (now.page === "carry" && !showingNow(store, now).filed) return void hold("file");
     if (now.page === "file") {
       if (leave) return void leave("play");
-      return sure ? sitDown() : setSure(true);
+      return sure ? startOver() : setSure(true);
     }
     step(1);
   }, [sure, hold, leave]);
@@ -337,6 +345,12 @@ export function Chair({ leave }: { leave?: (to: "play" | "roster") => void }) {
             }
           />
         </div>
+      )}
+
+      {unsaved && (
+        <p className="unsaved" role="alert">
+          Your answers aren't saving. Check your connection.
+        </p>
       )}
 
       <nav className="dock" aria-label="Scene">

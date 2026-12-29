@@ -71,7 +71,7 @@ export function CharacterDetail({ id, userId }: { id: string; userId: string }) 
             }}
           />
           <Button variant="outline" onClick={() => edit.mutate({ id })} disabled={edit.isPending}>
-            {edit.isPending ? "Opening…" : "Edit in wizard"}
+            {edit.isPending ? "Opening…" : "Make them over"}
           </Button>
           <Button
             variant="outline"
@@ -93,7 +93,8 @@ export function CharacterDetail({ id, userId }: { id: string; userId: string }) 
       {start.error && <p className="text-sm text-destructive">{(start.error as Error).message}</p>}
       {edit.error && <p className="text-sm text-destructive">{(edit.error as Error).message}</p>}
       <p className="no-print text-sm text-muted-foreground">
-        Appearance updates this character in every adventure. Edit in wizard opens a separate draft.
+        Appearance updates this character in every adventure. Make them over opens a copy in the
+        chair and leaves this one alone.
       </p>
 
       <SpendIpCard character={data} improvementPoints={data.finance?.improvement_points ?? 0} />

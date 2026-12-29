@@ -5,7 +5,7 @@
  */
 import { d10 } from "./dice";
 import { buildRollResult, type RollResult } from "./rollLog";
-import { CREATION_METHODS, STAT_ORDER, getStatTemplateRow, getStatTemplateRows } from "./rulesData";
+import { CREATION_METHODS, STAT_ORDER, getStatTemplateRow } from "./rulesData";
 import type { RNG, StatBlock, StatKey } from "./types";
 
 const COMPLETE_PACKAGE = CREATION_METHODS.completePackage;
@@ -63,44 +63,6 @@ export function rollEdgerunnerStats(roleId: string, rng: RNG): EdgerunnerResult 
   }
 
   return { stats, rows, rolls };
-}
-
-/**
- * Every STAT at the Complete Package floor: where the point-buy starts, so a
- * "+" always adds one to a real number and the pool is what is left over.
- */
-export function startingCompletePackageStats(): StatBlock {
-  const stats = {} as StatBlock;
-  for (const stat of STAT_ORDER) stats[stat] = COMPLETE_PACKAGE.statMin;
-  return stats;
-}
-
-/**
- * A saved allocation made safe to edit with the point-buy controls: every STAT
- * present and whole, inside the minimum and maximum, and no more points spent
- * than the budget holds. Drafts written before the controls stopped allowing
- * typed numbers can carry a 10, a 0, or a total over budget, and a stepper that
- * refuses to leave the rules would leave that STAT stuck. Over budget is trimmed
- * from the highest STAT first, so the shape of the build survives.
- */
-export function normalizeCompletePackageStats(stats: Partial<StatBlock>): StatBlock {
-  const min = COMPLETE_PACKAGE.statMin;
-  const max = COMPLETE_PACKAGE.statMax;
-  const out = {} as StatBlock;
-  for (const stat of STAT_ORDER) {
-    const raw = stats[stat];
-    out[stat] =
-      typeof raw === "number" && Number.isFinite(raw)
-        ? Math.min(max, Math.max(min, Math.round(raw)))
-        : min;
-  }
-  let spent = STAT_ORDER.reduce((sum, stat) => sum + out[stat], 0);
-  while (spent > COMPLETE_PACKAGE.statPoints) {
-    const highest = STAT_ORDER.reduce((a, b) => (out[b] > out[a] ? b : a));
-    out[highest] -= 1;
-    spent -= 1;
-  }
-  return out;
 }
 
 /**
@@ -165,26 +127,4 @@ export function validateCompletePackageStats(allocation: Partial<StatBlock>): St
   }
 
   return { valid: violations.length === 0, pointsSpent, pointsRemaining, violations };
-}
-
-/**
- * How good a rolled STAT is, for the Role it was rolled on.
- *
- * Read against the STAT's own column of that Role's template, because that is
- * the only range the die could have landed in: a 5 is the best TECH an Exec
- * can roll and the worst INT a Netrunner can. "best" and "worst" are the top
- * and bottom of the column; between them a value is "good" above the middle,
- * "poor" below it and "fair" on it. A column that never varies is always fair.
- */
-export type StatRollVerdict = "best" | "good" | "fair" | "poor" | "worst";
-
-export function statRollVerdict(roleId: string, stat: StatKey, value: number): StatRollVerdict {
-  const column = Object.values(getStatTemplateRows(roleId)).map((row) => row[stat]!);
-  const min = Math.min(...column);
-  const max = Math.max(...column);
-  if (min === max) return "fair";
-  if (value >= max) return "best";
-  if (value <= min) return "worst";
-  const middle = (min + max) / 2;
-  return value > middle ? "good" : value < middle ? "poor" : "fair";
 }
