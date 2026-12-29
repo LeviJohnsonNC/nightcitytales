@@ -15,7 +15,7 @@ import { nightFriends, ownOf } from "./friends";
 import type { Before } from "./night";
 import { SECOND_TRUTHS, secondNight } from "./secondNight";
 
-export { nightFriends };
+export { nightFriends, ownOf };
 export type { Before };
 
 export type TheirSeed = {

@@ -239,6 +239,32 @@
       "z": 1.55
     },
     {
+      "id": "t_theirs",
+      "given": "trophy",
+      "name": "Something of theirs",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.3, 0.26, 0.34],
+      "on": "top",
+      "want": "art",
+      "line": "It isn't worth anything. Try selling it and see how you feel.",
+      "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"],
+      "glow": ["#ffcf7a"]
+    },
+    {
+      "id": "t_key",
+      "given": "trophy",
+      "name": "Key to somebody else's place",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.16, 0.05, 0.26],
+      "on": "wall",
+      "want": "art",
+      "line": "It was handed to you without a word. That was the word.",
+      "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"],
+      "z": 1.5
+    },
+    {
       "id": "t_board",
       "given": "trophy",
       "name": "String and pins",

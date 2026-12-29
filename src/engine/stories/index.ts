@@ -103,7 +103,8 @@ export function storyMission(story: Story): Mission {
 }
 
 export const storyOf = (missionId: string | null | undefined): Story | null =>
-  STORIES.find((s) => s.id === missionId) ?? (missionId ? (taleStory(missionId) ?? theirStory(missionId)) : null);
+  STORIES.find((s) => s.id === missionId) ??
+  (missionId ? (taleStory(missionId) ?? theirStory(missionId)) : null);
 
 /** Out of it, one way or the other. */
 export const closeTheStory = (mission: Mission, runtime: MissionRuntime, met: boolean) =>

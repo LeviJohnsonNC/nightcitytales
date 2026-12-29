@@ -328,7 +328,9 @@ function SettlementReport({
         <p className={`num text-sm ${wasShorted(view) ? "text-destructive" : ""}`}>
           {view.payment.key === "forgone"
             ? `${view.payment.agreed}eb fee forgone`
-            : `${view.payment.paid}eb paid`}
+            : view.payment.agreed
+              ? `${view.payment.paid}eb paid`
+              : "Nobody was paying"}
           {wasShorted(view) && (
             <span className="text-muted-foreground"> of {view.payment.agreed}eb agreed</span>
           )}

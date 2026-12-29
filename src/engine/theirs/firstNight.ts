@@ -829,8 +829,14 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
         title: "The Light Went Off",
         over: `It went on without you.`,
         after: [
+          is(`Nobody else knew that there was anybody up those stairs.`, { any: ["pal.dead"] }),
+          is(
+            `${P} was still in a bed when the light went off. They’d told ${pal.him} to rest. ${pal.He} hasn’t, since.`,
+            { all: ["pal.out"], not: ["pal.dead"] },
+          ),
           is(
             `On the third night ${P} stopped waiting, and went by ${pal.self}. ${pal.He} came back, and won’t say what happened. There’s something wrong with one hand.`,
+            { not: ["pal.out", "pal.dead"] },
           ),
           is(`${O} hasn’t rung again.`),
         ],

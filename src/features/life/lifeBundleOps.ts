@@ -46,6 +46,8 @@ import {
   type WantNow,
 } from "@/engine";
 import {
+  setCampaignPhase,
+  setSituationStatus,
   appendCampaignEvent,
   getCampaign,
   getCharacter,
@@ -107,6 +109,7 @@ import {
   tiesFrom,
   type Work,
 } from "./nextJob";
+import { canStillAsk, nextTheirNight } from "./theirNight";
 import { castMemberInRole, ensureCast } from "@/features/campaign/castSeeding";
 import { readTheDead, type Dead } from "@/features/campaign/theDead";
 import type { OracleAnswer } from "@/features/campaign/oracles";
@@ -429,6 +432,37 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ],
   };
   const next = await ensureNextJob(campaignId, full.flags, work);
+  const memories = [
+    ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
+    ...memoryRows,
+  ];
+  // Anything two people have now been through together is written down here, once.
+  const closer = await closerNow(
+    {
+      campaignId,
+      day: clock.day,
+      npcs: cast.npcs,
+      memories,
+      settledJobs,
+      live: merged.filter((s) => s.status === "live").map((s) => s.key),
+    },
+    closerRows,
+  );
+  // Somebody who would bleed for them, asking them along, comes before anything that pays.
+  const asked = nextTheirNight({
+    campaignId,
+    day: clock.day,
+    tier: climb.tier.tier,
+    npcs: cast.npcs,
+    closer: closer.now,
+    offered: situationRows.flatMap((row) => {
+      const { missionId: id, offeredOn } = (row.data ?? {}) as Record<string, unknown>;
+      return typeof id === "string"
+        ? [{ id, on: typeof offeredOn === "number" ? offeredOn : null }]
+        : [];
+    }),
+    settledJobs,
+  });
   // One of the big ones comes round once, when they are ready for it, ahead of whatever
   // else was going. The other one waits its turn.
   const story = nextStory(
@@ -437,8 +471,9 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
   );
   // Work comes through the fixer the character actually has, not a new name, or through
   // whoever else said they would ring.
-  const caller =
-    !story && payer && theirCall(work)
+  const caller = asked
+    ? asked.caller
+    : !story && payer && theirCall(work)
       ? {
           key: payer.key,
           name: payer.npc.name,
@@ -446,7 +481,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
         }
       : castMemberInRole(cast.npcs, "fixer");
   const { missionId: wireMissionId, wire } = wireOfferFor(
-    story ? story.id : next,
+    asked?.id ?? story?.id ?? next,
     caller,
     places,
     // A job on the character's own streets arrives knowing more than a job
@@ -461,11 +496,13 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     // The offer stands: it is for what was on the wire, and a fresh one is rolled on.
     hook = await bindLegacyHook(campaignId, hookRow, next, work);
   }
+  if (reconcileOffer && hook && !canStillAsk(hook.missionId, cast.npcs, gone)) {
+    // Whoever asked is past asking.
+    await setSituationStatus(campaignId, hook.situationKey, "expired");
+    await setCampaignPhase(campaignId, "life");
+    return loadLife(campaignId, false);
+  }
 
-  const memories = [
-    ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
-    ...memoryRows,
-  ];
   // A rung they have come to since anybody last looked is written down here, once.
   const wants = await wantsNow(
     {
@@ -481,18 +518,6 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       moves: trophyRows.filter((row) => row.type === LEDGER_EVENTS.movedHouse),
     },
     wantRows,
-  );
-  // So is anything two people have now been through together.
-  const closer = await closerNow(
-    {
-      campaignId,
-      day: clock.day,
-      npcs: cast.npcs,
-      memories,
-      settledJobs,
-      live: merged.filter((s) => s.status === "live").map((s) => s.key),
-    },
-    closerRows,
   );
   const since = (now: readonly CampaignEvent[], was: readonly CampaignEvent[]) =>
     now.filter((row) => !was.some((r) => r.id === row.id));

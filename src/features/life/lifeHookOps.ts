@@ -22,6 +22,9 @@ import {
   openTheJob,
   resolveSkillId,
   startMission,
+  readTheirId,
+  THEIR_NIGHTS,
+  clampDisposition,
   BROKER_DEFAULT_SKILL_LEVEL,
   BROKER_DEFAULT_STAT,
   type HookAsk,
@@ -36,6 +39,7 @@ import {
   findCampaignNpc,
   resolveTimedHook,
   setCampaignPhase,
+  setNpcDisposition,
   setCampaignFlag,
   setSituationStatus,
   updateCampaign,
@@ -53,6 +57,7 @@ import {
 import { rememberDeclined } from "@/features/campaign/worldTick";
 import { spendReady } from "@/features/campaign/homeReady";
 import { addToTally } from "@/features/campaign/tally";
+import { keyOf } from "@/features/campaign/people";
 import type { LifeBundle } from "./lifeBundleOps";
 
 /**
@@ -96,14 +101,15 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
     luck_current: luckPoolMax(statsRecord(bundle.character)),
   });
   await setSituationStatus(campaignId, hook.situationKey, "resolved");
-  const negotiated =
-    hook.terms.payout !== hook.terms.basePayout
+  const negotiated = !hook.terms.basePayout
+    ? ""
+    : hook.terms.payout !== hook.terms.basePayout
       ? ` at ${hook.terms.payout}eb, up from ${hook.terms.basePayout}eb`
       : ` at ${hook.terms.payout}eb`;
   await appendCampaignEvent({
     campaign_id: campaignId,
     type: "mission_started",
-    summary: `Took the job: ${mission.title} — ${hook.offer.brokerName}${negotiated}`,
+    summary: `${hook.terms.basePayout ? "Took the job" : "Said yes"}: ${mission.title} — ${hook.offer.brokerName}${negotiated}`,
     // The broker rides on the event, so settlement can find the person who owes
     // the money without having to reconstruct who offered the job.
     data: {
@@ -192,7 +198,11 @@ export async function passOnHook(bundle: LifeBundle, reason: string): Promise<bo
   }
   // Written down rather than left to be re-derived: the world tick used to scan
   // the whole campaign for declines on every day that passed.
-  await rememberDeclined(campaignId, { title, day: bundle.clock.day });
+  const theirs = readTheirId(hook.missionId)?.friend.key;
+  if (!theirs) await rememberDeclined(campaignId, { title, day: bundle.clock.day });
+  // Nobody else is going to do this one, and it was a friend who asked.
+  const npc = theirs && bundle.npcs.find((n) => keyOf(n) === theirs);
+  if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + THEIR_NIGHTS.passed));
   return true;
 }
 

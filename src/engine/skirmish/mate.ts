@@ -17,7 +17,7 @@ const OWN = [
   ...(["special", "aware", "spare", "items", "traits", "handy", "care", "coat", "popped"] as const),
   ...(["launcher", "quick", "locked", "hidden", "glimpsed", "luck", "quiet", "talk"] as const),
   ...(["rank", "injury", "numb", "stood", "ward", "extra", "sure", "arms", "grenades"] as const),
-  ...(["scope", "stash", "exit", "tally", "pair"] as const),
+  ...(["scope", "stash", "exit", "tally", "pair", "learned"] as const),
 ];
 export type Own = Partial<Pick<Skirmish, (typeof OWN)[number]>>;
 /** The parts of a fight with somebody's name in them. */

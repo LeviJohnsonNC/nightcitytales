@@ -12,6 +12,7 @@ import {
   EyeOff,
   FireExtinguisher,
   Flame,
+  GraduationCap,
   Handshake,
   HeartPulse,
   MessageSquareWarning,
@@ -114,9 +115,11 @@ export const keyOf = (id: GearId, fitted: readonly GearId[]) =>
       ? "y"
       : id === "pair"
         ? "b"
-        : id === "role"
-          ? "7"
-          : (KEYS[fitted.indexOf(id)] ?? "");
+        : id === "learned"
+          ? "k"
+          : id === "role"
+            ? "7"
+            : (KEYS[fitted.indexOf(id)] ?? "");
 
 /** The telling of it, with whoever is being told what to do as `you`. */
 const toldAs = ({ told, state }: Controller) => (state.lent ? lend(told) : told);
@@ -280,7 +283,7 @@ export function SkirmishHud({
       tip: it.does,
       next: it.next,
       why: it.why,
-      hot: it.id === "talk" || (it.id === "pair" && !it.why),
+      hot: it.id === "talk" || ((it.id === "pair" || it.id === "learned") && !it.why),
       do: () => pick(it.id),
     });
   const iconOf = (id: Exclude<GearId, "item">) =>
@@ -292,12 +295,14 @@ export function SkirmishHud({
           ? MessageSquareWarning
           : id === "pair"
             ? Handshake
-            : CHROME_ICON[id];
+            : id === "learned"
+              ? GraduationCap
+              : CHROME_ICON[id];
   // As many as there could be, so that the strip does not jump about when one comes or goes.
   const rooms = dangersOf(state.arena).size > 0;
   const most =
     7 +
-    kitOf(state).filter((id) => id !== "talk" && id !== "pair").length +
+    kitOf(state).filter((id) => id !== "talk" && id !== "pair" && id !== "learned").length +
     (state.exit?.yours ? 1 : 0) +
     (items.length ? 1 : 0) +
     (rooms ? 1 : 0);
@@ -434,6 +439,7 @@ export function SkirmishHud({
               { tip: work.tip, next: work.next || null, hot: !refuse({ kind: "work" }) },
             )}
           {gear.has("pair") && !busy && special(gear.get("pair")!)}
+          {gear.has("learned") && !busy && special(gear.get("learned")!)}
           {gear.has("talk") && !busy && special(gear.get("talk")!)}
           {!state.hidden && !state.lent && !busy && !refuse({ kind: "hide" })
             ? button(

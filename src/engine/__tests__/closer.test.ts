@@ -33,18 +33,21 @@ const base = {
   ...{ inTrouble: false, promised: null, wouldVisit: false },
 };
 
+/** Everything but a night of their own, which comes after the rest of it. */
+const ORDINARY = MOMENTS.filter((m) => m !== "night");
+
 describe("coming to trust somebody", () => {
   it("takes two different things, and the same one twice is one", () => {
     expect(stepFor([])).toBe("know");
     expect(stepFor(["word"])).toBe("know");
     expect(stepFor(["word", "word"])).toBe("know");
-    for (const a of MOMENTS)
-      for (const b of MOMENTS) if (a !== b) expect(stepFor([a, b])).toBe("trust");
+    for (const a of ORDINARY)
+      for (const b of ORDINARY) if (a !== b) expect(stepFor([a, b])).toBe("trust");
   });
 
   it("goes to the end with the friend, part of the way with a stranger, and nobody else yet", () => {
     expect(["friend", "met", "enemy", "fixer", "ripperdoc", undefined].map(furthestWith)).toEqual([
-      ...["bleed", "trust", null, null, null, null],
+      ...["family", "trust", null, null, null, null],
     ]);
     expect(stepFor(MOMENTS, "trust")).toBe("trust");
     expect(troubleFrom("friend")).toBeLessThanOrEqual(3);
@@ -58,6 +61,20 @@ describe("coming to trust somebody", () => {
     expect(stepFor(["word", "secret", "evening", "job", "fight"])).toBe("bleed");
   });
 
+  it("is family for having been there on their night, and for nothing else", () => {
+    expect(stepFor(ORDINARY)).toBe("bleed");
+    expect(stepFor(MOMENTS)).toBe("family");
+    // It is no short cut either: it counts for nothing until the rest is there.
+    expect(stepFor(["night"])).toBe("know");
+    expect(stepFor(["night", "word"])).toBe("know");
+    expect(stepFor(["night", "word", "secret"])).toBe("trust");
+    expect(stepFor(MOMENTS, "bleed")).toBe("bleed");
+    const near = { ...base, step: "bleed" as const, had: [...ORDINARY] };
+    expect(hintFor(near)).toBeNull();
+    plain(hintFor({ ...near, nights: true })!);
+    expect(hintFor({ ...near, step: "family", nights: true })).toBeNull();
+  });
+
   it("never goes back a step", () => {
     expect(furthest("trust", "know")).toBe("trust");
   });
@@ -66,7 +83,7 @@ describe("coming to trust somebody", () => {
     const said = [
       ...MOMENTS.map((m) => momentSays(m, "Wren")),
       ...STEPS.map((s) => stepName(s)),
-      ...(["trust", "bleed"] as const).flatMap((step) => [
+      ...(["trust", "bleed", "family"] as const).flatMap((step) => [
         stepSays(step, "Wren"),
         stepForGm(step)!.is,
         stepForGm(step)!.cue,
@@ -84,8 +101,8 @@ describe("coming to trust somebody", () => {
       for (const wouldVisit of [true, false])
         plain(hintFor({ ...base, had: [...had], wouldVisit })!);
     // Whatever they have had, short of the end of it.
-    for (let i = 0; i < 1 << MOMENTS.length; i++) {
-      const had = MOMENTS.filter((_, n) => i & (1 << n));
+    for (let i = 0; i < 1 << ORDINARY.length; i++) {
+      const had = ORDINARY.filter((_, n) => i & (1 << n));
       for (const met of [true, false]) {
         const most = met ? ("trust" as const) : ("bleed" as const);
         const step = stepFor(had, most);

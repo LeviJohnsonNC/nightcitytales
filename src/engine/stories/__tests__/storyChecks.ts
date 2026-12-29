@@ -176,7 +176,9 @@ export function playedAtRandom(story: Story, campaigns: number, from = 0) {
         }
         continue;
       }
-      const steps = stepsHere(story, at, here).filter((s) => !s.final || rng() < (s.ends ? 0.04 : 0.4));
+      const steps = stepsHere(story, at, here).filter(
+        (s) => !s.final || rng() < (s.ends ? 0.04 : 0.4),
+      );
       if (!steps.length || rng() < 0.2) {
         if (rng() < 0.12) today++;
         continue;

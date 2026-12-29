@@ -56,6 +56,8 @@ export type Own = {
   came: string;
   /** Afterwards. */
   after: { home: string; bye: string; gone: string };
+  /** What they give the player to take home, and what they say about it. */
+  gift: string;
   /** Somebody else they would not see hurt, for the other night. */
   near: { name: string; who: string };
   /** What they always say, and what it means when they do not. */
@@ -132,6 +134,7 @@ const FRIENDS: Record<string, Own> = {
       "Teo saw them coming, and walked away from the van. She could have gone through the shutter.",
     all: "She gets on the drivers’ channel. She says her number, and the name of a street. She says please. There is nothing, for a bit, but static. Then somebody says a number, and then somebody else.",
     came: "Eleven delivery vans came round the corner in a line, with their hazard lights on, and parked across every way out, and nobody in any of them asked what for.",
+    gift: "The phone out of the van. It only ever rang on Sundays. She says that it can stop now, and that you should have it where she can’t hear it",
     after: {
       home: "There are two names on the rota now, and one of them has been crossed out and drawn over with something rude. Teo still calls on Sundays. It rings in the next room.",
       bye: "Teo has stopped paying for the line. On Sundays she calls you instead, and says that she isn’t calling about anything.",
@@ -200,6 +203,7 @@ const FRIENDS: Record<string, Own> = {
       "The man with Obinna’s badge was alive when Nnamdi signed for him, and Nnamdi saw that he was.",
     all: "He has everybody’s number. He has never once asked any of them for anything. He sits on the floor of his hall with the agent on speaker and works down the list from A. Every one of them says: is it dinner?",
     came: "Two ambulances came the wrong way up the street with everything lit, and a night bus, and a cab with somebody’s cousin on the bonnet. They were all people who had eaten at his table, and they had brought whatever they use at work.",
+    gift: "Peanuts, a whole sack. He says that they were for somebody who’d have liked you",
     after: {
       home: "There are ten chairs now. The tenth is a big one, and he’s in it, laughing at the wrong moment. There is a sack of peanuts under it.",
       bye: "Nnamdi has taken a drawer’s label home and put it on the fridge. He has started to ask people their names twice.",
@@ -271,6 +275,7 @@ const FRIENDS: Record<string, Own> = {
     deedNote: "Sasha had Dezi by the hand, and let go.",
     all: "She plugs one guitar in, turns everything up as far as it goes, opens the window, and hits it once. Dogs go off for six blocks. Then she sits down on the amplifier to wait. You would be amazed, she says, how many people live near here because of the rent.",
     came: "Everybody whom Sasha had ever lent an amplifier to came down that street at once, singing, with the stands and the poles and a kick drum on somebody’s head. It was the best crowd that she has ever had, and it was not there for the music.",
+    gift: "The second microphone. It works. She says to leave it switched off, and that it’s only so there is one here",
     after: {
       home: "There are two microphones up now. One of them is turned all the way up. You have to lean in, and everybody does.",
       bye: "She played Your Half at last, all of it, to eighty people. She sang the one side, and stood there through the other.",
@@ -341,6 +346,7 @@ const FRIENDS: Record<string, Own> = {
     deedNote: "Wren told them about Pavlo. She gave them the room, and the times.",
     all: "She doesn’t know anybody. She says so. Then she thinks about it and opens a little gray box and types a line into it. All over the district there are things that she has mended and never charged for: gates, lights, lifts, a tram. She asks them, one at a time, if they are busy.",
     came: "Every shutter in the street came down at once, and every light went out, and then a tram that has not run for eleven years came round the corner by itself, ringing its bell, and stopped right across the door.",
+    gift: "It gives you a drink, if you ask it nicely. It’s nearly always the wrong one. She has fixed it so that it won’t say GOODNIGHT",
     after: {
       home: "There are two hooks by the workshop door, a high one and a low one. The low one’s his now. They have not agreed about a single thing since, and neither of them has forgotten to eat.",
       bye: "The drinks machine stays on the bench. Every so often it says GOODNIGHT SPARROW, and she tells it to turn the light off.",
@@ -411,6 +417,7 @@ const FRIENDS: Record<string, Own> = {
       "Benny saw the man he owed money to follow Allegra into the crowd. He went on serving.",
     all: "He goes outside, where the whole street is standing about. He wipes his hands. He says that he’s got to go and get his daughter. That’s all he says. A cop takes off his cap and puts it inside his coat. There’s a Tyger Claw folding up his sleeves.",
     came: "It was the nine stools. It was everybody who has ever sat on them: cops, gangers, two fixers, a corporate boy with a chair leg, some of whom had not spoken for years. They came in behind the player side by side, and it went very quiet, and somebody said good evening, Benny sent us.",
+    gift: "The bowl with the chip in it, washed. He doesn’t want it back. He’d like it if you ate something",
     after: {
       home: "There are ten stools. There’s cinnamon on the fish. Nobody has dared to say anything about it.",
       bye: "On the first of the month somebody orders stars in milk, for delivery, and pays. He puts a great deal of cinnamon on it.",
@@ -482,6 +489,7 @@ const FRIENDS: Record<string, Own> = {
       "They had asked for either of them. Halima knew what sort of meeting it was, and sent Constance.",
     all: "She opens the cabinet and takes out a drawer, the whole drawer, and puts it on the floor. It’s everybody whom she ever kept in their home. She has never invoiced most of them. She rings the first, and gives her name, and says that she is calling in regard to an outstanding balance.",
     came: "Nine hundred people had lived in that tower, and it seemed that a good half of them had kept the number. They came on foot, in slippers, some of them with the actual eviction notice in their hand. Nobody had ever seen a landlord’s man run before.",
+    gift: "The pen. It still writes. She has included the receipt",
     after: {
       home: "Both the desks are nine inches deep. They argue until two in the morning, with footnotes. The door’s been repainted, and nothing on it has changed.",
       bye: "There’s a card, every quarter, with the date written out in full. Halima files it. She has a file for them.",

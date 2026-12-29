@@ -674,14 +674,24 @@ export function secondNight(d: Deal, pal: Pal, drawn: string, before: Before): N
         title: "Got as Far as the Bridge",
         over: `You ran out of night.`,
         after: [
+          is(`${N} was told by a stranger, on the stairs. It should have been you.`, {
+            any: ["pal.dead"],
+          }),
+          is(
+            `${P} got out of bed and went to see them, holding on to the walls. ${pal.He} won’t say what it cost. Nobody’s been to your door.`,
+            { all: ["pal.out"], not: ["pal.dead"] },
+          ),
           is(
             on({
               shield: `${P} went to see them instead, on the Friday, with nothing. They took it out of ${pal.him} another way. You’re paid up until spring.`,
               hook: `${P} went in your place, at midnight, and told them that you were dead. They very nearly believed it. ${N}’s home. ${P} can’t hear on one side.`,
               true: `${P} went to give them back their envelope. They took that, and a finger. Nobody’s been to your door.`,
             }),
+            { not: ["pal.out", "pal.dead"] },
           ),
-          is(`Nobody told you. You heard it from somebody who’d thought that you knew.`),
+          is(`Nobody told you. You heard it from somebody who’d thought that you knew.`, {
+            not: ["pal.dead"],
+          }),
         ],
         pay: nothing,
         broker: -2,

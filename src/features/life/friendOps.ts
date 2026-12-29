@@ -17,10 +17,12 @@ import {
   isAbout,
   matterLine,
   momentSays,
+  nightFriends,
   openMatters,
   patchUp,
   stepForGm,
   stepName,
+  THEIR_NIGHTS,
   turningSays,
   type Favour,
   type GoodAt,
@@ -51,6 +53,7 @@ import { moveClock } from "./lifeApplyOps";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import { onTheJob } from "./lifeJob";
 import { readUpOnJob } from "./lifeJobOps";
+import { askedBefore } from "./theirNight";
 import { callsBy, onTheStory } from "./lifeStory";
 
 export type FriendOffer = Favour & {
@@ -217,6 +220,9 @@ export function friendPage(bundle: LifeBundle, key: string): FriendPage | null {
       promised: promised ? matterLine(promised) : null,
       wouldVisit: !!bundle.homeRoom && friendly(callersOf([npc])).length > 0,
       most: friend.most,
+      nights:
+        nightFriends.includes(friend.name) &&
+        askedBefore(key, bundle.work.offered).length < THEIR_NIGHTS.each,
       met: friend.met,
     }),
   };
