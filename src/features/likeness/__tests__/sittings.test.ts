@@ -398,11 +398,36 @@ describe("paired portrait fittings", () => {
   });
 
   const heads = ["solo", ...SITTINGS.map((id) => fittedPiece(id, "base")!)];
-  const jawPairs = [
+  const headPairs = [
     ...heads.map((name) => [detailFile(name), boardFile(name)] as const),
     ["totentanz/krail", "board-totentanz/krail"] as const,
     ["totentanz/ember", "board-totentanz/ember"] as const,
   ];
+  it("keeps the fixed rim and moving lid on separate triangles at both distances", () => {
+    // The shader reads the sign of W once per triangle so adjacent pixels
+    // use the same texture derivatives all the way to the edge of the rim.
+    for (const [near, far] of headPairs) {
+      if (near === detailFile("solo")) continue;
+      for (const tier of [near, far]) {
+        const { vertices, indices } = file(tier);
+        const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);
+        const lid = (i: number) => {
+          const start = indices[i]! * STRIDE;
+          return vertices[start + 22] === FINISH.lid
+            ? Math.sign(view.getInt16(start + 18, true))
+            : 0;
+        };
+        const signs = new Set<number>();
+        for (let i = 0; i < indices.length; i += 3) {
+          const side = lid(i);
+          if (side !== lid(i + 1) || side !== lid(i + 2))
+            throw Error(`Mixed eyelid at ${tier} index ${i}`);
+          if (side) signs.add(side);
+        }
+        expect(signs, tier).toEqual(new Set([-1, 1]));
+      }
+    }
+  });
   it("keeps wide noses at their measured width and leaves the other controls available", () => {
     // The runtime doesn't load the tracing tables. Check every registration
     // against them here, including narrow and average starting widths.
@@ -417,7 +442,7 @@ describe("paired portrait fittings", () => {
   });
   it("carries each brow's arch and pigment on the forehead at both distances", () => {
     const profiles = new Map<string, number>();
-    for (const [near, far] of jawPairs) {
+    for (const [near, far] of headPairs) {
       if (near === detailFile("solo")) continue;
       for (const tier of [near, far]) {
         const { vertices } = file(tier);
@@ -449,7 +474,7 @@ describe("paired portrait fittings", () => {
     // Sparse brows and dark brows shouldn't receive the same amount of pigment.
     expect(profiles.get("fitted-cy")!).toBeLessThan(profiles.get("fitted-nia")!);
   });
-  it.each(jawPairs)("keeps a smooth bridge, cheek and chin on %s and %s", (near, far) => {
+  it.each(headPairs)("keeps a smooth bridge, cheek and chin on %s and %s", (near, far) => {
     for (const tier of [near, far]) {
       const { vertices } = file(tier);
       const view = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength);

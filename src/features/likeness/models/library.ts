@@ -60,6 +60,7 @@ export function earOffsets(v: Uint8Array): [number, number] {
 }
 
 type Range = Piece & {
+  file: string;
   ears?: [number, number];
   vao: WebGLVertexArrayObject;
   indexType: number;
@@ -108,13 +109,17 @@ class Shapes {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
       if (i === 0) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, elements, gl.STATIC_DRAW);
       for (const piece of pieces) {
-        const range: Range = { ...piece, vao, indexType, indexSize };
+        const range: Range = { ...piece, file: id, vao, indexType, indexSize };
         if (piece.name.startsWith("fitted-") && piece.name.endsWith("-base"))
           range.ears = earOffsets(vertices);
         this.pieces.push(range);
         this.byName.set(range.name, range);
       }
     }
+    // Break depth ties at flush seams in a fixed order regardless of which
+    // file arrived first. A stable sort keeps the authored order within
+    // each file, including multiple ranges for one leg or facial seam.
+    this.pieces.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
     gl.bindVertexArray(old);
     gl.bindBuffer(gl.ARRAY_BUFFER, oldArray);
     const size = vertices.byteLength + elements.byteLength;

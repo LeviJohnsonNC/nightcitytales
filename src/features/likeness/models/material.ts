@@ -94,7 +94,7 @@ out vec3 bound;
 out vec3 detailCoord;
 out vec4 map;
 out vec2 finish;
-flat out int part;
+flat out int surfaceId;
 // Project the actual bend onto the unposed cloth. Only the compressed
 // side gathers. An actor turning in place cannot drive the creases.
 vec3 gather(vec3 p, float material){
@@ -353,7 +353,11 @@ ${fingers}
   }
   map=uv;
   finish=material.xy;
-  part=int(material.z+.5);
+  // The fixed lower rim uses negative W. Read the sign at the vertex.
+  // Interpolated W can cross zero in a helper pixel just off the rim,
+  // leaving the adjacent pixel without a valid texture derivative.
+  int part=int(material.z+.5);
+  surfaceId=FITTED && part==${F.lid} && uv.w<0.?-part:part;
 }`;
 
 export const fragment = (light: Lighting, finish = "") => `#version 300 es
@@ -366,7 +370,7 @@ in vec3 bound;
 in vec3 detailCoord;
 in vec4 map;
 in vec2 finish;
-flat in int part;
+flat in int surfaceId;
 uniform sampler2D portrait;
 uniform sampler2D outfit;
 uniform sampler2D crown;
@@ -475,6 +479,7 @@ void main(){
   float by=finish.x, ao=finish.y;
   vec3 base=vec3(.085,.073,.076);
   float glossy=.04, hard=24., glint=0.;
+  int part=abs(surfaceId);
   bool scalp=part==${F.head};
   bool neck=part==${F.neck};
   bool face=part==${F.face}||scalp||neck;
@@ -491,7 +496,7 @@ void main(){
     base=globeColor(uv,normal,glint);
     hard=108.;
     glossy=.028;
-  }else if(FITTED && part==${F.lid} && uv.w<0.){
+  }else if(FITTED && surfaceId==-${F.lid}){
     base=lowerRim(uv,glossy,glint);
     hard=96.;
   }else if(part==${F.lid}){
