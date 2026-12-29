@@ -9,6 +9,7 @@
 import {
   advanceClock,
   calledBy,
+  describePosition,
   favourFor,
   favourWait,
   hintFor,
@@ -20,6 +21,7 @@ import {
   patchUp,
   stepForGm,
   stepName,
+  turningSays,
   type Favour,
   type GoodAt,
 } from "@/engine";
@@ -30,13 +32,19 @@ import { arcSituationKey } from "@/features/campaign/arcs";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import type { Closeness } from "@/features/campaign/closer";
 import { goodAtOf } from "@/features/campaign/fromBefore";
+import { hasTurned, laidUp, turningOf, type LaidUp } from "@/features/campaign/friendState";
 import { callersOf } from "@/features/campaign/homeGuests";
 import { keyOf, knownAs, peopleRemember } from "@/features/campaign/people";
 import { downtimeView, recoveredVitals } from "@/features/downtime/downtimeModel";
 import { currentAgentCall } from "./lifeAgentCall";
 import { loadDowntime } from "@/features/downtime/downtimeOps";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
-import { appendCampaignEvent, updateCampaignVitals, type Json } from "@/lib/backend";
+import {
+  appendCampaignEvent,
+  updateCampaignVitals,
+  type CampaignNpc,
+  type Json,
+} from "@/lib/backend";
 import { pendingFight } from "./gm/gmFightOps";
 import { seenToOn } from "./gm/tonight";
 import { moveClock } from "./lifeApplyOps";
@@ -57,22 +65,29 @@ export type FriendPage = {
   been: { says: string; day: number }[];
   offer: FriendOffer | null;
   hint: string | null;
+  /** What is wrong just now: a hospital bed, or that they are about done with the player. */
+  now: { says: string; bad: boolean } | null;
 };
 
 const waitSays = (name: string, days: number) =>
   `${name} has already come through for you this week. ${days === 1 ? "Tomorrow" : `In ${days} days`}, if you ask.`;
 
+const bedSays = (name: string, { at, until }: LaidUp) =>
+  `${name} is laid up at ${describePosition(at)} until day ${until}.`;
+
 /** What they would do for the player and whether they would now, or null for whoever has not
  * come to trust them. */
 export function offerOf(bundle: LifeBundle, friend: Closeness): FriendOffer | null {
   const npc = bundle.npcs.find((n) => keyOf(n) === friend.key);
-  if (!npc || friend.step !== "trust") return null;
+  if (!npc || friend.step === "know" || hasTurned(npc)) return null;
   const id = friend.key;
   const name = calledBy(friend.name);
   const role = castMemberFrom(npc)?.role ?? "";
   const favour = favourFor(goodAt({ id, role, good: goodAtOf(npc) }) as GoodAt, name);
   const wait = favourWait(friend.lastCame, bundle.clock.day);
   const why = () => {
+    const bed = laidUp(npc, bundle.clock.day);
+    if (bed) return bedSays(name, bed);
     if (friend.cold) return `Not while things are like this between you and ${name}.`;
     if (wait) return waitSays(name, wait);
     const facing = pendingFight(bundle.events);
@@ -128,18 +143,66 @@ export function onTheirTrouble(bundle: LifeBundle, said: string): LifeBundle {
   return theirs ? { ...bundle, current: theirs } : bundle;
 }
 
+/** What has become of them, in a line for the player. */
+function stateOf(npc: CampaignNpc, day: number): FriendPage["now"] {
+  const name = calledBy(npc.name);
+  const bed = laidUp(npc, day);
+  if (bed) return { says: `${bedSays(name, bed)} You can go and see them.`, bad: false };
+  const turning = turningOf(npc);
+  return turning && turning.at !== "over"
+    ? { says: turningSays(turning, name).says, bad: true }
+    : null;
+}
+/** Whoever the player has been warned about and has not answered yet, for the screen. */
+export const warnedBy = (bundle: Pick<LifeBundle, "npcs">) =>
+  bundle.npcs.flatMap((npc) => {
+    const turning = npc.status === "dead" ? null : turningOf(npc);
+    return turning?.at === "warned"
+      ? [{ key: keyOf(npc), name: npc.name, ...turningSays(turning, calledBy(npc.name)) }]
+      : [];
+  });
+
+/** The same for the Game Master, about anybody the player knows. */
+export function stateForGm(npc: CampaignNpc | undefined, day: number): string | undefined {
+  if (!npc) return undefined;
+  const bed = laidUp(npc, day);
+  if (bed)
+    return `In a bed at ${describePosition(bed.at)} until day ${bed.until}, badly hurt fighting beside the player. They are nowhere else until then, and can be visited or rung there.`;
+  const turning = turningOf(npc);
+  if (!turning || turning.at === "over") return undefined;
+  const why = turningSays({ ...turning, at: "turned" }, npc.name);
+  const did = {
+    word: "the player gave them their word and broke it",
+    harm: "the player put them on the floor",
+    caught: "they were badly hurt in the player's fight, with no part in it",
+  }[turning.why];
+  return turning.at === "warned"
+    ? `Close to turning on the player for good, because ${did}. They have said so, or will, plainly and once. Until day ${turning.by} the player can still put it right with something real: owning it, making it good. Words that cost nothing do not.`
+    : `${why.says} It is because ${did}. They will not help the player with anything, will sell them out if there is a price, and if it comes to a fight they are against them. Only something very large would change that.`;
+}
+
 /** Everything their page has to say about where the two of them stand. */
 export function friendPage(bundle: LifeBundle, key: string): FriendPage | null {
   const friend = bundle.closer.find((c) => c.key === key);
   const npc = friend && bundle.npcs.find((n) => keyOf(n) === key);
   if (!friend || !npc) return null;
+  // Somebody met by chance has a page once there is something to put on it.
+  if (friend.met && !friend.had.length && npc.disposition < 1 && !stateOf(npc, bundle.clock.day))
+    return null;
+  const turning = turningOf(npc)?.at;
   const promised = openMatters(peopleRemember(bundle), bundle.clock.day).find(
     (m) => isPlayersWord(m.kind) && isAbout(m, knownAs(npc)),
   );
   return {
     key,
-    step: stepName(friend.step),
-    trusts: friend.step === "trust",
+    step:
+      turning === "turned"
+        ? "They turned on you"
+        : turning === "warned"
+          ? "They trusted you, once"
+          : stepName(friend.step),
+    trusts: friend.step !== "know" && turning !== "turned" && turning !== "warned",
+    now: stateOf(npc, bundle.clock.day),
     been: friend.had.map((h) => ({
       says: momentSays(h.moment, calledBy(friend.name)),
       day: h.day,
@@ -153,6 +216,8 @@ export function friendPage(bundle: LifeBundle, key: string): FriendPage | null {
       inTrouble: friend.inTrouble,
       promised: promised ? matterLine(promised) : null,
       wouldVisit: !!bundle.homeRoom && friendly(callersOf([npc])).length > 0,
+      most: friend.most,
+      met: friend.met,
     }),
   };
 }
@@ -160,7 +225,8 @@ export function friendPage(bundle: LifeBundle, key: string): FriendPage | null {
 /** The same for the Game Master: what is true between them, and nothing to do about it. */
 export function closenessForGm(bundle: LifeBundle, key: string, together: boolean) {
   const friend = bundle.closer.find((c) => c.key === key);
-  const step = friend && !friend.cold && stepForGm(friend.step);
+  const npc = bundle.npcs.find((n) => keyOf(n) === key);
+  const step = friend && !friend.cold && !(npc && hasTurned(npc)) && stepForGm(friend.step);
   if (!friend || !step) return undefined;
   const offer = offerOf(bundle, friend);
   return {

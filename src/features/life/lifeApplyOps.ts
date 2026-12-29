@@ -264,7 +264,7 @@ export async function applyResponse(
   if (gm?.showed)
     await noteCloser(
       campaignId,
-      { who: gm.showed.who, day: bundle.clock.day, shown: "trust" },
+      { who: gm.showed.who, day: bundle.clock.day, shown: gm.showed.step },
       gm.showed.name,
     );
 

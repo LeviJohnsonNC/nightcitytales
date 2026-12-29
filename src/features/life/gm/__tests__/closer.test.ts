@@ -8,6 +8,8 @@ import { friendOf, friendsOffered, generateJob, isOpenJob, seededRng } from "@/e
 import { LEDGER_EVENTS, readFriendCame, readGrewCloser, readLifeFightMarks } from "@/engine/ledger";
 import { arcSituationKey } from "@/features/campaign/arcs";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { noteCloser } from "@/features/campaign/closer";
+import { causesFor, laidUp, turningOf } from "@/features/campaign/friendState";
 import { noteVisit } from "@/features/campaign/homeGuests";
 import { madeCharacter, seedWhere } from "@/features/campaign/__tests__/startingCharacter";
 import type { Ground } from "../../__tests__/fightHarness";
@@ -55,8 +57,10 @@ vi.mock("@/features/campaign/oracles", async (original) => ({
   spendWire: vi.fn(async () => {}),
 }));
 const { liveTurn, loadLife, takeTheJob } = await import("../../lifeOps");
-const { callFriend, friendPage } = await import("../../friendOps");
-const { pendingFight, startLifeFight, settleLifeFight } = await import("../gmFightOps");
+const { hauntPeople } = await import("../../lifeModel");
+const { castHere } = await import("../../lifeContextOps");
+const { callFriend, friendPage, warnedBy } = await import("../../friendOps");
+const { feelingsOf, pendingFight, startLifeFight, settleLifeFight } = await import("../gmFightOps");
 const { endStandoff } = await import("../standoffOps");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { FightKeeper } = await import("@/features/skirmish/fightOps");
@@ -139,7 +143,7 @@ describe("coming to trust the player", () => {
     expect((await page()).hint).toContain("Something is going on");
     await say("What's going on with you?", { met: [key()] });
     const now = await page();
-    expect(now).toMatchObject({ trusts: true, hint: null });
+    expect(now).toMatchObject({ trusts: true, hint: expect.any(String), now: null });
     expect(now.been).toHaveLength(2);
     expect(now.offer).not.toBeNull();
     expect(db.campaign.day).toBe(2);
@@ -360,5 +364,228 @@ describe("what they do for the player", () => {
     expect(readLifeFightMarks(end.data)?.quiet).toBe(true);
     await load();
     expect(grew().some((g) => "moment" in g && g.moment === "fight")).toBe(false);
+  });
+});
+
+/** A fight with them beside the player, and how it came out for them. */
+async function fought(how: "saved" | "floor" | "lost") {
+  row().disposition = 1;
+  await say("punch the bouncer", { fight: swing });
+  expect(await callFriend(CAMPAIGN_ID, key())).toMatchObject({ ok: true });
+  await startLifeFight(CAMPAIGN_ID);
+  const live = (await loadLiveEncounter())!;
+  const saved = savedFight(live)!;
+  const end = structuredClone(resume(live, saved));
+  const them = Object.values(end.fighters).find((f) => f.side === "you" && f.id !== "you")!;
+  const { id } = them;
+  const [voice] = end.voices ?? [];
+  const pair = end.pair?.id;
+  for (const f of Object.values(end.fighters)) if (f.side === "them") f.down = true;
+  if (how !== "saved") Object.assign(them, { down: true, hp: 0 });
+  if (how === "floor") them.bleeding = 2;
+  if (how === "lost") them.beyond = true;
+  end.outcome = "won";
+  const down = { type: "down", id, by: "them", beyond: false, bleeds: 3 } as const;
+  await new FightKeeper(CAMPAIGN_ID, 3, live, saved, undefined, async () => undefined).keep({
+    state: end,
+    events: [
+      down,
+      ...(how === "saved"
+        ? [
+            {
+              type: "raise" as const,
+              id: "you",
+              targetId: id,
+              at: end.fighters["you"]!.tile,
+              hp: 9,
+            },
+          ]
+        : how === "lost"
+          ? [{ type: "lost" as const, id }]
+          : []),
+    ],
+  });
+  expect(voice?.id).toBe(id);
+  asked = [];
+  turns = [];
+  await settleLifeFight(CAMPAIGN_ID);
+  return { pair, id, knows: voice!.knows };
+}
+const nowOf = (ask: GmAsk) => ask.contacts.find((c) => c.id === key())?.now;
+
+describe("going down beside the player", () => {
+  it("is days in a bed once somebody got to them, and they can be found there and nowhere else", async () => {
+    await trusted("Sasha Bright-Ito");
+    const { knows, pair } = await fought("saved");
+    expect(knows).toEqual(["word", "trouble"]);
+    expect(pair).toBeUndefined();
+    const { day } = db.campaign;
+    const bed = laidUp(row(), day)!;
+    expect(bed.until - day).toBe(3);
+    // Coming back for somebody is worth something to them.
+    expect(row().disposition).toBe(2);
+    const at = await page();
+    expect(at.now!.says).toContain(`until day ${bed.until}`);
+    expect(at.offer!.reason).toContain("laid up");
+    expect(await callFriend(CAMPAIGN_ID, key())).toMatchObject({ ok: false });
+    expect(nowOf(await say("Look around"))).toContain("In a bed at");
+    const bundle = await load();
+    const [found] = hauntPeople(bundle.npcs, bundle.campaign).filter((p) => p.key === key());
+    expect(found).toMatchObject({ haunts: [bed.at], laidUp: true });
+    // At any hour, and before anybody else who happens to be in.
+    for (const minute of [200, 700, 1300]) {
+      db.campaign.location_key = bed.at;
+      db.campaign.minute = minute;
+      expect(castHere(await load())?.key).toBe(key());
+    }
+    db.campaign.day = bed.until;
+    expect((await page()).now).toBeNull();
+    expect(nowOf(await say("Look around"))).toBeUndefined();
+  });
+
+  it("is longer when nobody did, and they still live", async () => {
+    await trusted("Sasha Bright-Ito");
+    await fought("floor");
+    expect(row().status).not.toBe("dead");
+    expect(laidUp(row(), db.campaign.day)!.until - db.campaign.day).toBe(5);
+    expect(row().disposition).toBe(1);
+  });
+
+  it("is the end of them once the count runs out, and the game goes on without them", async () => {
+    await trusted("Sasha Bright-Ito");
+    const [who, name] = [key(), row().name];
+    await fought("lost");
+    const dead = db.npcs.find((n) => n.npc_id === who)!;
+    expect(dead.status).toBe("dead");
+    expect(friendPage(await load(), who)).toBeNull();
+    for (let day = 0; day < 12; day++) {
+      db.campaign.day++;
+      const ask = await say("Look around");
+      expect(ask.contacts.some((c) => c.id === who)).toBe(false);
+      const { situations, hook, wire, sheet, guests } = await load();
+      expect(situations.filter((s) => s.status === "live" && s.key.includes(who))).toEqual([]);
+      expect(hook ?? wire).toBeTruthy();
+      expect(sheet).toBeInstanceOf(Array);
+      expect(guests.here).toEqual([]);
+    }
+    expect((await load()).dead.some((d) => d.name === name)).toBe(true);
+    // Nobody takes their place.
+    expect(db.npcs.some((n) => n.status !== "dead" && castMemberFrom(n)?.role === "friend")).toBe(
+      false,
+    );
+  });
+});
+
+describe("somebody who would bleed for the player", () => {
+  const four = ["evening", "secret"] as const;
+  async function close() {
+    await trusted("Sasha Bright-Ito");
+    for (const moment of four)
+      await noteCloser(CAMPAIGN_ID, { who: key(), day: 2, moment }, row().name);
+    await load();
+  }
+  it("gets there on four different things, shows that too, and has a move for two in a fight", async () => {
+    await close();
+    expect(steps().map((g) => "step" in g && g.step)).toEqual(["trust", "bleed"]);
+    const flat = { met: [key()], scene: "Sasha puts the kettle on." };
+    expect(told(await say("How are you holding up?", flat))!.showIt).toContain("bleed");
+    expect(grew().at(-1)).toMatchObject({ shown: "bleed" });
+    expect(told(await say("Thanks", flat))!.showIt).toBeUndefined();
+    expect(await page()).toMatchObject({ trusts: true, hint: null });
+    const { pair, id } = await fought("saved");
+    expect(pair).toBe(id);
+  });
+});
+
+describe("somebody the player ran into", () => {
+  it("can come to trust them and goes no further, so a dead friend is not the end of it", async () => {
+    await begin("Nnamdi Cole");
+    db.npcs.push({
+      ...row(),
+      ...{ id: "met-1", npc_id: "ines", name: "Ines", disposition: 1 },
+      data: { met: { is: "the welder", was: { who: "the welder", at: "g6" }, day: 1 } },
+    });
+    const ines = async () => friendPage(await load(), "ines");
+    expect(await ines()).toMatchObject({ trusts: false, hint: expect.any(String) });
+    for (const moment of ["word", "evening", "fight", "job"] as const)
+      await noteCloser(CAMPAIGN_ID, { who: "ines", day: 1, moment }, "Ines");
+    expect(await ines()).toMatchObject({ trusts: true, hint: null, step: "They trust you" });
+    expect((await ines())!.offer).not.toBeNull();
+    expect(steps()).toHaveLength(1);
+  });
+});
+
+describe("turning on the player", () => {
+  const status = (k: string) => db.situations.find((s) => s.situation_key === k)?.status;
+  const warned = async () => (await load()).npcs.flatMap((n) => turningOf(n) ?? []);
+  /** Promised, and the day went by. */
+  async function letDown() {
+    await trusted("Nnamdi Cole");
+    await say("Tell Nnamdi I'll fix the sink", {
+      remember: [{ who: key(), what: "promise", fact: "fix the sink", days: 1 }],
+      met: [key()],
+    });
+    for (let i = 0; i < 8 && !causesFor(row(), (await load()).memories).length; i++) {
+      db.campaign.day++;
+      await say("Look around");
+    }
+    expect(causesFor(row(), (await load()).memories)).toHaveLength(1);
+  }
+
+  it("takes a broken word and feelings at the bottom, then a warning, then days", async () => {
+    await letDown();
+    row().disposition = -1;
+    db.campaign.day++;
+    await say("Look around");
+    expect(await warned()).toEqual([]);
+    row().disposition = -2;
+    db.campaign.day++;
+    await say("Look around");
+    const [first] = await warned();
+    expect(first).toMatchObject({ at: "warned", why: "word" });
+    const [card] = warnedBy(await load());
+    expect(card!.says).toContain("you didn't");
+    expect(status(`turning_${key()}`)).toBe("live");
+    expect(nowOf(await say("Look around"))).toContain("Close to turning");
+    db.campaign.day += 3;
+    await say("Look around");
+    expect((await warned())[0]!.at).toBe("warned");
+    db.campaign.day++;
+    await say("Look around");
+    expect((await warned())[0]!.at).toBe("turned");
+    expect(row().disposition).toBe(-3);
+    expect(status(`turning_${key()}`)).toBe("resolved");
+    expect(status(`grudge_${key()}`)).toBe("live");
+    expect(await page()).toMatchObject({ trusts: false, offer: null, now: { bad: true } });
+    expect(feelingsOf(db.npcs, db.campaign.day)[key()]).toBeUndefined();
+    expect(nowOf(await say("Look around"))).toContain("against them");
+  });
+
+  it("is over with when it is put right in time", async () => {
+    await letDown();
+    row().disposition = -3;
+    db.campaign.day++;
+    await say("Look around");
+    row().disposition = -1;
+    db.campaign.day++;
+    await say("Look around");
+    expect((await warned())[0]!.at).toBe("over");
+    expect(status(`turning_${key()}`)).toBe("resolved");
+    expect(warnedBy(await load())).toEqual([]);
+    // Bad feelings after that are only bad feelings.
+    row().disposition = -3;
+    db.campaign.day += 9;
+    await say("Look around");
+    expect((await warned())[0]!.at).toBe("over");
+  });
+
+  it("does not come of feelings alone", async () => {
+    await trusted("Nnamdi Cole");
+    for (let i = 0; i < 12; i++) {
+      row().disposition = -3;
+      db.campaign.day++;
+      await say("Look around");
+    }
+    expect(await warned()).toEqual([]);
   });
 });

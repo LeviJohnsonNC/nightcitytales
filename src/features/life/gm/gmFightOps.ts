@@ -12,6 +12,9 @@ import {
   ALARM,
   FIGHT_MINUTES,
   aimGoal,
+  cameTo,
+  savedIn,
+  wentCold,
   advanceClock,
   clampDisposition,
   composeLifeFight,
@@ -59,7 +62,12 @@ import {
 } from "@/engine/ledger";
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
 import { injuryLine, type LastingInjury } from "@/features/campaign/injury";
+import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { besideIn } from "@/features/campaign/closer";
+import { hasTurned, layUp, upAndAbout, type LaidUp } from "@/features/campaign/friendState";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
+import type { KnownBeside } from "@/features/skirmish/fightState";
+import { goodAt } from "@/engine/stories/partner";
 import { homeOf } from "@/features/campaign/home";
 import { notePlaceVisit } from "@/features/campaign/placeState";
 import { addToTally } from "@/features/campaign/tally";
@@ -225,7 +233,7 @@ export function lifeFightMap(
       where,
       fight,
       room,
-      beside: besideNow(fight, standoff, feelingsOf(npcs)),
+      beside: besideNow(fight, standoff, feelingsOf(npcs, day)),
       gone: [
         ...(wreckedHere(events, at, day, ground?.at, room?.name)?.pieces ?? []),
         ...standoff.wrecked.map((t) => t.piece),
@@ -252,11 +260,15 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   const partner = partnerNow({ story, npcs });
   const theirs = partner && partner.id === fight.mate ? [[partner.id, partner.as] as const] : [];
   // And so is a friend who steps in, once it is more than hands.
-  for (const { id, kind } of besideNow(fight, standoff, feelingsOf(npcs))) {
+  const there = besideNow(fight, standoff, feelingsOf(npcs, day));
+  for (const { id, kind } of there) {
     const good = npcs.find((n) => keyOf(n) === id);
     const as = kind !== "fists" && good && goodAtOf(good);
     if (as && !theirs.length) theirs.push([id, as]);
   }
+  const known = await knownBeside(campaignId, npcs, [
+    ...new Set([...(fight.mate ? [fight.mate] : []), ...there.map((p) => p.id)]),
+  ]);
   const as = theirs.length ? Object.fromEntries(theirs) : null;
   const saved = await stageScene(campaignId, scene);
   await enterSceneCombat(
@@ -268,8 +280,33 @@ export async function startLifeFight(campaignId: string): Promise<void> {
     {
       ...((plan || as) && { plan: { ...plan, as: { ...plan?.as, ...as } } }),
       ...(fight.mate && { mate: fight.mate }),
+      ...(known.length && { known }),
     },
   );
+}
+
+/** What whoever is on the player's side has to say in a fight, and which of them would do one
+ * thing in it together with the player. Things being bad between them shuts that. */
+async function knownBeside(
+  campaignId: string,
+  npcs: readonly CampaignNpc[],
+  ids: readonly string[],
+): Promise<KnownBeside[]> {
+  const people = ids.flatMap((id) => npcs.find((n) => keyOf(n) === id) ?? []);
+  if (!people.length) return [];
+  const between = await besideIn(campaignId);
+  return people.map((npc) => {
+    const key = keyOf(npc);
+    const { step, had } = between(key);
+    const role = castMemberFrom(npc)?.role ?? "met";
+    const warm = !wentCold(npc.disposition);
+    return {
+      key,
+      as: goodAt({ id: key, role, good: goodAtOf(npc) }),
+      knows: warm && cameTo(step, "trust") ? had : [],
+      ...(warm && cameTo(step, "bleed") && { pair: true }),
+    };
+  });
 }
 
 /** Whoever is there and would speak up for the player, and how much they like them. */
@@ -278,10 +315,13 @@ export function friendIn(fight: LifeFight, feels: Readonly<Record<string, number
   return friend && { ...friend, feels: feels[friend.id]! };
 }
 
-/** How everybody still alive feels about the character, by the id the GM knows them by. */
-export const feelingsOf = (npcs: readonly CampaignNpc[]): Record<string, number> =>
+/** How everybody still alive feels about the character, by the id the GM knows them by. Nobody
+ * in a hospital bed is on the list, nor anybody who has gone over to the other side. */
+export const feelingsOf = (npcs: readonly CampaignNpc[], day: number): Record<string, number> =>
   Object.fromEntries(
-    npcs.filter((n) => n.status !== "dead").map((n) => [n.npc_id ?? n.name, n.disposition]),
+    upAndAbout(npcs, day)
+      .filter((n) => !hasTurned(n))
+      .map((n) => [keyOf(n), n.disposition]),
   );
 
 /** What the GM is told, and may not change a word of. */
@@ -454,7 +494,23 @@ async function settle(
     day: bundle.clock.day,
     response: districtProfile(resolvePosition(fight.at)?.districtKey ?? "")?.response,
   });
-  const onJob = await fightOnJob(bundle, fight.at, fight.fight, result);
+  // Whoever went down for the player and lived is in a bed for some days, on their feet at the
+  // end of it or not. That is the end of this job for them too.
+  const got = savedIn(result, events);
+  const beds: { id: string; name: string; bed: LaidUp }[] = [];
+  for (const { id, name } of result.beside) {
+    const npc = bundle.npcs.find((n) => keyOf(n) === id && n.status !== "dead");
+    const saved = got.some((p) => p.id === id);
+    if (!npc || result.dead.some((p) => p.id === id)) continue;
+    if (!saved && !result.down.some((p) => p.id === id)) continue;
+    const bed = await layUp(campaignId, npc, { at: fight.at, day: bundle.clock.day, saved });
+    if (bed) beds.push({ id, name, bed });
+  }
+  const hurt = beds.filter((b) => !result.down.some((p) => p.id === b.id));
+  const onJob = await fightOnJob(bundle, fight.at, fight.fight, {
+    ...result,
+    down: [...result.down, ...hurt.map(({ id, name }) => ({ id, name }))],
+  });
   const report = [
     ...[whatWasTried(standoff)].filter(Boolean),
     fightReport({
@@ -468,6 +524,10 @@ async function settle(
       police: after.police,
       injury: hurtIn(events) ? bundle.injury : null,
     }),
+    ...beds.map(
+      ({ name, bed }) =>
+        `${name} went down for the player and will live. They are being taken to ${describePosition(bed.at)}, and are there until day ${bed.until}.`,
+    ),
     ...(onJob ? [onJob] : []),
   ].join(" ");
   // On their feet first, so a failure past here can never leave them on the floor. Then
@@ -536,7 +596,7 @@ export async function settleStandoff(
     },
     day: clock.day,
     cash: vitals.eurobucks,
-    friend: friendIn(fight, feelingsOf(bundle.npcs))?.id,
+    friend: friendIn(fight, feelingsOf(bundle.npcs, clock.day))?.id,
   });
   if (after.cash > vitals.eurobucks) throw new Error("You do not have that much on you.");
   const to = after.held ? nearestWithTag(at, "police", { limit: 1 })[0]?.key : undefined;

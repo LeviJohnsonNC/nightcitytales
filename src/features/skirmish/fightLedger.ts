@@ -1,5 +1,6 @@
 /** What a turn of one of the new fights leaves in the campaign's ledger: the same rows an old
  * one leaves, so the city, a job's settling and an obituary read either the same way. */
+import type { SomebodySaved } from "@/engine/ledger";
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import {
   attackEventData,
@@ -396,7 +397,7 @@ export function ledgerOf(input: {
           e.type === "raise"
             ? `${called(e.id)} ${e.id === "you" ? "get" : "gets"} ${called(e.targetId)} back up.`
             : `${called(e.id)} ${e.id === "you" ? "stop" : "stops"} the bleeding. ${called(e.targetId)} will live.`,
-          { combatant: called(e.targetId), saved: called(e.id) },
+          { combatant: called(e.targetId), savedBy: called(e.id) } satisfies SomebodySaved,
         );
       case "deathsave":
         return push(

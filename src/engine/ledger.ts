@@ -90,6 +90,7 @@ export const LEDGER_EVENTS = {
   wantReached: "want_reached",
   grewCloser: "grew_closer",
   friendCame: "friend_came",
+  friendTurning: "friend_turning",
   placeChanged: "place_changed",
   favourCalled: "favour_called",
   injuryMended: "injury_mended",
@@ -1747,6 +1748,14 @@ export const readStoryMoved = (data: unknown): StoryMove | null =>
 
 /** How what a fight was about came out, written once, as the fight ends. */
 export const fightGoalEventData = (encounterId: string, end: GoalEnd) => ({ encounterId, ...end });
+/** Somebody on the player's side who was down, and who got to them: on the same type of row. */
+export type SomebodySaved = { combatant: string; savedBy: string };
+export function readSomebodySaved(data: unknown): SomebodySaved | null {
+  const d = payloadOf({ data });
+  const [combatant, savedBy] = [str(d["combatant"]), str(d["savedBy"])];
+  return combatant && savedBy ? { combatant, savedBy } : null;
+}
+
 export function readFightGoal(data: unknown): (GoalEnd & { encounterId: string }) | null {
   const d = payloadOf({ data });
   const encounterId = str(d["encounterId"]);
@@ -1993,6 +2002,11 @@ export type LifeFightMarks = {
   undone?: boolean;
   /** Whoever fought on the player's side, by id. */
   beside?: string[];
+  /** Whoever of those would have bled out, and was got to in time by the player. */
+  saved?: string[];
+  /** Whoever the player put on the floor, and whoever got hurt with no part in it. */
+  harm?: string[];
+  caught?: string[];
 };
 
 export function lifeFightSettledEventData(
@@ -2025,7 +2039,11 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
     ...(bag["quiet"] === true && { quiet: true }),
     ...(str(bag["barred"]) && { barred: str(bag["barred"])! }),
     ...(bag["undone"] === true && { undone: true }),
-    ...(texts(bag["beside"]).length && { beside: texts(bag["beside"]) }),
+    ...Object.fromEntries(
+      (["beside", "saved", "harm", "caught"] as const).flatMap((k) =>
+        texts(bag[k]).length ? [[k, texts(bag[k])]] : [],
+      ),
+    ),
   };
 }
 

@@ -140,7 +140,7 @@ export function standoffOwn(bundle: StandoffView, facing: Facing): OwnMove[] {
     now: facing.standoff,
     role:
       role && ability ? { id: role, rank: ability.rank, ability: ability.info.abilityName } : null,
-    friend: friendIn(facing.fight, feelingsOf(bundle.npcs)),
+    friend: friendIn(facing.fight, feelingsOf(bundle.npcs, bundle.campaign.day)),
     things: thingsHere(bundle, facing),
   });
 }
@@ -236,7 +236,10 @@ export function standoffCheck(
 export function ideaAsk(bundle: StandoffView, facing: Facing, player: string): IdeaAsk {
   const { character, vitals } = bundle;
   const { fight, standoff, at, id, room } = facing;
-  const feels = { ...feelings(peopleRemember(bundle), at), ...feelingsOf(bundle.npcs) };
+  const feels = {
+    ...feelings(peopleRemember(bundle), at),
+    ...feelingsOf(bundle.npcs, bundle.campaign.day),
+  };
   const scene = bundle.events.find((e) => e.id === id)?.summary ?? "";
   const { handle, name, role } = character.character;
   // Their chrome first: it is what they are most likely to reach for.

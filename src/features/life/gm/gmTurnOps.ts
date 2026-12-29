@@ -65,7 +65,7 @@ import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps
 import type { LifeContext } from "../lifeContext";
 import { jobForGm } from "../lifeJob";
 import { callsBy, partnerNow, storyForGm } from "../lifeStory";
-import { closenessForGm } from "../friendOps";
+import { closenessForGm, stateForGm } from "../friendOps";
 import { settleJobRoll } from "../lifeJobOps";
 import type { LifeProposedAction } from "../lifeResponse";
 import type { LifeTurnResult } from "../lifeTurn.server";
@@ -355,6 +355,10 @@ async function askFor(
           hereTonight: "their guest, asked in to their home" as const,
         }),
         trust: closenessForGm(bundle, p.key, together(p.key)),
+        now: stateForGm(
+          bundle.npcs.find((n) => keyOf(n) === p.key),
+          clock.day,
+        ),
       }),
     ),
     dead: some(
@@ -545,7 +549,16 @@ export async function gmTurn(
   const said = await gmLifeTurnFn({ data: ask });
   // It has been shown once whoever it is really was in the scene.
   const shows = ask.contacts.find((c) => c.trust?.showIt && callsBy(said.scene, c.name));
-  const answer = { ...said, ...(shows && { showed: { who: shows.id, name: shows.name } }) };
+  const answer = {
+    ...said,
+    ...(shows && {
+      showed: {
+        who: shows.id,
+        name: shows.name,
+        step: bundle.closer.find((c) => c.key === shows.id)?.step ?? "trust",
+      },
+    }),
+  };
   return { answer, response: asLifeTurn(bundle, context, ask, answer, turn.settled?.heard) };
 }
 

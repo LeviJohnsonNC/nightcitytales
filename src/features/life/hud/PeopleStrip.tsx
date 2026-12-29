@@ -94,6 +94,11 @@ function Detail({ person }: { person: HudPerson }) {
         </span>
       </div>
       {person.page?.trusts && <p className="text-xs text-accent">{person.page.step}</p>}
+      {person.page?.now && (
+        <p className={cn("text-xs", person.page.now.bad ? "text-ember" : "text-foreground")}>
+          {person.page.now.says}
+        </p>
+      )}
       {person.standing && <p className="text-xs text-muted-foreground">{person.standing}</p>}
       {(person.between ?? []).map((line) => (
         <p key={line} className="text-xs text-foreground">

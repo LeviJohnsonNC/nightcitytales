@@ -62,7 +62,7 @@ import {
   getReadyAtHome,
   sleepAtHome,
 } from "./lifeOps";
-import { callFriend, friendPage } from "./friendOps";
+import { callFriend, friendPage, warnedBy } from "./friendOps";
 import type { KeptGuests, KeptHome, KeptPets, ReadyId, Writing } from "@/engine/homeRoom";
 import { guestsNow, keepGuests, noteVisit } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
@@ -374,7 +374,7 @@ export function useLife(campaignId: string) {
   const fight = bundle ? pendingFight(bundle.events) : null;
   const beside =
     bundle && fight?.stage === "start"
-      ? besideNow(fight.fight, fight.standoff, feelingsOf(bundle.npcs))
+      ? besideNow(fight.fight, fight.standoff, feelingsOf(bundle.npcs, bundle.clock.day))
       : [];
 
   const atNeighborhoodScene =
@@ -485,6 +485,8 @@ export function useLife(campaignId: string) {
           };
         })
       : [],
+    /** Whoever is about done with the player, and has told them so. */
+    warned: bundle ? warnedBy(bundle) : [],
     /** Every promise, plan and debt so far, and the ones nothing has come of yet. */
     matters: { every: remembers ? everyMatter(remembers) : [], open },
     clocks: bundle?.pressure.filter((p) => !p.clock.hidden).map((p) => p.clock) ?? [],

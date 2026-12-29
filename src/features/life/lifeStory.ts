@@ -38,6 +38,7 @@ import {
 } from "@/engine";
 import { readStoryMoved } from "@/engine/ledger";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { hasTurned, upAndAbout } from "@/features/campaign/friendState";
 import { goodAtOf } from "@/features/campaign/fromBefore";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import type { Campaign, CampaignEvent, CampaignNpc } from "@/lib/backend";
@@ -85,7 +86,7 @@ type Knows = { npcs?: readonly CampaignNpc[] };
 const roleOf = (npc: CampaignNpc) => castMemberFrom(npc)?.role ?? "met";
 /** Whoever the player could ask along. Not the one who passed the work on, who has never
  * heard of it, and nobody who is in it already. */
-export function couldCome({ story: run, npcs = [] }: Pick<AtStory, "story"> & Knows) {
+export function couldCome({ story: run, npcs = [], campaign }: AtStory & Knows) {
   if (!run || partnerIn(run.moves)) return [];
   const not = new Set([
     run.broker.key,
@@ -93,8 +94,8 @@ export function couldCome({ story: run, npcs = [] }: Pick<AtStory, "story"> & Kn
     ...spentOn(run.moves),
   ]);
   return wouldCome(
-    npcs
-      .filter((n) => n.status !== "dead" && !not.has(keyOf(n)))
+    upAndAbout(npcs, campaign.day)
+      .filter((n) => !hasTurned(n) && !not.has(keyOf(n)))
       .map((n) => ({
         id: keyOf(n),
         name: n.name,
@@ -403,7 +404,7 @@ export function storyCard({
       );
     })(),
     /** Who they know that would come along, and for what. */
-    couldAsk: couldCome({ story: run, ...(npcs && { npcs }) }).map((o) => ({
+    couldAsk: couldCome({ story: run, campaign, ...(npcs && { npcs }) }).map((o) => ({
       ...o,
       does: partnerDoes(o.as),
     })),
