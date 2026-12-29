@@ -2,7 +2,7 @@
  * the game's room renderer requests a smaller sheet. Coordinates are
  * those of PLATES. Return the same units as the hand-traced first four. */
 import sharp from "sharp";
-import { PLATES } from "@/features/likeness/models/plates";
+import { PLATES, type Plate } from "@/features/likeness/models/plates";
 import { clamp, lerp, section, smooth, type Sections } from "./mesh";
 import { landmarks, type Traced } from "./landmarks";
 
@@ -17,7 +17,7 @@ export type SittingData = {
 };
 const median = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
 
-async function trace(id: Traced) {
+export async function trace(id: Plate) {
   const {
     data,
     info: { width, height, channels },
@@ -44,16 +44,42 @@ async function trace(id: Traced) {
   // Filter out single highlights and lashes before looking for extrema.
   const sample = (y: number, measure: (v: number) => number) =>
     median([-2, -1, 0, 1, 2].map((d) => measure(y + d)));
+  // The crease is a local minimum, not necessarily horizontal or
+  // symmetric. Compare it with the two lips so a dark area of pigment
+  // or a whisker cannot pull the line too far from the registered row.
+  const [centre, , half, nose, lip, chin] = PLATES[id];
+  const light = (x: number, dy: number) => {
+    const u = Math.round((centre + (half * x) / 97.5) * k);
+    const v = Math.round((lip + dy) * k);
+    const i = 3 * (v * width + u);
+    return 0.38 * data[i]! + 0.54 * data[i + 1]! + 0.08 * data[i + 2]!;
+  };
+  const tone = (x: number, d: number) => (light(x - 2, d) + light(x, d) + light(x + 2, d)) / 3;
+  const seam = Array.from({ length: 17 }, (_, i) => {
+    const x = (i - 8) * 8;
+    let best = Infinity,
+      offset = 0;
+    for (let d = -15; d <= 15; d++) {
+      const contrast = tone(x, d) - 0.18 * tone(x, d + 7) - 0.08 * tone(x, d - 5) + 0.043 * d * d;
+      if (contrast < best) {
+        best = contrast;
+        offset = d;
+      }
+    }
+    const scale = offset < 0 ? 97 / (lip - nose) : 155 / (chin - lip);
+    return [x, 612 + offset * scale];
+  });
   return {
+    seam,
     profile: (y: number) => sample(y, (v) => edge(v, 893, 1330)),
     front: (y: number) => sample(y, (v) => (edge(v, 842, 461) - edge(v, 57, 398)) * 0.5),
   };
 }
 
-export async function measure(id: Traced): Promise<SittingData> {
+export function measure(id: Traced, scan: Awaited<ReturnType<typeof trace>>): SittingData {
   const [temple, jaw, reach, cornea, wing, point, socket, hollow] = landmarks[id];
   const [, eye, , nose, lip, chin] = PLATES[id];
-  const { profile: side, front } = await trace(id);
+  const { profile: side, front } = scan;
   // Use a consistent tracing scale. Respect the person's spacing while
   // keeping very wide set eyes under the glasses and issued goggles.
   const width = 1400,

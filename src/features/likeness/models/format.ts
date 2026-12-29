@@ -96,6 +96,8 @@ export const SHOULDER_FLEX = -3;
 export const EAR_FLEX = -4;
 // Offset from the full length trouser leg to the gathered boot cuff.
 export const CUFF_FLEX = -5;
+// Lip depth, signed vertical travel (mm) and position between the lips.
+export const LIP_FLEX = -6;
 export const STRIDE = 32;
 export const MAGIC = 0x014d434e; // NCM 1
 export type Piece = {

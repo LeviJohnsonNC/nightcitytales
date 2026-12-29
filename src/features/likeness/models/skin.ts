@@ -35,12 +35,16 @@ void skinFinish(vec4 uv, float by, float scar, inout vec3 tone, inout vec3 norma
   float fold=gauss(x-66.-.423*(y-150.)+.0019*(y-157.)*(y-157.),5.4)*gauss(y-161.,42.);
   float flush=gauss(y-79.,52.)*gauss(x-107.,62.);
   float strain=.33+.29*age+.67*smile;
-  float crinkle=trough+strain*fold;
+  float pinch=max(0.,-expression.z);
+  float knit=gauss(x-21.+.14*(y+51.),3.2)*gauss(y+61.,32.)*pinch;
+  float fan=gauss(x-156.,24.)*gauss(y-16.,16.)*(smile+.56*pinch);
+  float corner=gauss(y-6.-.26*(x-139.),2.)+gauss(y-8.-.58*(x-143.),2.);
+  float crinkle=trough+strain*fold+knit+.64*fan*corner;
   float plane=.88*cheek+.34*bridge+.58*nose+.82*brow-.48*hollow;
   // Tension lines stop above the brows and break up toward the temples.
   float row=y+124.+sin(.061*x+seed)*2.4+.00061*x*x+2.1*grain;
   float furrow=gauss(row,1.66)+.64*gauss(row-17.-2.4*sin(x*.09),1.6);
-  furrow*=age*gauss(x-46.,69.)*fine;
+  furrow*=(age+.82*max(0.,expression.z))*gauss(x-46.,69.)*fine;
 
   // Broken specular on the lower lip, with fine folds radiating
   // out from the inner edge. Keep the corners and seam in shadow.
@@ -60,5 +64,25 @@ void skinFinish(vec4 uv, float by, float scar, inout vec3 tone, inout vec3 norma
   tone*=vec3(1.+flush*.047,1.-flush*.042,1.-flush*.026);
   tone*=1.+fall*(.067*pore-.14*smile*dimple-.115*crinkle-.091*hollow-.068*furrow-.19*seam);
   tone+=fall*(vec3(.047,.031,.027)*gauss(y-228.,5.)*wet+.39*contrast);
+}
+
+void mouthFinish(float x,inout vec3 tone,inout float gloss) {
+  // The rolled lip edges meet at rest. Shade only the triangles between
+  // them. The lower lip slides down past the edge of the upper teeth.
+  float v=detailCoord.x;
+  if(detailCoord.z<-.99 && v>=0. && v<=1. && inflection.z>0. && x<65.){
+    float open=inflection.z;
+    float centre=1.-smoothstep(34.,64.,x);
+    float depth=sin(3.14159*v);
+    vec3 recess=vec3(.087,.027,.037)*(.71-.47*depth)+.058*tone;
+    float join=abs(fract(x/24.+.5)-.5);
+    float edge=.314-.047*smoothstep(19.,39.,x)-.079*gauss(join,.082);
+    float reveal=1.-smoothstep(edge-.06,edge+.09,v);
+    float teeth=reveal*smoothstep(.13,.42,open)*(1.-smoothstep(29.,52.,x));
+    vec3 enamel=vec3(.56,.476,.402)*(.48+.46*smoothstep(.035,.24,v)-.26*gauss(join,.068));
+    float opening=(1.-smoothstep(49.,65.,x))*smoothstep(.0,.071,open);
+    tone=mix(tone,mix(recess,enamel,teeth*centre),opening);
+    gloss=mix(gloss,.015+.069*teeth+.051*gauss(v-.932,.031),opening);
+  }
 }
 `;

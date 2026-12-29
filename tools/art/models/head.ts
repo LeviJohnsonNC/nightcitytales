@@ -1,3 +1,4 @@
+import { mouth } from "./lips";
 import { EAR_FLEX } from "@/features/likeness/models/format";
 import { add, mix, sub, mul, unit, cross, type V } from "@/features/play/people/frames";
 import {
@@ -9,6 +10,7 @@ import {
   TAU,
   noise,
   Sculpt,
+  type Sections,
   type Tex,
   type Vertex,
 } from "./mesh";
@@ -711,7 +713,7 @@ function stubble(
     });
   }
 }
-export function head(m: Sculpt) {
+export function head(m: Sculpt, seam: Sections) {
   m.joint = "head";
   m.part = "head";
   throat(m);
@@ -719,7 +721,20 @@ export function head(m: Sculpt) {
   // Vex is the only face in the shared file. The others mount their
   // own measured heads, eyelids, facial hair and piercings together.
   m.part = "solo";
-  m.ring("head", m.room ? 130 : 164, m.room ? 116 : 143, (a, t) => point(a, lerp(9, 767, t)));
+  m.ring(
+    "head",
+    m.room ? 130 : 164,
+    m.room ? 128 : 150,
+    mouth(
+      point,
+      [
+        [0, 9],
+        [0.8, 612],
+        [1, 767],
+      ],
+      seam,
+    ),
+  );
   for (const side of [-1, 1]) lids(m, side);
   m.part = "vex";
   haircut(m);

@@ -58,7 +58,7 @@ vec3 globeColor(vec4 uv,vec3 n,inout float glint){
   vec3 white=mix(vec3(.555,.513,.467),red,.08+.26*corner+.62*duct);
   vec3 socket=texture(portrait,frontUV(uv.xy)/vec2(1774.,887.),-.32).rgb;
   white=mix(white,socket,.62*smoothstep(15.,23.,abs(uv.x-centre.x)));
-  white*=1.-.28*corner-.34*gauss(ft.y-.064,.46);
+  white*=1.-.28*corner-.34*gauss(ft.y-.064,.46)+.075*startle();
   vec3 eye=mix(iris,white,smoothstep(16.,18.7,r));
   float edge=smoothstep(.0,.32,ft.y-closure());
   float meniscus=gauss(ft.y-.903,.046)*gauss(ft.x-.38,.26);

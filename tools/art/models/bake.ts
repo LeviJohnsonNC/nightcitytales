@@ -4,13 +4,14 @@ import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { boardFile, detailFile } from "@/features/likeness/models/packs";
 import { FINISH, MAGIC, STRIDE, readModel, type Piece } from "@/features/likeness/models/format";
-import { Sculpt, WIDTH, clamp } from "./mesh";
+import { Sculpt, WIDTH, clamp, type Sections } from "./mesh";
 import { cuts } from "./cuts";
 import { ports } from "./ports";
 import { inlays } from "./inlays";
 import { aircraft } from "./airframe";
 import { turret } from "./turret";
 import { head } from "./head";
+import { trace } from "./measure";
 import { headgear } from "./headgear";
 import { shades } from "./glasses";
 import { outfit } from "./outfit";
@@ -32,9 +33,9 @@ import { blades } from "./edged";
 import { props } from "./props";
 import { rifle } from "./rifle";
 
-function assemble(room: boolean) {
+function assemble(room: boolean, seam: Sections) {
   const m = new Sculpt(room);
-  head(m);
+  head(m, seam);
   cuts(m);
   ports(m);
   inlays(m);
@@ -216,7 +217,9 @@ if (all || requested.includes("common")) {
   machine("turret", turret);
   machine("hunter", (m) => aircraft(m, true));
   machine("drone", (m) => aircraft(m, false));
-  for (const room of [true, false]) for (const [id, bank] of divide(assemble(room))) save(id, bank);
+  const { seam } = await trace("vex");
+  for (const room of [true, false])
+    for (const [id, bank] of divide(assemble(room, seam))) save(id, bank);
 }
 for (const id of SITTINGS) {
   if (!all && !requested.includes(id)) continue;

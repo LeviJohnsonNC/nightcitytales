@@ -4,7 +4,8 @@
  * Profile X at the mouth must come forward again after the philtrum. */
 import type { V } from "@/features/play/people/frames";
 import { PLATES } from "@/features/likeness/models/plates";
-import { measure, type SittingData } from "./measure";
+import { mouth } from "./lips";
+import { measure, trace, type SittingData } from "./measure";
 import type { Traced } from "./landmarks";
 import { fittedPiece, type Sitting } from "@/features/likeness/models/sittings";
 import {
@@ -391,10 +392,11 @@ function study(id: Sitting, data: SittingData) {
 }
 
 export async function sitting(id: Sitting) {
+  const scan = await trace(id);
   const data =
     id === "ren" || id === "nia" || id === "canyon" || id === "kaia"
       ? measured[id]
-      : await measure(id);
+      : measure(id, scan);
   const { front, side } = study(id, data);
   return (m: Sculpt) => {
     m.joint = "head";
@@ -412,8 +414,10 @@ export async function sitting(id: Sitting) {
       [0.94, 723],
       [1, 767],
     ];
-    m.ring("head", m.room ? 132 : 164, m.room ? 120 : 150, (angle, t) =>
-      side(angle - 0.37 * Math.sin(angle), section(rows, t, 1)),
+    const surfaceAt = mouth(side, rows, scan.seam);
+    // The lip boundaries at 80% and 82% land on rows in both tiers.
+    m.ring("head", m.room ? 132 : 164, m.room ? 128 : 150, (angle, t) =>
+      surfaceAt(angle - 0.37 * Math.sin(angle), t),
     );
     eyes(m, id, front);
     if (id === "ren") updo(m);

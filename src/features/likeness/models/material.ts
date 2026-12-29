@@ -14,7 +14,15 @@ import { WOUNDS } from "@/features/skirmish/figures/shaders";
 import { bind } from "./hands";
 import { surfaceRelief, handRelief } from "./surfaceRelief";
 import { fingers } from "./digits";
-import { COLLAR_FLEX, CUFF_FLEX, EAR_FLEX, SHOULDER_FLEX, FINISH as F, STRIDE } from "./format";
+import {
+  COLLAR_FLEX,
+  CUFF_FLEX,
+  EAR_FLEX,
+  LIP_FLEX,
+  SHOULDER_FLEX,
+  FINISH as F,
+  STRIDE,
+} from "./format";
 
 // Back of the neck. The jaw and neck have independent UVs and the neck
 // follows the shoulders. Meet on a single patch of skin behind the ears.
@@ -140,7 +148,19 @@ void main() {
   lost=mix(missing[int(bones.x)],missing[int(bones.y)],joints.z);
   vec3 local=p;
   detailCoord=gather(p,material.z);
-  if(flex.x==${CUFF_FLEX}.){
+  if(FITTED && material.z==${F.cornea}.){
+    // Extend the visible arc up under the rising lid. Keep the projected
+    // iris round as the aperture widens. Both canthi remain fixed.
+    vec2 at=uv.zw/256.;
+    float arc=pow(max(0.,sin(3.14159*at.x)),.79);
+    float lift=startle()*arc*(1.-at.y);
+    local.y+=.97*lift;
+    local.z+=2.06*lift;
+    uv.y-=6.6*lift;
+  }else if(flex.x==${LIP_FLEX}.){
+    local.yz+=flex.yz*max(0.,inflection.z);
+    detailCoord=vec3(flex.w,flex.z,-1.);
+  }else if(flex.x==${CUFF_FLEX}.){
     if(tuck)local+=flex.yzw;
   }else if(flex.x==${EAR_FLEX}.){
     float t=smoothstep(1631.,1659.,p.z);
@@ -206,7 +226,9 @@ void main() {
       float down=closure();
       local+=flex.yzw*down;
       if(FITTED){
-        local.y+=3.9*down*(1.-down)*smoothstep(2.,9.,-flex.w);
+        float up=startle()*smoothstep(.0,7.,-flex.w);
+        local.y+=3.9*down*(1.-down)*smoothstep(2.,9.,-flex.w)+1.28*up;
+        local.z+=1.92*up;
         if(material.z==${F.lid}.){
           n.z-=.43*down;
           n=normalize(n);
@@ -672,7 +694,10 @@ void main(){
       glint+=cornea*wet*band(point,0.,vex?2.6:3.52)*(vex?.55:.68);
       glossy=.039+cornea*.16;hard=28.+cornea*67.;
       base*=vec3(1.036,1.006,.993);
-      if(scalp&&FITTED)skinFinish(uv,by,scar,base,normal,glossy,hard);
+      if(scalp){
+        if(FITTED)skinFinish(uv,by,scar,base,normal,glossy,hard);
+        mouthFinish(abs(uv.x-447.5),base,glossy);
+      }
       if(marks[2].w>.5){
          float shimmer=pow(1.-facing,1.71);
          base+=paint[9]*.26*shimmer*(1.-cornea);
