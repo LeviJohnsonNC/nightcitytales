@@ -42,12 +42,12 @@ export const TALE_PREFIX = "tale-";
 const SHAPE = /^tale-([a-z]+)-([0-9a-f]{8})-([012])(?:-([A-Za-z0-9_.]+))?$/;
 
 /** What an id has to carry past its number, in letters any row can hold. */
-const packed = (value: unknown) =>
+export const packed = (value: unknown) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))))
     .replace(/\+/g, "_")
     .replace(/\//g, ".")
     .replace(/=+$/, "");
-function unpacked(text: string): unknown {
+export function unpacked(text: string): unknown {
   try {
     const raw = atob(text.replace(/_/g, "+").replace(/\./g, "/"));
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, (c) => c.charCodeAt(0))));
@@ -97,7 +97,7 @@ export const isTale = (id: string | null | undefined): boolean => !!id && !!read
 
 /** Everybody in it by the id the rest of the game will know them by. A plot calls people by the
  * part they play, and the next job has somebody else playing it. */
-function named(story: Story, ids: ReadonlyMap<string, string>): Story {
+export function named(story: Story, ids: ReadonlyMap<string, string>): Story {
   const as = (id: string) => ids.get(id) ?? id;
   const flag = (f: string) =>
     f.replace(/^(.+)\.(met|dead|out)$/, (_, who, how) => `${as(who)}.${how}`);
@@ -130,6 +130,7 @@ function named(story: Story, ids: ReadonlyMap<string, string>): Story {
   const s = walk(story);
   return {
     ...s,
+    ...(s.brings && { brings: as(s.brings) }),
     people: s.people.map((p) => ({ ...p, id: as(p.id) })),
     steps: s.steps.map((x) => (x.with ? { ...x, with: as(x.with) } : x)),
     events: s.events.map((e) =>

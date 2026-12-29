@@ -102,6 +102,7 @@ export * from "./jobMoves";
 export * from "./openJob";
 export * from "./stories";
 export * from "./tales";
+export * from "./theirs";
 export * from "./closingFrame";
 export * from "./screamsheet";
 export * from "./payment";

@@ -115,11 +115,11 @@ export function isWellMade(story: Story) {
 
 /** Campaigns of doing whatever comes to hand, each to its end. What was come across in them,
  * and how often each ending was where it went. */
-export function playedAtRandom(story: Story, campaigns: number) {
+export function playedAtRandom(story: Story, campaigns: number, from = 0) {
   const ended = new Map<string, number>();
   const seenSteps = new Set<string>();
   const seenEvents = new Set<string>();
-  for (let seed = 1; seed <= campaigns; seed++) {
+  for (let seed = from + 1; seed <= from + campaigns; seed++) {
     const rng = seededRng(seed);
     const pick = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!;
     const luck = 0.25 + rng() * 0.6;
@@ -152,6 +152,10 @@ export function playedAtRandom(story: Story, campaigns: number) {
           const about = planOf(story, fight, now())?.goal;
           const met = won && rng() < 0.7;
           const hurt = !!about?.guard && rng() < 0.3;
+          // Whoever brought it is in every fight there is, and can go down in one.
+          const theirs = story.brings;
+          const down = !!theirs && !at.flags.has(`${theirs}.out`) && !calm && rng() < 0.15;
+          const died = down && rng() < 0.4;
           add({
             fight: {
               id: fight,
@@ -165,14 +169,16 @@ export function playedAtRandom(story: Story, campaigns: number) {
                   },
                 }),
             },
-            ...(won && { out: who }),
+            out: [...(won ? who : []), ...(down ? [theirs] : [])],
             // Whoever had to be looked after can be past looking after.
-            ...(hurt && rng() < 0.4 && { dead: [about!.guard!] }),
+            dead: [...(hurt && rng() < 0.4 ? [about!.guard!] : []), ...(died ? [theirs] : [])],
           });
         }
         continue;
       }
-      const steps = stepsHere(story, at, here).filter((s) => !s.final || rng() < 0.04);
+      const steps = stepsHere(story, at, here).filter(
+        (s) => !s.final || rng() < (s.ends ? 0.04 : 0.4),
+      );
       if (!steps.length || rng() < 0.2) {
         if (rng() < 0.12) today++;
         continue;

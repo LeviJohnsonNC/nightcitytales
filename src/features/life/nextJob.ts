@@ -10,6 +10,7 @@ import {
   findMission,
   generateJob,
   isTale,
+  isTheirs,
   JOB_TIERS,
   nextTale,
   readTaleId,
@@ -66,7 +67,7 @@ export function theirCall({ calls = [], payer }: Pick<Work, "calls" | "payer">):
 
 const TALES_BETWEEN = 2;
 /** The big ones come round when they are ready to, whatever else there has been. */
-export const isWritten = (id: string): boolean => STORIES.some((s) => s.id === id);
+export const isWritten = (id: string): boolean => STORIES.some((s) => s.id === id) || isTheirs(id);
 
 export function kindDue({ offered }: Pick<Work, "offered">): "quick" | "tale" {
   // One of the jobs there used to be says nothing about what this character has had.

@@ -29,6 +29,10 @@ import {
 import { progressToRuntime } from "@/features/campaign/missionState";
 import type { Campaign, CampaignEvent, FullCampaign } from "@/lib/backend";
 
+/** What it pays, or that it does not. */
+export const feeInWords = (payout: number): string =>
+  payout ? `${payout}eb` : "nothing. Nobody is paying: a friend asked them along";
+
 /** Any job that is played in Life. */
 export type JobRun = {
   mission: Mission;

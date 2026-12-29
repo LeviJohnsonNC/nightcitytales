@@ -161,6 +161,8 @@ export type StoryEnding = {
   pay: StoryPay[];
   /** What it does to the opinion of whoever passed the work on. */
   broker: number;
+  /** For a night that was somebody's own: the player was there for it. */
+  there?: true;
   /** Who keeps their number, and how they feel about them. */
   keeps?: Case<{ who: string; by: number; is: string }>[];
   /** What is left hanging over them. */
@@ -182,7 +184,11 @@ export type Story = {
     risk: string;
     spot: string;
   };
+  /** Nothing, for a night that somebody asked the player to come along on. */
   pays: number;
+  /** Whoever brought it, by their id in it, who comes along from the start. They are in the
+   * story and with the player at once, so they are told once and nobody else is asked along. */
+  brings?: string;
   /** Who gets it: this many jobs behind them, and this much of a name. */
   from: { jobs: number; reputation: number };
   /** The mission it used to be, for whoever has already been offered that one. */

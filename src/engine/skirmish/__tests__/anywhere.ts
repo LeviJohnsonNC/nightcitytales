@@ -40,6 +40,7 @@ export function fightAt(
     told = false,
     pair = false,
     voices,
+    learned,
   }: {
     sheet?: Partial<Sheet>;
     ground?: LifeFight["ground"];
@@ -52,6 +53,7 @@ export function fightAt(
     told?: boolean;
     pair?: boolean;
     voices?: Voice[];
+    learned?: { as: FriendRole; from: string };
   } = {},
 ): Skirmish {
   const { layout, actors } = composeLifeFight({
@@ -92,6 +94,7 @@ export function fightAt(
       ...(told && { mate: "friend" }),
       ...(pair && { pair: "friend" }),
       ...(voices && { voices }),
+      ...(learned && { learned }),
     },
     rng,
   );

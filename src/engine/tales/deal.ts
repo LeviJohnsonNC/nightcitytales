@@ -81,6 +81,28 @@ const COLORS = [
 const HAIRS = ["short", "long", "tied", "big", "hat"] as const;
 const DYES = ["black", "brown", "blond", "red", "white", "blue", "green", "purple"] as const;
 
+/** The words for talking about somebody. */
+export const wordsFor = (gender: "male" | "female") =>
+  gender === "female"
+    ? {
+        he: "she",
+        him: "her",
+        his: "her",
+        He: "She",
+        His: "Her",
+        man: "woman" as const,
+        self: "herself" as const,
+      }
+    : {
+        he: "he",
+        him: "him",
+        his: "his",
+        He: "He",
+        His: "His",
+        man: "man" as const,
+        self: "himself" as const,
+      };
+
 export type Deal = ReturnType<typeof dealer>;
 
 export function dealer(
@@ -121,25 +143,7 @@ export function dealer(
       dye: asks.old ? "gray" : dye(),
       ...(asks.old && { old: true as const }),
     };
-    const words = woman
-      ? {
-          he: "she",
-          him: "her",
-          his: "her",
-          He: "She",
-          His: "Her",
-          man: "woman" as const,
-          self: "herself" as const,
-        }
-      : {
-          he: "he",
-          him: "him",
-          his: "his",
-          He: "He",
-          His: "His",
-          man: "man" as const,
-          self: "himself" as const,
-        };
+    const words = wordsFor(woman ? "female" : "male");
     const name = `${first} ${asks.of?.name.split(" ").at(-1) ?? surname()}`;
     return {
       id,
@@ -244,6 +248,8 @@ export function dealer(
     chance: (p: number) => rng() < p,
     who,
     place,
+    /** Somewhere that is in it already. */
+    taken: (...keys: string[]) => void used.push(...keys),
     crew,
     room,
     pays: pick(data.pays[tier]!),
