@@ -62,6 +62,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   The [combat camera](docs/combat-cinematography.md) looks over your shoulder, follows
   a round across the room and slows down for a finishing blow. Hold Space or press
   and hold the board to hurry through playback.
+- [After Hours](docs/netrun.md) at `/test-netrun` is a standalone Netrunner trial.
+  Take the lock and leave, or risk the Hunter for a way past the guards. It needs
+  no account and makes no changes to a campaign.
 - [Character appearance](docs/character-likeness.md) carries a player's face, hair, complexion and
   build into the apartment and the moving combat board. Create a look during character creation
   or edit it from an existing character's sheet without starting another adventure.

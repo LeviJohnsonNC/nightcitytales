@@ -926,6 +926,7 @@ Public routes:
 - `/test-fight` — the new fight on its own, or `?at=<place>` with the game's own people and maps
   (docs/skirmish.md); no auth data or campaign writes
 - `/test-home` — the home on its own, with play money (docs/home.md); no auth data or campaign writes
+- `/test-netrun` — [After Hours](docs/netrun.md), a local job with in-memory checkpoints and no campaign writes
 - `/test-create` — all of character creation (docs/character-creation-plan.md), kept in its own tab and never on an account. It
   works signed out and asks for nothing; somebody signed in can have their picture painted, which is paid
 - `/api/generate-portrait` (server HTTP route)
@@ -1324,7 +1325,7 @@ typecheck, tests, and a production build in proportion to the change. Do not use
 formatting commands indiscriminately in a dirty worktree.
 
 `bun run test:browser` runs the pages anybody can open (`/`, `/login`, `/style`,
-`/scene-review`, `/shop-review`, `/test-fight`, `/test-home`, `/test-create`) in a real Chromium: no script error, nothing requested that is
+`/scene-review`, `/shop-review`, `/test-fight`, `/test-home`, `/test-netrun`, `/test-create`) in a real Chromium: no script error, nothing requested that is
 missing, no sideways scroll at desktop and phone width, and an axe scan against
 WCAG 2 A and AA (`e2e/`, `playwright.config.ts`). It needs `bunx playwright
 install chromium` once, is not part of `bun run test`, and runs in CI only by
