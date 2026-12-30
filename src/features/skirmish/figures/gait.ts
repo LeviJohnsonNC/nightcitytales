@@ -2,9 +2,13 @@
  *
  * A foot that is down stays where it was put: how much of a stride it is on the floor for
  * comes out of how far it reaches and how long the stride is, so nobody skates. */
-import type { V } from "@/features/play/people/frames";
-import type { Hold, Manner } from "./moves";
-import { rowOf, type Row, type Stand } from "./pose";
+import type { HeldKind } from "@/features/play/people/figureParts";
+import { at, rad, type V } from "@/features/play/people/frames";
+import { armReach, shoulderOffset, type Proportions } from "@/features/play/people/skeleton";
+import { inStride, type Bearing } from "./bearing";
+import { holdIt, stance, type Manner } from "./moves";
+import { AT, carryGuard, ribCage, rowOf, type Row, type Stand } from "./pose";
+import { rollFoot } from "./stroll";
 
 /** How each of them runs: how fast, how upright, how high the knees come, and how much of it
  * is in the shoulders. */
@@ -29,16 +33,13 @@ type Spot = readonly [t: number, ahead: number, up: number, toe: number];
 function footAt(turn: number, hard: number, stride: number, way: Way): V {
   const land = 0.24 + 0.12 * hard,
     push = 0.3 + 0.21 * hard;
-  const down = Math.min(0.62, (land + push) / stride);
+  const down = downOf(hard, stride);
   const u = ((turn % 1) + 1) % 1;
   // On the floor: it goes back as fast as they go forward, and the heel comes up last.
   const planted = (t: number): V => {
     const off = Math.max(0, (t / down - 0.5) / 0.5);
-    return [
-      land - t * stride,
-      0.08 + 0.115 * off * off,
-      0.16 * Math.max(0, 1 - t / down / 0.22) - 1.15 * off ** 1.6,
-    ];
+    const tip = 0.16 * Math.max(0, 1 - t / down / 0.22) - 0.96 * off ** 1.75;
+    return rollFoot(land - t * stride, tip);
   };
   if (u < down) return planted(u);
   const lift = (0.35 + 0.65 * hard) * way.knee;
@@ -47,11 +48,11 @@ function footAt(turn: number, hard: number, stride: number, way: Way): V {
   const swing: Spot[] = [
     [-0.06, ...a] as unknown as Spot,
     [0, ...b] as unknown as Spot,
-    [0.17, -push - 0.1 * hard, 0.2 + 0.25 * lift, -1.9],
-    [0.38, -push * 0.42, 0.15 + 0.45 * lift, -1.7],
-    [0.58, land * 0.42, 0.13 + 0.4 * lift, -0.75],
-    [0.77, land * 1.32, 0.12 + 0.26 * lift, 0.05],
-    [0.91, land * 1.36, 0.1 + 0.09 * lift, 0.34],
+    [0.15, -push - 0.108 * hard, 0.178 + 0.13 * lift, -1.19],
+    [0.37, -push * 0.51, 0.14 + 0.34 * lift, -1.19],
+    [0.55, land * 0.29, 0.135 + 0.285 * lift, -0.55],
+    [0.74, land * 1.037, 0.104 + 0.112 * lift, 0.033],
+    [0.91, land * 1.18, 0.096 + 0.034 * lift, 0.255],
     [1, ...c] as unknown as Spot,
     [1.06, ...d] as unknown as Spot,
   ];
@@ -80,12 +81,14 @@ const downOf = (hard: number, stride: number) => Math.min(0.62, (0.54 + 0.33 * h
 export function gait(
   turn: number,
   speed: number,
-  hold: Hold,
+  kind: HeldKind | null,
   low = 0,
   manner: Manner = "runner",
   /** How much of their weight one leg will not take. */
   limp = 0,
   behind = manner === "shield",
+  spec: Proportions = {},
+  bearing?: Bearing | null,
 ): Row {
   const way = WAYS[manner];
   const hard = Math.min(1, speed / 5.4);
@@ -97,45 +100,31 @@ export function gait(
   const twice = (by: number) => Math.cos((beat + by) * Math.PI * 4);
   /** One when the left leg is furthest through, so when the right arm is. */
   const swing = Math.cos((beat - 0.17) * Math.PI * 2);
-  const lean = (8 + 8 * hard) * way.lean + low * 15;
-  const [sin, cos] = [Math.sin((lean * Math.PI) / 180), Math.cos((lean * Math.PI) / 180)];
-  const hip: V = [
-    // Over whichever foot is taking it.
-    0.022 * wave(0),
-    0.02,
-    0.885 - low * 0.075 - (0.012 + 0.028 * hard) * way.bounce * twice(0.03),
-  ];
-  const chest = { y: hip[1] + sin * 0.5, z: hip[2] + cos * 0.5 };
+  const hold = holdIt(kind);
+  const carry = !behind && kind && kind !== "knife" && kind !== "claws";
+  const grip = carry ? stance("ready", manner, kind, false) : undefined;
   const far = hard * way.arms;
-  /** A bent arm going from beside the hip to in front of the chin. */
-  const arm = (side: number, s: number): V => {
-    const k = (s + 1) / 2;
-    return [
-      side * (0.3 - 0.15 * k),
-      chest.y - 0.06 - 0.26 * far + (0.2 + 0.4 * far) * k,
-      chest.z - 0.3 + (0.08 + 0.2 * far) * k - 0.05 * Math.sin(k * Math.PI),
-    ];
-  };
-  const [rs, ls] = [swing, -swing];
+  const lean = 8 + hard * (5 + 8 * way.lean) + low * 10;
+  const yaw = grip ? grip[AT.yaw]! + 5 * swing * far : (behind ? -14 : 0) + 11 * swing * far;
+  const hip: V = [
+    0.022 * wave(0),
+    0.012,
+    0.886 - low * 0.077 - 0.012 * hard - (0.012 + 0.021 * hard) * way.bounce * twice(0.03),
+  ];
   const pose: Stand = {
     hip,
     lean,
-    yaw: 13 * swing * far + 2,
+    yaw,
+    hipRoll: -2.4 * wave(0),
     hipYaw: -10 * swing * hard,
-    roll: 2.5 * wave(0.5),
-    head: [-12 * swing * far, -4 - low * 7 + 3 * twice(0.1)],
-    right: arm(1, rs),
-    left: arm(-1, ls),
-    rightElbow: [0.42, -1, -0.12],
-    leftElbow: [-0.42, -1, -0.12],
-    rightFoot: [0.07 - 0.02 * hard, r[0], r[1]],
-    leftFoot: [-0.07 + 0.02 * hard, l[0], l[1]],
-    rightToe: [0.08, 1, r[2]],
-    leftToe: [-0.08, 1, l[2]],
+    roll: 2.2 * wave(0.5),
+    head: [-yaw * 0.96, -1.25 - low * 4 + 1.52 * twice(0.1)],
+    rightFoot: [0.078 - 0.019 * hard, r[0], r[1]],
+    leftFoot: [-0.078 + 0.019 * hard, l[0], l[1]],
+    rightToe: [0.08, Math.cos(r[2]), Math.sin(r[2])],
+    leftToe: [-0.08, Math.cos(l[2]), Math.sin(l[2])],
     rightKnee: [0.08, 1, 0.12],
     leftKnee: [-0.08, 1, 0.12],
-    aim: [-0.1, 1, -0.25 + 0.35 * rs],
-    both: 0,
   };
   if (limp) {
     // Down onto it, over it, and off it again as soon as they can.
@@ -150,42 +139,62 @@ export function gait(
       0.08 + (r[1] - 0.08) * (1 - 0.6 * limp),
     ];
   }
-  const ride = 0.022 * twice(-0.05) * way.bounce;
-  if (hold === "long") {
-    // Across the chest, and it rides with the shoulders.
-    pose.right = [0.17 + 0.025 * swing, chest.y - 0.02, chest.z - 0.24 - ride];
-    pose.aim = [-0.75, 0.5, 0.42 + 0.07 * swing];
-    pose.both = 1;
-    pose.yaw = -8 + 9 * swing * far;
-    pose.head = [8 - 9 * swing * far, -4 - low * 7];
-    pose.rightElbow = [0.8, -0.7, -0.5];
-  } else if (hold === "slung") {
-    // It swings, and they go round it.
-    pose.right = [0.27 + 0.02 * swing, chest.y - 0.13, chest.z - 0.38 - ride * 1.6];
-    pose.aim = [-0.35 + 0.1 * swing, 0.9, -0.12 + 0.06 * twice(0)];
-    pose.both = 1;
-    pose.yaw = -14 + 10 * swing * far;
-    pose.head = [14 - 10 * swing * far, -3];
-    pose.rightElbow = [0.9, -1, -0.1];
-    pose.leftElbow = [-1, 0, -0.5];
-  } else if (hold === "light") {
-    // Close in and up, with the other arm doing the work.
-    pose.right = [0.16, chest.y + 0.1 - 0.05 * swing, chest.z - 0.07 - ride];
-    pose.aim = [-0.16, 0.75, 0.62 + 0.1 * swing];
-    pose.rightElbow = [0.7, -0.5, -0.9];
-  } else if (hold === "melee") {
-    // The blade trails, low and behind, till it is wanted.
-    pose.right = [0.33, chest.y - 0.4 - 0.05 * swing, chest.z - 0.24 - ride];
-    pose.aim = [0.5, -1, -0.28 + 0.08 * swing];
-    pose.rightElbow = [0.8, -0.7, 0.3];
+
+  const row = rowOf(pose, grip);
+  if (bearing) inStride(row, bearing, turn, false, kind, behind);
+  const ride = 0.012 * twice(-0.045) * way.bounce;
+  if (grip) {
+    // Keep the support hand on the same surface as they break into
+    // a run. The prop bobs a beat after the shoulders change direction.
+    const ahead = hold === "slung" ? 0.102 : hold === "pistol" ? -0.019 : 0.024;
+    for (const hand of [AT.right, AT.left]) {
+      row[hand + 1]! += ahead + 0.014 * swing;
+      row[hand + 2]! += (hold === "pistol" ? 0.082 : 0.028) - ride;
+    }
+    if (hold === "pistol") row[AT.aim + 2]! += 0.28;
+    if (hold === "slung") row.set([0.86, 0.96, -1], AT.rightElbow);
+    carryGuard(row, ribCage(grip));
+    return row;
   }
+
+  const chest = ribCage(row);
   if (behind) {
-    // In front of them the whole way.
-    pose.left = [-0.04 + 0.015 * swing, chest.y + 0.3, chest.z - 0.29 - ride];
-    pose.leftElbow = [-1, -0.1, -0.2];
-    pose.right = [0.3, chest.y + 0.06 - 0.05 * swing, chest.z - 0.16 - ride];
-    pose.yaw = -14 + 5 * swing;
-    pose.head = [14 - 5 * swing, -2];
+    row.set([-0.04 + 0.015 * swing, chest.o[1] + 0.33, chest.o[2] - 0.18 - ride], AT.left);
+    row.set([-1, -0.1, -0.2], AT.leftElbow);
+    row.set([0.3, chest.o[1] + 0.09 - 0.05 * swing, chest.o[2] - 0.05 - ride], AT.right);
+    row.set([0.65, -0.5, -1], AT.rightElbow);
+    row.set(hold === "melee" ? [0.29, 0.4, 0.87] : [0, 0.93, -0.36], AT.aim);
+    return row;
   }
-  return rowOf(pose);
+
+  // Bring the wrist round the shoulder, folding the elbow on the way
+  // up. Leave space by the waist for a belt and a flaring coat.
+  const wide = shoulderOffset(spec);
+  const arm = (s: 1 | -1) => {
+    const step = swing * s * (0.33 + 0.67 * far) * (1 - 0.2 * (bearing?.load ?? 0));
+    const joint = at(chest, [s * wide, -0.01, 0.108]);
+    const angle = (38 + 56 * step) * rad;
+    const x = hip[0] + s * (wide + 0.025 - 0.067 * step + (bearing?.coat ? 0.025 : 0));
+    const reach = armReach(101 + 13 * step + 3.4 * s * wave(0));
+    const span = Math.sqrt(Math.max(0, reach ** 2 - (x - joint[0]) ** 2));
+    const y = span * Math.sin(angle);
+    row.set(
+      [x, joint[1] + y * 1.09, joint[2] - span * Math.cos(angle) - 0.006],
+      s > 0 ? AT.right : AT.left,
+    );
+    row.set([s * 0.27, -1, -0.78 - 0.55 * step], s > 0 ? AT.rightElbow : AT.leftElbow);
+  };
+  arm(-1);
+  if (kind === "knife") {
+    row.set(
+      [wide + 0.043, chest.o[1] + 0.226 + 0.041 * swing, chest.o[2] - 0.164 + 0.056 * swing - ride],
+      AT.right,
+    );
+    row.set([0.4, -0.52, -1], AT.rightElbow);
+    row.set([-0.23, 0.55, 0.82], AT.aim);
+  } else {
+    arm(1);
+    row.set([-0.12, 1, -0.18 + 0.86 * swing], AT.aim);
+  }
+  return row;
 }

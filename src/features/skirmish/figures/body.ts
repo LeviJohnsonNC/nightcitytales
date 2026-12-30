@@ -27,7 +27,6 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import {
-  chestFrame,
   skeleton,
   standingHeight,
   type Bent,
@@ -37,7 +36,6 @@ import {
   clearWaist,
   freeHands,
   atEase,
-  inStride,
   onGuard,
   expression,
   rhythm,
@@ -47,7 +45,17 @@ import { FollowThrough, coatBones } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
 import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
-import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row, type Stand } from "./pose";
+import {
+  AT,
+  CHANNELS,
+  carryGuard,
+  ribCage,
+  poseOf,
+  rowOf,
+  type Channel,
+  type Row,
+  type Stand,
+} from "./pose";
 import { CUTS, Piece, within, type Limb } from "./gore";
 import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
 import { risen } from "./rise";
@@ -189,6 +197,7 @@ export class Body {
   }
   /** Seconds they have been walking, this time. */
   private off = 0;
+  private runningFor = 0;
   private turn = 0;
   private now: Row;
   private readonly speed = new Float64Array(CHANNELS);
@@ -489,6 +498,8 @@ export class Body {
       this.turn += (this.pace * dt) / (strollOf(this.pace) * this.size);
     }
     this.off = walking ? this.off + dt : 0;
+    const stopping = !running && this.runningFor > 0 && !this.move;
+    this.runningFor = running ? this.runningFor + dt : 0;
     const going = running ? 1 : Math.min(1, this.off / 0.3);
     if (this.move) {
       this.move.t += ms * this.move.rate;
@@ -499,6 +510,12 @@ export class Body {
     // Into a corner like a motorbike.
     if (running) want[AT.roll]! += Math.max(-14, Math.min(14, (-by / dt) * 2.2));
     const firm = walking ? 15 + 37 * going * going : running ? 52 : (this.move?.move.firm ?? 16);
+    // Let the shoulders wind up on the first step. The feet are
+    // already at travel speed when the guard starts to open.
+    const upper = running && !this.move ? 15 + 37 * Math.min(1, this.runningFor / 0.2) : firm;
+    // Brake the downswing once on a sudden stop. Letting it coast on
+    // the much softer guard spring can throw a fist past the belt.
+    if (stopping) for (let i = AT.lean; i < CHANNELS; i++) this.speed[i]! *= 0.34;
     const free = running || walking || !!this.move?.move.loose;
     if (!free) this.stepOn(want, dt);
     const h = dt / n;
@@ -512,7 +529,8 @@ export class Body {
           continue;
         }
         const arm = i >= AT.right && i < AT.right + 6;
-        const w = firm * QUICK[i]! * (arm && this.limp ? 0.6 : 1);
+        const rate = (i >= AT.lean && i < AT.rightFoot) || i >= AT.aim ? upper : firm;
+        const w = rate * QUICK[i]! * (arm && this.limp ? 0.6 : 1);
         const damp = running || walking ? 1 : 0.74;
         this.speed[i]! += (w * w * (want[i]! - this.now[i]!) - 2 * damp * w * this.speed[i]!) * h;
         this.now[i]! += this.speed[i]! * h;
@@ -633,11 +651,13 @@ export class Body {
       row = gait(
         this.runTurn,
         this.pace,
-        holdIt(this.kind),
+        this.kind,
         this.crouched,
         this.manner,
         this.lame ? 1 : 0,
         this.behind,
+        this.spec,
+        this.bearing,
       );
     else {
       row = this.as ? rowOf(this.as) : stance(this.mode, this.manner, this.kind, this.behind);
@@ -671,8 +691,6 @@ export class Body {
         row[AT.rightElbow + 2]! += k * 0.08;
       }
     }
-    if (!clip && this.bearing && !this.strolls && this.pace > 0.3)
-      inStride(row, this.bearing, this.turn, false, this.kind, this.behind);
     if (this.look && !(clip && !this.softLook)) {
       const angle = Math.atan2(this.look.y - this.at.y, this.look.x - this.at.x);
       const off = wrap(angle - this.heading) / rad - row[AT.yaw]!;
@@ -935,22 +953,6 @@ export class Body {
     return { x: this.at.x + x * this.size, y: this.at.y + y * this.size, z: z * this.size };
   }
 }
-const ribCage = (row: Row) =>
-  chestFrame(at3(row, AT.hip), row[AT.yaw]!, row[AT.lean]!, row[AT.roll]!, row[AT.hipRoll]!);
-
-/** Keep the grip in the same place relative to the jacket as the body
- * shifts. The wrist and elbow targets still follow on their own springs.
- * A shield, a shot, a loadout change or a recorded action has its own marks. */
-function carryGuard(row: Row, from: Frame) {
-  const to = ribCage(row);
-  const follow = (v: V) =>
-    add(mul(to.x, dot(from.x, v)), add(mul(to.y, dot(from.y, v)), mul(to.z, dot(from.z, v))));
-  for (const at of [AT.right, AT.left]) {
-    row.set(add(to.o, follow(sub(at3(row, at), from.o))), at);
-  }
-  for (const at of [AT.aim, AT.rightElbow, AT.leftElbow]) row.set(follow(at3(row, at)), at);
-}
-
 const at3 = (row: Row, i: number): V => [row[i]!, row[i + 1]!, row[i + 2]!];
 /** Lying on its side, pointing along `y`. */
 const lay = (y: V) => {

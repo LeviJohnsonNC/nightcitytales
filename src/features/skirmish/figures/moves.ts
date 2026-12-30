@@ -741,6 +741,15 @@ export function stance(
       return rowOf({ grab, ...YIELD });
     case "calm":
     case "ready":
+      if (shielded && !shoots) {
+        // Keep the free fist or blade just outside the rim of the shield.
+        // Crossing through the centre would turn the elbow inside out.
+        return say({
+          ...READY.shield.pistol,
+          right: kind ? [0.317, 0.256, 1.114] : [0.262, 0.241, 1.281],
+          aim: [0.22, 0.38, 0.89],
+        });
+      }
       if (hold === "none") {
         if (mode === "calm" && !shielded)
           return say({

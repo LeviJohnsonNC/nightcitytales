@@ -36,3 +36,9 @@
 
 - Guards saved at `6bc868a5`. The aim spring now brings the fitted cheek towards the stock with separate scope, launcher and visor clearances. The trigger wrist pivots around the first knuckle while the elbow tucks. The action, recoil skeleton, muzzle, camera and hit coordinates keep their original frames.
 - Checked local fight inserts on Koa and Ember, four study looks across eight weapon types, standing and half-cover, including helmets and close finger views. All 34 grip and physical tests, targeted lint and typecheck passed. A 60 Hz sprint probe caught elbow flips in lowered runs. Next, address the sprint and cover, then inspect the remaining gestures and rerun the full gates.
+
+## 2026-12-30 01:21 UTC
+
+- Sights saved at `5d83850a`. Sprinting now rolls through the soles and drives the shoulders over the front knee. The first step eases the guard open. The last one brakes the outswing. Both palms stay with a two-handed weapon. Blades clear the rim of a shield.
+- Compared side and three-quarter renders. Sampled 631,040 frames at 60 Hz across 116 unshielded variants, 16 weapons and bare hands during launch, sprint and stop, including crouched travel. In steady running, the largest sampled turn of a wrist, elbow, shoulder or grip was under 15° per frame, with planted sole height within 2.5 mm. A further shield sweep caught an unarmed elbow flip. After revision, all seven tested shield holds passed a 22,400-frame sweep.
+- 929 skirmish, likeness and home tests passed, then 56 affected tests after the shield adjustment. Targeted lint, typecheck and diff check passed. Next, cover, home gestures, comparisons and full gates. Watch local disk headroom during renders and builds.

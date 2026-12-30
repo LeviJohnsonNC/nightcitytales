@@ -48,7 +48,11 @@ function planted(u: number, stride: number, full: number): Foot {
   const strike = 0.303 * full * (1 - smooth(u / 0.1)),
     leave = 1.02 * full * smooth((u - 0.33) / (DOWN - 0.33)) ** 1.35;
   const flat = (0.5 * DOWN - u) * stride - 0.055;
-  const [from, tip] = strike > 0 ? [HEEL, strike] : [BALL, -leave];
+  return rollFoot(flat, strike - leave);
+}
+/** Keep the contact point stationary as the boot rolls through a step. */
+export function rollFoot(flat: number, tip: number): Foot {
+  const from = tip > 0 ? HEEL : BALL;
   const [sin, cos] = [Math.sin(tip), Math.cos(tip)];
   return [flat - from[0] + from[0] * cos - from[1] * sin, from[0] * sin + from[1] * cos, tip];
 }

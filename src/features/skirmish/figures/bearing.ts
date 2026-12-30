@@ -453,10 +453,9 @@ export function inStride(
       row[AT.rightFoot + 2] = 0.08 + (row[AT.rightFoot + 2]! - 0.08) * 0.6;
     }
     if (injury === "arm") cradle(row);
-  } else if (!behind && holdIt(kind) === "pistol") {
-    // Running with a pistol, keep the elbow tucked and the muzzle down.
-    moveHand(row, AT.right, [0.23, 0.31 + 0.055 * sway, 1.11 + 0.05 * roll], 1);
-    moveHand(row, AT.aim, [0.13, 0.64, -0.75], 1);
+  } else if (kind && !behind && holdIt(kind) !== "pistol") {
+    // Keep some of the counter-rotation in the hips under a heavy load.
+    row[AT.hipYaw]! -= sway * (1.4 + 1.8 * load);
   }
 }
 /** A second, much shorter expression of the same habits while armed.

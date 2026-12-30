@@ -6,7 +6,8 @@ import { CAST } from "@/features/skirmish/skirmishCast";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
 import { ball, heel } from "@/features/skirmish/figures/stroll";
 import { Body } from "@/features/skirmish/figures/body";
-import { restingWrists } from "../models/hands";
+import { paceOf } from "@/features/skirmish/figures/gait";
+import { restingWrists, supporting } from "../models/hands";
 
 function atHome(person: Bearing, woman: boolean, quiet = true) {
   const rig = new Body({ x: 0, y: 0 }, 0, { woman, build: 1 }, CAST[person.role].manner, null);
@@ -126,6 +127,63 @@ describe("leaving a pose and coming back to it", () => {
         expect(lead).toBeGreaterThan(0.21);
         expect(follow).toBeLessThan(-0.21);
         expect(minTurn).toBeGreaterThan(0.8);
+      }
+    },
+  );
+});
+
+describe("breaking into a sprint and returning to guard", () => {
+  it.each(["pistol", "rifle", "gatling", "sword", "knife", "claws", null] as const)(
+    "keeps the elbows down and the boots close to the floor with %s",
+    (kind) => {
+      for (const low of [false, true]) {
+        const rig = new Body({ x: 0, y: 0 }, Math.PI / 2, { woman: low, build: 1 }, "rusher", kind);
+        rig.bearing = bearing("rockerboy", undefined, "restless");
+        rig.crouched = Number(low);
+        rig.quiet = true;
+        rig.settle();
+        const fitted = () =>
+          kind && kind !== "claws" ? supporting(rig.bones, `held-${kind}`) : undefined;
+        let prev = fitted()?.bones ?? rig.bones;
+        let turn = 1,
+          moving = 1,
+          floor = 0,
+          air = 0,
+          contact = 1,
+          elbow = 1;
+        for (let frame = 0; frame < 126; frame++) {
+          rig.pace = frame < 92 ? paceOf(rig.manner) * (low ? 0.68 : 1) : 0;
+          rig.at.y += rig.pace / 60;
+          rig.update(1000 / 60);
+          const fit = fitted();
+          const b = fit?.bones ?? rig.bones;
+          const steady = frame > 25 && frame < 92;
+          for (const key of ["armR", "foreR", "handR", "armL", "foreL", "handL"] as const) {
+            const step = Math.min(dot(b[key].y, prev[key].y), dot(b[key].z, prev[key].z));
+            turn = Math.min(turn, step);
+            if (steady) moving = Math.min(moving, step);
+          }
+          if (steady) {
+            const height = Math.min(
+              ...[b.footL, b.footR].flatMap((f) => [at(f, heel)[2], at(f, ball)[2]]),
+            );
+            floor = Math.min(floor, height);
+            air = Math.max(air, height);
+            elbow = Math.min(elbow, b.armR.o[2] - b.foreR.o[2], b.armL.o[2] - b.foreL.o[2]);
+            if (fit) {
+              contact = Math.min(contact, fit.handle?.[0] ?? fit.primary);
+              if (kind !== "knife")
+                contact = Math.min(contact, fit.handle?.[1] ?? fit.brace + fit.support);
+            }
+          }
+          prev = b;
+        }
+        expect(floor).toBeGreaterThan(-0.005);
+        expect(air).toBeLessThan(0.14);
+        expect(contact).toBeGreaterThan(0.96);
+        expect(elbow).toBeGreaterThan(0.075);
+        expect(moving).toBeGreaterThan(0.94);
+        expect(turn).toBeGreaterThan(0.8);
       }
     },
   );

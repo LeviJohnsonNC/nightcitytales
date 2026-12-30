@@ -1,6 +1,6 @@
 /** A pose as a row of numbers, so that it can be sprung, mixed and knocked about. */
-import { len, mul, type V } from "@/features/play/people/frames";
-import type { Pose } from "@/features/play/people/skeleton";
+import { add, dot, len, mul, sub, type Frame, type V } from "@/features/play/people/frames";
+import { chestFrame, type Pose } from "@/features/play/people/skeleton";
 
 /** What there is to move, how many numbers it is, and what it is when nobody says. */
 const PARTS = [
@@ -91,4 +91,20 @@ export function mixRows(a: Row, b: Row, t: number): Row {
   const out = new Float64Array(CHANNELS);
   for (let i = 0; i < CHANNELS; i++) out[i] = a[i]! + (b[i]! - a[i]!) * t;
   return out;
+}
+
+export const ribCage = (row: Row) =>
+  chestFrame(v3(row, AT.hip), row[AT.yaw]!, row[AT.lean]!, row[AT.roll]!, row[AT.hipRoll]!);
+
+/** Keep the grip in the same place relative to the jacket as the body
+ * shifts. The wrist and elbow targets still follow on their own springs.
+ * A shield, a shot, a loadout change or a recorded action has its own marks. */
+export function carryGuard(row: Row, from: Frame) {
+  const to = ribCage(row);
+  const follow = (v: V) =>
+    add(mul(to.x, dot(from.x, v)), add(mul(to.y, dot(from.y, v)), mul(to.z, dot(from.z, v))));
+  for (const at of [AT.right, AT.left]) {
+    row.set(add(to.o, follow(sub(v3(row, at), from.o))), at);
+  }
+  for (const at of [AT.aim, AT.rightElbow, AT.leftElbow]) row.set(follow(v3(row, at)), at);
 }
