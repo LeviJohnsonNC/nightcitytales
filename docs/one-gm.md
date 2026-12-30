@@ -124,9 +124,9 @@ Commitments, and what is between them on the person in Contacts.
 
 ### Somebody who trusts them
 
-Parts 1 to 4 of [the people plan](people-loop-plan.md). The friend, the fixer, the ripperdoc, the landlord and the old flame can
+[The people plan](people-loop-plan.md), all five parts. The friend, the fixer, the ripperdoc, the landlord and the old flame can
 go all the way, and somebody met by chance as far as trust (`furthestWith`, over `people-closer.json`, `houseRule: true`). The
-enemy is not switched on yet.
+enemy has a road of their own ([below](#somebody-who-wants-them-dead)).
 
 - **Moments.** Six things two people can have been through: their trouble, a kept word, something found out, a good evening,
   a fight, a job. `closerNow` (`features/campaign/closer.ts`) reads them off rows that are there anyway, each time a campaign is
@@ -179,6 +179,36 @@ enemy is not switched on yet.
   day. A good evening at home for both on the same day mends a bad one. Whoever takes a dead one's place knew none of them.
 - **Keep it a surprise.** What is in those nights is not written down in any doc, commit or pull request.
 - **What is next.** `whatIsNext` says the nearest real thing at bedtime and after a job, or nothing.
+
+### Somebody who wants them dead
+
+Whoever the player made an enemy of when they were made does something about it (`engine/feud.ts` over `people-enemy.json`,
+`houseRule: true`, not playtested). Nothing about it is stored as a state: `feudOf` (`campaign/feud.ts`) folds it from the rows
+each time, so a reload or a second tab gives the same answer. Campaigns from before it have it from their next day on.
+
+- **They come up to three times:** people they sent, then people sent for whoever is closest to the player (not when the grudge is
+  small), then themselves. `feudToday` gives the warning two days ahead (`enemy_coming`), and that takes the city's one move for
+  the day. A card says who, when, where and what they are bringing. Never while the player is on a job.
+- **What they bring** is picked by `habitOf`, off the last five fights' own rows: talking, throwing things, always having company,
+  getting in close or standing off. The answer to it comes as well as everybody else, and what beats it is said days before.
+- **The day itself.** `comingForGm` puts them on the wire on a typed turn, out where the player is and never in the player's home. The
+  GM writes them walking in, and [the usual card before a fight](#before-the-first-blow) takes it from there. Who is there, how
+  many and what they fight as are the engine's.
+- **When it is the friend they are after,** the friend is where they said they would be, and it is the friend the others go for in the fight
+  (`wanted`). Rung and told, but not reached: a few days in a bed. Not told: longer. Nobody named dies of the player not being
+  there.
+- **In person,** they are much harder to put down, more so for two than for one (`tough` in `skirmish.json`), and make for the way out
+  once half of it is gone (`until`). On the floor and still breathing, the game stops and asks the player, once (`fateDue`,
+  `enemy_fate`). They keep the mark of whatever was done to them.
+- **Then they ask to see the player:** one night of their own (`theirs/foeNight.ts`), built like [everybody else's](#somebody-who-trusts-them).
+  It settles things between the two for good, and somebody who comes over to the player's side can be called to a fight. Refused, they
+  come once more, and that is the end of it. What is in it is not written down anywhere, as with the others.
+- **It is over early** if they are dead, or if the player made it up with them some other way.
+- **The GM decides none of it.** It is told where things stand between the two (`feudForGm`) and that it can't say when they come,
+  what they bring or how it ends.
+- **How hard it is,** played alone by the computer, which plays worse than a person: against them in person an ordinary Solo wins
+  about half of the time, a third when they have come ready for how the player fights, and from six in ten to nearly always with a
+  friend there, by who it is.
 
 ## When they are on a job
 

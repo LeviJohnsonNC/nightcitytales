@@ -36,6 +36,7 @@ export function StandoffCard({
   facing,
   beside,
   about,
+  theirs,
   mate,
   own,
   calls = [],
@@ -60,6 +61,8 @@ export function StandoffCard({
   /** What a fight in a story would be about, and which of their own does as they say in it. */
   about?: string | undefined;
   mate?: string | undefined;
+  /** Whoever these came for, who stays whether the player does or not. */
+  theirs?: string | undefined;
   /** What only they could do about it: their Role's move, a friend, something in the room. */
   own: readonly OwnMove[];
   /** Whoever would come if they were called, which takes no roll. */
@@ -227,6 +230,11 @@ export function StandoffCard({
               {beside.length ? `On your side if it starts: ${listed(beside)}.` : ""}
               {mate && ` ${mate} does what you say.`}
             </p>
+            {theirs && (
+              <p>
+                They came for {theirs}. Walk away from this and {theirs} is on their own with it.
+              </p>
+            )}
             {about && (
               <p>
                 If it comes to it: <strong>{about}</strong>.

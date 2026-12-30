@@ -58,6 +58,7 @@ import { isOpeningChoice, type OpeningChoice } from "./opening";
 import { isFactionId } from "./factions";
 import { isHeard, type Heard } from "./ties";
 import type { Goal } from "./goals";
+import { readFeudMeeting, type FeudMeeting } from "./feud";
 import {
   isFavourKind,
   isMoment,
@@ -94,6 +95,9 @@ export const LEDGER_EVENTS = {
   friendCame: "friend_came",
   friendTurning: "friend_turning",
   wordTravelled: "word_travelled",
+  enemyComing: "enemy_coming",
+  enemyCame: "enemy_came",
+  enemyFate: "enemy_fate",
   placeChanged: "place_changed",
   favourCalled: "favour_called",
   injuryMended: "injury_mended",
@@ -1874,6 +1878,7 @@ function readLifeFight(value: unknown): LifeFight | null {
     ...(mate && beside.some((p) => p.id === mate) && { mate }),
     ...(story && { story }),
     ...(d["typed"] === true && { typed: true as const }),
+    ...(num(d["feud"]) && { feud: num(d["feud"])! }),
   };
 }
 
@@ -2138,6 +2143,8 @@ export type LifeFightMarks = {
   /** Whoever the player put on the floor, and whoever got hurt with no part in it. */
   harm?: string[];
   caught?: string[];
+  /** Whoever wants the player dead was behind it, or in it. */
+  feud?: Omit<FeudMeeting, "day">;
 };
 
 export function lifeFightSettledEventData(
@@ -2152,6 +2159,7 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
   const bag = payloadOf({ data: d["marks"] });
   const [at, day] = [str(bag["at"]), num(d["day"])];
   if (!at || day === null) return null;
+  const { day: _, ...feud } = readFeudMeeting(bag["feud"], day) ?? { day };
   const texts = (v: unknown) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x) : [];
   return {
@@ -2175,6 +2183,7 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
         texts(bag[k]).length ? [[k, texts(bag[k])]] : [],
       ),
     ),
+    ...("foe" in feud && { feud }),
   };
 }
 

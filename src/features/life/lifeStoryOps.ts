@@ -7,6 +7,7 @@ import {
   closeStory,
   closeTheStory,
   goalInWords,
+  isTheirs,
   LEDGER_EVENTS,
   nextLead,
   partnerIn,
@@ -23,6 +24,8 @@ import {
 } from "@/engine";
 import { storyMovedEventData, type GmStakes } from "@/engine/ledger";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
+import { feelsAfter, foeIn } from "@/features/campaign/feud";
+import { keyOf } from "@/features/campaign/people";
 import { settleMission } from "@/features/play/playSettleOps";
 import {
   appendCampaignEvent,
@@ -269,6 +272,11 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
       at: "",
     });
   }
+  // How it came out between the player and whoever wanted them dead is how they feel from now on.
+  const foe = foeIn(bundle.npcs);
+  const feels = foe && isTheirs(story.id) && feelsAfter(now.over.id);
+  if (typeof feels === "number" && run.broker.key === keyOf(foe!))
+    closing.brokerStanding = feels - foe!.disposition;
   const next = closeTheStory(mission, runtime, met);
   if (next !== runtime) await saveMissionRuntime(campaign.id, next);
   await settleMission({ campaign, character, agreedPayout: payout }, next, mission, met, closing);

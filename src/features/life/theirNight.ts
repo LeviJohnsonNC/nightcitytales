@@ -14,6 +14,7 @@ import {
   type TaleTier,
 } from "@/engine";
 import { readJobSettledMeta, readStoryEnd } from "@/engine/ledger";
+import type { Feud } from "@/features/campaign/feud";
 import type { Closeness } from "@/features/campaign/closer";
 import { turningOf, upAndAbout } from "@/features/campaign/friendState";
 import { goodAtOf } from "@/features/campaign/fromBefore";
@@ -39,11 +40,37 @@ export function nextTheirNight(on: {
   worksAt?: (role: "ripperdoc" | "landlord") => string | undefined;
   offered: readonly Offered[];
   settledJobs: readonly Pick<CampaignEvent, "data">[];
+  /** Whoever wants them dead, who asks once there is nobody left to send. */
+  feud?: Feud | null;
 }): { id: string; caller: { key: string; name: string; standing: string } } | null {
   const { day, offered, settledJobs } = on;
   // Never one on top of another, whoever it is that asks.
   const last = Math.max(-Infinity, ...offered.flatMap((o) => (isTheirs(o.id) ? [o.on ?? 0] : [])));
   if (day < last + THEIR_NIGHTS.apart) return null;
+  const ids = offered.map((o) => o.id);
+  const tier = Math.max(
+    0,
+    JOB_TIERS.findIndex((t) => t.id === on.tier.id),
+  ) as TaleTier;
+  const { feud } = on;
+  if (feud?.now.at === "night" && day >= feud.now.from && !askedBefore(feud.key, ids).length) {
+    const { key, name } = feud;
+    // Somebody who is still in a bed over it waits until they can stand up.
+    if (upAndAbout(on.npcs, day).some((n) => keyOf(n) === key))
+      return {
+        id: theirId({
+          night: 1,
+          seed: hashed(`${on.campaignId}:${key}:1`),
+          tier,
+          friend: { key, name, good: "bruiser" },
+        }),
+        caller: {
+          key,
+          name,
+          standing: "who wants the player dead, and is asking them all the same",
+        },
+      };
+  }
   for (const friend of on.closer) {
     const { key, name, since } = friend;
     if (!nightsWith(name) || !cameTo(friend.step, "bleed") || since === null) continue;
@@ -69,10 +96,7 @@ export function nextTheirNight(on: {
       id: theirId({
         night,
         seed: hashed(`${on.campaignId}:${key}:${night}`),
-        tier: Math.max(
-          0,
-          JOB_TIERS.findIndex((t) => t.id === on.tier.id),
-        ) as TaleTier,
+        tier,
         friend: { key, name, good: goodAt({ id: key, role, good: goodAtOf(npc) }) as GoodAt },
         before: ended?.there ? (ended.id as "home") : null,
         ...(at && { at }),

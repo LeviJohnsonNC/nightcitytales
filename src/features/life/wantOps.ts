@@ -61,6 +61,8 @@ type Known = {
   memories: CampaignEvent[];
   settledJobs: readonly CampaignEvent[];
   moves: readonly CampaignEvent[];
+  /** Whoever wants them dead is done with it, one way or another (`feud.ts`). */
+  feudOver?: boolean;
 };
 
 /** A time in each part of a day, in order. */
@@ -138,7 +140,12 @@ export function wantFacts(known: Known): WantFacts {
     },
     enemy: enemy && {
       name: enemy.name,
-      ended: !row || row.status === "dead" || row.disposition >= BLOOD_PEACE || seenThrough,
+      ended:
+        !row ||
+        row.status === "dead" ||
+        row.disposition >= BLOOD_PEACE ||
+        seenThrough ||
+        !!known.feudOver,
       ...nextSighting(known, enemy.key),
     },
     door: door && {

@@ -33,6 +33,9 @@ vi.mock("@/lib/backend", () => ({
   }),
 }));
 
+const coming = vi.fn(async (): Promise<{ name: string } | null> => null);
+vi.mock("../feud", async (original) => ({ ...(await original<object>()), feudToday: coming }));
+
 const {
   COLD_GIGS_FLAG,
   GIG_TAKEN_AFTER_DAYS,
@@ -271,6 +274,21 @@ describe("running the day", () => {
     expect(out.gigTaken).toBe("Watson retrieval");
     expect(situations.some((s) => String(s["situationKey"]).startsWith("gig_taken_"))).toBe(true);
     expect(ledger.some((e) => e.type === MOVED_EVENT)).toBe(true);
+  });
+
+  it("is all about whoever wants the player dead on a day they make their move", async () => {
+    const day = async (n: number) => runWorldTick(input({ day: n, enemy: {} as never }));
+    coming.mockResolvedValueOnce({ name: "Somebody" });
+    expect(await day(3)).toMatchObject({ ran: true, personName: "Somebody", move: null });
+    expect(situations).toHaveLength(0);
+    // Nobody else had a roll that day, and the next one is anybody's again.
+    expect(ledger).toHaveLength(0);
+    await day(4);
+    expect(ledger.length).toBeGreaterThan(0);
+    // Asked once a day, and never in a campaign that has nobody like that in it.
+    await day(4);
+    await runWorldTick(input({ day: 5 }));
+    expect(coming).toHaveBeenCalledTimes(2);
   });
 
   it("mentions one cold gig, not a news bulletin of three", async () => {

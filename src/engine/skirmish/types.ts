@@ -92,6 +92,8 @@ export type Fighter = {
   /** Told to give it up already, and what came of it: down, unhurt by it, and still here. */
   told?: boolean;
   gaveUp?: boolean;
+  /** Whoever they have come for, before the player and anybody else. */
+  wanted?: true;
   /** Put down by hand, and only sleeping it off. */
   dozing?: boolean;
   /** On fire, and whose doing it was. */
@@ -119,6 +121,8 @@ export type Goal = {
   /** Whoever it is about, and whoever has to come through it. */
   who?: string;
   guard?: string;
+  /** They stay for it until they are down to this share of what they had, or on their own. */
+  until?: number;
   /** Breaking what a boss carries does as well as beating them. */
   box?: true;
   lost?: true;

@@ -33,6 +33,7 @@ export * from "./wants";
 export * from "./closer";
 export * from "./ties";
 export * from "./turning";
+export * from "./feud";
 export * from "./startingLife";
 export * from "./roleLifepath";
 export * from "./catalog";

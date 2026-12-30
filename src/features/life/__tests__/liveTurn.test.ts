@@ -1131,6 +1131,8 @@ for (const original of [true, false])
             const role = (npc.data as { role: CastRole }).role;
             const arc = arcFor(role, CAMPAIGN_ID + ":" + npc.npc_id)!;
             const lastDay = npc.npc_id === "mirela_ionescu" ? 1 : 57;
+            // Whoever wants them dead is past that, or the day would be theirs.
+            if (role === "enemy") npc.disposition = 3;
             npc.data = {
               ...(npc.data as object),
               arc: { ...freshArcState(arc), lastDay },

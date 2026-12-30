@@ -29,6 +29,8 @@ export type PlanNow = {
   goal?: PlannedGoal;
   as?: Record<string, FoeRole | FriendRole>;
   waves?: Wave[];
+  /** Whoever of the player's own side they are really here for. */
+  after?: string;
 };
 
 export function planOf(story: Story, fightId: string | undefined, now: StoryNow): PlanNow | null {

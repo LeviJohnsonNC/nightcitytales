@@ -137,7 +137,12 @@ export function offerOf(bundle: LifeBundle, friend: Closeness): FriendOffer | nu
     if (favour.what === "cover")
       return nearestToTheDoor(bundle, friend)
         ? null
-        : "Nobody is coming for you, and there's nothing with a day on it that you haven't already put off.";
+        : bundle.feud?.now.at === "coming"
+          ? `${calledBy(bundle.feud.name)} isn't coming to the door, so there's nobody ${name} can turn away. There's nothing else with a day on it that you haven't already put off.`.replace(
+              /^./,
+              (c) => c.toUpperCase(),
+            )
+          : "Nobody is coming for you, and there's nothing with a day on it that you haven't already put off.";
     if (favour.what === "evening")
       return missingOf(bundle.vitals) > 0 ? null : "There's nothing of you missing.";
     if (favour.what === "chair") {

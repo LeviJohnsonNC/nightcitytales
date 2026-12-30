@@ -15,6 +15,7 @@ import {
   type TravelModeRule,
 } from "@/engine";
 import { CLINIC_PLACE, clinicDescription } from "@/engine/neighborhood";
+import { whereTheyAre } from "@/features/campaign/feud";
 import { homeOf } from "@/features/campaign/home";
 import { placeHistory } from "@/features/campaign/placeState";
 import { knownDistrictsOf, knownPlacesOf, type LifeBundle } from "@/features/life/lifeBundleOps";
@@ -31,7 +32,7 @@ export type MapCampaign = Pick<
   PlayBundle,
   "campaign" | "character" | "places" | "neighborhood" | "events" | "npcs"
 > &
-  Partial<Pick<LifeBundle, "job" | "memories" | "dead" | "situations">> &
+  Partial<Pick<LifeBundle, "job" | "memories" | "dead" | "situations" | "feud">> &
   Partial<Pick<PlayBundle, "favoritePlaces" | "mapEvents">>;
 export type MapSession = {
   campaignId: string;
@@ -50,7 +51,11 @@ export type MapSession = {
  * Resolve one venue on demand. Only Life supplies a departure handler. */
 export function campaignAtlas(bundle: MapCampaign): MapSession {
   const { campaign, places, character, npcs, events, neighborhood } = bundle;
-  const people = hauntPeople(npcs, campaign, homeTurf(character), places);
+  const people = whereTheyAre(
+    hauntPeople(npcs, campaign, homeTurf(character), places),
+    bundle.feud,
+    campaign.day,
+  );
   const clock = { day: campaign.day, minute: campaign.minute };
   const clinicOpen = !!neighborhood.lease;
   const from = campaign.location_key ?? DEFAULT_START;

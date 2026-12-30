@@ -415,6 +415,7 @@ export function openFight(input: {
     ...(goal && { goal }),
     ...(plan?.waves && { waves: plan.waves }),
     ...(mate && { mate }),
+    ...(keyed(plan?.after) && { after: keyed(plan?.after)! }),
     ...(close && { pair: keyed(close.key)! }),
     ...(voices.length && { voices }),
     ...(input.learned && { learned: input.learned }),

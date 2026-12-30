@@ -219,6 +219,9 @@ describe("coming to trust the player", () => {
     const { eurobucks, hp_current } = first.vitals;
     expect(await page()).toMatchObject({ trusts: false, been: [] });
     expect(grew()).toEqual([]);
+    // Whoever wants them dead has had a long time to think about it, and takes the first day.
+    await say("Look around");
+    db.campaign.day++;
     await say("Look around");
     await say(`What's going on with you, ${row().name.split(" ")[0]}?`, { met: [key()] });
     await keepWord();
