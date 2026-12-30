@@ -1115,3 +1115,24 @@
     display: none;
   }
 }
+
+.nr-reader {
+  display: grid;
+  width: min(100%, 560px);
+  margin: auto;
+  gap: 15px;
+  padding: 22px;
+}
+.nr-reader > img {
+  width: 100%;
+  height: clamp(110px, 25svh, 270px);
+  object-fit: contain;
+  background: radial-gradient(ellipse, #144441, transparent 72%);
+}
+.nr-reader > span {
+  color: var(--nr-mint);
+}
+.nr-reader h1 {
+  font: italic 900 clamp(30px, 6vw, 46px)/1 var(--font-display);
+  text-transform: uppercase;
+}

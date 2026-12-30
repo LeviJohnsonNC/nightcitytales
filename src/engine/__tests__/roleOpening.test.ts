@@ -41,11 +41,10 @@ describe("every Role gets an opening", () => {
     expect(roleOpening(undefined, 4)).toBeNull();
   });
 
-  it("marks exactly one Role unbuilt, and says so plainly", () => {
+  it("describes the limited live reader opportunity", () => {
     const unbuilt = ROLE_IDS.filter((id) => roleOpening(id, STARTING_RANK)?.unbuilt);
-    expect(unbuilt).toEqual(["netrunner"]);
-    // Saying it beats selling it as an equal and disappointing somebody later.
-    expect(roleOpening("netrunner", 4)!.facts[0]!.detail).toMatch(/update/i);
+    expect(unbuilt).toEqual([]);
+    expect(roleOpening("netrunner", 4)!.facts[0]!.detail).toMatch(/some retrievals/i);
   });
 });
 

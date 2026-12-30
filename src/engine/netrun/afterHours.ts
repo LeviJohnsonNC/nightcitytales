@@ -1,9 +1,8 @@
-/** A single local, offline job. The site and its secrets come from the same
- * generated retrieval, rooms and job moves that Life reads. No campaign writes. */
+/** Shared NET encounter. The trial supplies an offline retrieval by default. */
 import rules from "@/data/rules/netrun.json";
 import { checkPercent, opposedPercent } from "../checkOdds";
 import { generateJob } from "../missions/generator";
-import { jobFile, jobNow } from "../openJob";
+import { type JobFile, jobFile, jobNow } from "../openJob";
 import { placeScene, roomNames } from "../placeLayout";
 import type { JobMove } from "../jobMoves";
 
@@ -63,7 +62,15 @@ export type RecordOfAction = {
   missed: boolean;
 };
 
+export type LiveSite = {
+  file: JobFile;
+  day: number;
+  hp: number;
+  programs: string[];
+  moves: JobMove[];
+};
 export type Run = {
+  live?: LiveSite;
   setup: Settings;
   floor: "shop" | "reader" | Floor;
   turn: number;
@@ -100,19 +107,30 @@ function bodega() {
     throw new Error("After Hours needs the shop-side stockroom reader.");
   return job;
 }
-const file = bodega();
+let practice: JobFile | undefined;
+function trial() {
+  return (practice ??= bodega());
+}
 
-export function newRun(setup: Settings = defaults): Run {
+export function newRun(setup: Settings = defaults, live?: LiveSite): Run {
   const { rank, seed } = setup;
-  if (!rules.ranks.includes(rank) || !Number.isInteger(seed) || seed < 0 || seed > rules.lastSeed)
+  if (
+    (live
+      ? !Number.isInteger(rank) || rank < 1 || rank > rules.bands.at(-1)!.through
+      : !rules.ranks.includes(rank)) ||
+    !Number.isInteger(seed) ||
+    seed < 0 ||
+    seed > rules.lastSeed
+  )
     throw new Error("Invalid prototype settings.");
   return {
     setup: { ...setup },
-    floor: "shop",
+    ...(live && { live }),
+    floor: live ? "reader" : "shop",
     turn: 1,
     left: actionsFor(rank),
     dice: 0,
-    hp: rules.hp,
+    hp: live?.hp ?? rules.hp,
     rez: rules.hunter.rez,
     controlled: false,
     mapped: false,
@@ -124,7 +142,7 @@ export function newRun(setup: Settings = defaults): Run {
     slid: false,
     diverted: false,
     exit: null,
-    moves: [{ missionId: file.missionId, day: 1 }],
+    moves: live?.moves ?? [{ missionId: trial().missionId, day: 1 }],
     history: [],
   };
 }
@@ -134,7 +152,8 @@ export function actionsFor(rank: number) {
 }
 
 export function jobAt(run: Run) {
-  const job = jobNow(file, run.moves, run.moves[0]!.day);
+  const file = run.live?.file ?? trial();
+  const job = jobNow(file, run.moves, run.live?.day ?? run.moves[0]!.day);
   return {
     target: file.the,
     door: job.past.includes("way"),
@@ -142,7 +161,7 @@ export function jobAt(run: Run) {
     lead: job.learned.includes("eyes") ? file.parts.eyes.knack : null,
     alarm: job.alarm,
     mood: job.mood,
-    guard: job.guards[0]!.name.split(" ")[0]!,
+    guard: (job.guards[0]?.name ?? "Guard").split(" ")[0]!,
     left: job.left.map((o) => o.part),
     taken: job.inHand,
   };
@@ -215,6 +234,7 @@ export const costOf = (action: Action) =>
  * can always spend the next action getting through, even with a bare deck. */
 export function options(run: Run): Action[] {
   const job = jobAt(run);
+  if (run.exit && run.live) return [];
   if (run.exit) return run.exit === "safe" && job.lead && !job.inside ? ["slip"] : [];
   if (run.floor === "shop") return ["scan"];
   if (run.floor === "reader") return ["jack"];
@@ -237,5 +257,11 @@ export function options(run: Run): Action[] {
   }
   if (!run.armor && run.floor !== "archive") choices.push("armor");
   if (run.floor === "archive" && !job.lead) choices.push("identify");
-  return [...choices, "out", "pull"];
+  return [
+    ...choices.filter(
+      (a) => !run.live || !["worm", "armor", "sword"].includes(a) || run.live.programs.includes(a),
+    ),
+    "out",
+    "pull",
+  ];
 }

@@ -63,14 +63,14 @@ export function CableWarning({ run, confirm }: { run: Run; confirm: () => void }
   );
 }
 
-export function Guide() {
+export function Guide({ run }: { run: Run }) {
   return (
     <>
       <img className="nr-deck-img" alt="" src="/images/gear/cyberdeck-512.webp" />
       <h3>Get the door. Get out.</h3>
       <p>
-        Scan from the counter and jack in. Crack the password, take control, then unlock the
-        stockroom. A failed gate gives you a sure retry. The guards are a separate problem.
+        Crack the password, take control, then unlock the door. A failed gate gives you a sure
+        retry. The guards are a separate problem.
       </p>
       <h3>Watch the last action</h3>
       <p>
@@ -79,11 +79,14 @@ export function Guide() {
         {rules.cutoff}. A noisy diversion buys {rules.diversion} more turn. Reading takes no time.
       </p>
       <h3>
-        {rules.slots}-slot deck · {rules.loadout.join(" / ")}
+        {run.live
+          ? run.live.programs.join(" / ") || "No programs loaded"
+          : rules.loadout.join(" / ")}
       </h3>
       <p>
-        Worm boosts Backdoor. Armor stays on for the run. Sword hits hard once a turn. Zap works as
-        often as you want. Pathfinder scouts the lower floors and can spare you an ambush.
+        If loaded, Worm boosts Backdoor. Armor stays on for the run. Sword hits hard once a turn.
+        Zap works as often as you want. Pathfinder scouts the lower floors and can spare you an
+        ambush.
       </p>
       <h3>Black ICE</h3>
       <p>
@@ -99,7 +102,11 @@ export function Guide() {
         Roll Interface plus a d10 against the difficulty or the opposing roll. Beat it outright. A
         natural 10 adds a die, a 1 subtracts one. Open the log for the math.
       </p>
-      <p>This is a single house-rule run inspired by RED. Nothing here touches your campaign.</p>
+      {run.live ? (
+        <p>Each move saves to this job. Disconnecting ends your one attempt.</p>
+      ) : (
+        <p>This is a single house-rule run inspired by RED. Nothing here touches your campaign.</p>
+      )}
     </>
   );
 }
@@ -108,7 +115,7 @@ export function RollLog({ run }: { run: Run }) {
   return (
     <>
       <p className="nr-mono">
-        Seed {run.setup.seed} / Interface {run.setup.rank}
+        {!run.live && <>Seed {run.setup.seed} / </>}Interface {run.setup.rank}
       </p>
       {!run.history.length && <p>Scan for access to start the log.</p>}
       <ol>

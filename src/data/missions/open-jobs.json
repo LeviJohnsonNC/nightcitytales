@@ -155,6 +155,7 @@
   ],
   "way": [
     {
+      "reader": true,
       "what": "The door to {room} is steel, wants a staff card, and writes down every card it sees.",
       "dv": 15,
       "knack": "The night cleaners were never given enough cards, so there is one that opens everything hanging behind the fire hose by the back door."
@@ -165,6 +166,7 @@
       "knack": "The camera has been showing the same four minutes since the last power cut. Everybody who works there knows, and nobody has told the boss."
     },
     {
+      "reader": true,
       "what": "{Room} has a keypad on it, and a light above it that goes red for the whole building when the code is wrong.",
       "dv": 15,
       "knack": "The code is the year the place opened, and the year the place opened is on a brass plate by the front door."

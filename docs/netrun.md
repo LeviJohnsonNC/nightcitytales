@@ -52,47 +52,46 @@ Aim for at least 8/10, no zero and no blocker. Record the seed, rank, pressure
 setting, device, best moment and first confusing move. The log shows moves and
 the actual rolls. A broken exit, wrong outcome or unreadable choice blocks a merge.
 
-## Proposed milestone 2 · One live retrieval
+## Milestone 2 · One live retrieval
 
-On a quick retrieval, come across a staff reader beside a locked door.
-Jack in, open it and get out clean, or risk real HP for the guards' routine.
-Back in Life, the door gives way. The player still has to get past the
-guards and take the goods. The ordinary route always remains available.
+After deploying [the NET transaction](../supabase/migrations/20261231010000_net_action.sql),
+start a Streetrat Netrunner. The first newly drawn quick job prefers a reader
+when one fits the tier and employer. Existing offers keep their seeds. Of
+the first 500 seeds, 28 generate playable retrievals and 12 have an eligible
+reader. The deterministic Life test uses retrieval 51 at c3.
 
-1. **Find an eligible door.** Mark staff-card and keypad entries in
-   `open-jobs.json` without changing array order or random draws. Carry that
-   marker through `jobFile`. Require a matching room connection on the site's
-   actual layout, the character on the near side and an unresolved way in.
-   A staffed desk or padlock must never become an electronic lock.
-   Count eligible jobs over a fixed sample before shipping. Supply a repeatable
-   eligible test save so playtesting doesn't require waiting for a random job.
-2. **Use the character's deck.** Check live Interface rank, gear, installed
-   alternatives and owned programs across all creation methods. Worm is a
-   starter choice, so leave it off the bar when absent. Surface missing gear
-   beside the reader. Keep Zap available. Verify rank progression separately
-   before changing the current creator warning or IP rules.
-3. **Reuse the trial.** Pass the live job, its moves, day, HP, deck and a
-   saved dice seed into the existing engine. Keep the tested clock, Hunter
-   and reveals. Remove replay and settings from live runs. Use the site's
-   own image and its actual room names for the feed and return to Life.
-4. **Save each action before revealing it.** Use a versioned campaign receipt,
-   recording the next state and dice cursor with HP and any `job_moved`
-   changes in one transaction. Reject stale turns and replay duplicate
-   requests safely. Resume on reload, block simultaneous Life actions and
-   recover failed saves without rerolling. Check the live injury and defeat
-   flow before enabling damage. The trial's nonlethal cutoff is provisional.
-5. **Show what carried over.** Opening clears `way`. A decoded file teaches
-   the `eyes` lead. Only a separate successful bypass clears `eyes`. Route
-   noise through existing alarm rules. Show a short return receipt and give
-   Life's GM only established facts. No auto-loot or auto-settlement.
+**Playtest in a disposable campaign.** Take the job and travel to its site.
+Look for Interface next to the job card. The physical layout must connect to
+the target room and the obstacle must be a keypad or staff-card lock.
+Approaching the reader is free. Jacking in spends an action and uses this
+job's one connection. You can still resolve the job entirely through Life.
 
-**Completion test.** Play a clean exit and a deep run from the same starting
-save. Reload mid-roll and after exit. Compare the Life card, HP, alarm, guard
-lead and physical access against the ledger. Repeat with a dropped response,
-two tabs, a forced disconnect and low HP. Verify one charge per move, no
-leaked lead, no stranded player and an ordinary route for ineligible characters.
-Recheck desktop and touch, muted and reduced-motion play, and the five scores
-above. Require at least 8/10, no zero and no blocker.
+- Bring Interface Plugs, a deck and Virtuality Goggles. An implanted deck or
+  Virtuality can substitute. Only carried Sword, Worm and Armor appear.
+  Zap remains available. Interface rank comes from the character.
+- Open the door. Reload during a roll and check the log. There should be
+  one result for the move. Leave early or risk the Hunter for the guard file.
+  HP loss is real, with the trial's 1 HP failsafe. Look for the shattering
+  mask, then use Eye-Dee to learn the routine.
+- Return to Life. Check HP, the alarm and which obstacles are left, then
+  reload. Opening clears the way in. Decoding teaches a lead. Nobody has
+  sneaked past the guards, taken the goods or turned the job in for you.
+  Try the lead in your own words. Score with the same five questions above.
+
+**Save contract.** The engine replays a versioned list of inputs against the
+original job, gear, day, HP and move prefix. The mission ID determines the
+seed. The UI commits each action before showing dice. The transaction writes
+HP, any ordinary `job_moved` rows and a final `net_action` together. The request
+ID makes a lost response retryable. The job sequence rejects a stale second
+writer. The campaign view resumes an active run on load. A safe exit, forced
+disconnect or overload ends the attempt. Reloading cannot start a second one.
+The signed-out trial retains its own settings and replay controls.
+
+**Scope.** No general hacking, live combat turns, deck shop or IP changes.
+The game tracks the site. Approaching the reader includes walking up to the
+near side. The feed uses the location artwork with an animated lock overlay.
+The single-player save protocol assumes a trusted rules client as elsewhere
+in Life. Avoid playing other Life actions from a second tab.
 
 ## Boundary of this trial
 

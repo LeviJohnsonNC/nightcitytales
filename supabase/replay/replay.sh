@@ -89,3 +89,6 @@ echo "ok   combat deployment contract"
 
 run "$HERE/shop-deal.test.sql" || exit 1
 echo "ok   shop payment rollback, retry and grants"
+
+run "$HERE/net-action.test.sql" || exit 1
+echo "ok   NET turn ownership, retry and rollback"

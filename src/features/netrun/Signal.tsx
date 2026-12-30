@@ -9,18 +9,26 @@ import {
   DoorClosed,
 } from "lucide-react";
 import { jobAt, type Run } from "@/engine/netrun/afterHours";
+import { sceneArt } from "@/features/life/sceneArt";
 import { PanelWindow } from "./Deck";
 
-function Camera({ open }: { open: boolean }) {
+function Camera({ open, run }: { open: boolean; run: Run }) {
   return (
     <span className="nr-camera" data-open={open}>
-      <img src="/images/life-jobs-v1/h4-service.webp" alt="" />
+      <img
+        src={
+          run.live
+            ? (sceneArt(run.live.file.placeKey).artwork?.src ?? "/images/netrun/node.webp")
+            : "/images/life-jobs-v1/h4-service.webp"
+        }
+        alt=""
+      />
       <span className="nr-panel">
         <i />
         <i />
       </span>
       <span className="nr-cam-tag">
-        <Radio /> Stockroom
+        <Radio /> {run.live?.file.room ?? "Stockroom"}
       </span>
     </span>
   );
@@ -34,9 +42,12 @@ export function Feed({ run }: { run: Run }) {
       <button
         className="nr-feed"
         onClick={() => setZoom(true)}
-        aria-label={"Expand shop feed. Door " + (job.door ? "open" : "locked")}
+        aria-label={
+          (run.live ? "Expand site feed. Door " : "Expand shop feed. Door ") +
+          (job.door ? "open" : "locked")
+        }
       >
-        <Camera open={job.door} />
+        <Camera run={run} open={job.door} />
         <span className={job.door ? "nr-good" : ""}>
           {job.door ? <DoorOpen /> : <DoorClosed />}Door {job.door ? "open" : "locked"}
           <Expand />
@@ -47,12 +58,12 @@ export function Feed({ run }: { run: Run }) {
         </span>
       </button>
       {zoom && (
-        <PanelWindow title="Shop feed" close={() => setZoom(false)}>
-          <Camera open={job.door} />
+        <PanelWindow title={run.live?.file.room ?? "Shop feed"} close={() => setZoom(false)}>
+          <Camera run={run} open={job.door} />
           <p>
             {job.door
-              ? "The stockroom is open. The guards still have a line of sight."
-              : "The stockroom shutters are locked. Reach the control node to open them."}{" "}
+              ? "The door is open. The guards still have a line of sight."
+              : "The door is locked. Reach the control node to open it."}{" "}
             {job.mood}
           </p>
         </PanelWindow>

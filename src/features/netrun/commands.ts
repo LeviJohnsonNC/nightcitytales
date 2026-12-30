@@ -107,6 +107,8 @@ export function guidance(run: Run) {
   if (run.fault) return "The next attempt is guaranteed. It still costs an action.";
   switch (run.floor) {
     case "vault":
+      if (run.live && !run.live.programs.includes("armor"))
+        return "Crack the seal with Backdoor. Pathfinder can prevent an ambush.";
       return "Crack the seal with Backdoor. Load Armor early to soften a surprise bite.";
     case "node":
       return job.door
@@ -117,8 +119,10 @@ export function guidance(run: Run) {
           ? run.setup.pressure && !run.diverted
             ? "Unlock the real door. A noisy diversion buys time."
             : "Send the command to lift the real bolt."
-          : "Seize the switch, then unlock the stockroom.";
+          : "Seize the switch, then unlock the door.";
     case "aisle":
+      if (run.live && !run.live.programs.includes("sword"))
+        return "Zap drains REZ. Slide past the Hunter to dodge a fight.";
       return "Sword recharges next turn. Zap anytime. Drain REZ or Slide away before it bites.";
     case "archive":
       return (

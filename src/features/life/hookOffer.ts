@@ -10,7 +10,9 @@
  * Pure translation between persisted rows and engine shapes. No network, no
  * React, no dice.
  */
+import { readerAt } from "@/engine/netrun/live";
 import {
+  jobFile,
   districtOfPlace,
   findFactionIn,
   generateJob,
@@ -305,6 +307,7 @@ const DROPPED =
 export const droppedIt = (typed: string): boolean => DROPPED.test(typed.replace(/[‘’]/g, "'"));
 
 export type JobSeedFilter = {
+  reader?: boolean;
   /** The work this crew gets offered (`jobTierFor`). */
   tier: JobTier;
   /** Factions hostile to the character: they do not hire them. */
@@ -325,6 +328,8 @@ export function pickJobSeed(
   rng: RNG = Math.random,
   filter?: JobSeedFilter,
 ): number {
+  let local: number | null = null;
+  let wired: number | null = null;
   let fits: number | null = null;
   let hires: number | null = null;
   const side = filter?.from?.from ?? null;
@@ -341,7 +346,15 @@ export function pickJobSeed(
     if (filter && !missionFitsTier(mission, filter.tier)) continue;
     // Their own people's work, if there is any.
     if (side && i < SEED_CANDIDATES / 2 && faction !== side) continue;
-    if (knownDistricts.has(mission.offer?.districtKey ?? "")) return seed;
+    const familiar = knownDistricts.has(mission.offer?.districtKey ?? "");
+    if (filter?.reader) {
+      const file = jobFile(mission);
+      if (file && readerAt(file, [], 1, file.placeKey)) {
+        if (familiar) return seed;
+        wired ??= seed;
+      }
+      if (familiar) local ??= seed;
+    } else if (familiar) return seed;
     fits ??= seed;
   }
   // A die that only ever comes up one way still gets a job.
@@ -350,5 +363,5 @@ export function pickJobSeed(
     next = (next + 1) >>> 0;
     if (!generateJob(next).retired) any = next;
   }
-  return fits ?? hires ?? any;
+  return wired ?? local ?? fits ?? hires ?? any;
 }
