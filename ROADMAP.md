@@ -47,6 +47,11 @@ Garage and The Paper Lantern. Check that the player and threats read quickly on 
 floor. The first-time opening test and timing on an accelerated desktop and a
 physical phone are still open.
 
+The [mobile performance pass](docs/mobile-performance/REVIEW.md) brings Auto, Performance
+and Quality to the apartment and board. Compare turning, walking, aiming and firing on
+the affected iPhone, both at first entry and after ten minutes. Repeat with the same
+character in a saved campaign. Desktop WebKit at phone size covers the local scenes only.
+
 [Player appearance, milestones 1 and 2](docs/character-likeness.md) gives each saved character
 one editable 3D face and build for home and combat. Tested and accepted by the owner.
 [Milestone 3](docs/player-equipment.md) dresses that same character from campaign inventory
@@ -55,7 +60,8 @@ and shows armor wear and weapon swaps. Merged in #573.
 figure. Merged in #575 and tested by the owner.
 [Milestones 5 and 6](docs/player-style.md) add the apartment wardrobe, individual Role gestures,
 physical movement, garment detail and scene lighting. Review a change of clothes at home and a
-weapon change in the same character's next fight. Check a physical phone before tuning performance.
+weapon change in the same character's next fight. Check both on a physical phone before
+tuning performance further.
 
 [The 3D cast](docs/character-models/REVIEW.md) brings the same faces, fitted clothing,
 armor and moving hands to the apartment, allies, opponents and close-ups. The target
