@@ -6067,6 +6067,66 @@
       "alt": "Work lights reach across the empty underground range and its damp access tunnel.",
       "focalPoint": [0.39, 0.4]
     },
+    "life.venue.d4.day": {
+      "src": "/images/life-jobs-v2/d4-day.webp",
+      "alt": "Sun cuts across the exposed walkways and speaker stacks of Totentanz high above the ruins.",
+      "focalPoint": [0.19, 0.13]
+    },
+    "life.venue.d5.day": {
+      "src": "/images/life-jobs-v2/d5-day.webp",
+      "alt": "A chandelier fitted with work lights hangs over the empty chair in a ruined tower lobby.",
+      "focalPoint": [0.65, 0.28]
+    },
+    "life.venue.e2.day": {
+      "src": "/images/life-jobs-v2/e2-day.webp",
+      "alt": "A patched pickup sits beside the open doorway of Chrome Cross in Little China.",
+      "focalPoint": [0.79, 0.51]
+    },
+    "life.venue.e3.day": {
+      "src": "/images/life-jobs-v2/e3-day.webp",
+      "alt": "Morning light reaches the dartboard and medal cases in Little China’s Forlorn Hope.",
+      "focalPoint": [0.21, 0.47]
+    },
+    "life.venue.e5.day": {
+      "src": "/images/life-jobs-v2/e5-day.webp",
+      "alt": "Baskets and washing hang over a busy market beneath the balconies of Prosperity Gardens.",
+      "focalPoint": [0.39, 0.51]
+    },
+    "life.venue.e6.day": {
+      "src": "/images/life-jobs-v2/e6-day.webp",
+      "alt": "A tea seller pours a steaming cup beside a golden cat and rows of herbs at Auntie Mei’s.",
+      "focalPoint": [0.18, 0.62]
+    },
+    "life.venue.e7.day": {
+      "src": "/images/life-jobs-v2/e7-day.webp",
+      "alt": "Sunlight flashes on jade, old cameras and a hanging tooth at Dragon’s Tooth Pawn.",
+      "focalPoint": [0.75, 0.12]
+    },
+    "life.venue.f2.day": {
+      "src": "/images/life-jobs-v2/f2-day.webp",
+      "alt": "Tree-filled terraces rise beneath the sunlit glass dome of Sphere Alpha.",
+      "focalPoint": [0.59, 0.04]
+    },
+    "life.venue.f3.day": {
+      "src": "/images/life-jobs-v2/f3-day.webp",
+      "alt": "Crimson banners and winged stone figures frame the steps of Night City Symphony Hall.",
+      "focalPoint": [0.37, 0.27]
+    },
+    "life.venue.f5.day": {
+      "src": "/images/life-jobs-v2/f5-day.webp",
+      "alt": "An outdoor pool table and patched couches overlook the skyline at Parkside Living.",
+      "focalPoint": [0.68, 0.9]
+    },
+    "life.venue.f8.day": {
+      "src": "/images/life-jobs-v2/f8-day.webp",
+      "alt": "Morning sun catches the compact student rooms and glass lounge at University Cubes.",
+      "focalPoint": [0.53, 0.32]
+    },
+    "life.venue.f9.day": {
+      "src": "/images/life-jobs-v2/f9-day.webp",
+      "alt": "Afternoon sun falls across mismatched sofas and a glowing tabletop at Yewtree.",
+      "focalPoint": [0.56, 0.5]
+    },
     "life.venue.g10.day": {
       "src": "/images/life-jobs-v2/g10-day.webp",
       "alt": "Black glass and gold trim frame the sunlit entrance of the twin Thurgood Towers.",

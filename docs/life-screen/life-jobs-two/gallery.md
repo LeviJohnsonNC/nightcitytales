@@ -52,6 +52,28 @@ Each pair includes one new painting. Its column is marked in **New**. The other 
 | --- | --- | --- | --- |
 | The N54 | Night | [![The N54 in the atlas](../../../public/images/places/the-n54-640.webp)](../../../public/images/places/the-n54.webp) | [![Red beacons mark the skeletal broadcast tower above blue nighttime haze.](../../../public/images/life-jobs-v2/d2-night-512.webp)](../../../public/images/life-jobs-v2/d2-night.webp) |
 | Toggle’s Temple | Day | [![Work lights reach across the empty underground range and its damp access tunnel.](../../../public/images/life-jobs-v2/d3-day-512.webp)](../../../public/images/life-jobs-v2/d3-day.webp) | [![Toggle’s Temple in the atlas](../../../public/images/places/toggles-temple-640.webp)](../../../public/images/places/toggles-temple.webp) |
+| Totentanz | Day | [![Sun cuts across the exposed walkways and speaker stacks of Totentanz high above the ruins.](../../../public/images/life-jobs-v2/d4-day-512.webp)](../../../public/images/life-jobs-v2/d4-day.webp) | [![Totentanz in the atlas](../../../public/images/places/totentanz-640.webp)](../../../public/images/places/totentanz.webp) |
+| Dead Reckoning | Day | [![A chandelier fitted with work lights hangs over the empty chair in a ruined tower lobby.](../../../public/images/life-jobs-v2/d5-day-512.webp)](../../../public/images/life-jobs-v2/d5-day.webp) | [![Dead Reckoning in the atlas](../../../public/images/places/dead-reckoning-640.webp)](../../../public/images/places/dead-reckoning.webp) |
+
+## Little China
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| Chrome Cross | Day | [![A patched pickup sits beside the open doorway of Chrome Cross in Little China.](../../../public/images/life-jobs-v2/e2-day-512.webp)](../../../public/images/life-jobs-v2/e2-day.webp) | [![Chrome Cross in the atlas](../../../public/images/places/chrome-cross-640.webp)](../../../public/images/places/chrome-cross.webp) |
+| Forlorn Hope | Day | [![Morning light reaches the dartboard and medal cases in Little China’s Forlorn Hope.](../../../public/images/life-jobs-v2/e3-day-512.webp)](../../../public/images/life-jobs-v2/e3-day.webp) | [![Forlorn Hope in the atlas](../../../public/images/places/forlorn-hope-640.webp)](../../../public/images/places/forlorn-hope.webp) |
+| Prosperity Gardens Tenements | Day | [![Baskets and washing hang over a busy market beneath the balconies of Prosperity Gardens.](../../../public/images/life-jobs-v2/e5-day-512.webp)](../../../public/images/life-jobs-v2/e5-day.webp) | [![Prosperity Gardens Tenements in the atlas](../../../public/images/places/prosperity-gardens-tenements-640.webp)](../../../public/images/places/prosperity-gardens-tenements.webp) |
+| Auntie Mei’s | Day | [![A tea seller pours a steaming cup beside a golden cat and rows of herbs at Auntie Mei’s.](../../../public/images/life-jobs-v2/e6-day-512.webp)](../../../public/images/life-jobs-v2/e6-day.webp) | [![Auntie Mei’s in the atlas](../../../public/images/places/auntie-meis-640.webp)](../../../public/images/places/auntie-meis.webp) |
+| Dragon’s Tooth Pawn | Day | [![Sunlight flashes on jade, old cameras and a hanging tooth at Dragon’s Tooth Pawn.](../../../public/images/life-jobs-v2/e7-day-512.webp)](../../../public/images/life-jobs-v2/e7-day.webp) | [![Dragon’s Tooth Pawn in the atlas](../../../public/images/places/dragons-tooth-pawn-640.webp)](../../../public/images/places/dragons-tooth-pawn.webp) |
+
+## University District
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| Biotechnica Habitation Sphere Alpha | Day | [![Tree-filled terraces rise beneath the sunlit glass dome of Sphere Alpha.](../../../public/images/life-jobs-v2/f2-day-512.webp)](../../../public/images/life-jobs-v2/f2-day.webp) | [![Biotechnica Habitation Sphere Alpha in the atlas](../../../public/images/places/biotechnica-habitation-sphere-alpha-640.webp)](../../../public/images/places/biotechnica-habitation-sphere-alpha.webp) |
+| Night City Symphony Hall | Day | [![Crimson banners and winged stone figures frame the steps of Night City Symphony Hall.](../../../public/images/life-jobs-v2/f3-day-512.webp)](../../../public/images/life-jobs-v2/f3-day.webp) | [![Night City Symphony Hall in the atlas](../../../public/images/places/night-city-symphony-hall-640.webp)](../../../public/images/places/night-city-symphony-hall.webp) |
+| Parkside Living | Day | [![An outdoor pool table and patched couches overlook the skyline at Parkside Living.](../../../public/images/life-jobs-v2/f5-day-512.webp)](../../../public/images/life-jobs-v2/f5-day.webp) | [![Parkside Living in the atlas](../../../public/images/places/parkside-living-640.webp)](../../../public/images/places/parkside-living.webp) |
+| University Cubes | Day | [![Morning sun catches the compact student rooms and glass lounge at University Cubes.](../../../public/images/life-jobs-v2/f8-day-512.webp)](../../../public/images/life-jobs-v2/f8-day.webp) | [![University Cubes in the atlas](../../../public/images/places/university-cubes-640.webp)](../../../public/images/places/university-cubes.webp) |
+| Yewtree | Day | [![Afternoon sun falls across mismatched sofas and a glowing tabletop at Yewtree.](../../../public/images/life-jobs-v2/f9-day-512.webp)](../../../public/images/life-jobs-v2/f9-day.webp) | [![Yewtree in the atlas](../../../public/images/places/yewtree-640.webp)](../../../public/images/places/yewtree.webp) |
 
 ## The Glen
 
