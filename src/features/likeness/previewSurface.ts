@@ -1,3 +1,4 @@
+import type { Transfer } from "./mounts";
 import type { Frame, V } from "@/features/play/people/frames";
 
 /** Move the centre of a full-length mirror towards a projected tip.
@@ -9,15 +10,26 @@ export function previewCentre(
   heading: number,
   scale: number,
   halfWidth: number,
+  stow?: Transfer,
 ) {
   if (reach <= 0) return 0;
-  const horizontal =
-    (grip.o[0] + grip.y[0] * reach) * Math.sin(heading) +
-    (grip.o[1] + grip.y[1] * reach) * Math.cos(heading);
-  const span = Math.abs(horizontal) * scale;
-  const ease = Math.max(0, span - 0.55) * 0.38;
-  const clear = span + 0.105 - halfWidth;
-  return Math.sign(horizontal) * Math.min(Math.max(0, halfWidth - 0.46), Math.max(ease, clear));
+  const follow = (grip: Frame) => {
+    const horizontal =
+      (grip.o[0] + grip.y[0] * reach) * Math.sin(heading) +
+      (grip.o[1] + grip.y[1] * reach) * Math.cos(heading);
+    const span = Math.abs(horizontal) * scale;
+    const ease = Math.max(0, span - 0.55) * 0.38;
+    const clear = span + 0.105 - halfWidth;
+    return Math.sign(horizontal) * Math.min(Math.max(0, halfWidth - 0.46), Math.max(ease, clear));
+  };
+  if (!stow) return follow(grip);
+  // Meet each weapon from the same centred frame while it turns
+  // around the shoulder. Following an empty hand swings the camera.
+  const { amount: t, start, returning } = stow;
+  const weight = 1 - t * t * (3 - 2 * t);
+  const pan = follow(start.grip);
+  if (!returning || t >= 0.5) return weight * pan;
+  return weight * (pan + (follow(grip) - pan) * (1 - 2 * t));
 }
 
 /** Full figures only need the central portrait. At face distance the

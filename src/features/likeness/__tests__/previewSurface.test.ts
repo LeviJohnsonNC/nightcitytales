@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { bonesOf, REST } from "@/features/play/people/bones";
+import { skeleton } from "@/features/play/people/skeleton";
 import { WORLD } from "@/features/play/people/frames";
 import {
   closeFrame,
@@ -95,6 +97,17 @@ describe("the appearance mirror", () => {
       expect(Math.abs(previewCentre(WORLD, 0.29, angle, 1, view))).toBe(0);
     }
     expect(previewCentre(WORLD, 1.1, Math.PI / 2, 1.05, view)).toBe(0);
+  });
+  it("lets a slung gun leave the mirror without following the loose hand", () => {
+    const start = { ...bonesOf(skeleton(REST, { woman: true, build: 1 })), grip: WORLD };
+    const empty = { ...WORLD, y: [0, -1, 0] as const };
+    const pan = (amount: number, returning = false) =>
+      previewCentre(empty, 1.3, 0, 1, 1.02, { kind: "rifle", start, amount, returning });
+    expect(pan(0)).toBeGreaterThan(pan(0.5));
+    expect(pan(0.5)).toBeGreaterThan(0);
+    expect(pan(1)).toBeCloseTo(0);
+    expect(pan(1, true)).toBeCloseTo(0);
+    expect(pan(0, true)).toBeCloseTo(previewCentre(empty, 1.3, 0, 1, 1.02));
   });
   it("gives input a turn on a slow renderer and always resumes the animation", () => {
     const pace = new PreviewPace();

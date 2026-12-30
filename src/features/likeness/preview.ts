@@ -155,10 +155,10 @@ export class Preview {
     if (keep && previous) {
       const rig = previous;
       rig.bearing = style;
-      if (rig.kind !== kind && !this.paused && !rig.behind) {
+      if (rig.kind !== kind && !this.paused) {
         if (this.swap?.kind === kind) this.swap.parts = layers;
         else {
-          rig.play(changeHands(rig.kind, kind), DRAW_RATE);
+          rig.play(changeHands(rig.kind, kind, rig.behind), DRAW_RATE);
           this.swap = { left: EXCHANGE / DRAW_RATE, kind, parts: layers };
         }
         this.draw();
@@ -270,10 +270,11 @@ export class Preview {
       sx = (sy * height) / width;
     const held =
       !zoom && body.kind
-        ? this.parts.find((p) => !p.mount && p.part.startsWith("held-"))
+        ? this.parts.find((p) => !p.mount && p.part === "held-" + body.kind)
         : undefined;
+    const stow = body.stow;
     const x = held
-      ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx)
+      ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx, stow)
       : 0;
     const matrix = portrait?.matrix ?? [
       -sx,
@@ -308,7 +309,7 @@ export class Preview {
         pocket: body.pocket,
         sight: body.sight,
         release: body.release,
-        stow: body.stow,
+        stow,
         clenched: body.clenched,
         drape: body.drape,
         hairTips: body.hairTips,

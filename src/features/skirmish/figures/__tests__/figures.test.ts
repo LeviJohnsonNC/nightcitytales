@@ -10,6 +10,7 @@ import { MADE } from "@/features/play/people/peopleSheet";
 import { wardrobeOf } from "../../skirmishCast";
 import { Body } from "../body";
 import { Flying } from "../flying";
+import { changeHands } from "../handling";
 import * as moves from "../moves";
 
 const DIR = "public/images/people/figures";
@@ -94,8 +95,8 @@ describe("something flying", () => {
 describe("somebody moving", () => {
   afterEach(() => vi.restoreAllMocks());
   it("holds together however they stand and whatever they do", () => {
-    const { SLIDE, THROW, CUT, FINISH, RELOAD, JACK, SWAP, STUMBLE } = moves;
-    const all = { SLIDE, THROW, CUT, JACK, SWAP, STUMBLE, ...FINISH, load: RELOAD.pistol };
+    const { SLIDE, THROW, CUT, FINISH, RELOAD, JACK, STUMBLE } = moves;
+    const all = { SLIDE, THROW, CUT, JACK, STUMBLE, ...FINISH, load: RELOAD.pistol };
     for (const body of bodies) {
       for (const mode of MODES) {
         body.mode = mode;
@@ -105,7 +106,10 @@ describe("somebody moving", () => {
         }
       }
       body.mode = "ready";
-      for (const [name, move] of Object.entries(all)) {
+      for (const [name, move] of Object.entries({
+        ...all,
+        draw: changeHands(body.kind, "pistol", body.behind),
+      })) {
         body.play(move);
         for (let i = 0; i < 90; i++) {
           body.update(33);

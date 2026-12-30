@@ -80,7 +80,11 @@ export type Manner = "runner" | "rusher" | "heavy" | "ghost" | "suit" | "shield"
 /** Where a shield is while somebody waits behind it: the middle of it, from between their feet.
  * It is strapped to their left arm, and that is where the arm keeps it. */
 export const SHIELD_AT: V = [-0.1, 0.5, 0.92];
-const BEHIND_IT = { left: [-0.04, 0.4, 1.02], leftElbow: [-1, -0.1, -0.2], both: 0 } as const;
+export const BEHIND_IT = {
+  left: [-0.04, 0.4, 1.02],
+  leftElbow: [-1, -0.1, -0.2],
+  both: 0,
+} as const;
 
 // The lead foot takes some of the weight. The belt follows it partway
 // so the knees and the shoulders can turn independently on the draw.
@@ -827,6 +831,8 @@ export type Move = {
   guard?: "armed" | "always";
   /** Which hand needs to leave a weapon to do this. */
   free?: "left" | "both";
+  /** The director changes the visible weapon at this point in the clip. */
+  swap?: { at: number; to: HeldKind | null };
   /** Extension from index to little finger, firing hand first. */
   fingers?: (ms: number) => readonly number[];
   /** The feet leave the floor as they please. */
@@ -1298,25 +1304,6 @@ export const JACK: Move = {
         left: [-0.36, -0.02, 0.98],
       },
     ],
-  ],
-};
-/** Get the weight of the gun away and something else up. */
-export const SWAP: Move = {
-  firm: 34,
-  keys: [
-    [
-      0,
-      {
-        yaw: 16,
-        head: [-10, 10],
-        right: [0.3, -0.06, 0.94],
-        aim: [0.2, 0.2, -0.95],
-        both: 0,
-        left: [-0.12, 0.3, 1.14],
-      },
-    ],
-    [130, { yaw: 22, right: [0.27, -0.16, 0.98] }],
-    [260, { yaw: -8, right: [0.2, 0.22, 1.12], aim: [-0.1, 0.9, 0.3], head: [6, 4] }],
   ],
 };
 /** Feet going out from under them, and one knee stopping it. */

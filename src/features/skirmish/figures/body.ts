@@ -174,10 +174,27 @@ export class Body {
   private sling: Transfer | undefined;
   private lettingGo = 0;
   get release() {
-    return this.rag ? 0 : Math.min(1, this.lettingGo);
+    if (this.rag) return 0;
+    const clip = this.move;
+    // Open both hands before the props trade places and close as the grip lands.
+    if (clip?.move.swap) return Math.min(1, clip.t / 65, (clip.move.keys.at(-1)![0] - clip.t) / 98);
+    return Math.min(1, this.lettingGo);
   }
   get stow() {
-    return this.sling?.kind === this.kind && !this.rag && !this.dropped ? this.sling : undefined;
+    if (!this.kind || this.kind === "claws" || this.rag || this.dropped) return;
+    const clip = this.move;
+    if (clip?.move.swap && clip.exchange) {
+      const { at, to } = clip.move.swap;
+      const returning = this.kind === to && (this.kind !== clip.exchange.from || clip.t >= at);
+      const amount = returning ? (clip.move.keys.at(-1)![0] - clip.t) / 156 : clip.t / (at - 9);
+      return {
+        kind: this.kind,
+        start: returning ? clip.exchange.end : clip.exchange.start,
+        returning,
+        amount: Math.min(1, amount),
+      };
+    }
+    return this.sling?.kind === this.kind ? this.sling : undefined;
   }
   get sight() {
     return this.rag ? 0 : this.now[AT.sight]!;
@@ -242,7 +259,13 @@ export class Body {
   /** Metres off the floor, all of them, when something has put them there. */
   lift = 0;
   private feet: { r: Foot; l: Foot };
-  private move: { move: Move; rows: Row[]; t: number; rate: number } | null = null;
+  private move: {
+    move: Move;
+    rows: Row[];
+    t: number;
+    rate: number;
+    exchange?: { from: HeldKind | null; start: Bones; end: Bones } | undefined;
+  } | null = null;
   private readonly hem = { FR: [0, 0], FL: [0, 0], BL: [0, 0], BR: [0, 0] } as Record<
     keyof Hems,
     [number, number]
@@ -290,12 +313,9 @@ export class Body {
   // --- what they are told -----------------------------------------------------------------
   /** Do something from beginning to end, and then go back to waiting. */
   play(move: Move, rate = 1) {
-    let last = stance(
-      this.mode === "ready" ? "aim" : this.mode,
-      this.manner,
-      this.kind,
-      this.behind,
-    );
+    let last = move.swap
+      ? this.now
+      : stance(this.mode === "ready" ? "aim" : this.mode, this.manner, this.kind, this.behind);
     // A free hand can trail in a slide or catch a landing. A rifle
     // needs both hands on it through the same change of height.
     const grip =
@@ -311,7 +331,7 @@ export class Body {
       if (this.sling?.kind !== this.kind)
         this.sling = { kind: this.kind, start: this.bones, amount: 0, returning: false };
     } else this.sling = undefined;
-    if (move.free && this.kind && this.now[AT.both]! > 0) {
+    if ((move.free || move.swap) && this.kind && this.now[AT.both]! > 0) {
       // Release at the current palm. The support point moves with
       // the gun, so fading it during the reach sweeps through the ribs.
       this.now.set(sub(this.bones.handL.o, [0, 0, this.lift]), AT.left);
@@ -319,6 +339,12 @@ export class Body {
     }
     const rows = move.keys.map(([, pose]) => {
       last = rowOf(pose, last);
+      if (move.swap && (this.mode === "low" || this.mode === "lowAim" || this.mode === "hunker")) {
+        // A crouched fighter reaches for the same point on the jacket.
+        const lower = Math.min(0, this.now[AT.hip + 2]! - 0.865);
+        if (pose.right) last[AT.right + 2]! += lower;
+        if (pose.left) last[AT.left + 2]! += lower;
+      }
       if (grip) {
         last.set(grip.subarray(AT.right, AT.rightFoot), AT.right);
         last.set(grip.subarray(AT.aim, AT.pocket), AT.aim);
@@ -329,7 +355,25 @@ export class Body {
       else if (secure && this.kind === "knife") last.set([-0.11, 0.77, 0.623], AT.aim);
       return last;
     });
-    this.move = { move, rows, t: 0, rate };
+    let exchange;
+    if (move.swap) {
+      this.lettingGo = 0;
+      const target = stance(this.mode, this.manner, move.swap.to, this.behind);
+      // Keep planted feet. Return to the right guard for the incoming prop.
+      const finish = rows.at(-1)!;
+      finish.set(target.subarray(AT.lean, AT.rightFoot), AT.lean);
+      finish.set(target.subarray(AT.aim, AT.pocket), AT.aim);
+      const end = bonesOf(
+        skeleton({ ...poseOf(finish), give: 1 }, this.spec),
+        undefined,
+        WRIST[holdIt(move.swap.to)],
+      );
+      // A two-handed pose can omit the loose wrist in its authored key.
+      // Lead it to the receiver before the support constraint takes over.
+      if (finish[AT.both]! > 0) finish.set(end.handL.o, AT.left);
+      exchange = { from: this.kind, start: this.bones, end };
+    }
+    this.move = { move, rows, t: 0, rate, exchange };
   }
   stop() {
     this.move = null;

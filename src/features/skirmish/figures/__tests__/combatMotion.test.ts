@@ -8,6 +8,7 @@ import { at, dot, len, rad, sub, type Frame, type V } from "@/features/play/peop
 import { bend } from "@/features/play/people/skeleton";
 import { bearing } from "../bearing";
 import { Body } from "../body";
+import { changeHands, EXCHANGE } from "../handling";
 import {
   BUTT,
   CALL,
@@ -206,6 +207,60 @@ describe("using gear during combat", () => {
       expect(fit(actor).handle?.[0] ?? fit(actor).primary).toBeGreaterThan(0.94);
     }
   });
+  it.each([1, 0.56])(
+    "exchanges props on their mounts without snapping the elbows (rate %s)",
+    (rate) => {
+      for (const [old, next, shield] of [
+        ["rifle", "pistol", false],
+        ["pistol", "rifle", false],
+        ["pistol", "launcher", false],
+        ["gatling", "club", false],
+        ["knife", "bow", false],
+        ["heavyPistol", "knife", true],
+      ] as const) {
+        const actor = new Body(
+          { x: 0, y: 0 },
+          Math.PI / 2,
+          { woman: rate === 1, build: 1 },
+          next === "launcher" ? "suit" : "runner",
+          old,
+        );
+        actor.behind = shield;
+        actor.bearing = bearing("solo");
+        actor.settle();
+        actor.play(changeHands(old, next, shield), rate);
+        let previous = fit(actor).bones;
+        let wristStep = 0,
+          elbow = 0;
+        const advance = (ms: number) => {
+          actor.update(ms);
+          const b = fit(actor).bones;
+          wristStep = Math.max(
+            wristStep,
+            len(sub(b.handL.o, previous.handL.o)),
+            len(sub(b.handR.o, previous.handR.o)),
+          );
+          elbow = Math.max(elbow, turn(b.foreL, previous.foreL), turn(b.foreR, previous.foreR));
+          if (shield) expect(len(sub(b.handL.o, [-0.04, 0.4, 1.02]))).toBeLessThan(0.045);
+          previous = b;
+        };
+        const at = EXCHANGE / rate;
+        for (let t = 0; t < at; t += dt) advance(Math.min(dt, at - t));
+        expect(actor.stow).toMatchObject({ kind: old, returning: false, amount: 1 });
+        expect(actor.release).toBe(1);
+        const palm = previous.handL.o;
+        actor.kind = next;
+        expect(actor.stow).toMatchObject({ kind: next, returning: true, amount: 1 });
+        expect(fit(actor).bones.handL.o).toEqual(palm);
+        for (let i = 0; i < 60; i++) advance(dt);
+        expect(actor.stow).toBeUndefined();
+        expect(actor.release).toBe(0);
+        expect(wristStep).toBeLessThan(0.125);
+        expect(elbow).toBeLessThan(40);
+        expect(fit(actor).handle?.[0] ?? fit(actor).primary).toBeGreaterThan(0.94);
+      }
+    },
+  );
   it("clears the correct hand when a fitted launcher is on the firing side", () => {
     for (const side of ["left", "right"] as const) {
       const device = { side, kind: "popup_grenade_launcher" as const, name: "Launcher" };
