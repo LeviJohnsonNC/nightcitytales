@@ -247,3 +247,124 @@ test("an offline ticket waits for a deliberate retry, using one request across r
   expect((await brief(page)).money).toBe(before.money - 40);
   await done();
 });
+
+for (const item of ["panel", "rabbit"] as const)
+  test("carry the purchase into a saved fight and spend it once · " + item, async ({ page }) => {
+    const panel = item === "panel";
+    const phone = page.viewportSize()!.width < 650;
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    const query = panel ? "place=d3&week=5" : "place=k3&week=8";
+    await page.addInitScript(() => localStorage.setItem("combat-muted", "true"));
+    const done = await openLife(page, query);
+    await browse(page);
+    await buyFromSearch(page, panel ? "last stop" : "rabbit");
+    const modal = page.getByRole("dialog");
+    await button(modal, panel ? "Buy · 100eb" : "Buy · 50eb").click();
+    await expect(modal).toBeHidden();
+    const owned = await brief(page);
+    const id = panel ? "last_stop" : "rabbit";
+    expect(owned.items.find((r) => r.item_id === id)?.quantity).toBe(1);
+    // Only entry into the Totentanz encounter is staged. The player starts
+    // with the very same inventory and gets the jump on a single hurt guard.
+    await page.goto("/scene-review?" + query + "&fight", { waitUntil: "domcontentloaded" });
+    const items = button(page, /^Items/);
+    await items.click({ timeout: 60000 });
+    const snapshot = () =>
+      page.evaluate(() => {
+        const rows = JSON.parse(
+          sessionStorage.getItem("counter-fight")!,
+        ) as import("../src/lib/backend").FullEncounter;
+        const player = rows.combatants.find((c) => c.is_player)!;
+        const saved = (
+          player.data as unknown as {
+            skirmish: import("../src/features/skirmish/fightState").SavedFight;
+          }
+        ).skirmish;
+        const { state, built, salvage } = saved;
+        const { tile, pinnedBy } = state.fighters["you"]!;
+        return {
+          id: rows.encounter.id,
+          actions: state.actions,
+          tile,
+          pinnedBy,
+          counts: state.items,
+          built,
+          salvage,
+        };
+      });
+    const initial = await snapshot();
+    expect(initial.counts?.[item]).toBe(1);
+    if (panel) {
+      const brace = button(page, /^Brace it/);
+      await expect(brace).toBeDisabled();
+      if (phone) {
+        // Wait for the camera to frame the four outlined squares on touch.
+        await expect(page.getByText("Choose an open square beside you.")).toBeVisible();
+        await page.touchscreen.tap(334, 257);
+      } else await page.keyboard.press("ArrowRight");
+      await brace.click();
+    } else {
+      expect(initial.pinnedBy).toBeTruthy();
+      await button(page, /^Release Rabbit/).click();
+    }
+    await expect.poll(async () => (await snapshot()).counts?.[item]).toBe(0);
+    const used = await snapshot();
+    expect(used).toMatchObject({
+      actions: initial.actions - 1,
+      tile: initial.tile,
+      pinnedBy: null,
+    });
+    expect(used.built).toHaveLength(panel ? 1 : 0);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(items).toBeVisible({ timeout: 60000 });
+    expect(await snapshot()).toEqual(used);
+    await expect(items).toBeDisabled();
+    // Use actual Luck so the same peaceful win is possible on every roll.
+    await button(page, /^Talk down/).click();
+    for (let i = 0; i < 5; i++) await button(page, "More Luck").click();
+    await expect(page.getByText("Why 100%?")).toBeVisible();
+    await button(page, "Say it").click();
+    const recover = button(page, /^Recover panel/);
+    const leave = panel ? recover : button(page, "Continue");
+    await expect(leave).toBeEnabled({ timeout: 30000 });
+    expect((await brief(page)).items.find((r) => r.item_id === id)?.quantity).toBe(0);
+    const mark = {
+      encounterId: initial.id,
+      day: owned.day,
+      place: "Totentanz",
+      id: "last_stop_0",
+      damage: 0,
+    };
+    if (panel) expect((await snapshot()).salvage).toEqual([mark]);
+    else await expect(recover).toHaveCount(0);
+    await leave.click();
+    await expect(page.locator("#life-intent")).toBeVisible({ timeout: 40000 });
+    const receipts = (await state(page)).events.filter((e) => e.type === "panel_recovered");
+    expect(receipts).toHaveLength(panel ? 1 : 0);
+    if (panel) {
+      expect(receipts[0]).toMatchObject({ id: initial.id, data: { panels: [mark] } });
+      await follow(page, /Visit Steve.s Shed/, /Still here · See Last Stop table/i);
+      await button(page, /Inspect Last Stop table/i)
+        .first()
+        .click();
+      await expect(modal).toContainText("Came through without a scratch.");
+      await page.evaluate(() => {
+        window.localCounter.fail = "lost";
+      });
+      await button(modal, "Buy · 50eb").click();
+      await expect(modal).toBeHidden();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await browse(page);
+      await expect(page.locator(".counter-feature")).not.toContainText("Last Stop");
+      const after = await brief(page);
+      expect(after.money).toBe(owned.money - 50);
+      expect(after.room).toMatchObject({ bill: null });
+      // The starter bag and bottles share this box list with deliveries.
+      const { boxes } = (after.room as { room: { boxes: { good: string }[] } }).room;
+      expect(boxes.filter((box) => box.good === "last_stop_table")).toMatchObject([
+        { mark: { panel: mark } },
+      ]);
+      expect(after.purchases).toHaveLength(2);
+    }
+    await done();
+  });

@@ -166,13 +166,7 @@ function printedText(kind: string, itemId: string): string | null {
   }
 }
 
-function CheckStock({
-  shelf,
-  onOpen,
-}: {
-  shelf: StockedItem[];
-  onOpen: (item: StockedItem) => void;
-}) {
+function CheckStock({ shelf, onOpen }: { shelf: StockedItem[]; onOpen: Inspect }) {
   const [item, setItem] = useState("");
   const query = item.trim();
   const matches = useMemo(() => (query ? shelfMatches(shelf, query) : []), [shelf, query]);
@@ -195,7 +189,7 @@ function CheckStock({
             onKeyDown={(event) => {
               if (event.key === "Enter" && matches.length === 1) {
                 event.preventDefault();
-                onOpen(matches[0]!);
+                onOpen(matches[0]!, event.currentTarget);
               }
             }}
           />
@@ -208,7 +202,7 @@ function CheckStock({
         {!!matches.length && (
           <ul className="mt-2">
             {matches.map((i) => (
-              <ShelfRow key={itemKey(i)} item={i} onOpen={() => onOpen(i)} />
+              <ShelfRow key={itemKey(i)} item={i} onOpen={onOpen} />
             ))}
           </ul>
         )}
@@ -335,14 +329,14 @@ function YourDealings({ shop }: { shop: ShopController }) {
 // The counter: this week's finds, large.
 // ---------------------------------------------------------------------------
 
-function FindCardView({ item, onOpen }: { item: StockedItem; onOpen: () => void }) {
+function FindCardView({ item, onOpen }: { item: StockedItem; onOpen: Inspect }) {
   const card = findCard(item.itemId);
   const piece = item.kind === "home" ? pieceCard(item.itemId) : null;
   const mark = stockMark(item);
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={(e) => onOpen(item, e.currentTarget)}
       className={cn(
         "group relative flex flex-row overflow-hidden border bg-surface text-left sm:flex-col transition-[transform,box-shadow] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none",
         card?.hot
@@ -404,7 +398,7 @@ function Counter({
 }: {
   items: StockedItem[];
   furniture: boolean;
-  onOpen: (item: StockedItem) => void;
+  onOpen: Inspect;
 }) {
   return (
     <section>
@@ -418,7 +412,7 @@ function Counter({
       ) : (
         <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => (
-            <FindCardView key={itemKey(item)} item={item} onOpen={() => onOpen(item)} />
+            <FindCardView key={itemKey(item)} item={item} onOpen={onOpen} />
           ))}
         </div>
       )}
@@ -430,13 +424,13 @@ function Counter({
 // The line and the shelves: rows.
 // ---------------------------------------------------------------------------
 
-function ShelfRow({ item, onOpen }: { item: StockedItem; onOpen: () => void }) {
+function ShelfRow({ item, onOpen }: { item: StockedItem; onOpen: Inspect }) {
   const mark = stockMark(item);
   return (
     <li>
       <button
         type="button"
-        onClick={onOpen}
+        onClick={(e) => onOpen(item, e.currentTarget)}
         className={cn(
           "flex w-full items-center gap-3 border-b border-hairline/60 py-2 text-left hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent",
           !item.available && "opacity-75",
@@ -469,7 +463,7 @@ function Shelves({
   onOpen,
 }: {
   sections: { kind: string; items: StockedItem[] }[];
-  onOpen: (item: StockedItem) => void;
+  onOpen: Inspect;
 }) {
   const [kind, setKind] = useState<string | null>(null);
   const [all, setAll] = useState(false);
@@ -504,9 +498,7 @@ function Shelves({
         {items.length === 0 ? (
           <li className="py-4 text-sm text-text-muted">Nothing on this shelf matches that.</li>
         ) : (
-          items.map((item) => (
-            <ShelfRow key={itemKey(item)} item={item} onOpen={() => onOpen(item)} />
-          ))
+          items.map((item) => <ShelfRow key={itemKey(item)} item={item} onOpen={onOpen} />)
         )}
       </ul>
       {matching.length > items.length && (
@@ -529,7 +521,7 @@ function BackRoom({
 }: {
   shop: ShopController;
   items: StockedItem[];
-  onOpen: (item: StockedItem) => void;
+  onOpen: Inspect;
 }) {
   if (!shop.backRoomClosed && items.length === 0) return null;
   return (
@@ -545,7 +537,7 @@ function BackRoom({
       ) : (
         <ul className="mt-1">
           {items.map((item) => (
-            <ShelfRow key={itemKey(item)} item={item} onOpen={() => onOpen(item)} />
+            <ShelfRow key={itemKey(item)} item={item} onOpen={onOpen} />
           ))}
         </ul>
       )}
@@ -1154,12 +1146,10 @@ export function CounterView({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [mode, setMode] = useState<DetailMode>("review");
-  const returnTo = useRef<{ el: HTMLElement | null; scroll: number } | null>(null);
-  const inspect: Inspect = (item, what = "review") => {
-    returnTo.current = {
-      el: document.activeElement instanceof HTMLElement ? document.activeElement : null,
-      scroll: window.scrollY,
-    };
+  const returnTo = useRef<{ el: HTMLElement; scroll: number } | null>(null);
+  const inspect: Inspect = (item, trigger, what = "review") => {
+    // WebKit doesn't always focus tapped buttons. Remember the actual opener.
+    returnTo.current = { el: trigger, scroll: window.scrollY };
     setMode(what);
     setOpen(itemKey(item));
   };
@@ -1214,7 +1204,7 @@ export function CounterView({
                 form: shop.refill.form,
                 quantity: shop.refill.quantity,
               })}
-              onClick={() => inspect(shop.refill!.item, "refill")}
+              onClick={(e) => inspect(shop.refill!.item, e.currentTarget, "refill")}
             />
           )}
           <div className="counter-controls">
@@ -1363,7 +1353,7 @@ export function CounterView({
                   <Label>Their line · always carried</Label>
                   <ul className="mt-1">
                     {sections.line.map((item) => (
-                      <ShelfRow key={itemKey(item)} item={item} onOpen={() => inspect(item)} />
+                      <ShelfRow key={itemKey(item)} item={item} onOpen={inspect} />
                     ))}
                   </ul>
                 </section>
@@ -1404,7 +1394,7 @@ export function CounterView({
                 e.preventDefault();
                 const back = returnTo.current;
                 if (!back) return;
-                const target = back.el?.isConnected
+                const target = back.el.isConnected
                   ? back.el
                   : document.querySelector<HTMLElement>(".counter-feature");
                 target?.focus({ preventScroll: true });

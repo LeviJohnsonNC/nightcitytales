@@ -68,6 +68,39 @@ describe("one private lead in Life", () => {
       expect(shopLead({ ...swap, context: { ...swap.context, events: [event] } })).toBeNull();
   });
 
+  it("can send you back to Steve with a recovered panel even after a visit this week", () => {
+    const panel = { id: "last_stop_0", encounterId: "won", day: 9, place: "Totentanz", damage: 4 };
+    const events = [
+      { type: "shop_seen", data: { day: 8, vendorId: "home@h3" } },
+      { type: "panel_recovered", data: { panels: [panel] } },
+    ];
+    const input = { ...seed(1), context: { ...seed(1).context, events } };
+    expect(shopLead(input)?.item).toMatchObject({ panel, price: 50, itemId: "last_stop_table" });
+    expect(shopLead({ ...input, hasRoom: false })).toBeNull();
+    expect(
+      shopLead({
+        ...input,
+        context: {
+          ...input.context,
+          events: [
+            ...events,
+            {
+              type: "purchase",
+              data: {
+                vendorId: "home@h3",
+                itemId: "last_stop_table",
+                kind: "home",
+                day: 9,
+                quantity: 1,
+                panel,
+              },
+            },
+          ],
+        },
+      }),
+    ).toBeNull();
+  });
+
   it("lets a real, affordable request beat proximity, without reserving or rolling anything", () => {
     const context: ShopContext = {
       events: [{ type: "shop_interests", data: { needs: ["home"] } }],

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEventHandler } from "react";
 import { ArrowUpRight, ChevronDown, RotateCcw, X } from "lucide-react";
 import { districtOfPlace, getWeapon, shopGreeting, type ShopQuote } from "@/engine";
 import { goodOf } from "@/engine/homeRoom";
@@ -10,7 +10,7 @@ import { demoName, findCard, restockLine, stockMark } from "./shopViewModel";
 import "./counter.css";
 
 export type DetailMode = "review" | "demo" | "refill";
-export type Inspect = (item: StockedItem, mode?: DetailMode) => void;
+export type Inspect = (item: StockedItem, trigger: HTMLElement, mode?: DetailMode) => void;
 
 function greeting(shop: ShopController, item?: StockedItem) {
   if (shop.vendor.keeper && !shop.keeper) return shop.vendor.line;
@@ -124,7 +124,7 @@ export function CounterStory({
           {alternative.map(
             (i) =>
               i && (
-                <button type="button" onClick={() => onOpen(i)} key={i.itemId}>
+                <button type="button" onClick={(e) => onOpen(i, e.currentTarget)} key={i.itemId}>
                   <b>
                     {i.name} · {i.price}eb
                   </b>
@@ -147,7 +147,13 @@ export function CounterStory({
   );
 }
 
-export function Refill({ quote, onClick }: { quote: ShopQuote; onClick: () => void }) {
+export function Refill({
+  quote,
+  onClick,
+}: {
+  quote: ShopQuote;
+  onClick: MouseEventHandler<HTMLButtonElement>;
+}) {
   return (
     <button type="button" className="counter-refill" onClick={onClick}>
       <RotateCcw size={17} aria-hidden />
@@ -219,7 +225,7 @@ export function CounterTop({
             <button
               type="button"
               className="counter-feature"
-              onClick={() => onOpen(item)}
+              onClick={(e) => onOpen(item, e.currentTarget)}
               aria-label={`Inspect ${item.name} · ${item.price}eb`}
             >
               <ItemThumb
@@ -239,7 +245,7 @@ export function CounterTop({
             </button>
             <div className="counter-picks">
               {demo && (
-                <button type="button" onClick={() => onOpen(item, "demo")}>
+                <button type="button" onClick={(e) => onOpen(item, e.currentTarget, "demo")}>
                   {demo}
                 </button>
               )}
@@ -249,7 +255,7 @@ export function CounterTop({
                   <ChevronDown size={13} aria-hidden />
                 </button>
               )}
-              <button type="button" onClick={() => onOpen(item)}>
+              <button type="button" onClick={(e) => onOpen(item, e.currentTarget)}>
                 Review <ArrowUpRight size={16} aria-hidden />
               </button>
             </div>

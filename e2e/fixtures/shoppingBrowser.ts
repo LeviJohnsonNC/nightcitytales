@@ -50,7 +50,11 @@ export async function openLife(page: Page, query: string) {
     "/src/lib/backend/campaigns.ts":
       'import {api} from "' + fixture + '"; export const {appendCampaignEvent,updateCampaign}=api;',
     "/src/lib/backend/index.ts":
-      'import {api} from "' + fixture + '"; export const {' + lifeMethods + "}=api;",
+      'import {api} from "' +
+      fixture +
+      '"; export const {' +
+      lifeMethods +
+      "}=api; export {getActiveFight, saveEncounter, recoveryFiled} from '/e2e/fixtures/shoppingFight.ts';",
     "/src/lib/backend/chatInventory.ts":
       "export const listSceneItems=async()=>[], putSceneItems=async()=>{};",
     "/src/features/life/lifeOracleOps.ts":

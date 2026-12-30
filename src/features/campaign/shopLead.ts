@@ -81,10 +81,14 @@ export function shopLead(input: LeadInput): Lead | null {
     }
     if (!vendor.place || vendor.place === input.here) continue;
     const shop = shelf(input, vendor);
-    if (!shop?.firstLookThisWeek) continue;
+    if (!shop) continue;
+    // A panel can come back from a fight after a visit to Steve this week.
     const options = shop.shelf.filter(
       (i) =>
-        i.available && i.affordable && !i.pickup && (i.forYou || i.panel || i.key === "special"),
+        i.available &&
+        i.affordable &&
+        !i.pickup &&
+        (i.panel || (shop.firstLookThisWeek && (i.forYou || i.key === "special"))),
     );
     if (!options.length) continue;
     const { request, arrival } = planRoute(start, [{ key: vendor.place }]).legs[0]!;
