@@ -1,8 +1,15 @@
 /** What the floor says while the player is making up their mind: how far they can go, what
  * is worth hiding behind when they get there, and what everybody else is about to do. */
 import type Phaser from "phaser";
-import { centreOf, type Point, type Tile } from "@/engine";
-import { SKIRMISH, type Plan, type ShieldLevel, type Side, type Skirmish } from "@/engine/skirmish";
+import { centreOf, coverDestroyed, type Point, type Tile } from "@/engine";
+import {
+  SKIRMISH,
+  isPanel,
+  type Plan,
+  type ShieldLevel,
+  type Side,
+  type Skirmish,
+} from "@/engine/skirmish";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import { squaresOutline } from "./outline";
 
@@ -105,6 +112,42 @@ export function drawPlan(
       pen.closePath().strokePath();
     }
   };
+  // The scenery atlas is immutable. A barricade can appear or be shot
+  // apart at any moment, including the first frame of a resumed fight.
+  for (const panel of state.arena.cover ?? []) {
+    if (!isPanel(panel.id)) continue;
+    const { x, y } = panel.rect;
+    const point = (a: number, b: number, z: number) => at({ x: x + a, y: y + b }, z);
+    const top = (x1: number, x2: number, y1: number, y2: number, h: number, color: number) =>
+      shape(
+        paint,
+        [point(x1, y1, h), point(x2, y1, h), point(x2, y2, h), point(x1, y2, h)],
+        color,
+        1,
+        0,
+      );
+    if (coverDestroyed(panel, state.cover)) {
+      top(0.2, 1.8, 0.6, 1.36, 0.02, 0x394349);
+      top(0.2, 0.8, 0.63, 0.73, 0.03, 0xa66d32);
+      continue;
+    }
+    for (const leg of [0.22, 1.62]) top(leg, leg + 0.16, 0.34, 1.67, 0.04, 0x84989b);
+    const strip = (l: number, r: number, b: number, t: number, color: number) =>
+      shape(
+        paint,
+        [point(l, 1.15, b), point(r, 1.15, b), point(r, 1.15, t), point(l, 1.15, t)],
+        color,
+        1,
+        0,
+      );
+    strip(0.08, 1.92, 0.05, 1.08, 0x0d1824);
+    strip(0.14, 1.86, 0.12, 0.96, 0x15636c);
+    strip(0.13, 1.87, 0.85, 0.99, 0xffae39);
+    strip(0.28, 0.68, 0.27, 0.71, 0xf9e6c2);
+    for (const height of [0.35, 0.52, 0.69]) strip(0.85, 1.65, height, height + 0.04, 0xa5dfda);
+    top(0.08, 1.92, 0.85, 1.15, 1.08, 0x7dded5);
+    if (state.cover[panel.id]) strip(1.18, 1.36, 0.4, 0.64, INK);
+  }
   const square = (t: Tile, inset = 0.06) => {
     const [x, y] = [t.col * 2 + inset, t.row * 2 + inset];
     const w = 2 - inset * 2;

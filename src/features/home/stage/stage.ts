@@ -10,6 +10,8 @@ import {
   finishPrice,
   fitOf,
   flip,
+  cabOccupied,
+  hiredCab,
   goodOf,
   holds,
   HOME_TALL,
@@ -628,9 +630,26 @@ export class HomeStage {
       this.tell(eb ? `Sold for ${eb}eb.` : "Gone. Nobody would pay for it.");
     }
   }
+  private hired = new WeakMap<HomeRoom, HomeRoom>();
+  private asLit(home: HomeRoom) {
+    if (!cabOccupied(home, (id) => id === this.company.catSeat || this.guests.seatedOn(id)))
+      return home;
+    let lit = this.hired.get(home);
+    if (!lit) this.hired.set(home, (lit = hiredCab(home)));
+    return lit;
+  }
   flipIt(id: number) {
     this.noise("switch");
     this.become(flip(this.home, id), false);
+    const item = this.home.items.find((i) => i.id === id);
+    if (item?.good === "cab_light")
+      this.tell(
+        this.asLit(this.home) !== this.home && !item.glow
+          ? "VACANT as soon as the sofa clears."
+          : item.glow
+            ? "HIRED"
+            : "VACANT",
+      );
   }
   hour(hour: Hour) {
     this.painter?.setHour(hour);
@@ -897,7 +916,7 @@ export class HomeStage {
     const zoom = w / ((W + D) * Math.SQRT1_2 + 0.4);
     const now = performance.now();
     painter.setHome(
-      this.home,
+      this.asLit(this.home),
       new Set([...person.hides(this.home), ...this.guests.hides(this.home)]),
     );
     painter.frame(now, { x: at.x, y: at.y, zoom }, (live) => {
@@ -1468,7 +1487,7 @@ export class HomeStage {
       if (this.landing && this.landing.t < 0.2)
         for (const it of withTops(this.home, this.landing.id)) hidden.add(it.id);
     }
-    painter.setHome(shown, before ? undefined : hidden);
+    painter.setHome(before ? shown : this.asLit(shown), before ? undefined : hidden);
     const over = before || tool.kind !== "hand" || this.over < BOXES ? 0 : this.over;
     const clean = this.seen.clear || !!this.print || !!this.city;
     const { at } = person.tall;

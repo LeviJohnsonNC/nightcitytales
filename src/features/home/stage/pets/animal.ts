@@ -182,6 +182,9 @@ export class Animal {
   get size() {
     return this.pet.kind === "cat" ? CAT_SIZE : DOG_SIZE;
   }
+  get perchedOn() {
+    return this.perch?.item;
+  }
   get resting() {
     const s = this.steps[0];
     return !!this.perch || (s?.do === "be" && !!s.rest);

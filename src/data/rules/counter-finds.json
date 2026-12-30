@@ -1,0 +1,28 @@
+{
+  "houseRule": true,
+  "note": "Each seller has one chance per eligible stock week. A find always sits the next week out. The furniture and the conversion take their prices from home-goods.",
+  "oneIn": 3,
+  "needs": {
+    "home": "Something for home",
+    "pin": "Break a pin",
+    "cover": "Bring my own cover"
+  },
+  "gear": [
+    {
+      "id": "rabbit",
+      "vendor": "street@k3",
+      "need": "pin",
+      "name": "Rabbit",
+      "cost": 50,
+      "description": "Marrow's wind-up decoy runs straight into a gunner's sights. Spend one action to break the pin on you or one companion you can see. Nobody moves. One use."
+    },
+    {
+      "id": "last_stop",
+      "vendor": "gun_shop@d3",
+      "need": "cover",
+      "name": "Last Stop",
+      "cost": 100,
+      "description": "One side still has a bus timetable. Spend one action to brace the folded kiosk on an adjacent open square. Both sides can use the cover. It stays put until shot apart. One use."
+    }
+  ]
+}

@@ -2,6 +2,7 @@
  * Typed access to the v1 Night Market catalog in src/data/rules/catalog.json.
  * No value here is inferred: every number is read from the file.
  */
+import finds from "@/data/rules/counter-finds.json";
 import catalogData from "@/data/rules/catalog.json";
 import { describeGadget, readGadget } from "./gadgets";
 import { goodOf } from "./homeRoom/goods";
@@ -164,7 +165,18 @@ const WEAPONS_BY_ID = new Map(WEAPONS.map((w) => [w.id, w]));
 const ARMOR_BY_ID = new Map(ARMOR.map((a) => [a.id, a]));
 const AMMO_BY_ID = new Map(AMMUNITION.map((a) => [a.id, a]));
 const CYBER_BY_ID = new Map(CYBERWARE.map((c) => [c.id, c]));
+// Carried local finds have descriptions and resale values, but do not enter
+// the generic GEAR list used at creation, by the Fixer or in Aftermath.
 const GEAR_BY_ID = new Map(GEAR.map((g) => [g.id, g]));
+for (const { id, name, cost, description } of finds.gear) {
+  GEAR_BY_ID.set(id, {
+    id,
+    name,
+    cost,
+    description,
+    priceCategory: priceCategoryForCost(cost) ?? "",
+  });
+}
 
 export function getWeapon(id: string): CatalogWeapon {
   const w = WEAPONS_BY_ID.get(id);

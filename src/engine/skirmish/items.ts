@@ -5,6 +5,7 @@ import { blast } from "./grenades";
 import { groundOf, lobs, sees } from "./ground";
 import { foeAt, landsOn, LOCKED } from "./kit";
 import { metresOf, shotOdds } from "./odds";
+import { panelAt, panelRefusal } from "./panels";
 import { singe } from "./room";
 import {
   bladeOf,
@@ -18,7 +19,7 @@ import {
 } from "./rules";
 import { away, type Turn } from "./turn";
 import type { Fighter, Odds, Skirmish, SkirmishAction } from "./types";
-import { flies, youIn } from "./who";
+import { flies, youIn, isMate } from "./who";
 
 type Use = Extract<SkirmishAction, { kind: "item" }>;
 /** The ones that are part of them, and can be locked. */
@@ -82,6 +83,13 @@ function besideYou(state: Skirmish, foe: Fighter): Tile | null {
   );
 }
 
+export function rabbitTargets(state: Skirmish) {
+  return Object.values(state.fighters).filter(
+    (f) =>
+      !f.down && (f.id === "you" || (f.side === "you" && (f.id === state.mate?.id || isMate(f)))),
+  );
+}
+
 export function itemRefusal(state: Skirmish, action: Use): string | null {
   const { what: id } = action;
   const left = state.items?.[id];
@@ -94,6 +102,14 @@ export function itemRefusal(state: Skirmish, action: Use): string | null {
   const ground = groundOf(state.arena, state.cover);
   const foe = foeAt(state, action.targetId);
   switch (id) {
+    case "panel":
+      return panelRefusal(state, action.at);
+    case "rabbit": {
+      const target = rabbitTargets(state).find((f) => f.id === (action.targetId ?? "you"));
+      if (!target?.pinnedBy) return "Pick yourself or a companion under a gunner’s pin.";
+      if (target !== you && !sees(ground, you.tile, target.tile)) return "You need to see them.";
+      return null;
+    }
     case "hypo":
     case "bag":
       return you.hp < you.hpMax ? null : "You're not hurt.";
@@ -140,6 +156,17 @@ export function doItem(turn: Turn, action: Use, luck = 0) {
   state.items = { ...state.items, [id]: state.items![id]! - 1 };
   const foe = foeAt(state, action.targetId)!;
   switch (id) {
+    case "rabbit": {
+      const target = state.fighters[action.targetId ?? "you"]!;
+      target.pinnedBy = null;
+      return turn.say({ type: "freed", id: target.id, rabbit: true });
+    }
+    case "panel": {
+      const at = action.at!;
+      const panel = panelAt(state, at);
+      state.arena = { ...state.arena, cover: [...(state.arena.cover ?? []), panel] };
+      return turn.say({ type: "braced", id: you.id, at, coverId: panel.id });
+    }
     case "hypo":
     case "bag": {
       const healed = Math.min(healsFor(state, id), you.hpMax - you.hp);

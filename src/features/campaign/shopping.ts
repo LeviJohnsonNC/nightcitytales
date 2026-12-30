@@ -368,7 +368,7 @@ export function shopShelf(input: {
   const mark = (items: StockedItem[]) =>
     knowsYou && interests.length
       ? items.map((i) =>
-          i.layer === "find" && i.available && answersInterest(i.itemId, interests)
+          i.available && i.key !== "held" && answersInterest(i.itemId, interests)
             ? { ...i, forYou: true }
             : i,
         )
@@ -408,7 +408,12 @@ export function wordAround(input: {
     } catch {
       continue; // a stored seller that no longer exists
     }
-    if (!vendor.place) continue;
+    if (
+      !vendor.place ||
+      hasFlag(input.context.places[vendor.place] ?? startingState(vendor.place), "shut") ||
+      shopBarred(input.context.events, vendor.place, input.day)
+    )
+      continue;
     const { shelf } = shopShelf({
       vendor,
       campaignId: input.campaignId,

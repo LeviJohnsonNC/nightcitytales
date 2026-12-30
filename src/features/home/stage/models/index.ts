@@ -8,6 +8,7 @@ import { GRAND } from "./grand";
 import { GROWING } from "./growing";
 import { HAVING } from "./having";
 import { dogOn } from "../pets/dog";
+import { SALVAGE } from "./salvage";
 import { PETS } from "./pets";
 import { RESTING } from "./resting";
 import { RACK } from "./guns";
@@ -28,6 +29,7 @@ const MAKES: Record<string, Make> = {
   ...TRADES,
   ...RACK,
   ...PETS,
+  ...SALVAGE,
 };
 export const modelled = (good: string) => Object.hasOwn(MAKES, good);
 export type ScreenOn = { corners: readonly [V3, V3, V3, V3]; bright: number };

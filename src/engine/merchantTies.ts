@@ -20,6 +20,8 @@
  * Data: the `holds` block of `place-shops.json`, `houseRule: true`.
  * Pure: ledger rows in, plain objects out.
  */
+import finds from "@/data/rules/counter-finds.json";
+import { goodOf } from "./homeRoom/goods";
 import placeShops from "@/data/atlas/place-shops.json";
 import { checkPercent } from "./checkOdds";
 import { RANGE_BAND_MAX, singleShotDV } from "./combatTables";
@@ -45,11 +47,11 @@ export const HOLD_ENDED_EVENT = "hold_ended";
 // Interests.
 // ---------------------------------------------------------------------------
 
-/** The needs a character can name: the finds' capabilities, and nothing else. */
-export const SHOP_INTEREST_IDS: string[] = Object.keys(GADGET_CAPABILITIES);
+const needs: Record<string, string> = finds.needs;
+export const SHOP_INTEREST_IDS = [...Object.keys(GADGET_CAPABILITIES), ...Object.keys(needs)];
 
 export function interestLabel(id: string): string {
-  return GADGET_CAPABILITIES[id]?.label ?? id;
+  return GADGET_CAPABILITIES[id]?.label ?? needs[id] ?? id;
 }
 
 /** The needs a stored list holds: known ones only, no repeats, at most the cap. */
@@ -74,6 +76,9 @@ export function interestsFrom(events: readonly { type: string; data?: unknown }[
 
 /** True when a find answers one of the character's needs. */
 export function answersInterest(itemId: string, interests: readonly string[]): boolean {
+  if (goodOf(itemId)?.shop) return interests.includes("home");
+  const find = finds.gear.find((g) => g.id === itemId);
+  if (find) return interests.includes(find.need);
   const gadget = readGadget(itemId);
   return !!gadget && interests.includes(gadget.capability);
 }

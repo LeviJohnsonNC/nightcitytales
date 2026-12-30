@@ -34,7 +34,7 @@ export function counterSections(
   deals: readonly string[],
 ): CounterSections {
   const counter = shelf.filter(
-    (i) => i.layer === "find" || i.layer === "piece" || i.key === "held",
+    (i) => i.layer === "find" || i.layer === "local" || i.layer === "piece" || i.key === "held",
   );
   const onCounter = new Set(counter.map((i) => `${i.kind}:${i.itemId}`));
   const rest = shelf.filter((i) => !onCounter.has(`${i.kind}:${i.itemId}`));
@@ -79,6 +79,10 @@ export type StockMark = {
 /** What a row says about its stock, in a word. Null for staple stock, which is simply there. */
 export function stockMark(item: StockedItem): StockMark | null {
   switch (item.key) {
+    case "special":
+      return { text: "One in the shop", title: "Only here, while it lasts.", tone: "theirs" };
+    case "fixture":
+      return { text: "Steve’s own", title: "Steve keeps one until you take it home.", tone: "in" };
     case "ordinary":
       return null;
     case "line":

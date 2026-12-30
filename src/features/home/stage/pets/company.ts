@@ -88,6 +88,9 @@ export class Company {
     if (use === "fill") this.feedingAt = { item, t: 1.8 };
     if (use === "tease") this.throwDot(at, 0.9);
   }
+  get catSeat() {
+    return this.animals.get("cat")?.perchedOn;
+  }
   private readonly animals = new Map<Who, Animal>();
   dot: (Spot & { t: number; side: Spot }) | null = null;
   private feedingAt: { item: number; t: number } | null = null;

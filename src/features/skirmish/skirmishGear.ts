@@ -13,6 +13,7 @@ import {
   pairCost,
   pairNeeds,
   pairWith,
+  rabbitTargets,
   ranksOf,
   refusal,
   roleCostOf,
@@ -417,6 +418,18 @@ const ITEM: Record<ItemId, (state: Hands) => Omit<Words, "label">> = {
     hint: "Pick where it lands.",
     does: `For ${I.flare.rounds} turns whoever is in the light is ${I.flare.tenths * 10}% easier to hit, and ${I.flare.glare * 10}% worse at hitting anybody who is not.`,
   }),
+  rabbit: () => ({
+    needs: "person",
+    verb: "Release Rabbit",
+    hint: "Pick somebody pinned down.",
+    does: "Break a pin on yourself or one companion you can see. Nobody moves. Spent on use.",
+  }),
+  panel: () => ({
+    needs: "square",
+    verb: "Brace it",
+    hint: "Choose an open square beside you.",
+    does: "Plant destructible half cover. Both sides can use it. Get it back as scrap if it survives a win.",
+  }),
   grapple: () => ({
     needs: "square",
     verb: "Go",
@@ -466,7 +479,10 @@ export function itemGear(state: Skirmish, what: ItemId): Gear {
       ? [base]
       : words.needs === "square"
         ? tilesFor(state.arena).map((at) => ({ ...base, at }))
-        : standing(state, "them").map((f) => ({ ...base, targetId: f.id }));
+        : (what === "rabbit" ? rabbitTargets(state) : standing(state, "them")).map((f) => ({
+            ...base,
+            targetId: f.id,
+          }));
   const can = all.filter((a) => !refusal(state, a));
   const { name, cost } = itemOf(what);
   return {

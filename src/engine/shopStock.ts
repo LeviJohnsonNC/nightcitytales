@@ -36,6 +36,8 @@
  *
  * Pure. No React, no backend, no dice except seeded ones.
  */
+import local from "@/data/rules/counter-finds.json";
+import { piecesAt } from "./homeRoom/goods";
 import placeShops from "@/data/atlas/place-shops.json";
 import { seededRng } from "./dice";
 import { gadgetFinds, readGadget, type Gadget } from "./gadgets";
@@ -75,7 +77,15 @@ export function daysToRestock(day: number): number {
   return STOCK_PERIOD_DAYS - ((Math.max(1, Math.trunc(day)) - 1) % STOCK_PERIOD_DAYS);
 }
 
-export const STOCK_LAYERS = ["staple", "line", "unusual", "back_room", "find", "piece"] as const;
+export const STOCK_LAYERS = [
+  "staple",
+  "line",
+  "unusual",
+  "back_room",
+  "find",
+  "piece",
+  "local",
+] as const;
 export type StockLayer = (typeof STOCK_LAYERS)[number];
 
 /**
@@ -98,6 +108,8 @@ export type StockKey =
   | "find"
   | "resold"
   | "piece"
+  | "special"
+  | "fixture"
   | "held";
 
 export type ShelfStock = ShelfItem & {
@@ -152,6 +164,57 @@ function hash(value: string): number {
     h = Math.imul(h, 0x01000193);
   }
   return h >>> 0;
+}
+
+/** Only the run of successes ending this week matters. Every even success
+ * sits out. A missed week, a new request and reopening the counter are all
+ * invisible to this draw. No campaign counter or advancing RNG is needed. */
+export function localFindWeek(seed: string, vendorId: string, period: number) {
+  let show = false;
+  for (let week = period; week >= 0; week--) {
+    const roll = seededRng(hash(`${seed}|${vendorId}|salvage|${week}`))();
+    if (roll >= 1 / local.oneIn) break;
+    show = !show;
+  }
+  return show;
+}
+
+function localStock(input: ShopStockInput, period: number): ShelfStock[] {
+  const { vendor, seed, had, bought } = input;
+  if (!vendor.place) return [];
+  const gear = local.gear.find((g) => g.vendor === vendor.id);
+  const pieces = vendor.deals.includes("home")
+    ? piecesAt(vendor.place).filter((g) => g.offer && g.offer !== "work")
+    : [];
+  if (!gear && !pieces.length) return [];
+  const show = localFindWeek(seed, vendor.id, period);
+  const rows: ShelfStock[] = [];
+  const offer = (
+    kind: "gear" | "home",
+    itemId: string,
+    name: string,
+    price: number,
+    always = false,
+  ) => {
+    if (!always && !show) return;
+    if (kind === "home" && had?.includes(itemId)) return;
+    if (bought?.[stockItemKey({ kind, itemId })]) return;
+    rows.push({
+      kind,
+      itemId,
+      name,
+      price,
+      tier: "unusual",
+      key: always ? "fixture" : "special",
+      layer: "local",
+      available: true,
+      left: 1,
+      roll: null,
+    });
+  };
+  if (gear) offer("gear", gear.id, gear.name, gear.cost);
+  for (const g of pieces) offer("home", g.id, g.name, g.price, g.offer === "always");
+  return rows;
 }
 
 /** The week's one roll of the stock die for one item at one seller. */
@@ -285,6 +348,7 @@ export function shopStock(input: ShopStockInput): ShelfStock[] {
           },
     );
   }
+  out.push(...localStock(input, period));
   const held = input.held;
   if (held) {
     const at = out.findIndex((i) => i.kind === held.kind && i.itemId === held.itemId);
@@ -325,6 +389,7 @@ export function newSinceLastVisit(now: ShelfStock[], before: ShelfStock[]): Shel
  */
 export function unusualOnShelf(stock: ShelfStock[]): ShelfStock[] {
   const rank: Record<StockLayer, number> = {
+    local: 0,
     find: 0,
     back_room: 1,
     piece: 2,

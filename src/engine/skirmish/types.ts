@@ -404,7 +404,8 @@ export type SkirmishEvent =
   | { type: "stagger"; id: string; to: Tile | null }
   | { type: "steady"; id: string }
   | { type: "pinned"; id: string; by: string }
-  | { type: "freed"; id: string }
+  | { type: "freed"; id: string; rabbit?: true }
+  | { type: "braced"; id: string; at: Tile; coverId: string }
   /** `beyond`: there is no getting them back up. */
   | { type: "down"; id: string; by: string; beyond: boolean; bleeds?: number }
   /** A turn less of what they had, that being the last of it, and somebody stopping it. */

@@ -934,7 +934,35 @@ export class Director implements Stage {
           this.pop(event.id, "Pinned", "bad");
           yield 260;
           break;
+        case "braced": {
+          const at = centreOf(event.at);
+          this.camera.frame([at, this.troupe.get(event.id).body.at], 1.6, 380);
+          this.sound.play("blade_out", this.pan(event.id), 0.65);
+          yield 180;
+          this.tell(() => {}, { arena: after.arena, ...(after.items && { items: after.items }) });
+          this.effects?.chips({ ...at, z: 0.15 }, 0xffba48, 7, true);
+          this.pop(event.id, "Half cover", "good");
+          yield 430;
+          break;
+        }
         case "freed":
+          if (event.rabbit) {
+            const start = centreOf(this.told.fighters["you"]!.tile);
+            const to = centreOf(this.told.fighters[event.id]!.tile);
+            this.sound.play("swing", this.pan(event.id), 0.5);
+            this.script.tween(390, (t) => {
+              const p = {
+                x: start.x + (to.x - start.x) * t + Math.sin(t * Math.PI) * 1.2,
+                y: start.y + (to.y - start.y) * t + 0.38 * t,
+                z: 0.16,
+              };
+              this.effects?.glow(p, 0.45, 0xffb658, 100, 1);
+              this.effects?.chips(p, 0xffdf92, 1, true);
+            });
+            yield 390;
+            this.pop(event.id, "Pin broken", "good");
+            yield 300;
+          }
           this.tell((f) => (f[event.id]!.pinnedBy = null));
           break;
         case "stood":
