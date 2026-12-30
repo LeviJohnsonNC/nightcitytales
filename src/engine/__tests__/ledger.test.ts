@@ -399,36 +399,31 @@ describe("turn provenance", () => {
 });
 
 describe("an Improvement Point award survives the round trip", () => {
-  const award = {
-    ip: 30,
-    source: "explorer",
-    descriptor: "Frequent and effective…",
-    fromStandout: false,
-  };
-
   it("reads back what the builder writes", () => {
-    const wire = ipAwardedEventData({
-      award,
-      judgement: { reason: "x" },
-      playstyles: { primary: "explorer", secondary: "socializer" },
-      kind: "life",
-      day: 15,
-    });
+    const wire = ipAwardedEventData({ ip: 40, finished: true, kinds: ["won", "word"], day: 15 });
     expect(readIpAwardedEventData(JSON.parse(JSON.stringify(wire)))).toEqual({
-      ...award,
-      kind: "life",
+      ip: 40,
+      kind: "job",
       day: 15,
-      playstyles: { primary: "explorer", secondary: "socializer" },
+      counted: { finished: true, kinds: ["won", "word"] },
     });
   });
 
-  it("reads every award written before kind and day were kept, as a job with no day", () => {
-    const legacy = {
-      award: { ...award, ip: 40, source: "group" },
-      judgement: {},
-      playstyles: { primary: "warrior", secondary: "roleplayer" },
-    };
-    expect(readIpAwardedEventData(legacy)).toMatchObject({ ip: 40, kind: "job", day: null });
+  it("reads the ones a model judged, and the oldest, as counted by nobody", () => {
+    const award = { ip: 30, source: "explorer", descriptor: "Frequent.", fromStandout: false };
+    const playstyles = { primary: "explorer", secondary: "socializer" };
+    expect(readIpAwardedEventData({ award, playstyles, kind: "life", day: 15 })).toEqual({
+      ip: 30,
+      kind: "life",
+      day: 15,
+      counted: null,
+    });
+    expect(readIpAwardedEventData({ award, judgement: {}, playstyles })).toEqual({
+      ip: 30,
+      kind: "job",
+      day: null,
+      counted: null,
+    });
   });
 
   it("refuses a payload with no award in it", () => {
@@ -442,7 +437,6 @@ describe("pinned goals survive the round trip", () => {
   it("reads back every kind of goal the builder writes", () => {
     const goals = [
       { kind: "skill" as const, skillId: "handgun", specialization: null, level: 7 },
-      { kind: "rank" as const, rank: 5 },
       { kind: "chrome" as const, itemId: "kerenzikov", owned: 0 },
       { kind: "standing" as const, factionId: "tyger_claws" as const, atLeast: 2 },
     ];
@@ -455,11 +449,12 @@ describe("pinned goals survive the round trip", () => {
       readGoalsPinnedEventData({
         goals: [
           { kind: "rank", rank: 6 },
+          { kind: "standing", factionId: "ncpd", atLeast: 2 },
           { kind: "standing", factionId: "not_a_faction", atLeast: 2 },
           { kind: "mystery" },
         ],
       }),
-    ).toEqual([{ kind: "rank", rank: 6 }]);
+    ).toEqual([{ kind: "standing", factionId: "ncpd", atLeast: 2 }]);
     expect(readGoalsPinnedEventData(null)).toEqual([]);
   });
 });

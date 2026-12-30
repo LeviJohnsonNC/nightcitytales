@@ -14,7 +14,7 @@ export * from "./skillAllocation";
 export * from "./skillPresets";
 export * from "./humanity";
 export * from "./cyberwareInstall";
-export * from "./improvementPoints";
+export * from "./climb";
 export * from "./advancement";
 export * from "./lifepath";
 export * from "./outfits";

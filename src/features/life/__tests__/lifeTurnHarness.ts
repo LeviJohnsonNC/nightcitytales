@@ -22,6 +22,7 @@ import {
 } from "@/engine";
 import { onceId } from "@/lib/onceId";
 import type {
+  AwardImprovementPointsPayload,
   Campaign,
   CampaignClock,
   CampaignCyberware,
@@ -333,8 +334,36 @@ export function fakeBackend(db: () => Db) {
       db().campaign.phase = "aftermath";
       return { eventId: row.id, receipt, alreadySettled: false };
     },
+    commitIpAward: async (p: AwardImprovementPointsPayload) => {
+      const last =
+        db()
+          .events.filter((e) => e.type === "ip_awarded")
+          .at(-1)?.seq ?? null;
+      if (p.ip < 10 || p.ip > 80 || p.ip % 10) throw new Error("not a printed tier value");
+      if (last !== p.expected_last_award_seq) throw new Error("awarded since this was judged");
+      if (db().campaign.ip_awarded !== null) throw new Error("already been awarded");
+      event({
+        campaign_id: CAMPAIGN_ID,
+        type: "ip_awarded",
+        summary: p.summary,
+        data: clone(p.data),
+      });
+      db().campaign.ip_awarded = p.ip;
+      const finance = db().character.finance!;
+      return (finance.improvement_points = (finance.improvement_points ?? 0) + p.ip);
+    },
+    spendIpOnRoleRank: async (_id: string, abilityId: string, rank: number, cost: number) => {
+      const held = db().character.roleAbility!;
+      if (held.rank + 1 !== rank) throw new Error(`role ability is at rank ${held.rank}`);
+      const data = { ability_id: abilityId, from_rank: held.rank, to_rank: rank, cost };
+      held.rank = rank;
+      if (db().campaign.status === "active")
+        event({ campaign_id: CAMPAIGN_ID, type: "role_rank_raised", summary: "Rank", data });
+      return 0;
+    },
     closeAftermath: async (_id: string, luck: number) => {
-      Object.assign(db().campaign, { phase: "life", current_mission_id: null });
+      const over = { phase: "life", current_mission_id: null, ip_awarded: null };
+      Object.assign(db().campaign, over);
       db().vitals.luck_current = luck;
     },
     listCurrentJobEvents: async () =>

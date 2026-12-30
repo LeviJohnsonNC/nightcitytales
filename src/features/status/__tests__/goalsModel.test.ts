@@ -6,8 +6,6 @@ const state: GoalState = {
   ip: 50,
   eurobucks: 200,
   skills: [{ skillId: "handgun", level: 4, specialization: null }],
-  roleId: "solo",
-  rank: 4,
   installed: [],
   standings: [{ factionId: "ncpd", standing: -2 }],
 };
@@ -30,11 +28,11 @@ describe("how a goal reads on the rail", () => {
   it("drops a pin the data no longer knows rather than breaking the rail", () => {
     const shown = pinnedProgress(
       [
-        { kind: "rank", rank: 5 },
+        { kind: "skill", skillId: "handgun", specialization: null, level: 5 },
         { kind: "chrome", itemId: "no_such_implant", owned: 0 },
       ],
       state,
     );
-    expect(shown.map((p) => p.label)).toEqual(["Combat Awareness Rank 5"]);
+    expect(shown.map((p) => p.label)).toEqual(["Handgun 5"]);
   });
 });

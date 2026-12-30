@@ -9,14 +9,15 @@
  *
  * What the character said they want stands over all of it, with its three rungs (`WantCard`).
  *
- * It also carries the spend card, because a week of life now earns I.P. and the
- * only other places to spend it were Aftermath and the roster.
+ * It also carries the spend card, because the only other places to spend I.P. are Aftermath and
+ * the roster.
  */
 import { useState } from "react";
 import { Crosshair, Pin, PinOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { MAX_PINNED_GOALS, type GoalProgress } from "@/engine";
+import { effectiveStatsRecord } from "@/features/play/playModel";
 import { SpendIpCard } from "@/features/roster/SpendIpCard";
 import { goalFill, goalGapLabel } from "@/features/status/goalsModel";
 import { formatMoney } from "@/features/status/statusModel";
@@ -172,7 +173,6 @@ export function WithinReachSheet({
           )}
 
           <Section title="Improvement Points" aside={`${ip} IP banked`}>
-            {reach.rank && <GoalRow progress={reach.rank} life={life} />}
             {reach.skills.map((progress) => (
               <GoalRow key={progress.key} progress={progress} life={life} />
             ))}
@@ -181,6 +181,7 @@ export function WithinReachSheet({
           <SpendIpCard
             character={bundle.character}
             improvementPoints={ip}
+            stats={effectiveStatsRecord(bundle.character, bundle)}
             campaignId={bundle.campaign.id}
           />
 

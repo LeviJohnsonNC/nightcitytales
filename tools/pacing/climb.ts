@@ -1,24 +1,20 @@
 /**
- * How long the climb takes, in awards — the pacing check ROADMAP.md owed.
+ * How long the climb takes, in jobs — the pacing check ROADMAP.md owed.
  *
  *   bun run tools/pacing/climb.ts
  *
- * Pure arithmetic over the data files and the engine's own price functions, so
- * it cannot drift from what the game charges. It does NOT know how often a
- * player earns an award or how large (the GM picks printed tiers, `ipJudgement`),
- * so it prints the cost of each rung and how many awards of each printed size
- * it takes, and leaves "how many awards per hour of play" to a person at a
- * table. A number here is a price list read aloud, not a playtest.
+ * Pure arithmetic over the data files and the engine's own functions, so it cannot drift from
+ * what the game does. A job is worth between the two figures `pointsFor` can give a finished one;
+ * how many of the kinds that count happen on a real one is for a person at a table.
  */
-import { roleRankRaiseCost, skillRaiseCost } from "@/engine";
+import { COUNTED, markOf, pointsFor, skillRaiseCost } from "@/engine";
 
 /** An ordinary Skill and one the sheet marks doubleCost. */
 const ORDINARY = "concentration";
 const DOUBLE = "autofire";
-import ipAwards from "@/data/rules/ip-awards.json";
 import jobTiers from "@/data/rules/job-tiers.json";
 
-const SIZES = [20, 30, 40, 50];
+const SIZES = [0, 1, 2, 3].map((n) => pointsFor({ finished: true, kinds: COUNTED.slice(0, n) }));
 const awards = (cost: number, size: number) => Math.ceil(cost / size);
 
 function row(label: string, cost: number): string {
@@ -27,7 +23,7 @@ function row(label: string, cost: number): string {
   ).join("  ")}`;
 }
 
-console.log("Awards needed (each award = a closed job, or seven in-world days of life)\n");
+console.log("Awards needed (each award = a closed job)\n");
 console.log(
   `${"".padEnd(34)}${"cost".padStart(6)}      ${SIZES.map((s) => `awards @${s}`).join("  ")}`,
 );
@@ -38,17 +34,8 @@ for (const to of [1, 3, 5, 7, 10]) {
   console.log(row(`   ...a doubleCost Skill`, skillRaiseCost(DOUBLE, to)));
 }
 
-console.log("\nRole Ability (60 IP x the new Rank, from Rank 4)");
-let running = 0;
-for (let rank = 5; rank <= 10; rank += 1) {
-  const cost = roleRankRaiseCost(rank);
-  running += cost;
-  console.log(row(`Rank ${rank - 1} -> ${rank}`, cost));
-  console.log(row(`   ...cumulative from Rank 4`, running));
-}
-
-console.log("\nWhat the printed tiers award per session (ip-awards.json):");
-console.log(`  ${ipAwards.tiers.map((t) => t.ip).join(", ")} IP`);
+console.log("\nRole Ability (comes by itself, at the points earned in all)");
+for (let rank = 5; rank <= 10; rank += 1) console.log(row(`Rank ${rank}`, markOf(rank)));
 
 console.log("\nWork on offer (job-tiers.json) needs Reputation AND jobs finished:");
 for (const t of jobTiers.tiers) {

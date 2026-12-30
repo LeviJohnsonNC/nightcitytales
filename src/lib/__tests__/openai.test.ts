@@ -1,6 +1,6 @@
 import { generateObject } from "ai";
 import { afterEach, expect, it, vi } from "vitest";
-import { IP_JUDGEMENT_SYSTEM_PROMPT, IpJudgementWireSchema } from "@/features/gm/ipJudgement";
+import { z } from "zod";
 import { evalProvider, modelFor, providerFor } from "../../../evals/runTurn";
 
 const { createOpenAIProvider, textGenerationError, textModelFor } =
@@ -43,7 +43,7 @@ it("sends the same authenticated JSON request to direct OpenAI in play and evals
         {
           index: 0,
           finish_reason: "stop",
-          message: { role: "assistant", content: '{"groupIp":20}' },
+          message: { role: "assistant", content: '{"count":20}' },
         },
       ],
       usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
@@ -54,13 +54,13 @@ it("sends the same authenticated JSON request to direct OpenAI in play and evals
   for (const client of [createOpenAIProvider(apiKey), await providerFor(provider)]) {
     const { object, response } = await generateObject({
       model: client(requested),
-      system: IP_JUDGEMENT_SYSTEM_PROMPT,
-      schema: IpJudgementWireSchema,
-      prompt: "Judge the completed session.",
+      system: "Answer in JSON.",
+      schema: z.object({ count: z.number() }),
+      prompt: "Count them.",
       maxOutputTokens: 400,
       maxRetries: 0,
     });
-    expect(object.groupIp).toBe(20);
+    expect(object.count).toBe(20);
     expect(response.modelId).toBe("served-model");
   }
   expect(transport).toHaveBeenCalledTimes(2);

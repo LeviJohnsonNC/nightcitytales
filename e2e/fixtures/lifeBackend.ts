@@ -12,6 +12,8 @@ const methods = {
   fileStartingItems: true,
   fileStartingEvent: true,
   getStartingEvent: true,
+  commitIpAward: true,
+  spendIpOnRoleRank: true,
   fileStartingStandings: true,
   fileStartingCash: true,
   moveHouse: true,

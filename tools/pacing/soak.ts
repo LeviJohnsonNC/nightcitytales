@@ -69,7 +69,7 @@ function print(rows: SweepRow[]): void {
 
 console.log(
   `Career soak — ${CAREERS} careers a row, ${HORIZON} days, ${START_EB}eb to start, every Role evenly.\n` +
-    "Jobs turn up every N days; I.P. is saved for the Role Rank (second table: Skills). No combat, no\n" +
+    "Jobs turn up every N days; I.P. goes on Skills. No combat, no\n" +
     "ammunition, no doctor:\n" +
     "money out is rent and Lifestyle only, so surpluses are upper bounds.\n",
 );
@@ -93,7 +93,6 @@ for (const style of PLAYSTYLES) {
       playstyle: style,
       daysBetweenJobs: every,
       startingEb: START_EB,
-      spend: "rank",
       careers: CAREERS,
       horizon: HORIZON,
     });
@@ -131,22 +130,6 @@ console.log(
       .filter(Boolean)
       .join("\n"),
 );
-
-console.log("\nI.P. policy, at a job every 7 days (ghost / pro / brawler):");
-const policyRows: SweepRow[] = [];
-for (const style of PLAYSTYLES) {
-  policyRows.push(
-    sweep({
-      playstyle: style,
-      daysBetweenJobs: 7,
-      startingEb: START_EB,
-      spend: "skills",
-      careers: CAREERS,
-      horizon: HORIZON,
-    }).row,
-  );
-}
-print(policyRows);
 
 console.log(
   `\nInvariants: ${violations.length === 0 ? "none broken" : `${violations.length} BROKEN`}`,

@@ -6,8 +6,8 @@
  * pays out (`jobPayment`), what a job's mark on the city is worth as
  * Reputation (`reputationFrom`), what work that Reputation brings
  * (`jobTierFor`, `pickJobSeed`), what rent and the Lifestyle take
- * (`billsDue`), what Improvement Points buy (`roleRankRaiseCost`,
- * `skillRaiseCost`) — each called as the game calls it, never restated. It
+ * (`billsDue`), what a job is worth and the Rank that brings (`pointsFor`,
+ * `climbOf`), what Improvement Points buy (`skillRaiseCost`) — each called as the game calls it, never restated. It
  * exists to answer the questions nobody has been able to play out: how long the
  * climb takes, whether the money ever runs short, whether any road leads
  * nowhere. It is also a soak: every step checks the invariants the rest of the
@@ -15,7 +15,7 @@
  * careers, rather than in somebody's fortieth day.
  *
  * WHAT IT IS NOT. A prediction. The things only a player decides — how loud a
- * job gets, how many people it leaves dead, how large an award the GM judges,
+ * job gets, how many people it leaves dead, how many kinds of thing happened on a job,
  * how often work turns up — are the PLAYSTYLES and PARAMETERS below, stated
  * out loud so a reader can disagree with them. Everything else is the engine's.
  * The baseline charges rent and Lifestyle. No fight is
@@ -26,19 +26,22 @@
  */
 import {
   ROLE_OPENING_IDS,
-  ROLE_RANK_MAX,
-  LIFE_AWARD_EVERY_DAYS,
   DOWNTIME_MONTH_DAYS,
   billsDue,
+  climbOf,
+  COUNTED,
   deedLevel,
   jobPayment,
   jobTierFor,
   missionPayout,
+  LEDGER_EVENTS,
+  ipAwardedEventData,
+  pointsFor,
+  TOP_RANK,
+  type ClimbRow,
   reputationFrom,
-  roleRankRaiseCost,
   seededRng,
   skillRaiseCost,
-  snapToIpTier,
   startingLifestylePlan,
   REPUTATION_CAP,
   REPUTATION_JOB_CAP,
@@ -106,20 +109,33 @@ export const PLAYSTYLES: Playstyle[] = [
   },
 ];
 
-/** What a stretch of life is worth when the GM judges it, as printed tiers. */
-const JOB_AWARD: [number, number][] = [
-  [20, 0.2],
-  [30, 0.35],
-  [40, 0.3],
-  [50, 0.15],
-];
-const LIFE_AWARD: [number, number][] = [
-  [10, 0.4],
-  [20, 0.4],
-  [30, 0.2],
+/** How many of the kinds of thing that count happen on one job (`climb.json`). */
+const KINDS_A_JOB: [number, number][] = [
+  [0, 0.2],
+  [1, 0.35],
+  [2, 0.3],
+  [3, 0.15],
 ];
 
-export type SpendPolicy = "rank" | "skills";
+/** One finished job's points, and the row that is written for them. */
+function aJobsWorth(rng: RNG, seq: number, day: number): { ip: number; row: ClimbRow } {
+  const kinds = COUNTED.slice(0, pickWeighted(KINDS_A_JOB, rng));
+  const ip = pointsFor({ finished: true, kinds });
+  const data = ipAwardedEventData({ ip, finished: true, kinds, day });
+  return { ip, row: { seq, type: LEDGER_EVENTS.ipAwarded, data } };
+}
+/** The job each Rank comes with, counting from 1, over so many finished ones. */
+export function ranksOver(seed: number, jobs: number): Record<number, number> {
+  const rng = seededRng(seed);
+  const awards: ClimbRow[] = [];
+  const came: Record<number, number> = {};
+  for (let job = 1; job <= jobs; job += 1) {
+    awards.push(aJobsWorth(rng, job, job).row);
+    const { due } = climbOf(START_RANK, awards);
+    for (let rank = START_RANK + 1; rank <= due; rank += 1) came[rank] ??= job;
+  }
+  return came;
+}
 
 export type CareerParams = {
   seed: number;
@@ -131,8 +147,6 @@ export type CareerParams = {
   horizon: number;
   /** Eurobucks on day one, left over from creation. */
   startingEb: number;
-  /** What I.P. is spent on first. */
-  spend: SpendPolicy;
 };
 
 /** Six focus Skills, each starting where a character's best ones do. */
@@ -222,7 +236,7 @@ export function playCareer(params: CareerParams): Career {
   let eurobucks = params.startingEb;
   let paidThrough = plan.firstMonthFree ? DOWNTIME_MONTH_DAYS : 0;
   let ip = 0;
-  let lastAwardDay = 0;
+  const awards: ClimbRow[] = [];
   let rank = START_RANK;
   const levels = Array.from({ length: FOCUS_SKILLS }, () => FOCUS_START_LEVEL);
   const receipts: JobSettledEventData[] = [];
@@ -242,39 +256,18 @@ export function playCareer(params: CareerParams): Career {
   let skillLevelsBought = 0;
   let nextJobDay = params.daysBetweenJobs;
 
-  /**
-   * Spend what is banked, by the policy. Both policies SAVE rather than spend
-   * on the other thing: a character who buys every Skill Level on the way never
-   * reaches the Rank, which cost 300 against a Level's 100, and one who saves
-   * for the Rank never raises a Skill — the two ends of what a player chooses.
-   */
+  /** Raise the weakest of the focus Skills whenever there is enough for it. */
   const spendIp = (day: number) => {
     for (let guard = 0; guard < 200; guard += 1) {
       const weakest = levels.indexOf(Math.min(...levels));
-      const rankCost = rank < ROLE_RANK_MAX ? roleRankRaiseCost(rank + 1) : Infinity;
-      const skillCost =
-        levels[weakest]! < 10 ? skillRaiseCost(SKILL_FOR_PRICING, levels[weakest]! + 1) : Infinity;
-      // The one thing the policy is saving for; the other only once that is done.
-      const wants =
-        params.spend === "rank"
-          ? Number.isFinite(rankCost)
-            ? "rank"
-            : "skill"
-          : Number.isFinite(skillCost)
-            ? "skill"
-            : "rank";
-      const cost = wants === "rank" ? rankCost : skillCost;
-      if (!Number.isFinite(cost) || cost > ip) return;
+      if (levels[weakest]! >= 10) return;
+      const cost = skillRaiseCost(SKILL_FOR_PRICING, levels[weakest]! + 1);
+      if (cost > ip) return;
       ip -= cost;
       check(ip >= 0, "I.P. went negative", day);
-      if (wants === "rank") {
-        rank += 1;
-        if (rank >= 5 && first.rank5 === null) first.rank5 = day;
-      } else {
-        levels[weakest] = levels[weakest]! + 1;
-        skillLevelsBought += 1;
-        if (first.skillRaise === null) first.skillRaise = day;
-      }
+      levels[weakest] = levels[weakest]! + 1;
+      skillLevelsBought += 1;
+      if (first.skillRaise === null) first.skillRaise = day;
     }
   };
 
@@ -314,13 +307,13 @@ export function playCareer(params: CareerParams): Career {
       reputation = reputationFrom(receipts).level;
       check(reputation >= before, "Reputation went down", day);
 
-      ip += snapToIpTier(pickWeighted(JOB_AWARD, rng));
-      lastAwardDay = day;
-      spendIp(day);
-    } else if (day - lastAwardDay >= LIFE_AWARD_EVERY_DAYS) {
-      // A week of life with no award is judged on its own, as the game does.
-      ip += snapToIpTier(pickWeighted(LIFE_AWARD, rng));
-      lastAwardDay = day;
+      const worth = aJobsWorth(rng, awards.length, day);
+      ip += worth.ip;
+      awards.push(worth.row);
+      const { due } = climbOf(START_RANK, awards);
+      check(due >= rank, "the Rank went down", day);
+      rank = due;
+      if (rank >= 5 && first.rank5 === null) first.rank5 = day;
       spendIp(day);
     }
 
@@ -358,7 +351,7 @@ export function playCareer(params: CareerParams): Career {
     if (due.months > 0 && first.behind === null) first.behind = day;
 
     check(Number.isFinite(eurobucks), "money is not a number", day);
-    check(rank >= START_RANK && rank <= ROLE_RANK_MAX, `Rank ${rank} out of range`, day);
+    check(rank >= START_RANK && rank <= TOP_RANK, `Rank ${rank} out of range`, day);
     check(
       reputation >= 0 && reputation <= REPUTATION_CAP,
       `Reputation ${reputation} out of range`,
@@ -406,7 +399,6 @@ export type SweepRow = {
   playstyle: string;
   daysBetweenJobs: number;
   startingEb: number;
-  spend: SpendPolicy;
   careers: number;
   violations: number;
   /** Median day, over the careers that got there; `reached` is the share that did. */
@@ -437,7 +429,6 @@ export function sweep(input: {
   playstyle: Playstyle;
   daysBetweenJobs: number;
   startingEb: number;
-  spend: SpendPolicy;
   careers: number;
   horizon: number;
   seed?: number;
@@ -452,7 +443,6 @@ export function sweep(input: {
         daysBetweenJobs: input.daysBetweenJobs,
         horizon: input.horizon,
         startingEb: input.startingEb,
-        spend: input.spend,
       }),
     );
   }
@@ -462,7 +452,6 @@ export function sweep(input: {
     playstyle: input.playstyle.id,
     daysBetweenJobs: input.daysBetweenJobs,
     startingEb: input.startingEb,
-    spend: input.spend,
     careers: careers.length,
     violations: careers.reduce((sum, c) => sum + c.violations.length, 0),
     steady: reach(careers.map((c) => c.first.steady)),

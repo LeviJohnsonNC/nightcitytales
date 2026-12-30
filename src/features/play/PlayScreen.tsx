@@ -26,8 +26,8 @@ import { statusView } from "@/features/status/statusModel";
 import { CampaignHeader } from "./CampaignHeader";
 import type { RollRecord } from "./checkPrompt";
 import { ClosingFrameCard, StoryEndCard } from "./ClosingFrameCard";
-import { IpTallyCard } from "./IpTallyCard";
 import { MobileStatusBar } from "./mobileShell";
+import { ClimbScene } from "@/features/climb/ClimbScene";
 import { ObituaryCard } from "./ObituaryCard";
 import type { PlayBundle } from "./playBundleOps";
 import { RollLine } from "./RollLine";
@@ -304,19 +304,13 @@ function RollHistory({ rolls }: { rolls: RollRecord[] }) {
  * observations the engine read off the ledger is what makes the pressure feel
  * earned rather than arbitrary.
  */
-function SettlementReport({
-  events,
-  shownInTally,
-}: {
-  events: CampaignEvent[];
-  shownInTally?: string | undefined;
-}) {
+function SettlementReport({ events }: { events: CampaignEvent[] }) {
   const view = settlementFrom(events);
   if (!view) return null;
 
   return (
     <section className="space-y-2 border border-border bg-card/50 p-3">
-      {view.approach && view.approach !== shownInTally && (
+      {view.approach && (
         <div className="border-l-2 border-primary pl-3">
           <Label>Your part</Label>
           <p className="text-sm">{view.approach}</p>
@@ -426,19 +420,6 @@ function NameReport({ bundle }: { bundle: PlayBundle }) {
   );
 }
 
-function IpPanel({ play }: { play: ReturnType<typeof usePlay> }) {
-  return (
-    <IpTallyCard
-      heading="declare how you played"
-      awarded={play.ipAwarded}
-      tally={play.ipTally}
-      busy={play.ipBusy}
-      error={play.ipError}
-      onTally={play.tallyIp}
-    />
-  );
-}
-
 function WrapUpCard({
   bundle,
   status,
@@ -456,8 +437,8 @@ function WrapUpCard({
     return (
       <div className="space-y-4">
         <ObituaryCard bundle={bundle} />
-        <SettlementReport events={bundle.events} shownInTally={play.ipTally?.judgement.reason} />
-        <IpPanel play={play} />
+        <SettlementReport events={bundle.events} />
+        <ClimbScene bundle={bundle} />
       </div>
     );
   }
@@ -503,16 +484,9 @@ function WrapUpCard({
         Eurobucks: <span className="font-bold">{bundle.vitals.eurobucks}eb</span> · HP{" "}
         {bundle.vitals.hp_current}/{bundle.vitals.hp_max}
       </p>
-      <SettlementReport events={bundle.events} shownInTally={play.ipTally?.judgement.reason} />
+      <ClimbScene bundle={bundle} />
+      <SettlementReport events={bundle.events} />
       <NameReport bundle={bundle} />
-      {/* Leave the sticky status bar and radio above the IP controls. */}
-      <div
-        id="aftermath-ip"
-        className="scroll-mt-[calc(3.5rem+env(safe-area-inset-top))] lg:scroll-mt-2"
-        tabIndex={-1}
-      >
-        <IpPanel play={play} />
-      </div>
       <div className="space-y-3">
         <p className="text-xs text-muted-foreground">
           The run continues — your eurobucks, wounds and gear carry over. Take the downtime here if
@@ -522,25 +496,12 @@ function WrapUpCard({
           <p className="border-l-2 border-accent bg-accent/5 px-3 py-2 text-sm">{bundle.next}</p>
         )}
         <DowntimePanel campaignId={bundle.campaign.id} character={bundle.character} />
-        {play.ipAwarded === null && (
-          <p id="street-requirement" className="text-sm">
-            <a href="#aftermath-ip" className="font-bold text-primary underline">
-              Tally IP
-            </a>{" "}
-            before returning to the street.
-          </p>
-        )}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
-            aria-describedby={play.ipAwarded === null ? "street-requirement" : undefined}
             onClick={() => play.backToLife()}
-            disabled={play.backToLifeBusy || play.ipAwarded === null}
-            title={
-              play.ipAwarded === null
-                ? "Tally this session's Improvement Points first"
-                : "Return to life between jobs"
-            }
+            disabled={play.backToLifeBusy}
+            title="Return to life between jobs"
           >
             {play.backToLifeBusy ? "Heading out…" : "Back to the street"}
           </Button>

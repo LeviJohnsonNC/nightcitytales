@@ -84,6 +84,7 @@ const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFig
 const { commitStandoffRoll, endStandoff, standoffCheck } = await import("../standoffOps");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { saveLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadClimbing } = await import("@/features/campaign/climbing");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
@@ -577,6 +578,9 @@ describe("the people keeping it", () => {
   });
 });
 
+/** What the game says the job was worth, once it is over. */
+const worth = async () => (await loadClimbing(CAMPAIGN_ID)).last!.lines.map((l) => l.says);
+
 describe("how it ends", () => {
   const cash = () => db.vitals.eurobucks;
   async function gotIt() {
@@ -615,6 +619,7 @@ describe("how it ends", () => {
     expect(cash()).toBe(before + pays);
     expect(db.campaign.phase).toBe("aftermath");
     expect(receipt().findings).toMatchObject([{ observation: "clean" }]);
+    expect(await worth()).toEqual(["You saw the job through", "Nobody ever knew you were there"]);
     await settleOpenJob(CAMPAIGN_ID);
     expect(cash()).toBe(before + pays);
   });
@@ -629,6 +634,7 @@ describe("how it ends", () => {
     const clocks = structuredClone(db.clocks);
     await settleOpenJob(CAMPAIGN_ID);
     expect(receipt().findings.map((f) => f.observation)).toEqual(["seen"]);
+    expect(await worth()).toEqual(["You saw the job through"]);
     expect(db.clocks).toEqual(clocks);
   });
 
@@ -662,5 +668,6 @@ describe("how it ends", () => {
     await settleOpenJob(CAMPAIGN_ID);
     expect(cash()).toBe(had);
     expect(db.campaign.phase).toBe("aftermath");
+    expect(await worth()).toEqual(["You left the job unfinished"]);
   });
 });
