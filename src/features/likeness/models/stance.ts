@@ -128,6 +128,13 @@ function fastener(row: Row, chest: Frame, side: "left" | "right", hand: V, elbow
   row.set(at({ ...chest, o: WORLD.o }, elbow), side === "left" ? AT.leftElbow : AT.rightElbow);
 }
 
+/** Lay one wrist over the other, following the chest through a nod. */
+export function foldArms(row: Row, chest: Frame, pad: number) {
+  fastener(row, chest, "left", [0.025, 0.216 + pad, -0.111], [-0.94, 0.67, -0.93]);
+  fastener(row, chest, "right", [-0.044, 0.232 + pad, -0.028], [0.81, 0.72, -1]);
+  row.set([-0.84, -0.85, 0.06], AT.aim);
+}
+
 export function fittedRest(
   row: Row,
   p: Bearing,
@@ -193,9 +200,7 @@ export function fittedRest(
   if (p.role === "lawman") {
     // Reach over the opposite forearm, with the elbows below the fold.
     const pad = 0.065 * load + (p.coat ? 0.02 : 0);
-    fastener(row, chest, "left", [0.025, 0.216 + pad, -0.111], [-0.94, 0.67, -0.93]);
-    fastener(row, chest, "right", [-0.044, 0.232 + pad, -0.028], [0.81, 0.72, -1]);
-    row.set([-0.84, -0.85, 0.06], AT.aim);
+    foldArms(row, chest, pad);
     return;
   }
   if (p.role === "exec" && behindBack(p)) {

@@ -110,4 +110,50 @@ describe.each([MIN_HEIGHT, MAX_HEIGHT])("home poses at %i cm", (height) => {
     expect(hip).toBeLessThan(0.05);
     expect(b.bones.pelvis.o[2]).toBeGreaterThan(0.91);
   });
+
+  it.each(["call", "shower", "look", "dance"] as const)(
+    "reaches into %s and releases without flipping the arm",
+    (use) => {
+      const b = dweller(height, true);
+      const act = ACTS[use];
+      let closest = 1;
+      for (let i = -30; i < 210; i++) {
+        const last = b.bones;
+        b.as =
+          i < 0
+            ? settling(act.pose(0, 0), (1 + i / 30) * 1.17, false)
+            : i < 180
+              ? { ...act.pose(i / 60, 0), loose: use === "dance" }
+              : settling(act.pose(3, 0), 1 - (1.23 * (i - 180)) / 30, false);
+        b.update(1000 / 60);
+        for (const arm of ["foreR", "foreL", "handR", "handL"] as const) {
+          closest = Math.min(
+            closest,
+            dot(b.bones[arm].y, last[arm].y),
+            dot(b.bones[arm].z, last[arm].z),
+          );
+        }
+      }
+      expect(closest).toBeGreaterThan(Math.cos(Math.PI / 6));
+    },
+  );
+
+  it("changes feet under the dancing hips, with a sole down throughout the phrase", () => {
+    const b = dweller(height, false);
+    let air = 0,
+      right = 0,
+      left = 0;
+    for (let i = 0; i <= 24 * 12; i++) {
+      b.as = { ...ACTS.dance.pose(i / 12, 0), loose: true };
+      b.settle();
+      const { footL, footR, pelvis } = b.bones;
+      const l = footL.o[2] - 0.08,
+        r = footR.o[2] - 0.08;
+      air = Math.max(air, Math.min(l, r));
+      if (pelvis.o[0] > 0.05) left = Math.max(left, l);
+      if (pelvis.o[0] < -0.05) right = Math.max(right, r);
+    }
+    expect(air).toBeLessThan(0.002);
+    expect(Math.min(right, left)).toBeGreaterThan(0.05);
+  });
 });

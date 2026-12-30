@@ -591,7 +591,7 @@ export class Person {
       };
       this.high = doing.at.z * e(t);
       const pose = act.pose(0, z, seat, body.size);
-      body.as = supported ? settling(pose, t * 1.17) : pose;
+      body.as = settling(pose, t * 1.17, supported);
       if (t >= 1) {
         busy.phase = "do";
         busy.t = 0;
@@ -604,7 +604,7 @@ export class Person {
         x: doing.at.x + (doing.stand.x - doing.at.x) * e(t),
         y: doing.at.y + (doing.stand.y - doing.at.y) * e(t),
       };
-      body.as = supported && busy.fromPose ? settling(busy.fromPose, 1 - t * 1.23) : IDLE(0);
+      body.as = busy.fromPose ? settling(busy.fromPose, 1 - t * 1.23, supported) : IDLE(0);
       this.high = doing.at.z * (1 - t);
       if (t >= 1) {
         this.busy = null;
@@ -619,7 +619,7 @@ export class Person {
     }
     body.face = face;
     const pose = act.pose(busy.t, z, seat, body.size);
-    body.as = supported ? { ...pose, loose: true } : pose;
+    body.as = supported || doing.use === "dance" ? { ...pose, loose: true } : pose;
     if (doing.use === "punch") this.box(busy, dt, home);
     if (act.beat && busy.t >= busy.beat) {
       this.hear(act.beat.what, busy.beat ? 1 : 0.6);

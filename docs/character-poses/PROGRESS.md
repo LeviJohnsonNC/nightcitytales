@@ -60,3 +60,9 @@
 - Gesture work saved at `e2563e43`. Replaced the identical chair pose and floating arm with a forward lean, a seated weight shift and a crossed ankle where there is room. High backs, desks, stools and the lounge chair need different clearances. Room height now accounts for the actor scale. Hands meet the keyboard and bike bars and release as the actor stands. Reclining head and hip motion now blends through the transition.
 - Inspected local game renders with the actual furniture at two angles and repeated key shots on a second body. A 259,072-frame sweep at 60 Hz found a short rider using the wrong pose. After the fix, no seated activity loop exceeded 8° per sampled joint per frame. The entry and exit peaks were under 28°. Fourteen new tests at 155 and 200 cm passed. All 1,044 focused tests, typecheck and touched lint passed.
 - Remaining work includes the standing actions. A second sweep found turns of over 140° in the hand or forearm entering and leaving the call and shower gestures. These require a path around the shoulder. Then verify props, run the full gates and prepare visual review.
+
+## 2026-12-30 02:07 UTC
+
+- Seating saved at `9bcd53c6`. Visitors fold their arms to listen and open a hand to talk. Calls, washing, work at the bench and kneeling use the eyes and shoulders. High reaches travel around the shoulder on the way in and out. The dance has three 16-beat phrases, with weight over a planted foot and the hands following the hips.
+- Checked 163,744 standing activity frames across eight builds, plus 159,840 frames leaving at different times. No sampled joint turned more than 20° in 1/60 s. Inspected the visitor poses and dance in game. All 1,054 focused tests passed, including ten more pose checks. Types and targeted lint passed.
+- Next, put props in contact with the fingers and align gaze and timing. Check the full cast, game views, repository gates and review assets.
