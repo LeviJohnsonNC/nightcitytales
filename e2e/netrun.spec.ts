@@ -120,3 +120,26 @@ test("netrun · narrow screens keep the odds distinct from the action, motion fo
   await expect(page.locator(".nr-mask")).toHaveCSS("animation-name", /nr-float/);
   await expect(page.locator(".nr-mask img")).toHaveJSProperty("complete", true);
 });
+
+test("netrun · motion leaves no extra page below a scan or beside a slash", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  async function checkBounds() {
+    await page.locator(".nr-impact").evaluate(async (overlay) => {
+      await Promise.all(overlay.getAnimations({ subtree: true }).map((effect) => effect.finished));
+    });
+    expect(
+      await page.locator("main").evaluate((main) => {
+        const root = document.documentElement;
+        return (
+          root.scrollWidth <= root.clientWidth &&
+          root.scrollHeight <= Math.ceil(main.getBoundingClientRect().height)
+        );
+      }),
+    ).toBe(true);
+  }
+  await scan(page);
+  await checkBounds();
+  await door(page);
+  await moves(page, "Go deeper", "Sword");
+  await checkBounds();
+});
