@@ -1,6 +1,6 @@
 /** Things that are thrown. `skirmish.json`'s `grenades` says what each kind does; this does it,
  * to whoever is there, the player and their own side included. */
-import { holds } from "./cards";
+import { byCard, holds } from "./cards";
 import { coverMaxHp } from "../cover";
 import { centreOf, tileKey, type Tile } from "../grid";
 import { cloudsIn } from "./clouds";
@@ -57,11 +57,14 @@ export function blastArea(
     }),
   };
 }
+/** Whoever has been told to stand clear of what the player throws, and does. */
+const clearOf = (state: Skirmish, id: string) =>
+  holds(state, "stand_clear") && state.fighters[id]!.side === "you";
 /** Everybody one of them would do anything to. */
 export const caughtBy = (state: Skirmish, at: Tile, id: GrenadeId) => {
   const kind = grenadeOf(id);
   return blastArea(state, at, kind.radius, !!kind.breaks).people.filter(
-    (who) => kind.chrome || kind.breaks || burnable(state.fighters[who]!),
+    (who) => !clearOf(state, who) && (kind.chrome || kind.breaks || burnable(state.fighters[who]!)),
   );
 };
 
@@ -77,7 +80,9 @@ export function blast(
   const kind = grenadeOf(id);
   const { damage, radius } = by === "launcher" ? roleMoveOf("fixer", state.rank) : kind;
   const caught = blastArea(state, at, radius, !!kind.breaks);
-  const people = caught.people.map((id) => state.fighters[id]!);
+  const mine = who.id === "you" && (by === "hand" || by === "tube");
+  const clear = mine ? caught.people.filter((id) => clearOf(state, id)) : [];
+  const people = caught.people.filter((id) => !clear.includes(id)).map((id) => state.fighters[id]!);
   const near = (f: Fighter) => metresOf(f.tile, at) <= G.near;
   const slept: string[] = [];
   /** What it does to somebody, before anybody falls over. */
@@ -113,6 +118,7 @@ export function blast(
     kind: id,
     ...(slept.length && { slept }),
   });
+  if (clear.length) byCard(turn, "stand_clear");
   const gently = !kind.kills && (kind.straight || kind.chrome || kind.sleeps);
   // Theirs, going off in their own time, is nobody's to be quick about.
   const reaction = by === "floor" && who.side === "them";

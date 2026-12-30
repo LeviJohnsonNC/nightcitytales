@@ -1,11 +1,15 @@
 /** What each gun, each piece of chrome and each Role's own move is in words, and what it
  * needs pointing at. What any of it does is the engine's; nothing here is a rule. */
 import {
+  beside,
   bladeOf,
+  byHandNow,
+  CARDS,
   chromeOf,
   gunOf,
   grenadeOf,
   healsFor,
+  holds,
   itemOf,
   listens,
   learnedCost,
@@ -234,13 +238,37 @@ type RoleMoves = (typeof SKIRMISH)["roleMoves"];
 const COUNT = ["No", "One", "Two", "Three", "Four"];
 export const roleWords = (who: CharacterId, rank?: number): Words =>
   (ROLE_MOVE[who] as (move: unknown) => Words)(roleMoveOf(who, rank));
+/** The same, with what the player's cards make of it. */
+function roleNow(state: Skirmish): Words {
+  const words = roleWords(state.who, state.rank);
+  if (byHandNow(state))
+    return {
+      label: "One by one",
+      needs: "nothing",
+      does: "With your gun away: go from one of them to the next, a blow at each, for one action.",
+    };
+  const more: string[] = [];
+  if (holds(state, "it_spreads") && !state.done?.includes("it_spreads"))
+    more.push("The first gun you jam, or eyes you kill, whoever is close by gets it too.");
+  if (holds(state, "ugly_thing"))
+    more.push("This turn, whoever is nearest to it shoots at it and not at you.");
+  if (holds(state, "from_over_here"))
+    more.push(
+      `Thrown from up to ${CARDS.from_over_here.metres} metres off, it does ${partDose(state)}.`,
+    );
+  return more.length ? { ...words, does: [words.does, ...more].join(" ") } : words;
+}
+/** What of a dose arrives, when it is thrown. */
+export const partDose = (state: Skirmish): number =>
+  Math.round(roleMoveOf("medtech", state.rank).dose.damage * CARDS.from_over_here.share);
 /** What the next Rank that changes anything here would do for them. */
 export const nextRank = (who: CharacterId, rank: number): string | null => {
   const next = ranksOf(who).find((r) => r.at > rank);
   return next ? `At Rank ${next.at}: ${next.gives}` : null;
 };
-export function roleWay(how: RoleWay, rank?: number): { name: string; does: string } {
-  const { patch, dose } = roleMoveOf("medtech", rank);
+export function roleWay(how: RoleWay, state: Skirmish): { name: string; does: string } {
+  const { patch, dose } = roleMoveOf("medtech", state.rank);
+  const { metres } = CARDS.from_over_here;
   return {
     jam: { name: "Jam the gun", does: "They spend their next turn clearing it." },
     blind: { name: "Kill the eyes", does: "They can hardly hit anything on their next turn." },
@@ -248,7 +276,9 @@ export function roleWay(how: RoleWay, rank?: number): { name: string; does: stri
     patch: { name: "Patch yourself up", does: `${patch.heals} HP, now.` },
     dose: {
       name: "Give them all of it",
-      does: `${dose.damage} damage, and no armor helps. They have to be beside you.`,
+      does: holds(state, "from_over_here")
+        ? `${dose.damage} damage beside you, or ${partDose(state)} from up to ${metres} metres off. No armor helps.`
+        : `${dose.damage} damage, and no armor helps. They have to be beside you.`,
     },
   }[how];
 }
@@ -504,7 +534,7 @@ const COSTS = ["Free", "1 action", "Your whole turn"];
 export function gearOf(state: Skirmish, id: Exclude<GearId, "item">): Gear {
   const words =
     id === "role"
-      ? roleWords(state.who, state.rank)
+      ? roleNow(state)
       : id === "strike"
         ? strikeWords(state)
         : id === "talk"
@@ -568,7 +598,10 @@ export function gearOf(state: Skirmish, id: Exclude<GearId, "item">): Gear {
               ? null
               : (state.chrome[id] ?? 0),
     // A Rank is something only somebody out of the game has more of to look forward to.
-    next: id === "role" && !state.setup ? nextRank(state.who, state.rank ?? 0) : null,
+    next:
+      id === "role" && !state.setup && !byHandNow(state)
+        ? nextRank(state.who, state.rank ?? 0)
+        : null,
     cost:
       id === "learned" && state.learned!.as === "bruiser"
         ? "1 action, and your turn is over"

@@ -55,6 +55,6 @@ describe("the scene after a job", () => {
     expect(taking(seen({ over: true }))).toEqual([]);
   });
   it("says so when the cards for their Role are not there yet", () => {
-    expect(seen({ roleId: "solo" }, { owed: [], waiting: 2 })).toContain("2 cards are being kept");
+    expect(seen({ roleId: "nomad" }, { owed: [], waiting: 2 })).toContain("2 cards are being kept");
   });
 });

@@ -386,11 +386,24 @@ export function handOf(input: {
     const to = now ? Infinity : (came.get(rank) ?? -1);
     const from = came.get(rank - 1) ?? -1;
     const between = (after: number) => rows.filter((r) => r.seq > after && r.seq < to);
-    const ways = [...new Set([...waysOf(between(from)), ...waysOf(between(-1)), ...made])];
+    const done = [...new Set([...waysOf(between(from)), ...waysOf(between(-1))])];
     const free = CARDS.filter((c) => !gone.has(c.id));
-    const played = ways.flatMap((way) =>
-      free.filter((c) => c.by === way).map((c): Dealt => ({ ...c, because: way })),
-    );
+    const nth = (ways: readonly Way[], n: number) =>
+      ways.flatMap((way) =>
+        free
+          .filter((c) => c.by === way)
+          .slice(n, n + 1)
+          .map((c): Dealt => ({ ...c, because: way })),
+      );
+    // What they do comes before how they said they work, and a card for each thing they do before
+    // a second for any of it.
+    const all = [done, made.filter((w) => !done.includes(w))].flatMap((ways) => [
+      ...nth(ways, 0),
+      ...nth(ways, 1),
+    ]);
+    // Two cards for the same thing is no choice.
+    const [first] = all;
+    const played = [first, all.find((c) => c.by !== first?.by) ?? all[1]];
     const theirs = free
       .filter((c) => c.by === roleId)
       .map((c): Dealt => ({ ...c, because: "role" }));

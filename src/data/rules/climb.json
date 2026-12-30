@@ -98,6 +98,82 @@
       "name": "Slip away",
       "by": "unseen",
       "does": "Hiding in a fight never costs you an action."
+    },
+    "one_after_another": {
+      "name": "One after another",
+      "by": "solo",
+      "does": "With your gun away, clearing the room is you going from one to the next, by hand."
+    },
+    "count_them_off": {
+      "name": "Count them off",
+      "by": "solo",
+      "does": "When you tell them how it ends, one of them leaves, whether it works or not."
+    },
+    "it_spreads": {
+      "name": "It spreads",
+      "by": "netrunner",
+      "does": "The first gun you jam in a fight, or eyes you kill, whoever is close by gets it too.",
+      "metres": 6
+    },
+    "wipe_the_tape": {
+      "name": "Wipe the tape",
+      "by": "netrunner",
+      "does": "The first thing you get wrong on every job, nobody noticed, and you can try it again."
+    },
+    "ugly_thing": {
+      "name": "Loud, ugly thing",
+      "by": "tech",
+      "does": "The turn you put your turret down, whoever is nearest to it shoots at it and not at you.",
+      "falls": 1
+    },
+    "for_parts": {
+      "name": "For parts",
+      "by": "tech",
+      "does": "Win a fight, and every gun they leave on the floor is worth 40eb to you.",
+      "each": 40
+    },
+    "from_over_here": {
+      "name": "From over here",
+      "by": "medtech",
+      "does": "You can get nearly half a dose into somebody from 8 metres off.",
+      "metres": 8,
+      "share": 0.45
+    },
+    "stitches": {
+      "name": "Stitches",
+      "by": "medtech",
+      "does": "Walk away from a fight, and you get back half of what it took out of you.",
+      "share": 0.5
+    },
+    "heads_down": {
+      "name": "Heads down",
+      "by": "far",
+      "does": "Shoot somebody down, and the nearest of the others doesn't dare to move."
+    },
+    "in_the_way": {
+      "name": "In the way",
+      "by": "close",
+      "does": "Shots that miss you hit whoever you are up close with."
+    },
+    "stand_clear": {
+      "name": "Stand clear",
+      "by": "blast",
+      "does": "Nothing you throw ever touches you, or anybody on your side."
+    },
+    "your_turn": {
+      "name": "Your turn",
+      "by": "company",
+      "does": "Once a turn, when you put somebody down, whoever is with you takes a shot at the next one."
+    },
+    "hear_me_out": {
+      "name": "Hear me out",
+      "by": "talk",
+      "does": "In a fight, anybody badly hurt will listen to you, not only the last one standing."
+    },
+    "who_was_that": {
+      "name": "Who was that",
+      "by": "unseen",
+      "does": "The first shot you take from hiding in a fight doesn't give you away."
     }
   }
 }

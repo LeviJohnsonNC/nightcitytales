@@ -27,6 +27,7 @@ import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import type { GmAnswer } from "./gm/schema";
 import { onTheJob, type LifeJob } from "./lifeJob";
 import type { LifeStory } from "./lifeStory";
+import { WIPED, WIPED_SAYS, wipes } from "./wiped";
 import { fightOnStory, readUpOnStory, settleStory, settleStoryRoll } from "./lifeStoryOps";
 
 type Step = Omit<JobMove, "missionId" | "day">;
@@ -42,6 +43,7 @@ function inWords(job: LifeJob, step: Step): string {
     step.taken && `You have ${the}.`,
     step.lost && `They have ${the} back.`,
     step.settled && "That is dealt with.",
+    step.wiped && WIPED,
     step.alarm && "Somebody there has noticed something.",
     step.ended === "delivered" && `You handed over ${the}.`,
     step.ended === "sold" && `You sold ${the}.`,
@@ -72,6 +74,8 @@ export type RolledOnJob = {
   got?: string;
   kept?: string;
   also: string[];
+  /** It went wrong and nobody will ever know. */
+  wiped?: true;
 };
 
 /**
@@ -96,6 +100,11 @@ export async function settleJobRoll(
     // Somebody going about it badly is somebody they notice, while there is anybody to.
     if (!here || now.inHand || !now.guards.length || now.alarm >= ALARM.most)
       return { job, also: [], ...(reaching && { kept: job.file.the }) };
+    if (wipes(bundle.cards, job.moves))
+      return {
+        ...{ job: await step(bundle, job, { wiped: true }), also: [WIPED_SAYS], wiped: true },
+        ...(reaching && { kept: job.file.the }),
+      };
     const after = await step(bundle, job, { alarm: ALARM.found });
     const { mood } = jobNow(job.file, after.moves, bundle.clock.day);
     return { job: after, also: [mood], ...(reaching && { kept: job.file.the }) };

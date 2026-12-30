@@ -61,6 +61,7 @@ import {
   wayOf,
   waysAt,
   waysOf,
+  beside,
   youIn,
   type BladeId,
   type Fighter,
@@ -77,7 +78,14 @@ import {
   costOfHiding,
 } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { askFor, gearRadius, type Gear, type GearAction, type GearId } from "./skirmishGear";
+import {
+  askFor,
+  gearRadius,
+  partDose,
+  type Gear,
+  type GearAction,
+  type GearId,
+} from "./skirmishGear";
 import { burningDown, rigsAt, type Rig, type RigWay } from "./roomModel";
 import { FLOORS, PLACES } from "./skirmishPlaces";
 import { thingAt } from "./skirmishWords";
@@ -388,7 +396,10 @@ export function gearShot(
     };
   }
   if (gear.id === "cyberarm") return { tenths: 10, damage: range(cyberarm.damage, cyberarm.into) };
-  if (how === "dose") return { tenths: 10, damage: [dose.damage, dose.damage] as const };
+  if (how === "dose") {
+    const n = beside(youIn(state).tile, foe.tile) ? dose.damage : partDose(state);
+    return { tenths: 10, damage: [n, n] as const };
+  }
   return null;
 }
 

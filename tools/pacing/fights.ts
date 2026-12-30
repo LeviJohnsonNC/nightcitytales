@@ -98,7 +98,8 @@ for (const role of list("roles", "fixer"))
                 cards,
                 process.argv.includes("--mate"),
               );
-              const plays = arg("plays", "") as "blast" | "far" | "close" | "unseen" | "";
+              const plays = arg("plays", "") as
+                NonNullable<Parameters<typeof playedOut>[2]>["plays"] | "";
               const { state, events } = playedOut(start, rng, {
                 role: true,
                 ...(plays && { plays }),

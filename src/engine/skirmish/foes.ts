@@ -9,6 +9,8 @@ import { dangersOf, stops } from "./dangers";
 import { bossOf, boxed, finishes, landing, wakeable } from "./bosses";
 import { dash, keepClose } from "./goals";
 import { giveBack, swapIds } from "./mate";
+import { CARDS } from "./cards";
+import { groundOf, sees } from "./ground";
 import { outOfIt } from "./room";
 import { lobAt } from "./lobs";
 import { getClear, pushItOver, withTheRoom } from "./schemes";
@@ -21,6 +23,20 @@ import { mannerIn, prey, rank, reachOf, rivals, standing, youIn } from "./who";
 import { flight } from "./nerve";
 import { movedTo, notices, quietly, searchFor } from "./stealth";
 
+/** The turret somebody turns on in the turn it goes up, for a Tech who has made it that loud:
+ * the nearest few who can see it, and nobody with a mind of their own to lose, or in charge. */
+export function lured(state: Skirmish, who: Fighter): Fighter | null {
+  if (state.loud !== state.round || state.lent) return null;
+  const ground = groundOf(state.arena, state.cover);
+  const turret = standing(state, "you").find((f) => f.role === "turret");
+  if (!turret) return null;
+  const off = (f: Fighter) => metresOf(f.tile, turret.tile);
+  const falls = standing(state, "them")
+    .filter((f) => !f.turned && !f.boss && sees(ground, f.tile, turret.tile))
+    .sort((a, b) => off(a) - off(b))
+    .slice(0, CARDS.ugly_thing.falls);
+  return falls.includes(who) ? turret : null;
+}
 export function planFor(state: Skirmish, who: Fighter): Plan {
   const plan = whatNow(state, who);
   if (!who.boss || who.staggered) return plan;
@@ -36,7 +52,8 @@ export function planFor(state: Skirmish, who: Fighter): Plan {
   };
 }
 function whatNow(state: Skirmish, who: Fighter): Plan {
-  const against = rivals(state, who);
+  const noisy = lured(state, who);
+  const against = noisy ? [noisy] : rivals(state, who);
   // Whoever is nearest is who they go for when there is nobody to shoot.
   const closest = [...against].sort(
     (a, b) => metresOf(who.tile, a.tile) - metresOf(who.tile, b.tile),

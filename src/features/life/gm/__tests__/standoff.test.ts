@@ -262,6 +262,34 @@ describe("getting out of a fight on a roll", () => {
     expect(resume(live, savedFight(live)!).cards).toEqual(["one_more_word"]);
   });
 
+  it("loses one of them to a Solo who counts them off, whether it worked or not", async () => {
+    for (const has of [false, true]) {
+      db = freshDb({ location: "g2", eurobucks: 200 });
+      ground = { scene: null, fight: null };
+      Object.assign(db.character.character, { role: "solo" });
+      if (has)
+        db.events.push({
+          ...{
+            id: "card-count_them_off",
+            campaign_id: CAMPAIGN_ID,
+            summary: "",
+            beat_id: null,
+            seq: 0,
+          },
+          ...{
+            type: "card_taken",
+            data: cardTakenEventData({ rank: 5, took: "count_them_off", left: "next" }),
+          },
+          created_at: "",
+        } as never);
+      await stop();
+      await roll("role", LOW);
+      const { now } = await facing();
+      expect(now.standoff.against).toHaveLength(has ? 1 : 2);
+      expect(now.standoff.gone).toHaveLength(has ? 1 : 0);
+    }
+  });
+
   it("hits first, and has a move more to do it with", async () => {
     await stop();
     await roll("strike", HIGH);

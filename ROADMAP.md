@@ -1365,8 +1365,8 @@ Graded on what a player experiences, not on what the engine models somewhere.
 
 **3. Role Rank — shipped, and since replaced.** Ranks are no longer bought. They come by
 themselves from the points a job was worth, with a card to pick at each
-([the plan](docs/leveling-plan.md), part 1 built 2026-12-30, up to Rank 7 and with cards for
-a Fixer). `spend_ip_on_role_rank` is still what writes one, at a cost of 0. What follows is how it was.
+([the plan](docs/leveling-plan.md), parts 1 and half of 2 built 2026-12-30, up to Rank 7 and with cards
+for a Fixer, Solo, Netrunner, Tech and Medtech). `spend_ip_on_role_rank` is still what writes one, at a cost of 0. What follows is how it was.
 
 - `spend_ip_on_role_rank` (migration `20261002030000`) buys one Rank at 60 I.P.
   times the new Rank (`ip-costs.json`, so Rank 4 → 5 is 300), up to 10. It

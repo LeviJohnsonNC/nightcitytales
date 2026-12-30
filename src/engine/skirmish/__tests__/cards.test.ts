@@ -1,7 +1,22 @@
 /** What a card does in a fight: each one with it and without it, by the rules everything else
  * goes by. */
 import { describe, expect, it } from "vitest";
-import { act, beside, costOfThrow, lend, reachOf, refusal, spent, youIn, type Skirmish } from "..";
+import {
+  act,
+  beside,
+  caughtBy,
+  costOfThrow,
+  lend,
+  listens,
+  lured,
+  planFor,
+  reachOf,
+  refusal,
+  spent,
+  turretSpots,
+  youIn,
+  type Skirmish,
+} from "..";
 import type { CardId } from "../../climb";
 import { seededRng } from "../../dice";
 import { fightAt } from "./anywhere";
@@ -157,6 +172,208 @@ describe("Slip away", () => {
   });
 });
 
+/** Somebody of that Role in the same place, with the same people. */
+const asA = (role: string, n: number, cards?: CardId[], more: object = {}) =>
+  structuredClone(fight(n, cards, more, { role }));
+const foesOf = (s: Skirmish) => s.order.filter((id) => s.fighters[id]!.side === "them");
+const SURE = () => 0.75;
+
+describe("One after another", () => {
+  it("is the same button by hand, with a blow at everybody within reach", () => {
+    const by = (cards?: CardId[]) => {
+      const s = lined(cards);
+      s.who = "solo";
+      s.special = 1;
+      return s;
+    };
+    expect(refusal(by(), { kind: "role" })).toBe("Get a gun out first.");
+    const s = by(["one_after_another"]);
+    const { state, events } = act(s, { kind: "role" }, SURE);
+    expect(events.filter((e) => e.type === "strike")).toHaveLength(foesOf(s).length);
+    expect(state.outcome).toBe("won");
+    expect(told(events)).toHaveLength(1);
+  });
+  it("still shoots, for somebody with a gun out", () => {
+    const s = asA("solo", 0, ["one_after_another"]);
+    const seen = act(s, { kind: "role" }, SURE).events;
+    expect(seen.some((e) => e.type === "volley")).toBe(true);
+  });
+});
+
+describe("It spreads", () => {
+  it("is whoever is close by as well, the first time and no other", () => {
+    let both = 0;
+    for (let n = 0; n < PLACES.length; n++) {
+      const [plain, s] = [asA("netrunner", n), asA("netrunner", n, ["it_spreads"])];
+      const [one, two] = foesOf(s);
+      for (const it of [plain, s])
+        Object.assign(it.fighters[two!]!, { tile: { ...it.fighters[one!]!.tile } });
+      const jam = { kind: "role", how: "jam", targetId: one! } as const;
+      if (refusal(s, jam)) continue;
+      const jammed = (x: Skirmish) =>
+        foesOf(x).filter((id) => x.fighters[id]!.trouble === "jammed").length;
+      const after = act(s, jam, SURE);
+      expect(jammed(act(plain, jam, SURE).state)).toBe(1);
+      expect(jammed(after.state)).toBe(2);
+      expect(told(after.events)).toHaveLength(1);
+      const third = { kind: "role", how: "blind", targetId: one! } as const;
+      if (!refusal(after.state, third))
+        expect(told(act(after.state, third, SURE).events)).toEqual([]);
+      both++;
+    }
+    expect(both).toBeGreaterThan(1);
+  });
+});
+
+describe("Loud, ugly thing", () => {
+  it("has whoever is nearest to it going for it, on the turn it goes down and no longer", () => {
+    for (let n = 0; n < PLACES.length; n++) {
+      const s = asA("tech", n, ["ugly_thing"]);
+      // Beside them, which is where somebody who wants it noticed would put it.
+      const at = turretSpots(s)[0]!;
+      const { state } = act(s, { kind: "role", at }, SURE);
+      const sure = foesOf(state).filter((id) => lured(state, state.fighters[id]!));
+      expect(sure.length).toBeLessThanOrEqual(1);
+      for (const id of sure) expect(planFor(state, state.fighters[id]!).targetId).toBe("turret");
+      const later = { ...state, round: state.round + 1 };
+      expect(foesOf(later).some((id) => lured(later, later.fighters[id]!))).toBe(false);
+    }
+  });
+});
+
+describe("From over here", () => {
+  it("is part of a dose at somebody across the room, and all of one beside them", () => {
+    const s = asA("medtech", 0, ["from_over_here"]);
+    const [id] = foesOf(s);
+    const you = youIn(s);
+    const dose = { kind: "role", how: "dose", targetId: id! } as const;
+    const hurt = (cols: number, cards: readonly CardId[] = ["from_over_here"]) => {
+      const x = structuredClone({ ...s, cards });
+      Object.assign(x.fighters[id!]!, {
+        ...{ hp: 60, hpMax: 60 },
+        tile: { col: you.tile.col + cols, row: you.tile.row },
+      });
+      const why = refusal(x, dose);
+      return why ?? 60 - act(x, dose, SURE).state.fighters[id!]!.hp;
+    };
+    const near = [-3, 3].find((c) => typeof hurt(c) === "number")!;
+    expect(hurt(near)).toBe(15);
+    expect(hurt(near, [])).toBe("You have to be beside them.");
+    expect(hurt(Math.sign(near))).toBe(34);
+    expect(hurt(Math.sign(near) * 5)).toBe("Too far for that.");
+  });
+});
+
+describe("Heads down", () => {
+  it("pins the nearest of the others when one of them is shot down, and nobody by hand", () => {
+    let pinned = 0;
+    for (let n = 0; n < PLACES.length; n++) {
+      const s = structuredClone(fight(n, ["heads_down"]));
+      Object.assign(youIn(s), { aims: [40, 40] });
+      for (const id of foesOf(s)) Object.assign(s.fighters[id]!, { hp: 1, armor: 0 });
+      const targetId = foesOf(s).find((id) => !refusal(s, { kind: "shoot", targetId: id }));
+      if (!targetId) continue;
+      const { state, events } = act(s, { kind: "shoot", targetId }, SURE);
+      const held = foesOf(state).filter((id) => state.fighters[id]!.pinnedBy === "you");
+      expect(held.length).toBe(told(events).length);
+      expect(held.length).toBeLessThanOrEqual(1);
+      pinned += held.length;
+    }
+    expect(pinned).toBeGreaterThan(0);
+    const { events } = act(
+      lined(["heads_down"]),
+      { kind: "strike", targetId: foesOf(lined())[0]! },
+      SURE,
+    );
+    expect(told(events)).toEqual([]);
+  });
+});
+
+describe("In the way", () => {
+  it("is one of theirs beside the player who gets what missed, and never whoever fired it", () => {
+    let hit = 0;
+    for (let n = 0; n < 30; n++) {
+      const start = fight(
+        n,
+        ["in_the_way"],
+        {},
+        { blades: [{ itemId: "heavy_melee", total: 13 }] },
+      );
+      const { events } = playedOut(start, seededRng(n), { plays: "close" });
+      for (const e of events) {
+        if (e.type !== "shot" || !e.stray) continue;
+        hit++;
+        expect(e.targetId).toBe("you");
+        expect(e.impacts.some((i) => i.grade === "miss")).toBe(true);
+        expect(e.through!.at(-1)!.id).not.toBe(e.id);
+      }
+    }
+    expect(hit).toBeGreaterThan(2);
+  });
+});
+
+describe("Stand clear", () => {
+  it("lets them throw one at their own feet, and does nothing for what somebody else throws", () => {
+    const s = lined(["stand_clear"]);
+    const plain = lined();
+    const at = youIn(s).tile;
+    const drop = { kind: "throw", at, what: "frag" } as const;
+    expect(caughtBy(plain, at, "frag")).toContain("you");
+    expect(caughtBy(s, at, "frag")).not.toContain("you");
+    const { state, events } = act(s, drop, SURE);
+    expect(youIn(state).hp).toBe(youIn(s).hp);
+    expect(told(events)).toHaveLength(1);
+    expect(state.outcome).toBe("won");
+  });
+});
+
+describe("Your turn", () => {
+  it("is one shot from whoever is with them, once a turn", () => {
+    const mine = { friend: "smg", told: true, as: "trigger" };
+    let shots = 0;
+    for (let n = 0; n < 20; n++) {
+      const { events } = playedOut(fight(n, ["your_turn"], mine), seededRng(n), {});
+      let said = 0;
+      events.forEach((e, i) => {
+        if (e.type === "turn") said = 0;
+        if (e.type !== "card") return;
+        expect(++said).toBe(1);
+        const next = events[i + 1];
+        expect(next).toMatchObject({ type: "shot", id: e.id, reaction: true });
+        shots++;
+      });
+    }
+    expect(shots).toBeGreaterThan(5);
+  });
+});
+
+describe("Hear me out", () => {
+  it("is anybody badly hurt, with the rest of them still up", () => {
+    const [plain, card] = [structuredClone(fight(0)), structuredClone(fight(0, ["hear_me_out"]))];
+    const id = foesOf(card)[0]!;
+    expect(listens(card, card.fighters[id]!)).toBe(false);
+    for (const s of [plain, card]) s.fighters[id]!.hp = 3;
+    expect(listens(plain, plain.fighters[id]!)).toBe(false);
+    expect(listens(card, card.fighters[id]!)).toBe(true);
+  });
+});
+
+describe("Who was that", () => {
+  it("is still hidden after the first shot, and not after the second", () => {
+    for (const cards of [undefined, ["who_was_that"] as CardId[]]) {
+      const s = structuredClone(fight(0, cards));
+      const targetId = foesOf(s).find((id) => !refusal(s, { kind: "shoot", targetId: id }))!;
+      for (const id of foesOf(s)) Object.assign(s.fighters[id]!, { dazed: "blind", hp: 90 });
+      s.hidden = { at: { ...youIn(s).tile } };
+      const one = act(s, { kind: "shoot", targetId }, SURE);
+      expect(!!one.state.hidden).toBe(!!cards);
+      expect(told(one.events)).toHaveLength(cards ? 1 : 0);
+      if (!cards) continue;
+      expect(act(one.state, { kind: "shoot", targetId }, SURE).state.hidden).toBeFalsy();
+    }
+  });
+});
+
 it("breaks nothing, whatever else is done around them", () => {
   const all: CardId[] = [
     "within_reach",
@@ -165,10 +382,22 @@ it("breaks nothing, whatever else is done around them", () => {
     "easy_throw",
     "heads_up",
     "slip_away",
+    "heads_down",
+    "in_the_way",
+    "stand_clear",
+    "your_turn",
+    "hear_me_out",
+    "who_was_that",
+    "one_after_another",
+    "it_spreads",
+    "ugly_thing",
+    "from_over_here",
   ];
+  const ROLES = ["fixer", "solo", "netrunner", "tech", "medtech"];
   for (let n = 0; n < 40; n++) {
     const rng = seededRng(n + 70);
-    let s = fight(n, all, n % 2 ? { friend: "smg", told: true, as: "trigger" } : {});
+    const mate = n % 2 ? { friend: "smg", told: true, as: "trigger" } : {};
+    let s = fight(n, all, mate, { role: ROLES[n % ROLES.length] });
     for (let i = 0; i < 60 && !s.outcome; i++) s = act(s, anything(s, rng), rng).state;
     expect(s.cards).toEqual(all);
   }

@@ -705,7 +705,8 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   to do what its one sentence says: in a fight it is `skirmish/cards.ts` and one line in the rule it bends, and outside
   one it is read off `bundle.cards`. Measure a new one with `tools/pacing/fights.ts --cards none,<card>` (no kind of
   fight won more than about 10 in 100 more often). A card that only helps when something fails hardly ever comes up for
-  somebody good at it. Ranks stop at `top` until there is harder work to meet them, and only a Fixer is dealt cards so far.
+  somebody good at it. Ranks stop at `top` until there is harder work to meet them, and only the Roles with a card of
+  their own in `climb.json` are dealt any (Fixer, Solo, Netrunner, Tech and Medtech so far; the others wait and lose none).
 - `src/features/narration/` owns the prompt text Life's two prompts SHARE (the GM's, and the
   older narrator's behind "Suggest actions"); what follows was learned when there was a Job
   prompt as well.
