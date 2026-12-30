@@ -129,8 +129,15 @@ export function settling(pose: Stand, fraction: number, supported = true) {
   const t = ease(fraction);
   const bend = 4 * t * (1 - t);
   const target = poseOf(mixRows(rowOf(STANDING), rowOf(pose), t));
-  if (supported) target.lean = (target.lean ?? 0) + 12 * bend;
-  else {
+  if (supported) {
+    target.lean = (target.lean ?? 0) + 12 * bend;
+    if ((pose.lean ?? 0) < -60) {
+      // Take the arm off the face and over the chest as the other
+      // elbow props the sleeper up. A straight line cuts through the
+      // ribs halfway between the mattress and the standing pose.
+      target.right = add(target.right, [0.13 * bend, 0.444 * bend, 0.216 * bend]);
+    }
+  } else {
     for (const hand of ["left", "right"] as const) {
       const end = pose[hand];
       if (!end) continue;

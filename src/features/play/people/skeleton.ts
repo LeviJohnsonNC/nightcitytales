@@ -6,6 +6,7 @@ import {
   add,
   at,
   dot,
+  cross,
   len,
   mix,
   mul,
@@ -61,8 +62,11 @@ export type Bent = Record<"ar" | "al" | "lr" | "ll", V>;
 /** Two bones from `a` reaching for `b`, bending towards `pole`. */
 export function bend(a: V, b: V, l1: number, l2: number, pole: V, last?: V) {
   const to = sub(b, a);
-  const reach = Math.min(len(to), (l1 + l2) * 0.996);
-  const dir = unit(to);
+  // The target can pass through the socket when an action reverses.
+  // Stay inside the two-link chain's reachable annulus at both limits.
+  const distance = len(to);
+  const reach = Math.max(Math.abs(l1 - l2) + 0.0001, Math.min(distance, (l1 + l2) * 0.996));
+  const dir: V = distance > 1e-7 ? mul(to, 1 / distance) : [0, 1, 0];
   if (last) {
     // The nearer it is asked to bend along itself, the more it stays as it was.
     const way = unit(pole);
@@ -71,7 +75,11 @@ export function bend(a: V, b: V, l1: number, l2: number, pole: V, last?: V) {
   }
   const x = (l1 * l1 - l2 * l2 + reach * reach) / (2 * reach);
   const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
-  const side = unit(sub(pole, mul(dir, dot(pole, dir))));
+  const offset = sub(pole, mul(dir, dot(pole, dir)));
+  const side =
+    len(offset) > 1e-7
+      ? unit(offset)
+      : unit(cross(dir, Math.abs(dir[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
   return { joint: add(a, add(mul(dir, x), mul(side, h))), end: add(a, mul(dir, reach)), side };
 }
 

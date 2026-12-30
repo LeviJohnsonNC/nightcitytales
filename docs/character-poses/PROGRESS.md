@@ -84,3 +84,10 @@
 - Belt work saved at `77a6ee1e`. Fitted the raised shoulder over a rotating arc between vest and arm. Used two existing bytes per vertex and kept the sewn boundaries fixed. Rounded the elbow through a bend and joined both cuffs to the wrist. Reversed the inward-facing left leather band. Both delivered body files reproduced identically on a second bake.
 - Compared the reach in Chromium and WebKit. Added mesh checks for both tiers, wrist weights and normals. The first focused run caught an expectation that only fingers could use those bytes on the body. The test now validates the shoulder tag and bone pair as well. The repeat passed all 1,061 tests in 59 files, typecheck and touched ESLint.
 - Next, resolve abrupt rolls in combat actions. A 51,298-frame sample found several arm changes of over 170° in one frame, including the guard arm during a punch. Preserve impact timing, then finish the cast review, motion reel, full checks and PR.
+
+## 2026-12-30 03:14 UTC
+
+- Fitted shoulders and cuffs saved at `11a56332`. Kept one hinge for both halves of a folded arm and constrained the wrist at the inner reach limit. Reworked windups, hits and recoveries, including both hands on the sword through the cut. Carried the guard through jumps, slides, dodges and stumbles with weapons. Added tests for hand and hip travel, the guard, strike positions, elbow length and fitted grips.
+- Replayed 47 action and loadout combinations over 215 looks at 60 Hz (848,390 frames), then the four evasive moves with 16 loadouts (946,000 frames). Largest sampled turn in each set was under 46° and 41° respectively. Pistol reloads were the fastest hand change. Existing hit tests passed.
+- The first focused run caught four failures as sleepers sat up. The hand now goes over the chest. Reran 259,072 furniture frames and 305,532 interrupted exits. The next run passed 1,068 tests, typecheck and touched lint.
+- Next, fix props in actions that need a free hand. A separate stress pass on utility actions found overlap and palm flips when gear is equipped. Then complete the review, full gates and PR.

@@ -6,7 +6,7 @@ import type { HeldKind } from "@/features/play/people/figureParts";
 import { at, rad, type V } from "@/features/play/people/frames";
 import { armReach, shoulderOffset, type Proportions } from "@/features/play/people/skeleton";
 import { inStride, type Bearing } from "./bearing";
-import { holdIt, stance, type Manner } from "./moves";
+import { holdIt, movingGuard, type Manner } from "./moves";
 import { AT, carryGuard, ribCage, rowOf, type Row, type Stand } from "./pose";
 import { rollFoot } from "./stroll";
 
@@ -102,7 +102,8 @@ export function gait(
   const swing = Math.cos((beat - 0.17) * Math.PI * 2);
   const hold = holdIt(kind);
   const carry = !behind && kind && kind !== "knife" && kind !== "claws";
-  const grip = carry ? stance("ready", manner, kind, false) : undefined;
+  const ride = 0.012 * twice(-0.045) * way.bounce;
+  const grip = carry ? movingGuard(manner, kind, false, { swing, ride }) : undefined;
   const far = hard * way.arms;
   const lean = 8 + hard * (5 + 8 * way.lean) + low * 10;
   const yaw = grip ? grip[AT.yaw]! + 5 * swing * far : (behind ? -14 : 0) + 11 * swing * far;
@@ -142,17 +143,7 @@ export function gait(
 
   const row = rowOf(pose, grip);
   if (bearing) inStride(row, bearing, turn, false, kind, behind);
-  const ride = 0.012 * twice(-0.045) * way.bounce;
   if (grip) {
-    // Keep the support hand on the same surface as they break into
-    // a run. The prop bobs a beat after the shoulders change direction.
-    const ahead = hold === "slung" ? 0.102 : hold === "pistol" ? -0.019 : 0.024;
-    for (const hand of [AT.right, AT.left]) {
-      row[hand + 1]! += ahead + 0.014 * swing;
-      row[hand + 2]! += (hold === "pistol" ? 0.082 : 0.028) - ride;
-    }
-    if (hold === "pistol") row[AT.aim + 2]! += 0.28;
-    if (hold === "slung") row.set([0.86, 0.96, -1], AT.rightElbow);
     carryGuard(row, ribCage(grip));
     return row;
   }

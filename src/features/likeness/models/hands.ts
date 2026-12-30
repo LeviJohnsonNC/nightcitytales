@@ -1,4 +1,4 @@
-import { REST, bonesOf, type Bones } from "@/features/play/people/bones";
+import { REST, bonesOf, elbowFrames, type Bones } from "@/features/play/people/bones";
 import { bend, skeleton } from "@/features/play/people/skeleton";
 import {
   add,
@@ -162,12 +162,7 @@ export function supporting(bones: Bones, part: string, shielded = false, sight =
     const { joint, end, side } = bend(arm.o, o, first, last, elbow);
     const up = add(mul(out, Math.sin(0.39)), mul(ahead, -Math.cos(0.39)));
     const palm = along(end, mix(hand.y, dir, hold), mix(hand.z, up, hold));
-    return [
-      along(arm.o, sub(joint, arm.o), side),
-      along(joint, sub(end, joint), side),
-      palm,
-      hold,
-    ] as const;
+    return [...elbowFrames(arm.o, joint, end, side), palm, hold] as const;
   };
   const bar = part === "held-flame" || part === "held-gatling";
   const blade = part === "held-club" || part === "held-knife" || part === "held-sword";

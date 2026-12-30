@@ -69,8 +69,7 @@ describe("physical combat", () => {
         const hilt = blade.spot("grip", [0, -0.105, 0]);
         expect(Math.hypot(palm.x - hilt.x, palm.y - hilt.y, palm.z - hilt.z)).toBeLessThan(0.08);
       }
-      // The off hand releases gradually. Keep the blade crossing the
-      // line at the frame used by the strike director.
+      // Keep the blade crossing the line on the director's strike frame.
       blade.update(16);
       expect(blade.spot("grip", [0, 0.93, 0]).y).toBeLessThan(0);
       blade.update(16);

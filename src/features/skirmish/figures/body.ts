@@ -44,7 +44,7 @@ import {
 import { FollowThrough, coatBones } from "./drape";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
-import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
+import { holdIt, movingGuard, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
 import {
   AT,
   CHANNELS,
@@ -119,7 +119,7 @@ const SPINE: Partial<Record<number, readonly [number, number]>> = {
 type Foot = {
   at: V;
   toe: V;
-  step: { from: V; toe: V; t: number; ms: number } | null;
+  step: { from: V; toe: V; goal: V; way: V; lift: number; t: number; ms: number } | null;
 };
 type Loose = { kind: HeldKind; frame: Frame; speed: V; spin: V; down: boolean };
 
@@ -277,7 +277,21 @@ export class Body {
       this.kind,
       this.behind,
     );
-    const rows = move.keys.map(([, pose]) => (last = rowOf(pose, last)));
+    // A free hand can trail in a slide or catch a landing. A rifle
+    // needs both hands on it through the same change of height.
+    const grip =
+      move.guard && (this.kind || this.behind || move.guard === "always")
+        ? movingGuard(this.manner, this.kind, this.behind)
+        : null;
+    const rows = move.keys.map(([, pose]) => {
+      last = rowOf(pose, last);
+      if (grip) {
+        last.set(grip.subarray(AT.right, AT.rightFoot), AT.right);
+        last.set(grip.subarray(AT.aim, AT.pocket), AT.aim);
+        carryGuard(last, ribCage(grip));
+      }
+      return last;
+    });
     this.move = { move, rows, t: 0, rate };
   }
   stop() {
@@ -527,9 +541,13 @@ export class Body {
     // Into a corner like a motorbike.
     if (running) want[AT.roll]! += Math.max(-14, Math.min(14, (-by / dt) * 2.2));
     const firm = walking ? 15 + 37 * going * going : running ? 52 : (this.move?.move.firm ?? 16);
-    // Let the shoulders wind up on the first step. The feet are
-    // already at travel speed when the guard starts to open.
-    const upper = running && !this.move ? 15 + 37 * Math.min(1, this.runningFor / 0.2) : firm;
+    // Give the shoulders time to leave the previous guard. Reach full
+    // speed by the first hit, even when a new move interrupts another.
+    const upper = this.move
+      ? Math.min(firm, 13 + this.move.t * 0.25)
+      : running
+        ? 15 + 37 * Math.min(1, this.runningFor / 0.2)
+        : firm;
     // Brake the downswing once on a sudden stop. Letting it coast on
     // the much softer guard spring can throw a fist past the belt.
     if (stopping) for (let i = AT.lean; i < CHANNELS; i++) this.speed[i]! *= 0.34;
@@ -550,11 +568,14 @@ export class Body {
         const w = rate * QUICK[i]! * (arm && this.limp ? 0.6 : 1);
         const damp = running || walking ? 1 : 0.74;
         this.speed[i]! += (w * w * (want[i]! - this.now[i]!) - 2 * damp * w * this.speed[i]!) * h;
-        this.now[i]! += this.speed[i]! * h;
+        const before = this.now[i]!;
+        this.now[i] = before + this.speed[i]! * h;
         const most = SPINE[i];
         if (!most) continue;
-        // A back only goes so far, however hard they are hit.
-        const [lo, hi] = [Math.min(most[0], want[i]!), Math.max(most[1], want[i]!)];
+        // A low landing can start outside these standing limits.
+        // Cap any further overshoot but let the spring bring them back.
+        const lo = Math.min(most[0], want[i]!, before);
+        const hi = Math.max(most[1], want[i]!, before);
         if (this.now[i]! < lo || this.now[i]! > hi) {
           this.now[i] = Math.max(lo, Math.min(hi, this.now[i]!));
           this.speed[i] = 0;
@@ -801,24 +822,35 @@ export class Body {
       const f = this.feet[side];
       const { goal, way, off } = far[side];
       if (!f.step && off > 0.1 && (!this.feet[other].step || off > 0.42)) {
-        if (this.feet[other].step || off >= far[other].off - 0.02)
-          f.step = { from: f.at, toe: f.toe, t: 0, ms: 135 + Math.min(120, off * 170) };
+        if (this.feet[other].step || off >= far[other].off - 0.02) {
+          // A new pose may be requested with the boot still in
+          // the air. Finish that step before starting another.
+          f.step = {
+            from: f.at,
+            toe: f.toe,
+            goal,
+            way,
+            lift: Math.min(0.13, 0.035 + off * 0.2),
+            t: 0,
+            ms: 135 + Math.min(120, off * 170),
+          };
+        }
       }
       if (f.step) {
         const s = f.step;
         s.t = Math.min(1, s.t + (dt * 1000) / s.ms);
         const e = s.t * s.t * (3 - 2 * s.t);
-        const lift = Math.sin(s.t * Math.PI) * Math.min(0.13, 0.035 + off * 0.2);
+        const lift = Math.sin(s.t * Math.PI) * s.lift;
         const mixTo = (a: V, b: V): V => [
           a[0] + (b[0] - a[0]) * e,
           a[1] + (b[1] - a[1]) * e,
           a[2] + (b[2] - a[2]) * e,
         ];
-        f.at = add(mixTo(s.from, goal), [0, 0, lift]);
-        f.toe = mixTo(s.toe, way);
+        f.at = add(mixTo(s.from, s.goal), [0, 0, lift]);
+        f.toe = mixTo(s.toe, s.way);
         if (s.t >= 1) {
-          f.at = goal;
-          f.toe = way;
+          f.at = s.goal;
+          f.toe = s.way;
           f.step = null;
         }
       } else if (off < 0.1) {
