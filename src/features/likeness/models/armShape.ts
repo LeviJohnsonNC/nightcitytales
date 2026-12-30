@@ -8,6 +8,14 @@ export const armShape = `
 vec2 swell(float d,float center,float width,float mm) {
   return arch(d,center,width)*mm*vec2(1.,2.*(d-center)/(width*width));
 }
+// Tendon and bone vary less with training than the muscle belly.
+// Use the same build and frame as the jacket. Leave a gradual return
+// to the exact bind radius under the strap at the wrist.
+float armTaper(){
+  float lean=1.-smoothstep(-.135,.02,reg[2].w);
+  float built=smoothstep(.01,.14,reg[2].w);
+  return (.075+.486*reg[2].z)*(1.-.84*built)+.357*lean;
+}
 // One continuous coordinate along the upper arm and forearm. The
 // relaxed mesh owns the silhouette. The elbow hinge shortens the
 // biceps, gathers the inside crease and keeps the outside rounded.
@@ -22,13 +30,15 @@ void armBend(vec3 source, inout vec3 p, inout vec3 n, inout vec3 joints, inout f
   float lower=smoothstep(-59.,52.,.5*dot(from,u+v));
   vec3 axis=normalize(mix(u,v,lower));
   float d=dot(from,axis);
-  if(d>224.||d< -220.)return;
+  if(d>224.||d< -284.)return;
   vec3 radial=from-axis*d;
   vec3 dir=radial/max(1.,length(radial));
   vec3 fold=-normalize(mix(vec3(${bind.armR.z.join(",")}),vec3(${bind.foreR.z.join(",")}),lower))*side;
   float face=dot(dir,fold);
   float bend=smoothstep(.015,1.29,1.-dot(mat3(skin[a])*u,mat3(skin[b])*v));
-  float mass=.96+reg[2].w-.19*reg[2].z;
+  float taper=armTaper();
+  if(joints.x==${BONES.indexOf("chest")}.)taper*=smoothstep(.005,.89,joints.z);
+  float mass=.96+reg[2].w-.19*reg[2].z-.26*taper;
   float inner=smoothstep(-.16,.8,face);
   float outer=1.-smoothstep(-.9,-.23,face);
   float edge=max(0.,1.-face*face);
@@ -47,8 +57,12 @@ void armBend(vec3 source, inout vec3 p, inout vec3 n, inout vec3 joints, inout f
     +swell(d,76.,53.,(1.9+1.3*bend)*(.71+.29*inner))
     +swell(d,164.,44.,1.5)-swell(d,38.,34.,bend*(.8+8.7*inner));
   float w=smoothstep(-220.,-159.,d)*(1.-smoothstep(188.,224.,d));
-  p+=dir*(w*mass*shape.x);
-  n=normalize(n+axis*(w*mass*shape.y));
+  vec2 fit=swell(d,-215.,65.,7.32)+swell(d,-132.,103.,7.75)+swell(d,-43.,62.,4.06)
+    +swell(d,81.,80.,7.56)+swell(d,159.,45.,4.32);
+  float seam=smoothstep(-284.,-237.,d)*(1.-smoothstep(168.,221.,d));
+  vec2 delta=w*mass*shape-fit*seam*taper;
+  p+=dir*delta.x;
+  n=normalize(n+axis*delta.y);
   ao*=1.-w*(.092*crease.x+.083*arch(d,-183.,26.)*edge);
 }
 
@@ -67,6 +81,14 @@ void shoulder(float sideX,vec3 joints,vec3 delta,inout vec3 point,inout vec3 mat
   float lift=smoothstep(.32,.81,dir.y);
   float roll=smoothstep(.0,.22,joints.z)*(1.-smoothstep(.54,1.,joints.z));
   float raised=roll*max(reach,lift);
+  if(material.z==${F.skin}.){
+    float top=4.*joints.z*(1.-joints.z);
+    float taper=armTaper();
+    vec3 alongArm=point-pivot;
+    vec3 barrel=alongArm-axis*dot(axis,alongArm);
+    point-=top*(1.-.5*lift)*(barrel*(.028+.057*taper)+torso*vec3(side.x*.001,.002,.008)*taper);
+    N=mix(N,barrel/max(.001,length(barrel)),roll*(.12+.27*taper));
+  }
   if(lift>0. && curl.x>0.){
     // A raised arm needs a different curve from the dropped one.
     // Fit the first tangent to the yoke and the last to the upper arm.

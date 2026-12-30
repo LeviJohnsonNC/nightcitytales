@@ -552,6 +552,7 @@ export function onGuard(
 // A hanging hand curls progressively, little finger first. Leave the
 // fingers in contact with the belt flatter than those beside the thigh.
 const relaxed = [0.634, 0.442, 0.339, 0.265, 0.667, 0.54, 0.421, 0.353];
+const onCamera = [0.493, 0.264, 0.168, 0.084];
 const atBuckle = [0.809, 0.74, 0.64, 0.528];
 const signs: Record<CharacterId, readonly number[]> = {
   solo: [0.73, 0.8, 0.77, 0.67, 0.38, 0.33, 0.32, 0.31],
@@ -593,10 +594,9 @@ export function freeHands(
       // The last fingers close first at a zipper or lapel. Leave the
       // index and thumb loose until the gesture takes over.
       const hook =
-        i < 4
-          ? p.presence === "exec" || p.presence === "media" || p.presence === "fixer"
-          : p.presence === "netrunner" || p.presence === "tech";
-      if (hook) rest -= 0.046 + 0.042 * (i % 4);
+        i < 4 ? p.presence === "exec" || p.presence === "fixer" : p.presence === "netrunner";
+      if (i < 4 && p.presence === "media") rest = onCamera[i]!;
+      else if (hook) rest -= 0.046 + 0.042 * (i % 4);
       else if (
         p.role === "tech" &&
         p.mood !== "restless" &&

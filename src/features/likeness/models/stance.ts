@@ -222,25 +222,19 @@ export function fittedRest(
     row.set(at(belt, edge), side > 0 ? AT.right : AT.left);
     row.set(elbow, side > 0 ? AT.rightElbow : AT.leftElbow);
   }
-  // Lapels, apron edge and camera strap on the fitted costumes.
-  if (!kit && (id === "exec" || id === "media" || id === "fixer")) {
-    const contact: V =
-      id === "media"
-        ? [0.126, 0.19, -0.103]
-        : id === "exec"
-          ? [0.127, 0.174, -0.077]
-          : [0.119, 0.186, -0.053];
-    fastener(row, chest, "right", add(contact, [0, 0, rise * 0.0035]), [0.54, -0.57, -1]);
+  if (!kit && id === "media") {
+    // Hook the near camera strap, above the lens and clear of the housing.
+    fastener(row, chest, "right", [0.067, 0.184, -0.1 + rise * 0.0035], [0.64, -0.58, -0.81]);
+    row.set([-0.448, -0.42, 0.84], AT.aim);
+  } else if (!kit && (id === "exec" || id === "fixer")) {
+    const lapel: V = id === "exec" ? [0.127, 0.174, -0.077] : [0.119, 0.186, -0.053];
+    fastener(row, chest, "right", add(lapel, [0, 0, rise * 0.0035]), [0.54, -0.57, -1]);
     row.set([-0.49, -0.25, 0.9], AT.aim);
-  } else if (!kit && (id === "netrunner" || id === "tech")) {
-    const tech = id === "tech";
-    fastener(
-      row,
-      chest,
-      "left",
-      tech ? [-0.131, 0.132, -0.162 + rise * 0.004] : [-0.092, 0.157, -0.037 + rise * 0.004],
-      tech ? [-0.64, -0.52, -0.9] : [-0.67, -0.21, -1],
-    );
+  } else if (!kit && id === "tech") {
+    // Tool pockets sit on the loose apron panel, forward of the belt.
+    pocket(-1, 0.166, 0.194, 0.159, [-0.94, -0.9, -0.27]);
+  } else if (!kit && id === "netrunner") {
+    fastener(row, chest, "left", [-0.092, 0.157, -0.037 + rise * 0.004], [-0.67, -0.21, -1]);
   } else if (
     !kit &&
     (p.role === "netrunner" || (mood === "restless" && (p.role === "tech" || p.role === "medtech")))

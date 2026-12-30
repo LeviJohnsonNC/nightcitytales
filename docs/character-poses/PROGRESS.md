@@ -104,3 +104,9 @@
 - The tests exposed a 5 cm shield excursion, then the cast sweep found a support hand pulling back during a launcher draw. Kept the height of the shield guard and gave every incoming two-handed grip its actual receiver as a hand target. Reviewed the draw from the side in Chromium. Temporary disk exhaustion interrupted one test pass. After space returned, all 1,075 focused tests passed. Preserved existing review images.
 - Reran the 2,519,384-frame exchange sweep with the new wrist target. The largest end-of-draw step was 59 mm, down from 149 mm. At the exchange the largest turn was under 19° in a 60 Hz sample. Touched lint, types and all 1,075 focused tests passed again.
 - Next, refine jacket and accessory contacts spotted in the close views. Finish the cast comparisons and full gates.
+
+## 2026-12-30 04:06 UTC
+
+- Shaped the upper arms and forearms to each build while leaving the wrist and armhole seams pinned. Eased the waist pinch on the fitted tops. Moved the Media hand up to the camera strap and the Tech hand to the tool pouch. The pouch test now follows the moving belt, while the lapels and strap still follow the chest.
+- Rendered 168 frames in Chromium on Metal. Compared the posed vertex positions along 672 seam loops on eight builds in portrait, room and board views, including stride, sprint, cover and aim. Maximum opening under 0.001 mm. Formatting, lint on touched files and types passed. Disk pressure interrupted a forked test run. All 1,075 focused tests passed with two worker threads.
+- Next, fit both trouser pocket openings, verify the free hands on wider builds and check the first step into a walk. Keep all review files intact. Finish the comparisons and full gates.

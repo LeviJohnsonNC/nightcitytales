@@ -75,15 +75,15 @@ vec3 fitTo(vec3 p,float bone, inout vec3 n){
     float taper=1.-smoothstep(200.,305.,x);
     float body=smoothstep(140.,650.,z)*(1.-smoothstep(1440.,1560.,z));
     float width=body*taper;
-    float slim=(bulk>.10 && bulk<.15)?.16:0.;
+    float slim=(bulk>.10 && bulk<.15)?.112:0.;
     if(bone<=1.||bone>=15.){
       p.x*=1.+width*(bulk-slim*waist);
       p.y*=1.+width*(bulk-slim*.8*waist);
       if(woman){
         float curve=arch(z,1318.,76.)*arch(x,75.,64.);
-        p.x*=1.-.18*waist-.12*chest+.04*arch(z,899.,71.);
+        p.x*=1.-.124*waist-.102*chest+.04*arch(z,899.,71.);
         p.y+=smoothstep(0.,96.,p.y)*(curve*28.+chest*5.);
-        p.y*=1.-.12*waist;
+        p.y*=1.-.081*waist;
       }
       // The rest joint already moved with the wearer's frame. Bring
       // only the outside of the yoke in to meet it. Keep the lapel,

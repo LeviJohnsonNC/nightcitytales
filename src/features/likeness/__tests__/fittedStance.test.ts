@@ -99,13 +99,16 @@ describe("stance and handoff for the fitted cast", () => {
     ["tech", "l"],
     ["media", "r"],
     ["fixer", "r"],
-  ] as const)("keeps %s's wrist on the turned jacket until the role gesture", (id, side) => {
+  ] as const)("keeps %s's wrist on the moving garment until the role gesture", (id, side) => {
     const person = fitted(id);
     const local = (t: number) => {
       const pose = poseOf(idle(person, t));
-      const { chest, arms } = skeleton({ ...pose, give: 1 }, { woman: true });
-      const wrist = sub(arms[side].wrist, chest.o);
-      return [dot(wrist, chest.x), dot(wrist, chest.y), dot(wrist, chest.z)] as const;
+      const { chest, pelvis, arms } = skeleton({ ...pose, give: 1 }, { woman: true });
+      // The tool pouch rides on the apron below the belt. The camera
+      // strap and lapels turn with the upper torso.
+      const anchor = id === "tech" ? pelvis : chest;
+      const wrist = sub(arms[side].wrist, anchor.o);
+      return [dot(wrist, anchor.x), dot(wrist, anchor.y), dot(wrist, anchor.z)] as const;
     };
     const neutral = local(0);
     // Both glances turn the torso. Allow the few millimetres of vertical
