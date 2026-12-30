@@ -26,7 +26,7 @@ import { spoken } from "./banter";
 import { finishable } from "./foes";
 import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
 import type { CardId } from "../climb";
-import { byCard, CARDS, holds } from "./cards";
+import { byCard, CARDS, costOfHiding, holds } from "./cards";
 import { blast, costOfThrow, easily, rangeOf, thrown } from "./grenades";
 import { belts, returnRefusal, sendBack } from "./lobs";
 import { inGun, load, nextRound, refill, wastedOn } from "./rounds";
@@ -562,7 +562,7 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return itemRefusal(state, action) ?? tooLucky(state, action.luck);
   }
   if (action.kind === "role") return roleRefusal(state, action);
-  if (state.actions < 1) return "No actions left.";
+  if (state.actions < (action.kind === "hide" ? costOfHiding(state) : 1)) return "No actions left.";
   const unlucky = "luck" in action && tooLucky(state, action.luck);
   if (unlucky) return unlucky;
   switch (action.kind) {
@@ -660,6 +660,9 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return learnedRefusal(state, action.targetId);
   }
 }
+/** Nothing left that they could do with this turn. */
+export const spent = (state: Skirmish): boolean =>
+  state.actions < 1 && refusal(state, { kind: "hide" }) !== null;
 /** Over to somebody, and at them with whatever they hit people with. */
 export function goFor(turn: Turn, target: Fighter, luck = 0) {
   const { state, you } = turn;
@@ -859,7 +862,8 @@ function does(
       turn.say({ type: "hunker", id: you.id });
       break;
     case "hide":
-      turn.spend(1);
+      turn.spend(costOfHiding(state));
+      if (!costOfHiding(state)) byCard(turn, "slip_away");
       // They go by where one of them last saw anybody, which is not always here.
       state.hidden = { at: state.glimpsed ?? you.tile };
       turn.say({ type: "hide", id: you.id });

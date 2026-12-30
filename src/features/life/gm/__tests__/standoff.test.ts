@@ -240,7 +240,7 @@ describe("getting out of a fight on a roll", () => {
     expect(resume(live, savedFight(live)!).actions).toBe(0);
   });
 
-  it("lets somebody who picked One more word off the first that fails, and no more", async () => {
+  it("hears somebody who picked One more word out for longer", async () => {
     db.events.push({
       ...{ id: "card", campaign_id: CAMPAIGN_ID, summary: "", beat_id: null, seq: 0 },
       ...{
@@ -252,8 +252,7 @@ describe("getting out of a fight on a roll", () => {
     await stop();
     await roll("stare", LOW);
     let { now } = await facing();
-    expect(now.standoff).toMatchObject({ patience: 2, left: 2, edge: null });
-    expect(now.standoff.notes.at(-1)!.line).toBe("They let you have that one.");
+    expect(now.standoff).toMatchObject({ patience: 3, left: 2, edge: null });
     await roll("talk", LOW);
     ({ now } = await facing());
     expect(now.standoff).toMatchObject({ left: 1, edge: null });

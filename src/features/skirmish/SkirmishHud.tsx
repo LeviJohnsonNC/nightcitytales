@@ -56,6 +56,9 @@ import {
   youIn,
   type Odds,
   type SkirmishAction,
+  costOfHiding,
+  easily,
+  holds,
 } from "@/engine/skirmish";
 import { useMinWidth } from "@/hooks/use-min-width";
 import { faceOf, nameOf, partOf } from "./skirmishCast";
@@ -466,6 +469,7 @@ export function SkirmishHud({
                 {
                   tip: `Nobody can see you here. Slip away, and they go looking where they last saw you. What you do next is ${SKIRMISH.hide.tenths * 10}% surer and hits half as hard again, or puts somebody down without a sound.`,
                   hot: true,
+                  ...(!costOfHiding(state) && { cost: "Free" }),
                 },
               )
             : null}
@@ -516,7 +520,7 @@ export function SkirmishHud({
               { kind: "watch" },
               {
                 cost: "The turn",
-                tip: "Hold your fire, and shoot whoever moves first on their turn.",
+                tip: `Hold your fire, and shoot whoever moves first on their turn.${holds(state, "still_looking") ? " You get one shot more than the actions you keep." : ""}`,
               },
             )}
           {button(
@@ -552,6 +556,7 @@ export function SkirmishHud({
             button("5", "Grenade", Bomb, null, {
               on: at.mode === "throw",
               count: bombs,
+              ...(easily(state) && { cost: "Free, the first time" }),
               tip: "Goes over cover, never misses, and is not fussy about who. What it does depends on the kind.",
               do: () =>
                 bombs ? setMode(at.mode === "throw" ? "move" : "throw") : game.say("None left."),

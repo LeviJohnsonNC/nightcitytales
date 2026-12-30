@@ -34,7 +34,6 @@ import {
   listLatestCampaignEventsOfTypes,
   spendIpOnRoleRank,
   type CampaignEvent,
-  type FullCampaign,
   type Json,
 } from "@/lib/backend";
 import { youFrom } from "./you";
@@ -178,18 +177,6 @@ export async function takeCard(campaignId: string, rank: number, took: CardId): 
     summary: `${card.name}. ${card.does}`,
     data: cardTakenEventData({ rank, took, left: left.id }) as unknown as Json,
   });
-}
-
-/** The job they have had their other go on. */
-export const LOOKED_AGAIN = "looked_again";
-/** Once a job, a Stealth roll that fails is rolled again (`play/rollCheck.ts`). */
-export function canLookAgain(
-  cards: readonly CardId[],
-  { campaign, flags }: Pick<FullCampaign, "campaign" | "flags">,
-): boolean {
-  const job = campaign.phase === "job" && campaign.current_mission_id;
-  const used = flags.find((f) => f.flag === LOOKED_AGAIN)?.value;
-  return !!job && cards.includes("look_again") && used !== job;
 }
 
 /** The cards a campaign's character holds, for whatever they change. */

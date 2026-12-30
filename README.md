@@ -181,7 +181,7 @@ Bun is the package manager — `bun.lock` is what CI installs from.
 src/engine/      pure TypeScript rules engine — no React, no Supabase, no features
 src/data/rules/  published RED values as JSON
 src/data/atlas/  the printed atlas, plus the house rules built on it
-src/features/    chargen, roster, play, life, gm, campaign, scenes, atlas, cast,
+src/features/    chargen, roster, play, life, climb, gm, campaign, scenes, atlas, cast,
                  downtime, items, landing, dev
 src/lib/backend/ the only place the Supabase client is touched
 src/routes/      file-based routes; routeTree.gen.ts is generated

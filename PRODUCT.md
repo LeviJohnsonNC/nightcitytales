@@ -493,9 +493,14 @@ player walks away from clean should feel like a result, not the default.
 the same chrome that costs them the ability to be around people. Cyberware
 decisions should be tempting and expensive in both currencies.
 
-**Advancement** is Improvement Points spent between sessions at printed prices
-(`src/engine/advancement.ts`). Growth is real, slow, and never a substitute for
-the persistent-consequence layer.
+**Advancement** is what a job was worth, counted by the game from what happened
+(`src/engine/climb.ts`), and it does two things. The points are spent on Skills at
+the printed prices (`src/engine/advancement.ts`). And from all of them ever
+earned, Ranks come by themselves, much faster than in the book, each with two
+cards of which the player takes one: a new thing to do or a rule bent, never a
+STAT, Hit Points or a die. How they have been playing decides what is dealt, and
+the next two are always on show. Nothing is earned by waiting and nothing is lost
+by staying away. It is never a substitute for the persistent-consequence layer.
 
 ---
 

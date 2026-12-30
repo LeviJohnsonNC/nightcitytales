@@ -8,6 +8,8 @@ import {
   bleeding,
   grenadeOf,
   gunIn,
+  hideRefusal,
+  movedTo,
   groundOf,
   lend,
   mateReady,
@@ -35,7 +37,7 @@ import { roleMove } from "./roleBot";
  * whatever is in their hand, whenever it is a fair thing to do. */
 export type Habits = {
   role?: boolean;
-  plays?: "blast" | "far" | "close";
+  plays?: "blast" | "far" | "close" | "unseen";
   pairs?: boolean;
   saves?: boolean;
   keeps?: readonly [number, number];
@@ -193,6 +195,14 @@ function playing(
       .sort((a, b) => a.off - b.off || worth(s, b.tile, how) - worth(s, a.tile, how))[0];
     const move = to && ({ kind: "move", to: to.tile } as const);
     return move && near < 16 && to.off < near && can(move) ? move : null;
+  }
+  if (way === "unseen") {
+    if (can({ kind: "hide" })) return { kind: "hide" };
+    if (s.hidden || s.moved || s.actions > 1) return null;
+    const to = [...reachOf(s, you, s.actions).values()]
+      .filter((r) => r.cost && !hideRefusal(movedTo(s, r.tile)))
+      .sort((a, b) => a.cost - b.cost)[0];
+    return to && can({ kind: "move", to: to.tile }) ? { kind: "move", to: to.tile } : null;
   }
   if (way === "blast") {
     if (!s.grenades.frag) return null;

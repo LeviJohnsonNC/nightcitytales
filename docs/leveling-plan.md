@@ -1,7 +1,8 @@
 # Leveling up, all the way up
 
-A plan, written 2026-12-30 at the owner's request and revised the same day after a critical review. **Nothing here is built.** Checked
-against the code at `c4b4b8f5`.
+A plan, written 2026-12-30 at the owner's request and revised the same day after a critical review. **Part 1 is built** and waits for
+the owner to play it ([what came of it](#part-1-as-built)). Parts 2 and 3 are not. The tables of what is wrong are from before, at
+`c4b4b8f5`.
 
 ## What it is for
 
@@ -85,18 +86,18 @@ about every four jobs, and get back what you turned down.
 
 ## The first eight cards
 
-What each one leans on was looked up. Names and numbers are first drafts.
+These are the ones that were built. Three changed on the way ([why](#part-1-as-built)).
 
-| Card                  | Whose      | What it does                                                                              | What it leans on                                                 |
-| --------------------- | ---------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **Within reach**      | Fixer      | The stash is next to you when a fight starts, instead of hidden across the room           | `state.stash`                                                    |
-| **I made some calls** | Fixer      | Every job starts with something already found out                                         | What reading up at home does (`learn`, `readUpOnStory`)          |
-| **Still looking**     | Far off    | One more Overwatch shot than you have actions for                                         | `watching`                                                       |
-| **Next**              | Up close   | Everybody you put down by hand gives you an action back, not only the first one each turn | `rush`, which is once a turn today                               |
-| **Easy throw**        | Blowing up | The first grenade in a fight costs no action                                              | What a throw costs                                               |
-| **Hold on**           | Not alone  | Whoever is with you has a turn longer on the floor before they die                        | `bleeding`                                                       |
-| **One more word**     | Talking    | The first time talking fails before a fight, it doesn't use up their patience             | `safe`, which a Media's move has already                         |
-| **Look again**        | Not seen   | Once a job, a failed Stealth roll can be rolled again                                     | **Not there yet.** Swapped for something else if it isn't simple |
+| Card                  | Whose      | What it does                                                                              | What it leans on                                        |
+| --------------------- | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Within reach**      | Fixer      | You can get to the stash in the first turn, instead of the second                         | `state.stash`                                           |
+| **I made some calls** | Fixer      | Every job starts with something already found out                                         | What reading up at home does (`learn`, `readUpOnStory`) |
+| **Still looking**     | Far off    | One more Overwatch shot than you have actions for                                         | `watching`                                              |
+| **Next**              | Up close   | Everybody you put down by hand gives you an action back, not only the first one each turn | `rush`, which is once a turn today                      |
+| **Easy throw**        | Blowing up | The first grenade in a fight costs no action                                              | What a throw costs                                      |
+| **Heads up**          | Not alone  | The first shot at whoever is with you misses, in every fight                              | `fire`                                                  |
+| **One more word**     | Talking    | Before a fight, they put up with one more failed try                                      | `standoffPatience`                                      |
+| **Slip away**         | Not seen   | Hiding in a fight never costs an action                                                   | `hide`                                                  |
 
 ## Rules for the cards
 
@@ -137,6 +138,49 @@ In this order, so that each thing can be checked before the next:
 - The scene, the bar and the cards look right at desktop and phone width, looked at and not only tested.
 - **The owner plays three jobs as a Fixer.** Did you stop and think about a card? Did you use it? Did you take a job to get the next one?
   If not, it is fixed here, or stopped here, before thirty-four more are written.
+
+### Part 1, as built
+
+Built 2026-12-30. Everything on the list above holds, except where this says otherwise, and except the last line, which is the owner's.
+
+**Three cards changed.**
+
+- **Within reach** put the stash one step away. That won 22 in 100 more of the hardest fights, so it is now one walk away instead of two.
+- **Hold on** came up in 1 fight in 5 against the hardest people, and almost never otherwise. **Heads up** took its place, and comes up in
+  a third to four fifths of fights with somebody along.
+- **Look again** only helped when a Stealth roll failed, and the people it was for hardly fail: with STAT + Skill of 12 that is about one
+  job in four. **Slip away** took its place. The turn no longer ends by itself while somebody with it could still hide.
+- **One more word** was "the first failure is free". It is now one more try for everybody to see, which comes to the same and always shows.
+
+**Before a card**, in 200 fights each, won out of 100. The same dice before and after the weapon Levels changed: a Fixer and a Solo at
+Ranks 4 to 7 came out the same to within 1.
+
+| Rifle, STAT + Skill 13 | Three gangers | Four armed | An enemy, second time | An enemy, third time |
+| ---------------------- | ------------- | ---------- | --------------------- | -------------------- |
+| Fixer, Rank 4          | 88            | 23         | 88                    | 65                   |
+| Fixer, Rank 5          | 91            | 61         | 94                    | 76                   |
+| Fixer, Rank 7          | 93            | 55         | 93                    | 79                   |
+| Solo, Rank 4           | 97            | 8          | 88                    | 53                   |
+| Solo, Rank 7           | 100           | 23         | 92                    | 59                   |
+
+**What a card is worth**, at Rank 5: how many more in 100 are won with it, by somebody who fights that way. 150 to 200 fights each.
+
+| Card          | Rifle   | Pistol   | Shotgun      | Fights it comes up in     |
+| ------------- | ------- | -------- | ------------ | ------------------------- |
+| Within reach  | -2 to 9 | -3 to 8  | -3 to **12** | The stash is always there |
+| Still looking | -1 to 4 | -2 to 2  | 0 to 1       | 4 to 7 in 10              |
+| Next          | 0 to 4  | 1 to 6   | 0 to 3       | 4 to 8 in 10              |
+| Easy throw    | 0 to 6  | -1 to 8  | -3 to 7      | 8 to 10 in 10             |
+| Heads up      | 0 to 2  | 0 to 3   | -1 to 0      | 4 to 8 in 10              |
+| Slip away     | 0 to 8  | -1 to 10 | -3 to 1      | 3 to 7 in 10              |
+
+- **One is over the line.** Within reach with a shotgun wins 100 of 100 against three gangers instead of 88. That is the easiest of the
+  four and it can't go higher. The other three are within 3.
+- **Still looking hardly changes who wins.** It is seen and it is used, and that is all. If nobody wants it, it is the first to replace.
+- The two that work outside a fight: "I made some calls" counts on every job. Something to talk about before a fight comes up in nearly
+  every made-up job, and with STAT + Skill of 10 to 12 the first try fails about half the time.
+
+**Not checked:** the signed-in game, a phone, and how any of it feels.
 
 ### Part 2: everybody else
 

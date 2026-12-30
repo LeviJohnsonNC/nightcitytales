@@ -90,6 +90,7 @@ for (const role of list("roles", "fixer"))
                   rank,
                   spare,
                   guns: [{ id: "row", itemId, loaded: null, total }],
+                  stealth: Number(arg("stealth", "9")),
                   grenades: { frag: Number(arg("frags", "0")) },
                   blades: [{ itemId: arg("blade", "light_melee"), total }],
                 } satisfies Mine,
@@ -97,7 +98,7 @@ for (const role of list("roles", "fixer"))
                 cards,
                 process.argv.includes("--mate"),
               );
-              const plays = arg("plays", "") as "blast" | "far" | "close" | "";
+              const plays = arg("plays", "") as "blast" | "far" | "close" | "unseen" | "";
               const { state, events } = playedOut(start, rng, {
                 role: true,
                 ...(plays && { plays }),

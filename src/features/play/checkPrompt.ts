@@ -158,8 +158,6 @@ export type CheckRoll = {
   luckSpent: number;
   /** What they got ready at home was some of it, and has now been used. */
   readied?: true;
-  /** The first go at it, which failed and was not the one that counted (`look_again`). */
-  first?: number;
 } & ({ kind: "dv"; result: SkillCheckResult } | { kind: "opposed"; result: OpposedCheckResult });
 
 /** The opposing side of a pending check, as the engine wants it. */

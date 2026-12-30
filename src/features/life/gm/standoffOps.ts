@@ -32,7 +32,6 @@ import { gmStakesEventData, standoffEventData } from "@/engine/ledger";
 import { oppositionProfileOf, reconcileFacedown } from "@/features/campaign/npcOpposition";
 import { keyOf, peopleRemember } from "@/features/campaign/people";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
-import { LOOKED_AGAIN } from "@/features/campaign/climbing";
 import { spendReady } from "@/features/campaign/homeReady";
 import { kindOf, nameFor } from "@/features/play/carriedKit";
 import { liveRoleAbility } from "@/features/play/roleAbilityModel";
@@ -41,7 +40,7 @@ import {
   type CheckRoll,
   type PendingCheck,
 } from "@/features/play/checkPrompt";
-import { appendCampaignEvent, recordLifeCheck, setCampaignFlag, type Json } from "@/lib/backend";
+import { appendCampaignEvent, recordLifeCheck, type Json } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { recordCheckOnJob } from "../lifeTurnOps";
 import {
@@ -356,7 +355,6 @@ export async function saveStandoffRoll(
   );
   const job = campaign.current_mission_id;
   if (roll.readied && ready && job) await spendReady(campaign.id, ready, job);
-  if (roll.first !== undefined && job) await setCampaignFlag(campaign.id, LOOKED_AGAIN, job);
 }
 
 /** The dice have landed. Save them, and if that is the end of it, say what came of it. */

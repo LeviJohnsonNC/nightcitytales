@@ -20,7 +20,7 @@ import {
   type Mission,
 } from "@/engine";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
-import { previewPendingCheck, rollPendingCheck } from "@/features/play/rollCheck";
+import { rollPendingCheck } from "@/features/play/rollCheck";
 import { cardTakenEventData } from "@/engine/ledger";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
@@ -172,7 +172,6 @@ async function press(face: number, luck = 0) {
   const roll = rollPendingCheck({
     ...bundle,
     ready: bundle.home.ready,
-    lookAgain: bundle.lookAgain,
     pending: pending!,
     luckSpend: luck,
   } as never);
@@ -281,51 +280,6 @@ describe("a card they hold", () => {
     readied("read");
     await onIt();
     expect(moves()[0]).toMatchObject({ job: { learned: ["eyes", "way"] } });
-  });
-
-  it("has a Stealth roll that fails made again, once, and the chance says so", async () => {
-    holding("look_again");
-    await onIt();
-    goTo(file.placeKey);
-    /** Their die the first time, and the second. */
-    const sneak = async (...faces: number[]) => {
-      await say("I go round the back", said(trying({ past: ["way"], skill: "stealth" })));
-      const bundle = await loadLife(CAMPAIGN_ID);
-      const [pending] = pendingChecksFrom(bundle.events, bundle.character, "none");
-      const input = { ...bundle, ready: null, lookAgain: false, pending: pending! } as never;
-      const seen = previewPendingCheck({
-        ...(input as object),
-        lookAgain: bundle.lookAgain,
-      } as never)!;
-      const roll = rollPendingCheck(
-        { ...(input as object), lookAgain: bundle.lookAgain } as never,
-        () => (faces.shift()! - 0.5) / 10,
-      );
-      turns = [said()];
-      await commitLifeCheck(bundle, pending!, roll);
-      return { seen, roll, plain: previewPendingCheck(input)! };
-    };
-    const { seen, roll, plain } = await sneak(2, 10, 5);
-    expect(seen).toMatchObject({ again: true });
-    expect(seen.percent).toBeGreaterThan(plain.percent);
-    expect(roll.first).toBeGreaterThan(0);
-    expect(roll.result.success).toBe(true);
-    expect((await loadLife(CAMPAIGN_ID)).lookAgain).toBe(false);
-    expect(db.events.filter((e) => e.type === "skill_check")).toHaveLength(1);
-  });
-
-  it("is not used up by one that works, or for anything but Stealth", async () => {
-    holding("look_again");
-    await onIt();
-    goTo(file.placeKey);
-    await say("I go round the back", said(trying({ past: ["way"], skill: "stealth" })));
-    turns = [said()];
-    await press(10);
-    expect((await loadLife(CAMPAIGN_ID)).lookAgain).toBe(true);
-    await say("I talk my way in", said(trying({ skill: "persuasion" })));
-    turns = [said()];
-    await press(2);
-    expect((await loadLife(CAMPAIGN_ID)).lookAgain).toBe(true);
   });
 });
 

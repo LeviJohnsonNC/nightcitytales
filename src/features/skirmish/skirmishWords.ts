@@ -45,6 +45,7 @@ const CARD_SAYS: Partial<Record<CardId, (whom: string) => string>> = {
   still_looking: () => "you wait with one more shot than you kept actions for.",
   next: () => "you have the action back.",
   easy_throw: () => "that one cost you nothing.",
+  slip_away: () => "that cost you nothing.",
   heads_up: (whom) => `${whom} is down before the shot gets there.`,
 };
 /** People nobody has a name for are counted: strangers never get a line each. */

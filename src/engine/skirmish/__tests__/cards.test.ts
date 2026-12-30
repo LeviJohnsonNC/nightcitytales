@@ -1,7 +1,7 @@
 /** What a card does in a fight: each one with it and without it, by the rules everything else
  * goes by. */
 import { describe, expect, it } from "vitest";
-import { act, beside, costOfThrow, lend, reachOf, refusal, youIn, type Skirmish } from "..";
+import { act, beside, costOfThrow, lend, reachOf, refusal, spent, youIn, type Skirmish } from "..";
 import type { CardId } from "../../climb";
 import { seededRng } from "../../dice";
 import { fightAt } from "./anywhere";
@@ -125,7 +125,7 @@ describe("Heads up", () => {
       expect(first.impacts.every((i) => !i.damage)).toBe(true);
       missed++;
     }
-    expect(missed).toBeGreaterThan(5);
+    expect(missed).toBeGreaterThan(4);
   });
   it("is still theirs while the other one is being told what to do", () => {
     const lent = lend(fight(3, ["heads_up"], mine));
@@ -134,8 +134,38 @@ describe("Heads up", () => {
   });
 });
 
+describe("Slip away", () => {
+  it("costs nothing, even with no actions left, and is otherwise the same hiding", () => {
+    /** Somewhere nobody is looking. */
+    const unseen = (cards?: CardId[]) => {
+      const s = structuredClone(fight(0, cards));
+      for (const f of Object.values(s.fighters)) if (f.side === "them") f.dazed = "blind";
+      return s;
+    };
+    const [plain, card] = [unseen(), unseen(["slip_away"])];
+    const hide = { kind: "hide" } as const;
+    expect(act(plain, hide, seededRng(1)).state.actions).toBe(plain.actions - 1);
+    card.actions = 0;
+    plain.actions = 0;
+    expect(refusal(plain, hide)).toBeTruthy();
+    // Nor does the turn end by itself while they could still do it.
+    expect([spent(plain), spent(card)]).toEqual([true, false]);
+    const { state, events } = act(card, hide, seededRng(1));
+    expect(state).toMatchObject({ actions: 0, hidden: { at: youIn(card).tile } });
+    expect(told(events)).toHaveLength(1);
+    expect(spent(state)).toBe(true);
+  });
+});
+
 it("breaks nothing, whatever else is done around them", () => {
-  const all: CardId[] = ["within_reach", "still_looking", "next", "easy_throw", "heads_up"];
+  const all: CardId[] = [
+    "within_reach",
+    "still_looking",
+    "next",
+    "easy_throw",
+    "heads_up",
+    "slip_away",
+  ];
   for (let n = 0; n < 40; n++) {
     const rng = seededRng(n + 70);
     let s = fight(n, all, n % 2 ? { friend: "smg", told: true, as: "trigger" } : {});

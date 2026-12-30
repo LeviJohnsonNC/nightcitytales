@@ -74,6 +74,7 @@ import {
   type Skirmish,
   type SkirmishAction,
   type Way,
+  costOfHiding,
 } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { askFor, gearRadius, type Gear, type GearAction, type GearId } from "./skirmishGear";
@@ -500,7 +501,8 @@ export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null):
             .map((foe) => foe.id),
           burns: path.slice(1).some((t) => firesIn(state).has(tileKey(t))),
           doomed: aboutToGo(state).has(tileKey(to)),
-          hides: !state.hidden && state.actions > cost! && !hideRefusal(there),
+          hides:
+            !state.hidden && state.actions - cost! >= costOfHiding(state) && !hideRefusal(there),
           given: !!state.hidden && !there.hidden,
         }
       : null,

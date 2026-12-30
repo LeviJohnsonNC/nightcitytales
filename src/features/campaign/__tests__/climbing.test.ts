@@ -117,7 +117,7 @@ describe("picking one", () => {
     settle();
     const { hand } = await load();
     const [one, two] = hand.owed[0]!.cards;
-    const other = (["next", "look_again", "heads_up"] as CardId[]).find(
+    const other = (["next", "slip_away", "heads_up"] as CardId[]).find(
       (id) => id !== one.id && id !== two.id,
     )!;
     await expect(takeCard(CAMPAIGN_ID, 5, other)).rejects.toThrow("not one of the two");

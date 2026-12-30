@@ -1254,7 +1254,6 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       inventory: bundle.inventory,
       cyberware: bundle.cyberware,
       ready: bundle.home.ready,
-      lookAgain: bundle.lookAgain,
       pending,
       luckSpend,
     });
@@ -1268,7 +1267,6 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       inventory: bundle.inventory,
       cyberware: bundle.cyberware,
       ready: bundle.home.ready,
-      lookAgain: bundle.lookAgain,
       pending,
       luckSpend,
     });

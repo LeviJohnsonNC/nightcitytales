@@ -22,3 +22,6 @@ export function headsUp(turn: Turn, who: Fighter): boolean {
   byCard(turn, "heads_up", who.id);
   return true;
 }
+/** What slipping out of sight takes. */
+export const costOfHiding = (state: Pick<Skirmish, "cards">): number =>
+  holds(state, "slip_away") ? 0 : 1;

@@ -91,12 +91,13 @@
     "one_more_word": {
       "name": "One more word",
       "by": "talk",
-      "does": "The first thing you try that fails, before a fight, doesn't cost you their patience."
+      "does": "Before a fight, they will put up with one more failed try than anybody else gets.",
+      "tries": 1
     },
-    "look_again": {
-      "name": "Look again",
+    "slip_away": {
+      "name": "Slip away",
       "by": "unseen",
-      "does": "Once a job, a Stealth roll that fails is rolled again."
+      "does": "Hiding in a fight never costs you an action."
     }
   }
 }

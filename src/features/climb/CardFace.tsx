@@ -3,7 +3,7 @@ import {
   Bomb,
   Crosshair,
   EyeOff,
-  HeartPulse,
+  Megaphone,
   MessageCircle,
   PackageOpen,
   PhoneCall,
@@ -19,9 +19,9 @@ const PICTURE: Record<CardId, { icon: LucideIcon; hue: number }> = {
   still_looking: { icon: Crosshair, hue: 355 },
   next: { icon: Sword, hue: 12 },
   easy_throw: { icon: Bomb, hue: 24 },
-  heads_up: { icon: HeartPulse, hue: 335 },
+  heads_up: { icon: Megaphone, hue: 335 },
   one_more_word: { icon: MessageCircle, hue: 275 },
-  look_again: { icon: EyeOff, hue: 165 },
+  slip_away: { icon: EyeOff, hue: 165 },
 };
 const hueOf = (id: CardId) => ({ "--card-hue": PICTURE[id].hue }) as React.CSSProperties;
 
