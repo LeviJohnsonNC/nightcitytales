@@ -1,6 +1,7 @@
 import {
   describePosition,
   findMission,
+  getPlace,
   isOpeningChoice,
   OPENING_FALLBACK,
   payloadOf,
@@ -73,6 +74,10 @@ export function playedLabel(iso: string | null, now = new Date()): string | null
   }).format(date)}`;
 }
 
+export function needsOpening(entry: RosterEntry) {
+  return entry.campaign_status === "active" && entry.opening_pending && !entry.in_combat;
+}
+
 export function rosterActivity(entry: RosterEntry) {
   const place = entry.location_key ?? (entry.campaign_id ? null : entry.home_key);
   const location = place ? describePosition(place) : null;
@@ -95,6 +100,7 @@ export function rosterActivity(entry: RosterEntry) {
 
   return {
     location,
+    locationName: (place && getPlace(place)?.name) || location,
     status,
     wound: entry.campaign_status === "active" ? wound : null,
     played: playedLabel(entry.played_at),
@@ -105,8 +111,8 @@ export function rosterActivity(entry: RosterEntry) {
     action:
       entry.campaign_status !== "active"
         ? "Start adventure"
-        : entry.opening_pending && !entry.in_combat
+        : needsOpening(entry)
           ? "Choose an opening"
-          : "Continue",
+          : "Continue adventure",
   };
 }
