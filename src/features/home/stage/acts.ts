@@ -4,7 +4,8 @@
 import type { Use } from "@/engine/homeRoom";
 import { ease, hold } from "@/features/skirmish/figures/acting";
 import { foldArms } from "@/features/likeness/models/stance";
-import { add, mix, type V } from "@/features/play/people/frames";
+import { instrument } from "./grasp";
+import { add, at, mix, type V } from "@/features/play/people/frames";
 import { mixRows, poseOf, ribCage, rowOf, type Stand } from "@/features/skirmish/figures/pose";
 
 export type PropId = "guitar" | "book" | "cup" | "can" | "pan" | "blanket" | "popcorn";
@@ -23,7 +24,7 @@ export type Act = {
   prop?: PropId;
   puff?: { what: Puff; every: number; at: readonly [number, number, number] };
   /** Heard this often, in seconds. */
-  beat?: { what: Parameters<Heard>[0]; every: number };
+  beat?: { what: Parameters<Heard>[0]; every: number; first?: number };
   /** It ends by itself after this many seconds. Anything else goes on until told. */
   ends?: number;
   /** With their back to it, facing the room. */
@@ -230,17 +231,57 @@ const lying = (t: number, z: number): Stand => {
     leftKnee: [-0.7, 0, 1],
   };
 };
-const reading = (t: number): Stand => ({
-  ...STANDING,
-  hip: [0.02, 0, 0.945],
-  lean: 2,
-  yaw: 0,
-  head: [wave(t, 0.19) * 7, -20],
-  right: [0.13, 0.32, 1.12],
-  left: [-0.13, 0.32, 1.12],
-  rightElbow: [0.8, -0.3, -1],
-  leftElbow: [-0.8, -0.3, -1],
-});
+const reading = (t: number, _z: number, _seat?: string, size = 1): Stand => {
+  const turn = hold(t % 5.2, 4.47, 5.19, 0.32);
+  const sway = wave(t, 0.092);
+  return {
+    ...STANDING,
+    hip: [-0.028, -0.03, 0.94],
+    hipRoll: 3.9,
+    hipYaw: 7,
+    lean: 6.6,
+    roll: -1.3,
+    yaw: 3,
+    head: [-3 + wave(t, 0.19) * 8, 30 + 2 * sway - 3 * turn],
+    right: [0.154 / size - 0.023 * turn, 0.336, 1.274 + 0.017 * sway + 0.021 * turn],
+    left: [-0.171 / size, 0.33, 1.268 + 0.017 * sway],
+    aim: [-0.57, 0.72, 0.39],
+    rightElbow: [0.69, -0.39, -1],
+    leftElbow: [-0.72, -0.34, -1],
+  };
+};
+// Both wrist marks travel on the instrument. Frets and bridge stay the
+// same physical distances apart when a different person picks it up.
+const playing = (t: number, _z: number, _seat?: string, size = 1): Stand => {
+  const b = t * BEAT;
+  const shift = wave(b, 0.125);
+  const accent = wave(b, 1, 0.09);
+  const loop = b % 8;
+  const fret = 0.366 + 0.063 * hold(loop, 1.65, 4.28, 0.38) - 0.044 * hold(loop, 5.49, 7.88, 0.43);
+  const stance: Stand = {
+    ...STANDING,
+    hip: [0.04 + 0.047 * shift, -0.027, 0.878 - 0.014 * accent],
+    hipRoll: -4 * shift,
+    hipYaw: -6 + shift * 8,
+    lean: 5.4 + wave(b, 0.5) * 3.1,
+    roll: 3.7 + 3 * shift,
+    yaw: -13 + 5 * shift,
+    head: [18 + 10 * wave(b, 0.125, 0.28), 8 + 7.5 * wave(b, 1, -0.06)],
+    aim: [-0.58, -0.33, -0.75 + 0.41 * wave(b, 0.5)],
+    rightElbow: [0.65, -0.27, -0.21],
+    leftElbow: [-0.52, -0.37, -1],
+    rightFoot: [0.213, -0.137, 0.08],
+    leftFoot: [-0.177, 0.183, 0.08],
+    rightToe: [0.65, 1, 0],
+    leftToe: [-0.24, 1, 0],
+  };
+  const guitar = instrument(ribCage(rowOf(stance)));
+  return {
+    ...stance,
+    right: at(guitar, [-0.088 + (0.052 * wave(b, 0.5)) / size, -0.031 / size - 0.061, -0.088]),
+    left: at(guitar, [0.095, 0.003, (fret + 0.012) / size]),
+  };
+};
 /** Beats a second of whatever is on the radio. */
 export const BEAT = 2;
 
@@ -473,19 +514,41 @@ export const ACTS: Record<Use, Act> = {
   },
   eat: {
     pose: (t) => {
-      const up = t % 2.2 > 1.1 && t % 2.2 < 1.7;
+      const up = hold(t % 2.2, 0.55, 2.13, 0.61);
+      const arc = 4 * up * (1 - up);
       return {
-        ...HIPS,
-        left: [-0.05, 0.3, 1.1],
-        leftElbow: [-0.6, -0.5, -1],
-        right: up ? [0.05, 0.19, 1.56] : [0.02, 0.3, 1.26],
-        rightElbow: [0.7, -0.2, -1],
-        head: [wave(t, 0.1) * 12, up ? 6 : -10],
+        ...STANDING,
+        hip: [0.036, -0.018, 0.924],
+        hipRoll: -4.5,
+        hipYaw: -9,
+        roll: 2,
+        lean: 6 - up * 3,
+        yaw: -6,
+        head: [5 + wave(t, 0.11) * 9 * (1 - up), 18 - 11 * up],
+        left: [-0.156, 0.251, 1.154],
+        leftElbow: [-0.75, -0.42, -1],
+        right: add(mix([0.023, 0.354, 1.372], [0.116, 0.237, 1.502], up), [
+          0.059 * arc,
+          0.046 * arc,
+          0,
+        ]),
+        rightElbow: mix([0.95, -0.21, 0.26], [0.79, -0.25, -1], up),
+        aim: mix([-0.59, 0.06, -0.83], [-0.5, -0.68, 0.48], up),
       };
     },
+    fingers: (t) => [
+      0.56 - 0.21 * hold(t % 2.2, 0.53, 1.17, 0.16),
+      0.41,
+      0.26,
+      0.21,
+      0.42,
+      0.32,
+      0.31,
+      0.34,
+    ],
     prop: "popcorn",
     away: true,
-    beat: { what: "page", every: 2.2 },
+    beat: { what: "page", every: 2.2, first: 0.25 },
     ends: 15,
   },
   fortune: {
@@ -607,36 +670,62 @@ export const ACTS: Record<Use, Act> = {
   watch: {
     pose: (t) => ({ ...POCKETS, head: [9 + wave(t, 0.1) * 5, -2], yaw: -9 + 2 * wave(t, 0.1) }),
   },
-  read: { pose: reading, prop: "book", beat: { what: "page", every: 5.2 } },
+  read: {
+    pose: reading,
+    fingers: (t) => [
+      0.5 + 0.34 * hold(t % 5.2, 4.47, 5.19, 0.32),
+      0.47,
+      0.42,
+      0.37,
+      0.49,
+      0.46,
+      0.39,
+      0.34,
+    ],
+    prop: "book",
+    beat: { what: "page", every: 5.2, first: 4.88 },
+  },
   play: {
-    pose: (t) => ({
-      ...STANDING,
-      hip: [0.03 + wave(t, 1) * 0.02, -0.02, 0.9 + wave(t, 2) * 0.012],
-      lean: 6 + wave(t, 1) * 5,
-      yaw: -10,
-      head: [-14, -10 + wave(t, 2, 0.1) * 13],
-      right: [0.14, 0.31, 1.0 + wave(t, 2) * 0.07],
-      left: [-0.36 + (turns(t, 1, 3) - 1) * 0.045, 0.27, 1.25 - (turns(t, 1, 3) - 1) * 0.02],
-      rightElbow: [1, -0.6, 0.1],
-      leftElbow: [-0.8, 0, -1],
-      rightFoot: [0.22, -0.12, 0.08],
-      leftFoot: [-0.2, 0.16, 0.08],
-      rightToe: [0.7, 1, 0],
-    }),
+    pose: playing,
     prop: "guitar",
     away: true,
+    fingers: (t) => [
+      0.39,
+      0.3,
+      0.27,
+      0.23,
+      0.16,
+      0.12 + 0.088 * wave(t, 1),
+      0.2 + 0.08 * wave(t, 1, 0.3),
+      0.31,
+    ],
     puff: { what: "note", every: 0.62, at: [-0.1, 0.35, 1.5] },
     beat: { what: "strum", every: 1 },
   },
   cook: {
-    pose: (t) => ({
-      ...STANDING,
-      lean: 7,
-      head: [wave(t, 0.09) * 14, -16],
-      right: [0.1 + wave(t, 0.9) * 0.06, 0.44 + wave(t, 0.9, 0.25) * 0.05, 1.13],
-      left: turns(t, 5, 3) === 1 ? [-0.22, 0.42, 1.02] : [-0.26, 0.06, 0.9],
-      rightElbow: [0.6, -0.5, -1],
-    }),
+    pose: (t, _z, _seat, size = 1) => {
+      const reach = hold(t, 4.2, 10.3, 0.76);
+      const check = wave(t, 0.087);
+      return {
+        ...STANDING,
+        hip: [0.016 + 0.027 * check, -0.009, 0.921],
+        hipRoll: -3 * check,
+        roll: 2.1 * check,
+        yaw: -7 + 5 * check,
+        lean: 10 + reach * 5,
+        head: [3 + check * 9, 27],
+        aim: [-0.26, 0.51, -0.9],
+        right: [
+          0.118 + wave(t, 0.91) * 0.054,
+          0.429 + wave(t, 0.91, 0.25) * 0.051,
+          1.141 + 0.738 * (1 / size - 1),
+        ],
+        left: mix([-0.237, 0.058, 0.931], [-0.213, 0.425, 1.049 + 0.79 * (1 / size - 1)], reach),
+        rightElbow: [0.87, -0.31, -0.51],
+        leftElbow: [-0.69, -0.61, -0.78],
+      };
+    },
+    fingers: () => [0.22, 0.16, 0.13, 0.13, 0.71, 0.62, 0.53, 0.42],
     prop: "pan",
     puff: { what: "steam", every: 0.16, at: [0.04, 0.6, 1.05] },
     beat: { what: "stir", every: 0.55 },
@@ -704,20 +793,34 @@ export const ACTS: Record<Use, Act> = {
     ends: 13,
   },
   drink: {
-    pose: (t) => {
-      const up = t % 4.2 > 1.7 && t % 4.2 < 3.1;
+    pose: (t, _z, _seat, size = 1) => {
+      const up = hold(t % 4.2, 1.14, 3.55, 0.78);
+      const arc = 4 * up * (1 - up);
       return {
-        ...HIPS,
-        right: up ? [0.06, 0.2, 1.55] : [0.2, 0.33, 1.14],
-        rightElbow: up ? [0.6, 0, -1] : [0.5, -0.5, -1],
-        left: [-0.26, 0.07, 0.88],
-        lean: up ? -6 : 0,
-        head: [0, up ? 17 : 0],
+        ...POCKETS,
+        lean: 2.8 - 2.6 * up,
+        yaw: -9 + 3 * up,
+        head: [6 + wave(t, 0.14) * 4 * (1 - up), 7 - 15 * up + 6 * arc],
+        right: add(
+          mix(
+            [0.222, 0.277, 1.167],
+            [
+              0.073 + 0.07 * (1 / size - 1),
+              0.17 + 0.038 * (1 / size - 1),
+              1.544 - 0.032 * (1 / size - 1),
+            ],
+            up,
+          ),
+          [0.032 * arc, 0.102 * arc, 0],
+        ),
+        rightElbow: mix([0.54, -0.6, -1], [0.81, 0.26, -1], up),
+        aim: mix([-0.11, 0.94, 0.19], [-0.56, -0.44, 0.63], up),
       };
     },
+    fingers: () => [0.17, 0.11, 0.22, 0.33, 0.61, 0.49, 0.38, 0.29],
     prop: "cup",
     away: true,
-    beat: { what: "sip", every: 4.2 },
+    beat: { what: "sip", every: 4.2, first: 2.25 },
     ends: 13,
   },
   dance: {
@@ -736,13 +839,17 @@ export const ACTS: Record<Use, Act> = {
   },
   water: {
     pose: (t) => ({
-      ...STANDING,
-      lean: 12,
-      head: [0, -18],
-      right: [0.12, 0.4, 1.12 + wave(t, 0.4) * 0.03],
-      rightElbow: [0.6, -0.5, -1],
+      ...POCKETS,
+      lean: 14 + wave(t, 0.2) * 3,
+      roll: 2,
+      yaw: -12,
+      head: [4, 28],
+      aim: [-0.42, 0.64, -0.56],
+      right: [0.126 + wave(t, 0.27) * 0.047, 0.399, 1.165 + wave(t, 0.4) * 0.026],
+      rightElbow: [0.72, -0.46, -1],
     }),
     prop: "can",
+    fingers: () => [0.26, 0.17, 0.12, 0.14, 0.63, 0.47, 0.41, 0.36],
     puff: { what: "drops", every: 0.05, at: [0.08, 0.68, 1.02] },
     beat: { what: "pour", every: 0.8 },
     ends: 6,

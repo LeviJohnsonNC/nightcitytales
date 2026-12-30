@@ -15,23 +15,17 @@ import {
   type Spot,
 } from "@/engine/homeRoom";
 import { BUILT } from "@/features/play/people/figureParts";
-import type { Bone } from "@/features/play/people/bones";
+import { grasp, fretting, strap } from "./grasp";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
 import { castBearing } from "@/features/skirmish/figures/castBearing";
 import { Body, SQUARE, turnBy, wrap } from "@/features/skirmish/figures/body";
 import { HOOK, KICK, PUNCH, UPPERCUT } from "@/features/skirmish/figures/moves";
-import {
-  Studio,
-  spotOn,
-  type Dressed,
-  type Rgb,
-  type Sitter,
-} from "@/features/skirmish/figures/studio";
+import { Studio, type Dressed, type Rgb, type Sitter } from "@/features/skirmish/figures/studio";
 import { figureOf, type Part } from "@/features/skirmish/skirmishCast";
 import { settling, ACTS, IDLE, PROJECT, type Heard, type Puff } from "./acts";
 import { Builder, type Mesh } from "./build";
 import { chrome, cloth, curve, enamel, lit, matt, shaded, steel } from "./models/kit";
-import { guitarShape } from "./models/having";
+import { guitarShape, sling } from "./models/having";
 import type { Live } from "./painter";
 import { unit, type V3 } from "./view";
 
@@ -43,6 +37,7 @@ type Busy = {
   doing: Doing;
   phase: Phase;
   t: number;
+  release?: number;
   from: Spot & { z: number };
   beat: number;
   puff: number;
@@ -51,6 +46,12 @@ type Busy = {
 };
 type Bit = { what: Puff; at: V3; speed: V3; t: number; life: number; size: number };
 const COLORS = ["#ff3d7f", "#35e0ff", "#ffb02e", "#5dff9b"] as const;
+
+function graspWeight(busy: Busy) {
+  if (busy.phase === "do") return 1;
+  if (busy.phase === "walk") return 0;
+  return busy.phase === "out" ? 1 - Math.min(1, busy.t / 0.26) : Math.min(1, busy.t / 0.39);
+}
 
 /** Things in their hands, and things in the air. */
 const PROPS: Record<string, () => Mesh> = {
@@ -404,7 +405,7 @@ export class Person {
       phase: "walk",
       t: 0,
       from: { ...doing.stand, z: 0 },
-      beat: 0,
+      beat: ACTS[doing.use].beat?.first ?? 0,
       puff: 0,
       blow: 0,
     };
@@ -452,6 +453,7 @@ export class Person {
     this.next = { doing, way };
     if (busy.phase !== "out") {
       if (this.body?.as) busy.fromPose = this.body.as;
+      busy.release = busy.phase === "do" ? busy.t : 0;
       busy.phase = "out";
       busy.t = 0;
       this.done();
@@ -499,13 +501,8 @@ export class Person {
     if (busy && busy.phase !== "walk" && body.fingers) {
       const fingers = ACTS[busy.doing.use].fingers;
       if (fingers) {
-        const arriving = busy.phase !== "do";
-        const target = fingers(arriving ? 0 : busy.t);
-        const weight = arriving
-          ? busy.phase === "out"
-            ? 1 - Math.min(1, busy.t / 0.26)
-            : Math.min(1, busy.t / 0.39)
-          : 1;
+        const target = fingers(busy.release ?? (busy.phase === "do" ? busy.t : 0));
+        const weight = graspWeight(busy);
         for (let i = 0; i < 8; i++) body.fingers[i]! += (target[i]! - body.fingers[i]!) * weight;
       }
     }
@@ -781,7 +778,8 @@ export class Person {
       hairTips: body.hairTips,
       expression: body.expression,
       parts: this.parts,
-      bones: body.bones,
+      bones:
+        this.busy?.doing.use === "play" ? fretting(body.bones, graspWeight(this.busy)) : body.bones,
       rest: body.rest,
       heading: body.heading,
       size: body.size,
@@ -866,37 +864,22 @@ export class Person {
     const { prop } = ACTS[busy.doing.use];
     if (!prop) return;
     const put = (matrix: Float32Array) => live.mesh(`prop/${prop}`, PROPS[prop]!, matrix);
-    const hand = (name: Bone, p: V3) => spotOn(body.bones[name], p);
     if (prop === "blanket") {
       if (busy.phase === "do")
         put(this.held([0, 0, busy.doing.at.z / body.size + 0.01], [1, 0, 0], [0, 1, 0], [0, 0, 1]));
       return;
     }
-    if (prop === "guitar") {
-      const neck = unit([-0.91, 0.04, 0.41]);
-      const y: V3 = [0, -1, 0];
-      const c = body.bones.chest;
-      return put(
-        this.held([c.o[0] + 0.1, c.o[1] + 0.2, c.o[2] - 0.34], unit([-0.41, 0, -0.91]), y, neck),
-      );
-    }
-    if (prop === "book") {
-      const [r, l] = [hand("handR", [0, 0.07, 0]), hand("handL", [0, 0.07, 0])];
-      return put(
-        this.held(
-          [(r[0] + l[0]) / 2, (r[1] + l[1]) / 2, (r[2] + l[2]) / 2 + 0.01],
-          [1, 0, 0],
-          unit([0, 0.8, 0.6]),
-          unit([0, -0.6, 0.8]),
-        ),
-      );
-    }
-    if (prop === "popcorn")
-      return put(this.held(hand("handL", [0, 0.07, 0.05]), [1, 0, 0], [0, 1, 0], [0, 0, 1]));
-    const o = hand("handR", [0, 0.075, 0.02]);
-    const tip = prop === "cup" ? body.bones.head.z[1] * -0.6 : prop === "can" ? 0.5 : 0;
-    const z = unit([0, tip, 1]);
-    put(this.held(o, [1, 0, 0], unit([0, 1, -tip]), z));
+    const held = grasp(prop, body.bones, body.size);
+    put(this.held(held.o, held.x, held.y, held.z));
+    if (prop === "guitar")
+      for (const back of [false, true]) {
+        const { o, x, y, z } = strap(body.bones.chest, held, body.size, back);
+        live.mesh(
+          back ? "prop/sling-back" : "prop/sling-front",
+          () => sling(back),
+          this.held(o, x, y, z),
+        );
+      }
   }
   private drawBits(live: Live, now: number) {
     const { view } = live;

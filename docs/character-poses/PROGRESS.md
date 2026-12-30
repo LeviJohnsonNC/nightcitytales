@@ -66,3 +66,9 @@
 - Seating saved at `9bcd53c6`. Visitors fold their arms to listen and open a hand to talk. Calls, washing, work at the bench and kneeling use the eyes and shoulders. High reaches travel around the shoulder on the way in and out. The dance has three 16-beat phrases, with weight over a planted foot and the hands following the hips.
 - Checked 163,744 standing activity frames across eight builds, plus 159,840 frames leaving at different times. No sampled joint turned more than 20° in 1/60 s. Inspected the visitor poses and dance in game. All 1,054 focused tests passed, including ten more pose checks. Types and targeted lint passed.
 - Next, put props in contact with the fingers and align gaze and timing. Check the full cast, game views, repository gates and review assets.
+
+## 2026-12-30 02:22 UTC
+
+- Social gestures saved at `00e35de3`. Fitted both hands to the guitar, joined its loose hardware, and anchored a strap over the shoulder. The book comes up into view, the cup tips to the mouth and the picking, stirring and pouring hands follow arcs. Tracked finger extension through the end of a gesture.
+- Inspected home renders from front, oblique and rear angles on two builds. Sampled 41,760 contact frames across eight builds at 155, 180 and 200 cm. The cup rim met the mouth target while held, with a small allowance for facial variation. Rechecked entries, loops and interrupted exits. All 1,058 focused tests passed, plus types and touched lint.
+- Next, review the whole cast in context. Verify motion, browser fixtures, the full repository gates and the merge base before marking the draft ready.

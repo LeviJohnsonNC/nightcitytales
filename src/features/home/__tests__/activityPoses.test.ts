@@ -4,6 +4,7 @@ import { MAX_HEIGHT, MIN_HEIGHT } from "@/engine/likeness";
 import { at, dot, len, mul, sub, unit } from "@/features/play/people/frames";
 import { bearing } from "@/features/skirmish/figures/bearing";
 import { Body } from "@/features/skirmish/figures/body";
+import { grasp, fretting, strap } from "../stage/grasp";
 import { ACTS, IDLE, settling } from "../stage/acts";
 
 function dweller(cm: number, woman: boolean) {
@@ -155,5 +156,66 @@ describe.each([MIN_HEIGHT, MAX_HEIGHT])("home poses at %i cm", (height) => {
     }
     expect(air).toBeLessThan(0.002);
     expect(Math.min(right, left)).toBeGreaterThan(0.05);
+  });
+
+  it("keeps the cup in the hand through a sip, and the pages in sight", () => {
+    for (const woman of [false, true]) {
+      const b = dweller(height, woman);
+      let furthest = 0,
+        reach = 0;
+      for (let i = 0; i <= 84; i++) {
+        const t = i / 20;
+        b.as = ACTS.drink.pose(t, 0, undefined, b.size);
+        b.settle();
+        const cup = grasp("cup", b.bones, b.size);
+        const handle = at(cup, [0.062 / b.size, 0, 0]);
+        const palm = at(b.bones.handR, [0, 0.074, 0]);
+        reach = Math.max(reach, len(sub(handle, palm)) * b.size);
+        if (t >= 2 && t <= 2.7) {
+          const rim = at(cup, [0, -0.038 / b.size, 0.045 / b.size]);
+          const mouth = at(b.bones.head, [0, 0.092, -0.061]);
+          furthest = Math.max(furthest, len(sub(rim, mouth)));
+        }
+        b.as = ACTS.read.pose(t, 0, undefined, b.size);
+        b.settle();
+        const { head } = b.bones;
+        const book = grasp("book", b.bones, b.size);
+        expect(dot(unit(head.y), unit(sub(book.o, head.o)))).toBeGreaterThan(0.92);
+      }
+      expect(furthest).toBeLessThan(0.007);
+      expect(reach).toBeLessThan(0.054);
+    }
+  });
+
+  it("changes fret position and strums across the strings under the same shoulder strap", () => {
+    for (const woman of [false, true]) {
+      const b = dweller(height, woman);
+      const frets: number[] = [],
+        strokes: number[] = [];
+      for (let i = 0; i < 64; i++) {
+        b.as = ACTS.play.pose(i / 16, 0, undefined, b.size);
+        b.settle();
+        const { chest, handR, foreL } = b.bones;
+        const guitar = grasp("guitar", b.bones, b.size);
+        const { handL } = fretting(b.bones, 1);
+        const front = strap(chest, guitar, b.size, false),
+          back = strap(chest, guitar, b.size, true);
+        const shoulder = at(chest, [-0.131, -0.008, 0.195]);
+        for (const piece of [front, back]) {
+          expect(len(sub(at(piece, [0, 0, 0.32 / b.size]), shoulder))).toBeLessThan(0.002);
+        }
+        expect(dot(handL.y, foreL.y)).toBeGreaterThan(0.48);
+        const left = sub(at(handL, [0, 0.081, 0]), guitar.o);
+        frets.push(dot(left, guitar.z) * b.size);
+        expect(Math.hypot(dot(left, guitar.x), dot(left, guitar.y) + 0.029 / b.size)).toBeLessThan(
+          0.098,
+        );
+        strokes.push(dot(sub(at(handR, [0, 0.116, 0]), guitar.o), guitar.x) * b.size);
+      }
+      expect(Math.min(...frets)).toBeGreaterThan(0.18);
+      expect(Math.max(...frets)).toBeLessThan(0.56);
+      expect(Math.max(...frets) - Math.min(...frets)).toBeGreaterThan(0.084);
+      expect(Math.max(...strokes) - Math.min(...strokes)).toBeGreaterThan(0.064);
+    }
   });
 });
