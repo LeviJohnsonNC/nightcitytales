@@ -16,7 +16,10 @@ import {
   holdDeposit,
   nearestShops,
   rangeTrial,
+  weaponProfile,
+  priceStock,
   readGadget,
+  daysToRestock,
   shopsAt,
   shopStock,
   shopQuote,
@@ -47,25 +50,6 @@ const DAY = 9;
 
 function query(): URLSearchParams {
   return new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-}
-
-/** A find, as the shelf would carry it. */
-function find(id: string, extra: Partial<StockedItem> = {}): StockedItem {
-  const g = readGadget(id)!;
-  return {
-    kind: "gear",
-    itemId: id,
-    name: g.name,
-    price: g.cost,
-    tier: "unusual",
-    layer: "find",
-    key: "find",
-    available: true,
-    left: 1,
-    roll: null,
-    affordable: true,
-    ...extra,
-  };
 }
 
 const KIT: CampaignInventoryItem[] = [
@@ -106,47 +90,78 @@ export function ShopReview() {
   const vendor = vendors.find((v) => v.id === vendorId) ?? vendors[0]!;
   const eurobucks = 1840;
 
+  const seed =
+    q.get("seed") ??
+    (vendor.id === "gun_shop@d3"
+      ? "shopping-review-0"
+      : vendor.id === "home@h3" || vendor.id === "street@k3"
+        ? "shopping-review-7"
+        : SEED);
+  const day = Math.max(1, Math.trunc(Number(q.get("day")) || DAY));
   const shelf = useMemo<StockedItem[]>(() => {
-    const stock = shopStock({ vendor, seed: SEED, day: DAY, regular: known, backRoomOpen: known });
-    const priced = stock.map((i) => ({ ...i, affordable: i.price <= eurobucks }));
-    if (!vendor.place || vendor.deals.includes("home")) return priced;
-    // A week worth looking at: one find set aside, one hot, one from a raid.
-    return [
-      find(gadgetId("sound_puck", "remote", "unreliable", 0), { forYou: false }),
-      find(`${gadgetId("lock_gun", "quiet", "none", 7)}.h-${placeKey}-arasaka`),
-      find(`${gadgetId("foam_cutters", "quiet", "none", 2)}.s-a2-raided`, { forYou: known }),
-      ...priced,
-    ];
-  }, [vendor, known, placeKey]);
+    const stock = shopStock({ vendor, seed, day, regular: known, backRoomOpen: known });
+    return stock.map((i) =>
+      priceStock(
+        i,
+        eurobucks,
+        haggleDone?.vendorId === vendor.id && haggleDone.won ? haggleDone.percent : 0,
+      ),
+    );
+  }, [vendor, known, seed, day, haggleDone]);
 
-  const hold: Hold | null = known
-    ? {
-        vendorId: "gun_shop@l5",
-        vendorLabel: "The Quartermaster",
-        kind: "weapon",
-        itemId: "assault_rifle",
-        name: "Assault Rifle",
-        price: 500,
-        deposit: holdDeposit(500),
-        day: DAY - 2,
-        until: DAY + 5,
-      }
-    : null;
+  const hold: Hold | null =
+    known && q.get("hold") === "1"
+      ? {
+          vendorId: "gun_shop@l5",
+          vendorLabel: "The Quartermaster",
+          kind: "weapon",
+          itemId: "assault_rifle",
+          name: "Assault Rifle",
+          price: 500,
+          deposit: holdDeposit(500),
+          day: Math.max(1, day - 2),
+          until: day + 5,
+        }
+      : null;
 
   const say = (text: string) =>
     setMessage({ tone: "bought", text: `${text} (review only: nothing was saved)` });
 
   const shop = {
     vendor,
-    day: DAY,
+    day,
     vendors,
     atShop: vendors.length > 1,
     fixerChosen,
     chooseFixer: () => setFixerChosen(true),
     setVendor: (id: string) => setVendorId(id),
     hagglePercent: 5,
-    haggleSpent: haggleDone !== null,
-    haggleDiscount: 0,
+    haggleSpent: haggleDone?.vendorId === vendor.id,
+    haggleDiscount: haggleDone?.won && haggleDone.vendorId === vendor.id ? haggleDone.percent : 0,
+    room: moveIn(),
+    kit: {
+      role: "solo",
+      name: "On the lane",
+      hp: 40,
+      hpMax: 40,
+      sp: 0,
+      body: 6,
+      move: 6,
+      brawl: 9,
+      blades: [],
+      chrome: [],
+      spare: {},
+      grenades: {},
+      injury: null,
+      guns: [{ id: "r1", itemId: "heavy_pistol", loaded: 7, total: 12 }],
+    },
+    attackWith: (id: string) => ({
+      skillLabel: weaponProfile(id).skillName,
+      statLabel: "REF",
+      statValue: 7,
+      skillValue: 7,
+      total: 14,
+    }),
     // The real roll, on the review's own made-up sheet: Trading 4, COOL 5.
     rollHaggle: (approachId: string) => {
       const outcome = rollHaggle({
@@ -192,7 +207,7 @@ export function ShopReview() {
     shelf,
     fresh: [],
     backRoomClosed: !known && vendor.backRoom.length > 0,
-    restockIn: 5,
+    restockIn: daysToRestock(day),
     loading: false,
     eurobucks,
     message,
@@ -209,26 +224,14 @@ export function ShopReview() {
       pending: null,
       end: () => {},
       quote: (item: StockedItem, options: QuoteOptions = {}) =>
-        shopQuote(
-          vendor,
-          item,
-          { day: DAY, cash: eurobucks, charged: false, inventory: KIT },
-          options,
-        ),
+        shopQuote(vendor, item, { day, cash: eurobucks, charged: false, inventory: KIT }, options),
       submit: async (quote: ShopQuote) => {
         say(quote.hold ? `They will hold ${quote.what}.` : `Bought ${quote.what}.`);
         return true;
       },
     },
     callOffHold: () => say("Back on the shelf."),
-    word: known
-      ? [
-          {
-            vendor: getVendor("street@k3"),
-            item: find(gadgetId("relay_clip", "remote", "none", 3)),
-          },
-        ]
-      : [],
+    word: [],
     tryOnRange: (itemId: string) => rangeTrial(itemId, 14),
     furniture: vendor.deals.includes("home"),
     piecesHad: known ? 3 : 1,
@@ -259,7 +262,10 @@ export function ShopReview() {
   } as unknown as ShopController;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
+    <main className="mx-auto max-w-[74rem] px-3 py-4 sm:px-6">
+      <p className="mb-2 text-xs text-text-muted">
+        Counter preview · Day {day} · Sample character · No saves
+      </p>
       <CounterView
         shop={shop}
         image={vendor.place ? placeImage(vendor.place) : null}

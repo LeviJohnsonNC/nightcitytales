@@ -2,6 +2,7 @@
   "houseRule": true,
   "note": "Each seller has one chance per eligible stock week. A find always sits the next week out. The furniture and the conversion take their prices from home-goods.",
   "oneIn": 3,
+  "laneMetres": [6, 12, 20, 30, 40],
   "needs": {
     "home": "Something for home",
     "pin": "Break a pin",

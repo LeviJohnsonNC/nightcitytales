@@ -10,6 +10,14 @@
  * drawer, so browsing is free and going somewhere is not. Looking through a
  * catalog is not an errand; coming home with something is.
  */
+import { homeOf } from "@/features/campaign/home";
+import { districtOfPlace } from "@/engine";
+import { viewOver } from "@/engine/homeRoom";
+import { pocketsOf } from "@/features/skirmish/fightState";
+import { readLoads } from "@/features/campaign/gunLoads";
+import { armorLoadout } from "@/features/play/encounterModel";
+import { combatRoleEffects } from "@/features/play/roleAbilityModel";
+import { lastRefill } from "@/engine/skirmish/counter";
 import { useCheckout } from "./shop/useCheckout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,7 +60,8 @@ import {
   reloadableWeapons,
 } from "@/features/campaign/shopping";
 import { standingAt } from "@/features/campaign/favours";
-import { actorFor } from "@/features/play/playModel";
+import { weaponAttackFactors } from "@/features/play/attackFactors";
+import { effectiveStatsRecord, actorFor } from "@/features/play/playModel";
 import { liveRoleAbility, roleCheckModifiers } from "@/features/play/roleAbilityModel";
 import { castMemberInRole } from "@/features/campaign/castSeeding";
 import { keeperOf } from "@/features/campaign/theDead";
@@ -185,6 +194,38 @@ export function useShop(
     });
   }, [bundle, context.data, vendor, day, eurobucks, operatorRank]);
 
+  const kit = useMemo(() => {
+    if (!bundle || !context.data || !open || vendor.deals.includes("home")) return null;
+    const { character, campaign, inventory, vitals, cyberware } = bundle;
+    const { sheet } = pocketsOf({
+      character,
+      inventory,
+      vitals,
+      cyberware,
+      roleEffects: combatRoleEffects(campaign, character, cyberware) ?? null,
+      injury: bundle.injury?.part ?? null,
+      loads: readLoads(context.data.flags),
+      sp: armorLoadout(inventory).body,
+    });
+    return sheet;
+  }, [bundle, context.data, open, vendor]);
+  const refill = useMemo(
+    () => (kit && view && context.data ? lastRefill(context.data.events, view.shelf, kit) : null),
+    [kit, view, context.data],
+  );
+  const attackWith = useCallback(
+    (itemId: string) => {
+      if (!bundle || !kit) return null;
+      const { character, inventory, vitals, cyberware } = bundle;
+      const factors = weaponAttackFactors(
+        weaponProfile(itemId),
+        effectiveStatsRecord(character, { inventory, vitals, cyberware }),
+        character.skills,
+      );
+      return { ...factors, total: factors.statValue + factors.skillValue };
+    },
+    [bundle, kit],
+  );
   // Write down that this shelf was looked at, once per seller per stock week.
   const marked = useRef(new Set<string>());
   useEffect(() => {
@@ -431,6 +472,15 @@ export function useShop(
     vendor,
     vendors,
     keeper,
+    kit,
+    refill,
+    attackWith,
+    room: bundle?.homeRoom?.room ?? null,
+    outside: bundle?.homeRoom ? viewOver(districtOfPlace(homeOf(bundle).at)?.key) : undefined,
+    boughtDog:
+      context.data?.events.some(
+        (e) => e.type === "purchase" && (e.data as { itemId?: string })?.itemId === "dock",
+      ) ?? false,
     haggleSetup,
     haggleOdds: haggleSetup ? opposedPercent(haggleSetup.base, haggleSetup.against) : null,
     lastHaggle: lastHaggle?.vendorId === vendor.id ? lastHaggle : null,

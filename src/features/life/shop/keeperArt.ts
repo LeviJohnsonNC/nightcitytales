@@ -26,6 +26,7 @@ export const KEEPER_ART_READY: readonly string[] = [
   "gun_shop-s4",
   "gun_shop-t2",
   "gun_shop-w1",
+  "home-h3",
   "street-b14",
   "street-c2",
   "street-f11",

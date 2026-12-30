@@ -10,6 +10,8 @@
 import { gadgetTags, PIECES_FOR_BACK, readGadget } from "@/engine";
 import { goodOf, type Space } from "@/engine/homeRoom";
 import { USE } from "@/features/home/homeWords";
+import { compareLoadout } from "@/engine/skirmish/lane";
+import type { ShopController } from "../useShop";
 import type { StockedItem } from "@/features/campaign/shopping";
 
 export type CounterSections = {
@@ -244,8 +246,8 @@ export function restockLine(days: number | null): string | null {
   return days === 1 ? "restocks tomorrow" : `restocks in ${days} days`;
 }
 
-/** Answer only from the same visible rows the player can inspect. */
-export function shelfAnswer(shelf: readonly StockedItem[], item: string) {
+/** Only the visible shelf. A tag can narrow a query, never reveal a hidden line. */
+export function shelfMatches(shelf: readonly StockedItem[], item: string) {
   const tokens = (value: string) =>
     value
       .toLowerCase()
@@ -257,16 +259,51 @@ export function shelfAnswer(shelf: readonly StockedItem[], item: string) {
   // part of the product name, and must still match the row today.
   const tagged = /\s+(?:marked|labelled|labeled|tagged) ["“]?last one["”]?$/i.exec(item);
   const name = tagged ? item.slice(0, tagged.index) : item;
+  const amount = /(?:^|\s)(\d{1,6}|fifty)\s*(?:eb|eddies)\b/i.exec(name);
+  const cap = amount ? (amount[1]!.toLowerCase() === "fifty" ? 50 : Number(amount[1])) : Infinity;
+  const term = amount ? name.replace(amount[0], " ") : name;
   const words = tokens(
-    name.replace(/^(?:(?:a|some|any|the) )?(?:bottles?|boxes?|packs?|cans?) of /i, ""),
+    term.replace(/^(?:(?:a|some|any|the) )?(?:bottles?|boxes?|packs?|cans?) of /i, ""),
   );
-  const matches = words?.length
-    ? shelf.filter((row) => {
-        if (tagged && row.key !== "last_one") return false;
-        const label = tokens(row.kind + " " + row.name) ?? [];
-        return words.every((word) => label.includes(word));
-      })
-    : [];
+  const pin = /\b(pin|pins|pinned|pinning|suppression)\b/i.test(term);
+  const help = /\b(friend|them|ally|partner|companion|mate)\b/i.test(term);
+  const matches = shelf.filter((row) => {
+    if ((tagged && row.key !== "last_one") || row.price > cap) return false;
+    if (pin)
+      return (
+        row.available &&
+        (row.itemId === "rabbit" ||
+          row.itemId === "smoke_ammo" ||
+          (!help && row.itemId === "grapple_gun"))
+      );
+    if (!words?.length) return !!amount;
+    const extra =
+      row.kind === "home"
+        ? "furniture " + goodOf(row.itemId)?.cat
+        : row.itemId === "last_stop"
+          ? "cover panel barricade"
+          : row.itemId === "rabbit"
+            ? "decoy crawler"
+            : row.kind === "gear"
+              ? "kit"
+              : row.kind === "weapon"
+                ? "gun"
+                : "";
+    const label = tokens([row.kind, row.name, extra].join(" ")) ?? [];
+    return words.every(
+      (word) =>
+        label.includes(word) || (word.length >= 3 && label.some((token) => token.startsWith(word))),
+    );
+  });
+  return matches.sort(
+    (a, b) =>
+      Number(b.available) - Number(a.available) ||
+      Number(b.itemId === "rabbit" && pin) - Number(a.itemId === "rabbit" && pin),
+  );
+}
+
+export function shelfAnswer(shelf: readonly StockedItem[], item: string) {
+  const matches = shelfMatches(shelf, item);
   const here = matches.filter((row) => row.available);
   if (!here.length)
     return matches.length
@@ -274,4 +311,38 @@ export function shelfAnswer(shelf: readonly StockedItem[], item: string) {
       : "No visible shelf match for “" + item + "”.";
   const names = here.slice(0, 4).map((row) => row.name + " · " + row.price + " eb");
   return "On this shelf · " + names.join(", ") + (here.length > names.length ? " and more" : "");
+}
+
+export function laneFor(shop: ShopController, itemId: string) {
+  const score = shop.attackWith?.(itemId);
+  return score && shop.kit ? compareLoadout(shop.kit, itemId, score.total) : null;
+}
+
+export function demoName(item: StockedItem, shop: ShopController) {
+  if (item.kind === "home" && shop.room) return "See at home";
+  if (item.kind === "weapon" && shop.vendor.range && laneFor(shop, item.itemId))
+    return "Try on range";
+  if (item.itemId === "rabbit") return "Run it";
+  if (item.itemId === "last_stop") return "Brace it";
+  return null;
+}
+
+export function featured(shelf: readonly StockedItem[]) {
+  const available = shelf.filter((i) => i.available);
+  return (
+    available.find((i) => i.pickup) ??
+    available.find((i) => i.panel) ??
+    available.find((i) => i.forYou && i.key === "special") ??
+    available.find((i) => i.forYou && i.layer === "find") ??
+    available.find((i) => i.forYou) ??
+    available.find((i) => i.key === "special") ??
+    available.find((i) => i.key === "fixture") ??
+    available.find((i) => i.layer === "find") ??
+    available.find((i) => i.itemId === "dock") ??
+    available.find((i) => i.layer === "piece") ??
+    available.find((i) => i.layer === "line") ??
+    available.find((i) => i.key === "back_room") ??
+    available.find((i) => i.kind === "ammunition") ??
+    available[0]
+  );
 }

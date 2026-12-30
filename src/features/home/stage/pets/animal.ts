@@ -298,6 +298,24 @@ export class Animal {
       { do: "then", run: gone },
     ];
   }
+  /** The shop's copy of the room. Walk from the actual perch to the
+   * reachable bit of floor beside the dock, then wait where we can see it. */
+  showDock(perch: Perch, floor: Spot) {
+    this.heading = Math.atan2(floor.y - perch.at.y, floor.x - perch.at.x);
+    this.foot = { ...floor };
+    this.at = this.still ? { ...floor, z: 0 } : { ...perch.at };
+    this.pose = this.still ? sitting(0) : LOAF;
+    this.wag = this.still ? 0 : 6;
+    this.steps = [
+      ...(!this.still
+        ? [
+            { do: "be" as const, pose: () => STRETCH, for: 0.95 },
+            { do: "go" as const, way: [floor], gait: "walk" as const, z: 0 },
+          ]
+        : []),
+      { do: "be", pose: sitting, for: Infinity },
+    ];
+  }
   /** Just switched on. */
   wake() {
     this.hear("whir", 1);

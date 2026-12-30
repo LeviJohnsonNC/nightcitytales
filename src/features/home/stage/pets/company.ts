@@ -148,6 +148,14 @@ export class Company {
     }
     this.knock = 3.2;
   }
+  /** In a preview no day passes and nothing can be brought home. */
+  displayDock() {
+    this.together();
+    const dog = this.animals.get("dog");
+    const perch =
+      dog && perchesIn(this.host.home, dog.pet).find((p) => p.item === dockIn(this.host.home)?.id);
+    if (dog && perch) dog.showDock(perch, this.startFor(dog.pet));
+  }
   cameIn() {
     this.newDay();
     this.together();

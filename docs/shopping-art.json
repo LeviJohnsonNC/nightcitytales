@@ -1,0 +1,43 @@
+{
+  "tool": "Built-in image_gen",
+  "conversion": "tools/art/webp.mjs",
+  "items": [
+    {
+      "art": "public/images/items/find-rabbit",
+      "widths": [
+        1024,
+        640
+      ],
+      "references": [
+        "public/images/items/find-crawler-640.webp",
+        "public/images/places/the-swap-640.webp"
+      ],
+      "prompt": "Square opaque 1:1 artwork. Use case style-transfer, a painted in-game item for Night City Tales. Preserve the sense of an object just set down on a scuffed shop workbench. Painterly digital oil with subtle brush texture, matte-painting finish and detail sharp on the silhouette. Warm worklight and cyan or violet neon shadows. Grounded, lived-in late-1980s cyberpunk concept art. Entire object fits in the middle horizontal 60% band, fills about 75% width, slightly above eye level in a three-quarter view, centered with space all round. Background is softer than the subject. Avoid photorealism, a 3D render, cel shading, text or readable numbers anywhere, logos, watermark, UI, captions, hands, faces or people. Edit image 1 (the yellow crawler painting), rebuilding the object as Marrow’s home-made wind-up decoy “Rabbit”. Image 2 (the Swap) is a setting and lighting reference. Retain the beautiful workbench, scale, lively clutter, visual clarity and tactile chipped metal of image 1. Replace the whole drone with a different, low, palm-size, speedy skittering machine: orange-red vermilion scratched little enamel teardrop shell with a cream band, chunky black rubber racing wheels, a worn metal winding key on its flank, a brass battery clipped on the side with red wire, a brilliant cyan slotted visor across the front. Two tall battered copper strip antennas lean back in a hare ear silhouette, one bent. No animal features, no arms, no cat picture, no camera eye. The side of an old dented tin coffee mug can just be seen out of focus on the far edge of the table. Behind is the night market under tarps with a glimpse of stacked industrial megacity lights. One single object is the hero and at rest."
+    },
+    {
+      "art": "public/images/items/find-last-stop",
+      "widths": [
+        1024,
+        640
+      ],
+      "references": [
+        "public/images/home-goods/last_stop_table.webp",
+        "public/images/items/find-crawler-640.webp",
+        "public/images/places/toggles-temple-640.webp"
+      ],
+      "prompt": "Square opaque 1:1 artwork. Use case style-transfer, a painted in-game item for Night City Tales. Preserve the sense of an object just set down on a scuffed shop workbench. Painterly digital oil with subtle brush texture, matte-painting finish and detail sharp on the silhouette. Warm worklight and cyan or violet neon shadows. Grounded, lived-in late-1980s cyberpunk concept art. Entire object fits in the middle horizontal 60% band, fills about 75% width, slightly above eye level in a three-quarter view, centered with space all round. Background is softer than the subject. Avoid photorealism, a 3D render, cel shading, text or readable numbers anywhere, logos, watermark, UI, captions, hands, faces or people. Transform image 1, the tabletop from our game, back into the original Night City transit kiosk it came from, a heavy folded portable steel barricade. KEEP its distinctive rectangular teal enamel with long golden-yellow stripe along the far edge, faded cream inset card at the left, six fine transit route lines with small circular stop symbols along one side. NO holes in the face. Replace the furniture legs with a dark graphite industrial folding A-frame brace collapsed behind, a pair of blocky steel hinges, strong foot plates, weathered safety latches and a folded grip. The object is resting on its long lower edge, tilted so the painted front faces you. It must read instantly as a sturdy reclaimed municipal panel with folded mechanism, neither a suitcase nor a table. Give scale with the soft background. Image 2 is ONLY the reference for rendering and lighting on the workbench. Do not paint a drone or any other creature. Image 3 is the setting reference, Toggle’s gun-shop firing range in a repurposed chapel with monitors, visible in defocused background."
+    },
+    {
+      "art": "public/images/keepers/home-h3",
+      "widths": [
+        1024,
+        512
+      ],
+      "references": [
+        "public/images/keepers/gun_shop-d3-512.webp",
+        "public/images/life-wave-six-v1/h3-honest-hiros-used-cars-night-512.webp"
+      ],
+      "prompt": "Use case style-transfer. Repaint the first image for an adjacent game location in Night City Tales. Retain the brushwork, visible painted texture, believable light and production quality. Completely replace the figure and setting with the following character and his shed. The second image shows the location outside, as reference for the environment and colours only. Keep the new face prominent and warm against a background of teal shadows, amber-lit garage and hints of future megacity light through the door. Painterly cyberpunk character portrait for a game UI, rendered as a digital oil painting with visible brush texture and a matte-painting finish. Not photorealistic, not a 3D render, not anime cel shading. High-end cinematic concept art quality, with the spirit of late-1980s and 1990s cyberpunk and Blade Runner-style neon noir, but grounded, human, and lived-in. Square, 1:1. Head and shoulders, the person behind their own counter or table, looking at the viewer as a customer walks up; the face sits in the upper-middle of the frame and fills about a third of it, and must still read when the picture is shown at 80 pixels. Their place is readable behind them but softer than they are. Grounded and lived-in: aging metal, grime, worn fabric, believable wear. No text, no readable signage, no logos, no watermarks, no captions, no collage, no weapons aimed at the camera. DO NOT let previous images influence the composition of this one. Subject: Steve, a broad, scarred man of fifty-four of mixed Japanese and Hispanic descent with a grey buzz cut and short beard, a welding mask pushed up on his head and an old chrome forearm showing below a rolled sleeve, holding a car headrest he has just re-covered and looking shyly proud of it. Behind him a workshop shed with half a sedan, falling sparks and a sofa made from its back seat. Palette: weld blue, spark orange, oily brown."
+    }
+  ]
+}

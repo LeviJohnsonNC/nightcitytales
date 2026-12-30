@@ -254,6 +254,7 @@ export function pocketsOf(input: {
       chrome: fitted,
       spare: roundsOf(rounds),
       grenades: bagOf(grenades),
+      hasRocketTube: launchers.some(({ does }) => does.loads === "rocket"),
       ...(tubes.length && {
         launcher: tubes.some(({ does }) => does.twice) ? { twice: true as const } : {},
       }),

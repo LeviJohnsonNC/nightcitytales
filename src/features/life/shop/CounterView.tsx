@@ -10,8 +10,9 @@
  * (`useShop`), which reads the engine; nothing on this screen decides stock,
  * price or consequence. `/shop-review` renders it from fixtures.
  */
-import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronDown, DoorClosed, MapPin, Phone, Store, X } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, Search, ChevronDown, DoorClosed, MapPin, Phone, Store, X } from "lucide-react";
+import { ammoFits } from "@/engine/skirmish/counter";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -29,7 +30,6 @@ import {
   getGear,
   getWeapon,
   interestLabel,
-  shopGreeting,
   stacksInInventory,
   type AmmoForm,
   type RangeBand,
@@ -41,11 +41,23 @@ import { cn } from "@/lib/utils";
 import { TalkAcross, type Talk } from "../TalkAcross";
 import type { ShopController } from "../useShop";
 import { ItemThumb } from "./ItemThumb";
-import { ModeSwitch } from "./ModeSwitch";
+import { RoomTrial } from "./RoomTrial";
+import { RangeLane, GunCut } from "./RangeLane";
+import { TestBench } from "./TestBench";
+import {
+  CounterStory,
+  CounterTop,
+  Refill,
+  ShopScene,
+  type DetailMode,
+  type Inspect,
+} from "./CounterTop";
 import { HaggleScene } from "./HaggleScene";
-import { KeeperFace } from "./KeeperFace";
 import {
   backRoomAsk,
+  demoName,
+  featured,
+  laneFor,
   pieceCard,
   SPACE,
   SHELF_LABELS,
@@ -54,6 +66,7 @@ import {
   restockLine,
   stockMark,
   shelfAnswer,
+  shelfMatches,
   type StockMark,
 } from "./shopViewModel";
 
@@ -126,7 +139,6 @@ function summarize(kind: string, itemId: string): string {
     }
     if (kind === "ammunition")
       return ammoForms(itemId)
-        .filter((form) => form !== "rocket")
         .map((form) => `${ammoWord(form)} ×${ammoPerPrice(form)}`)
         .join(" or ");
     if (kind === "gear") return getGear(itemId).priceCategory;
@@ -138,7 +150,8 @@ function summarize(kind: string, itemId: string): string {
 }
 
 /** One of them, and what the printed price buys of it. */
-const ammoWord = (form: AmmoForm) => (form === "rounds" ? "Rounds" : "Grenade");
+const ammoWord = (form: AmmoForm) =>
+  form === "rounds" ? "Rounds" : form === "grenade" ? "Grenade" : "Rocket";
 
 /** What a catalog thing does, in its own printed words. */
 function printedText(kind: string, itemId: string): string | null {
@@ -153,122 +166,53 @@ function printedText(kind: string, itemId: string): string | null {
   }
 }
 
-// ---------------------------------------------------------------------------
-// The storefront.
-// ---------------------------------------------------------------------------
-
-function Storefront({
-  shop,
-  image,
-  onClose,
+function CheckStock({
+  shelf,
+  onOpen,
 }: {
-  shop: ShopController;
-  image: string | null;
-  onClose: () => void;
+  shelf: StockedItem[];
+  onOpen: (item: StockedItem) => void;
 }) {
-  const v = shop.vendor;
-  const restock = restockLine(shop.restockIn);
-  return (
-    <header className="relative overflow-hidden border border-hairline bg-surface">
-      <div className="relative aspect-[16/7] w-full sm:aspect-[16/6]">
-        {image ? (
-          <img
-            src={image}
-            alt=""
-            className="absolute inset-0 h-full w-full animate-[counter-enter_1.6s_ease-out_both] object-cover motion-reduce:animate-none"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(161,92,255,0.35),transparent_60%),radial-gradient(ellipse_at_80%_80%,rgba(255,61,154,0.25),transparent_55%)]" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-3 top-3 flex items-center gap-2 border-2 border-accent bg-background/90 px-4 py-2 font-mono text-sm font-bold uppercase tracking-[0.14em] text-foreground shadow-[0_0_18px_-4px_var(--color-accent)] backdrop-blur transition-colors hover:bg-accent hover:text-background focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <X className="size-4" strokeWidth={2.5} /> Leave the shop
-        </button>
-        <div className="num absolute left-2 top-2 border border-hairline bg-background/80 px-2 py-1 text-sm font-bold backdrop-blur">
-          {shop.eurobucks}eb
-        </div>
-      </div>
-      <div className="relative -mt-14 space-y-2 px-4 pb-4 sm:-mt-16">
-        <h2 className="font-display text-3xl font-extrabold leading-none tracking-tight text-text drop-shadow-[0_3px_12px_rgba(0,0,0,0.9)] sm:text-4xl">
-          {v.label}
-        </h2>
-        <p className="text-sm italic text-text-muted">{v.line}</p>
-        <div className="flex flex-wrap gap-1.5">
-          {shop.knowsYou && (
-            <Stamp
-              mark={{ text: "they know you", tone: "held", title: "You have bought here before." }}
-            />
-          )}
-          {v.range && (
-            <Stamp
-              mark={{ text: "range out back", tone: "in", title: "Try a gun before you buy it." }}
-            />
-          )}
-          {restock && (
-            <span className="border border-dashed border-hairline px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-text-muted">
-              ⟳ {restock}
-            </span>
-          )}
-          {v.markup > 1 && (
-            <span className="border border-hairline px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-text-muted">
-              +{Math.round((v.markup - 1) * 100)}% for reach
-            </span>
-          )}
-        </div>
-        {shop.keeper && (
-          <div className="flex items-center gap-3 pt-2">
-            <KeeperFace keeper={shop.keeper} fallback={v.label} className="size-16 sm:size-20" />
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
-                Behind the counter
-              </p>
-              <p className="font-display text-lg font-bold leading-tight">{shop.keeper.name}</p>
-              <p className="text-sm text-text-muted">{shop.keeper.who}</p>
-            </div>
-          </div>
-        )}
-        {v.scene.length > 0 && (
-          <div className="space-y-2 pt-2 text-[15px] leading-relaxed text-text sm:text-sm">
-            {v.scene.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-            <p className="italic text-text-muted">
-              {shopGreeting({
-                knowsYou: shop.knowsYou,
-                backRoomOpen: shop.knowsYou && !shop.backRoomClosed && v.backRoom.length > 0,
-              })}
-            </p>
-          </div>
-        )}
-      </div>
-    </header>
-  );
-}
-
-function CheckStock({ shelf }: { shelf: StockedItem[] }) {
   const [item, setItem] = useState("");
+  const query = item.trim();
+  const matches = useMemo(() => (query ? shelfMatches(shelf, query) : []), [shelf, query]);
   return (
-    <details className="text-sm border-b border-hairline pb-2">
-      <summary className="cursor-pointer py-2">Check stock · Free</summary>
-      <label>
-        Item or category
-        <input
-          type="search"
-          className="w-full p-2 text-base bg-background border border-hairline"
-          value={item}
-          maxLength={100}
-          onChange={(event) => setItem(event.target.value)}
-        />
-      </label>
-      <p role="status" className="mt-2 break-words">
-        {item.trim()
-          ? shelfAnswer(shelf, item.trim())
-          : "Look at this shelf without speaking, spending time or buying."}
-      </p>
+    <details className="counter-lookup">
+      <summary>
+        <Search aria-hidden size={17} />
+        Check stock · Free
+        <ChevronDown aria-hidden size={15} />
+      </summary>
+      <div>
+        <label>
+          <span className="sr-only">Item or category</span>
+          <input
+            type="search"
+            placeholder="Try “rifle”, “light” or “pinned friend 50eb”"
+            value={item}
+            maxLength={100}
+            onChange={(event) => setItem(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && matches.length === 1) {
+                event.preventDefault();
+                onOpen(matches[0]!);
+              }
+            }}
+          />
+        </label>
+        <p role="status" className="mt-2 break-words text-sm text-text-muted">
+          {query
+            ? shelfAnswer(shelf, query)
+            : "Search this seller’s stock by name, use or budget. No time passes."}
+        </p>
+        {!!matches.length && (
+          <ul className="mt-2">
+            {matches.map((i) => (
+              <ShelfRow key={itemKey(i)} item={i} onOpen={() => onOpen(i)} />
+            ))}
+          </ul>
+        )}
+      </div>
     </details>
   );
 }
@@ -289,9 +233,9 @@ function YourDealings({ shop }: { shop: ShopController }) {
   // One line that says what is going on, so the row is worth reading closed.
   const summary = [
     hold ? `${hold.name} held` : null,
-    word.length ? `${word.length} set aside for you` : null,
+    word.length ? `${word.length} stock ${word.length === 1 ? "tip" : "tips"}` : null,
     interests.length
-      ? `looking for something ${interests.map((i) => interestLabel(i).toLowerCase()).join(" or ")}`
+      ? `looking for ${interests.map((i) => interestLabel(i).toLowerCase()).join(" or ")}`
       : "not looking for anything",
   ].filter(Boolean);
   return (
@@ -347,7 +291,7 @@ function YourDealings({ shop }: { shop: ShopController }) {
               <ul className="mt-1 space-y-0.5 text-sm">
                 {word.map(({ vendor, item }) => (
                   <li key={`${vendor.id}:${item.itemId}`}>
-                    <b>{vendor.label}</b> put a {item.name} aside for you ·{" "}
+                    <b>{vendor.label}</b> has {item.name} ·{" "}
                     <span className="num">{item.price}eb</span>
                   </li>
                 ))}
@@ -372,14 +316,13 @@ function YourDealings({ shop }: { shop: ShopController }) {
                       : "border-hairline text-text-muted hover:border-accent/50",
                   )}
                 >
-                  something {interestLabel(id).toLowerCase()}
+                  {interestLabel(id)}
                 </button>
               );
             })}
             <p className="basis-full text-xs text-text-muted">
-              {shop.knowsYou
-                ? "Pick up to two. When a find like that turns up at any seller who knows you, they set it aside and send word."
-                : "Pick up to two. Sellers you have bought from set aside finds like that and send word; buy something here and this one will too."}
+              Choose up to {MAX_SHOP_INTERESTS}. Regular sellers send word when a match turns up.
+              Only a paid hold reserves it.
             </p>
           </div>
         </div>
@@ -419,7 +362,7 @@ function FindCardView({ item, onOpen }: { item: StockedItem; onOpen: () => void 
       />
       {item.forYou && (
         <span className="absolute right-2 top-2 z-10 hidden rotate-2 bg-amber sm:inline px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-background shadow">
-          set aside for you
+          matches your request
         </span>
       )}
       <div className="flex flex-1 flex-col gap-1.5 p-3">
@@ -427,7 +370,7 @@ function FindCardView({ item, onOpen }: { item: StockedItem; onOpen: () => void 
           {mark && <Stamp mark={mark} />}
           {item.forYou && (
             <span className="bg-amber px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-background sm:hidden">
-              set aside for you
+              matches your request
             </span>
           )}
           {card && (
@@ -473,7 +416,7 @@ function Counter({
             : "Nothing strange in this week. Ammo, kit, the usual."}
         </p>
       ) : (
-        <div className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => (
             <FindCardView key={itemKey(item)} item={item} onOpen={() => onOpen(item)} />
           ))}
@@ -529,14 +472,11 @@ function Shelves({
   onOpen: (item: StockedItem) => void;
 }) {
   const [kind, setKind] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const active = sections.find((s) => s.kind === kind) ?? sections[0];
   if (!active) return null;
-  const q = query.trim().toLowerCase();
-  const matching = active.items.filter((i) => !q || i.name.toLowerCase().includes(q));
-  // A long shelf shows the first few until asked; a search shows everything it found.
-  const items = all || q ? matching : matching.slice(0, SHELF_PREVIEW);
+  const matching = active.items;
+  const items = all ? matching : matching.slice(0, SHELF_PREVIEW);
   return (
     <section>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -559,12 +499,6 @@ function Shelves({
             {SHELF_LABELS[s.kind] ?? s.kind}
           </button>
         ))}
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search the shelf…"
-          className="ml-auto w-40 border border-hairline bg-background/60 px-2 py-1 text-xs placeholder:text-text-muted focus:border-accent focus:outline-none"
-        />
       </div>
       <ul className="mt-1">
         {items.length === 0 ? (
@@ -732,17 +666,24 @@ function ItemDetail({
   shop,
   item,
   onBack,
+  mode,
+  onOther,
 }: {
+  onOther: Inspect;
+  mode: DetailMode;
   shop: ShopController;
   item: StockedItem;
   onBack: () => void;
 }) {
-  const [quantity, setQuantity] = useState(1);
+  const [trying, setTrying] = useState(mode === "demo");
+  const [asking, setAsking] = useState(false);
+  const repeat = mode === "refill" && shop.refill?.item.itemId === item.itemId ? shop.refill : null;
+  const [quantity, setQuantity] = useState(repeat?.quantity ?? 1);
   const [bands, setBands] = useState<RangeBand[] | null>(null);
   // Armor-piercing comes by the ten or as one grenade, for the same money.
   const forms = item.kind === "ammunition" ? ammoForms(item.itemId) : [];
-  const [form, setForm] = useState<AmmoForm | undefined>(forms[0]);
-  const choices = forms.filter((f) => f !== "rocket");
+  const [form, setForm] = useState<AmmoForm | undefined>(repeat?.form ?? forms[0]);
+  const choices = forms;
   const card = findCard(item.itemId);
   const mark = stockMark(item);
   const stackable =
@@ -759,6 +700,30 @@ function ItemDetail({
   const pay = async (deal: typeof quote) => {
     if (await shop.payment.submit(deal)) onBack();
   };
+  if (repeat)
+    return (
+      <section className="grid gap-4 p-5 sm:grid-cols-[130px_1fr]">
+        <ItemThumb kind={item.kind} itemId={item.itemId} className="h-24 w-32" />
+        <div className="space-y-3">
+          <DialogTitle className="font-display text-2xl font-bold">
+            Refill at {shop.vendor.label}
+          </DialogTitle>
+          <DialogDescription>{quote.what} · In stock</DialogDescription>
+          <p className="text-sm">
+            {quote.minutes ? formatDuration(quote.minutes) + " this visit" : "Visit paid"} ·{" "}
+            {quote.after < 0 ? -quote.after + "eb short" : quote.after + "eb left"}
+          </p>
+          <Button disabled={shop.busy || quote.after < 0} onClick={() => void pay(quote)}>
+            Confirm refill · {quote.cost}eb
+          </Button>
+          <Button variant="ghost" onClick={onBack}>
+            Back
+          </Button>
+          {shop.message?.tone === "refused" && <p role="alert">{shop.message.text}</p>}
+          <ReceiptCheck shop={shop} />
+        </div>
+      </section>
+    );
   const canHold =
     shop.knowsYou &&
     !shop.hold &&
@@ -772,6 +737,35 @@ function ItemDetail({
   const space = piece ? shop.spaceFor(item.itemId) : null;
 
   const restock = restockLine(shop.restockIn);
+  const demo = demoName(item, shop);
+  const local =
+    !item.pickup &&
+    (item.layer === "local" || (shop.vendor.id === "home@h3" && item.itemId === "dock"));
+  if (trying && demo)
+    return (
+      <section className="grid gap-3 p-4 sm:p-6">
+        <DialogTitle className="font-display text-2xl pr-10 font-bold">{item.name}</DialogTitle>
+        <DialogDescription>
+          {shop.vendor.label} · Free demonstration · {item.price}eb {item.pickup ? "due" : "to buy"}
+        </DialogDescription>
+        {piece && shop.room ? (
+          <RoomTrial room={shop.room} item={item} outside={shop.outside} />
+        ) : item.kind === "weapon" ? (
+          <RangeLane itemId={item.itemId} shop={shop} />
+        ) : (
+          <>
+            <TestBench rabbit={item.itemId === "rabbit"} />
+            <p className="text-sm text-cool">{fights || printed}</p>
+          </>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => setTrying(false)}>Review price · {item.price}eb</Button>
+          <Button variant="outline" onClick={onBack}>
+            Back to counter
+          </Button>
+        </div>
+      </section>
+    );
   return (
     <section>
       <div className="grid gap-4 p-4 pr-10 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:p-5 sm:pr-12">
@@ -793,6 +787,22 @@ function ItemDetail({
             </DialogDescription>
           </div>
 
+          {(demo || local) && (
+            <div className="flex flex-wrap gap-2">
+              {demo && (
+                <Button variant="outline" onClick={() => setTrying(true)}>
+                  {demo}
+                </Button>
+              )}
+              {shop.keeper && local && (
+                <Button variant="ghost" aria-expanded={asking} onClick={() => setAsking(!asking)}>
+                  Ask {shop.keeper.name}
+                </Button>
+              )}
+            </div>
+          )}
+          {asking && <CounterStory shop={shop} item={item} onOpen={onOther} />}
+          {item.kind === "weapon" && shop.kit && <GunCut itemId={item.itemId} shop={shop} />}
           {piece ? (
             <div className="space-y-2">
               {item.panel && (
@@ -851,15 +861,28 @@ function ItemDetail({
                 className="h-7 px-2 font-mono text-[10px] uppercase tracking-[0.14em]"
                 onClick={() => setBands(bands ? null : shop.tryOnRange(item.itemId))}
               >
-                {bands ? "Put it down" : "Try it on the range"}
+                {bands ? "Hide book ranges" : "Printed RED ranges"}
               </Button>
-              {bands && <RangeChart bands={bands} />}
+              {bands && (
+                <>
+                  <p className="text-xs text-text-muted">
+                    Book values use RED range bands. The combat lane uses the game’s tile and cover
+                    rules.
+                  </p>
+                  <RangeChart bands={bands} />
+                </>
+              )}
+              {!laneFor(shop, item.itemId) && shop.tryOnRange(item.itemId).length > 0 && (
+                <p className="text-xs text-amber">
+                  No gun comparison for this weapon on the combat lane.
+                </p>
+              )}
             </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-3">
             {choices.length > 1 && item.available && (
-              <div className="flex basis-full gap-1" role="group" aria-label="Which kind">
+              <div className="flex flex-wrap basis-full gap-1" role="group" aria-label="Which kind">
                 {choices.map((f) => (
                   <Button
                     key={f}
@@ -872,6 +895,19 @@ function ItemDetail({
                     {ammoWord(f)} ×{ammoPerPrice(f)}
                   </Button>
                 ))}
+              </div>
+            )}
+            {form && shop.kit && item.available && (
+              <div className="basis-full text-sm">
+                {ammoFits(shop.kit, item.itemId, form) ? (
+                  <span className="text-success">
+                    {form === "grenade" ? "You can throw this by hand." : "Fits your combat kit."}
+                  </span>
+                ) : (
+                  <span className="text-amber">
+                    None of the weapons you’ll take into combat can use this.
+                  </span>
+                )}
               </div>
             )}
             {stackable && item.available && (
@@ -1108,6 +1144,17 @@ export function CounterView({
   talk?: Talk | undefined;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [mode, setMode] = useState<DetailMode>("review");
+  const returnTo = useRef<{ el: HTMLElement | null; scroll: number } | null>(null);
+  const inspect: Inspect = (item, what = "review") => {
+    returnTo.current = {
+      el: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+      scroll: window.scrollY,
+    };
+    setMode(what);
+    setOpen(itemKey(item));
+  };
+  const feature = featured(shop.shelf);
   const [tab, setTab] = useState<"buy" | "sell">("buy");
   const [haggling, setHaggling] = useState(false);
   const sections = useMemo(
@@ -1119,7 +1166,7 @@ export function CounterView({
     !shop.atShop && !shop.vendor.place && shop.vendor.id === "fixer" && !shop.fixerChosen;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="counter-screen flex flex-col gap-3">
       <ReceiptCheck shop={shop} />
       {away ? (
         <>
@@ -1144,49 +1191,79 @@ export function CounterView({
         </>
       ) : (
         <>
-          {onTalk && (
-            <ModeSwitch
-              mode="counter"
-              seller={shop.vendor.place ? shop.vendor.label : "Your fixer"}
-              onCounter={() => {}}
-              onScene={onTalk}
+          <CounterTop
+            shop={shop}
+            key={shop.vendor.id + feature?.itemId}
+            item={feature}
+            image={image}
+            onClose={onClose}
+            onOpen={inspect}
+          />
+          {shop.refill && tab === "buy" && (
+            <Refill
+              quote={shop.payment.quote(shop.refill.item, {
+                form: shop.refill.form,
+                quantity: shop.refill.quantity,
+              })}
+              onClick={() => inspect(shop.refill!.item, "refill")}
             />
           )}
-          <Storefront shop={shop} image={image} onClose={onClose} />
-          <CheckStock key={"stock/" + shop.vendor.id + "/" + shop.day} shelf={shop.shelf} />
-          {talk && (
-            <TalkAcross
-              talk={talk}
-              ask={`Say something to ${shop.vendor.place ? "them" : "your fixer"}…`}
-              label="Say something across the counter"
+          <div className="counter-controls">
+            <CheckStock
+              key={"stock/" + shop.vendor.id + "/" + shop.day}
+              shelf={shop.shelf}
+              onOpen={inspect}
             />
-          )}
-
-          {shop.vendors.length > 1 && (
-            <nav className="-mt-2 flex flex-wrap gap-1.5" aria-label="Who you deal with">
-              {shop.vendors.map((v) => (
+            <nav className="flex flex-wrap items-center gap-2" aria-label="Who you deal with">
+              {shop.vendors
+                .filter((v) => v.id !== shop.vendor.id)
+                .map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    disabled={shop.busy}
+                    onClick={() => {
+                      shop.setVendor(v.id);
+                      setTab("buy");
+                      setOpen(null);
+                    }}
+                    className="flex min-h-10 items-center gap-2 border border-hairline px-3 text-sm hover:border-accent"
+                  >
+                    {v.place ? (
+                      v.label
+                    ) : (
+                      <>
+                        <Phone size={14} aria-hidden />
+                        Call your fixer
+                      </>
+                    )}
+                  </button>
+                ))}
+              {talk && (
                 <button
-                  key={v.id}
                   type="button"
-                  onClick={() => {
-                    shop.setVendor(v.id);
-                    setOpen(null);
-                  }}
-                  className={cn(
-                    "border px-2.5 py-1 text-sm",
-                    v.id === shop.vendor.id
-                      ? "border-accent bg-accent/15"
-                      : "border-hairline text-text-muted hover:border-accent/50",
-                  )}
+                  className="min-h-10 px-2 text-sm underline underline-offset-4"
+                  onClick={() =>
+                    document.getElementById("counter-talk")?.querySelector("textarea")?.focus()
+                  }
                 >
-                  {v.place ? v.label : "Call your fixer"}
+                  Talk
                 </button>
-              ))}
+              )}
+              {onTalk && (
+                <button
+                  type="button"
+                  onClick={onTalk}
+                  className="ml-auto flex min-h-10 items-center gap-1 text-sm text-text-muted"
+                >
+                  <ArrowLeft size={16} aria-hidden /> Back to scene
+                </button>
+              )}
             </nav>
-          )}
-
+          </div>
           {shop.message && (
             <p
+              role="status"
               className={cn(
                 "border-l-2 px-3 py-2 text-sm",
                 shop.message.tone === "bought"
@@ -1198,78 +1275,89 @@ export function CounterView({
             </p>
           )}
 
-          {(!shop.furniture || shop.hold) && <YourDealings shop={shop} />}
-
-          <div className="flex flex-wrap items-center gap-3 border-b border-hairline">
-            {(shop.furniture ? (["buy"] as const) : (["buy", "sell"] as const)).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => {
-                  setTab(t);
-                  setOpen(null);
-                }}
-                className={cn(
-                  "-mb-px border-b-2 px-1 pb-1.5 font-display text-lg font-bold",
-                  tab === t
-                    ? "border-accent text-foreground"
-                    : "border-transparent text-text-muted hover:text-foreground",
-                )}
-              >
-                {t === "buy" ? "Buy" : "Sell"}
-              </button>
-            ))}
-            <span className="ml-auto flex items-center gap-2 pb-1">
-              {shop.haggleSpent ? (
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
-                  {shop.haggleDiscount > 0
-                    ? `${shop.haggleDiscount}% off eligible purchases today`
-                    : "price argued"}
-                </span>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 px-2 text-xs"
-                  disabled={shop.busy}
-                  onClick={() => setHaggling(true)}
+          <div className="counter-dealings">
+            <YourDealings shop={shop} />
+            <div className="flex flex-wrap items-center gap-3 border-b border-hairline">
+              {(shop.furniture ? (["buy"] as const) : (["buy", "sell"] as const)).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setTab(t);
+                    setOpen(null);
+                  }}
+                  className={cn(
+                    "-mb-px border-b-2 px-1 pb-1.5 font-display text-lg font-bold",
+                    tab === t
+                      ? "border-accent text-foreground"
+                      : "border-transparent text-text-muted hover:text-foreground",
+                  )}
                 >
-                  Talk the price down · {shop.hagglePercent}%
-                </Button>
-              )}
-            </span>
+                  {t === "buy" ? "Buy" : "Sell"}
+                </button>
+              ))}
+              <span className="ml-auto flex items-center gap-2 pb-1">
+                {shop.haggleSpent ? (
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
+                    {shop.haggleDiscount > 0
+                      ? `${shop.haggleDiscount}% off eligible purchases today`
+                      : "price argued"}
+                  </span>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-h-10 px-2 text-sm"
+                    disabled={shop.busy}
+                    onClick={() => setHaggling(true)}
+                  >
+                    Talk the price down · {shop.hagglePercent}%
+                  </Button>
+                )}
+              </span>
+            </div>
           </div>
-
           {shop.loading ? (
             <p className="py-6 text-sm text-text-muted">Looking over the shelves…</p>
           ) : tab === "sell" && !shop.furniture ? (
             <SellCounter shop={shop} />
           ) : (
             <>
-              <Counter
-                items={sections.counter}
-                furniture={shop.furniture}
-                onOpen={(i) => setOpen(itemKey(i))}
-              />
+              {(sections.counter.some((i) => i !== feature) || !feature) && (
+                <Counter
+                  items={sections.counter.filter((i) => i !== feature)}
+                  furniture={shop.furniture}
+                  onOpen={inspect}
+                />
+              )}
               {sections.line.length > 0 && (
                 <section>
                   <Label>Their line · always carried</Label>
                   <ul className="mt-1">
                     {sections.line.map((item) => (
-                      <ShelfRow
-                        key={itemKey(item)}
-                        item={item}
-                        onOpen={() => setOpen(itemKey(item))}
-                      />
+                      <ShelfRow key={itemKey(item)} item={item} onOpen={() => inspect(item)} />
                     ))}
                   </ul>
                 </section>
               )}
-              <BackRoom shop={shop} items={sections.backRoom} onOpen={(i) => setOpen(itemKey(i))} />
-              <Shelves sections={sections.shelves} onOpen={(i) => setOpen(itemKey(i))} />
+              <BackRoom shop={shop} items={sections.backRoom} onOpen={inspect} />
+              <Shelves sections={sections.shelves} onOpen={inspect} />
             </>
           )}
 
+          <ShopScene shop={shop} />
+          <div id="counter-talk">
+            {talk && (
+              <>
+                <p className="text-sm text-text-muted">Say something · Takes a turn in Life</p>
+                <TalkAcross
+                  talk={talk}
+                  ask={`Say something to ${shop.vendor.place ? "them" : "your fixer"}…`}
+                  label="Say something across the counter"
+                />
+              </>
+            )}
+          </div>
           <HaggleScene
             key={shop.vendor.id + "/" + shop.day}
             shop={shop}
@@ -1278,8 +1366,38 @@ export function CounterView({
           />
 
           <Dialog open={!!opened} onOpenChange={(o) => !o && setOpen(null)}>
-            <DialogContent className="max-h-[92vh] max-w-3xl gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none">
-              {opened && <ItemDetail shop={shop} item={opened} onBack={() => setOpen(null)} />}
+            <DialogContent
+              onOpenAutoFocus={(e) => {
+                e.preventDefault();
+                const el = e.currentTarget as HTMLElement;
+                el.focus({ preventScroll: true });
+              }}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                const back = returnTo.current;
+                if (!back) return;
+                const target = back.el?.isConnected
+                  ? back.el
+                  : document.querySelector<HTMLElement>(".counter-feature");
+                target?.focus({ preventScroll: true });
+                window.scrollTo({ top: back.scroll, behavior: "instant" });
+                returnTo.current = null;
+              }}
+              className="counter-sheet max-h-[92dvh] max-w-3xl gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none"
+            >
+              {opened && (
+                <ItemDetail
+                  onOther={(i) => {
+                    setMode("review");
+                    setOpen(itemKey(i));
+                  }}
+                  key={itemKey(opened)}
+                  mode={mode}
+                  shop={shop}
+                  item={opened}
+                  onBack={() => setOpen(null)}
+                />
+              )}
             </DialogContent>
           </Dialog>
 

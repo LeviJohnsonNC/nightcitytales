@@ -243,6 +243,8 @@ export class HomeStage {
     readonly playMoney = false,
     house: Household = { kept: NO_PETS, day: 1, seed: "" },
     visiting: Visiting = NOBODY,
+    /** A read-only shop preview has a camera but no room keeper or daily events. */
+    private readonly preview?: number,
   ) {
     this.company = new Company(this, house, still);
     this.guests = new Guests(this, visiting, still);
@@ -317,9 +319,15 @@ export class HomeStage {
               "The picture was taken away by the browser. Reload to get it back; the room is kept.",
           });
       });
-      this.say(LINES.arrive[plan.shell]);
-      this.company.cameIn();
-      this.guests.open();
+      if (this.preview !== undefined) {
+        this.displayPiece(true);
+        if (this.home.items.find((i) => i.id === this.preview)?.good === "dock")
+          this.company.displayDock();
+      } else {
+        this.say(LINES.arrive[plan.shell]);
+        this.company.cameIn();
+        this.guests.open();
+      }
       this.last = performance.now();
       this.frames = requestAnimationFrame(this.tick);
     } catch (e) {
@@ -939,6 +947,37 @@ export class HomeStage {
   /** Reserve the largest bubble through the exchange so the camera
    * stays steady as speakers change. */
   private conversationHeight = 0;
+  private detail = true;
+  displayPiece(detail: boolean) {
+    this.detail = detail;
+    const picked = this.home.items.find((i) => i.id === this.preview);
+    if (picked && goodOf(picked.good)?.on === "wall") {
+      this.quarters = picked.turn;
+      this.yaw = this.quarters * QUARTER;
+      this.spin = null;
+    }
+    this.looked = true;
+  }
+  private previewCamera(id: number) {
+    const it = this.home.items.find((i) => i.id === id);
+    if (!it) return;
+    const good = goodOf(it.good)!;
+    const plan = planOf(this.home.plan);
+    const [w, d, h] = good.size;
+    const dog = it.good === "dock";
+    const height = dog ? 0.31 : good.on === "wall" ? it.z : it.z + h / 2;
+    const focus = flatten(
+      this.view,
+      this.detail ? [it.x, it.y, height] : [plan.width / 2, plan.depth / 2, 0.85],
+    );
+    const across = (plan.width + plan.depth) * Math.SQRT1_2;
+    const tall = across * 0.577 + HOME_TALL * 0.82;
+    const x = this.detail ? Math.max(dog ? 3 : 1.8, (w + d) * 1.04) : across + 0.4;
+    const y = this.detail ? Math.max(dog ? 1.9 : 1.22, (w + d) * 0.48 + h * 1.12) : tall + 0.5;
+    Object.assign(this.camera, focus, {
+      zoom: Math.min(this.size.width / x, this.size.height / y),
+    });
+  }
   private aim(dt: number) {
     if (!this.guests.talkingWith || this.seen.clear || !this.seen.following)
       this.conversationHeight = 0;
@@ -1463,12 +1502,17 @@ export class HomeStage {
     painter.setYaw(yaw, !this.city && !!this.spin);
     this.view = viewFrom(yaw);
     if (!this.city) {
-      this.words(ms);
-      this.alone(dt);
-      person.update(ms, this.home);
-      this.company.live(dt);
-      this.guests.live(dt);
-      this.aim(dt);
+      if (this.preview !== undefined) {
+        if (!this.still) this.company.live(dt);
+        this.previewCamera(this.preview);
+      } else {
+        this.words(ms);
+        this.alone(dt);
+        person.update(ms, this.home);
+        this.company.live(dt);
+        this.guests.live(dt);
+        this.aim(dt);
+      }
     }
     if (this.looked && !this.spin) {
       this.looked = false;
@@ -1498,7 +1542,7 @@ export class HomeStage {
       (live) => {
         if (before) return;
         if (!this.city) this.paintedOver(live, now);
-        person.draw(live, this.home, now, !!this.city);
+        if (this.preview === undefined) person.draw(live, this.home, now, !!this.city);
         this.guests.draw(live, now);
         this.company.draw(live, now);
         this.inHand(live, now);
