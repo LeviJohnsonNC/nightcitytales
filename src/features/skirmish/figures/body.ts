@@ -60,6 +60,7 @@ import { CUTS, Piece, within, type Limb } from "./gore";
 import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
 import { risen } from "./rise";
 import { spotOn } from "./studio";
+import { projectionOf } from "./projection";
 
 export type Build = { woman: boolean; build: number };
 export const restOf = (spec: Build): Bones => bonesOf(skeleton(REST, spec));
@@ -145,6 +146,21 @@ export class Body {
   sleeping = false;
   private lived = 0;
   fingers: Float32Array | undefined;
+  get projection() {
+    if (
+      !this.bearing ||
+      this.quiet ||
+      !this.strolls ||
+      this.idleAt === null ||
+      this.pace > AMBLE ||
+      this.kind ||
+      this.sleeping ||
+      this.move ||
+      this.rag
+    )
+      return;
+    return projectionOf(this.bones, this.bearing, this.idleAt);
+  }
   get sight() {
     return this.rag ? 0 : this.now[AT.sight]!;
   }

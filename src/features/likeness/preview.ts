@@ -304,6 +304,7 @@ export class Preview {
         heading,
         size: body.size,
         fingers: body.fingers,
+        projection: body.projection,
         pocket: body.pocket,
         sight: body.sight,
         clenched: body.clenched,

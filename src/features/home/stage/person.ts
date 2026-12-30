@@ -747,6 +747,7 @@ export class Person {
     const sitter: Sitter = {
       id: "you",
       fingers: body.fingers,
+      projection: body.projection,
       pocket: body.pocket,
       sight: body.sight,
       drape: body.drape,

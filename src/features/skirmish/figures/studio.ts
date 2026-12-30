@@ -3,6 +3,7 @@
  * Its own small picture, kept off the page: each person in a patch of it, just big enough.
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
+import { panelVertex, panelFragment, type Projection } from "./projection";
 import { Models, type LightView } from "../../likeness/models/renderer";
 import { singleModel, type Mode } from "../../likeness/models/room";
 import { figureOf, type Look } from "../skirmishCast";
@@ -63,6 +64,7 @@ export type Dressed = {
 };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
+  projection?: Projection | undefined;
   pocket?: number;
   sight?: number;
   fingers?: Float32Array | undefined;
@@ -179,6 +181,7 @@ export class Studio {
   private readonly guest: boolean;
   private readonly gl: WebGL2RenderingContext;
   private program!: WebGLProgram;
+  private project: ReturnType<Studio["panel"]> | undefined;
   private models!: Models;
   private closed = false;
   private atlas: WebGLTexture | null = null;
@@ -238,25 +241,60 @@ export class Studio {
       for (const [part, { data }] of this.parts) this.parts.set(part, this.upload(data));
     });
   }
-  private begin() {
+  private link(vertex: string, fragment: string) {
     const { gl } = this;
-    if (this.models) void this.restoreModels();
-    else this.models = new Models(gl);
-    this.at.clear();
-    const shader = (type: number, source: string) => {
+    const program = gl.createProgram();
+    const attach = (type: number, source: string) => {
       const made = gl.createShader(type)!;
       gl.shaderSource(made, source);
       gl.compileShader(made);
       if (!gl.getShaderParameter(made, gl.COMPILE_STATUS) && !gl.isContextLost())
         throw new Error(gl.getShaderInfoLog(made) ?? "shader");
-      return made;
+      gl.attachShader(program, made);
+      gl.deleteShader(made);
     };
-    this.program = gl.createProgram();
-    gl.attachShader(this.program, shader(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(this.program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(this.program);
-    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS) && !gl.isContextLost())
-      throw new Error(gl.getProgramInfoLog(this.program) ?? "program");
+    attach(gl.VERTEX_SHADER, vertex);
+    attach(gl.FRAGMENT_SHADER, fragment);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error(gl.getProgramInfoLog(program) ?? "program");
+    return program;
+  }
+  private panel() {
+    const { gl } = this;
+    const program = this.link(panelVertex, panelFragment);
+    const at = (name: string) => gl.getUniformLocation(program, name);
+    const view = at("view"),
+      centre = at("centre"),
+      across = at("across"),
+      up = at("up"),
+      state = at("state"),
+      finder = at("finder");
+    return (panel: Projection, matrix: number[], heading: number, fade: number) => {
+      const to = turn(heading);
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(view, false, matrix);
+      gl.uniform3fv(centre, to(panel.centre));
+      gl.uniform3fv(across, to(panel.across));
+      gl.uniform3fv(up, to(panel.up));
+      gl.uniform4f(state, panel.cycle, panel.opacity * fade, ...panel.cursor);
+      gl.uniform1i(finder, Number(panel.finder));
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.useProgram(this.program);
+    };
+  }
+  private begin() {
+    const { gl } = this;
+    if (this.models) void this.restoreModels();
+    else this.models = new Models(gl);
+    this.at.clear();
+    this.program = this.link(VERTEX, FRAGMENT);
+    this.project = undefined;
     gl.useProgram(this.program);
     if (!this.guest) {
       gl.enable(gl.DEPTH_TEST);
@@ -705,6 +743,9 @@ export class Studio {
     gl.uniform3fv(this.where("uTo"), to);
     gl.uniform3fv(this.where("uRimWay"), [...rim(-1, 0.35, -0.35), ...rim(1, 0.3, -0.35)]);
     this.sit(sitter, turn(sitter.heading), m, fade, from);
+    if (sitter.projection && !falls && !sitter.flat && !gl.isContextLost()) {
+      (this.project ??= this.panel())(sitter.projection, m, sitter.heading, fade);
+    }
   }
   /** How much smaller than asked they had to be drawn to fit. */
   scale = 1;

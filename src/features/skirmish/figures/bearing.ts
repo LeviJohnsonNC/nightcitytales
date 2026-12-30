@@ -62,11 +62,11 @@ export const HABITS: Record<CharacterId, Habit> = {
     mood: "restless",
     gesture: "Phantom keys",
     pose: (beat, t) => ({
-      left: [-0.058, 0.333, 1.147],
-      leftElbow: [-0.7, -0.25, -1],
-      right: [0.072 + 0.043 * Math.sin(t * 5), 0.36, 1.306 + 0.024 * beat],
-      rightElbow: [0.75, -0.25, -0.8],
-      aim: [-0.65, 0, -0.78],
+      left: [-0.129, 0.346, 1.178],
+      leftElbow: [-0.88, -0.28, -0.76],
+      right: [0.133 + 0.033 * Math.sin(t * 4.6), 0.384, 1.348 + 0.012 * beat],
+      rightElbow: [0.88, -0.14, -0.56],
+      aim: [-0.77, 0.192, -0.735],
       lean: 8,
       yaw: -10,
       head: [12 - 10 * hold(t, 2.4, 4.01, 0.4), 34 + 3 * hold(t, 3.28, 3.93, 0.24)],
@@ -89,8 +89,8 @@ export const HABITS: Record<CharacterId, Habit> = {
       return {
         right: [0.231 - 0.018 * turn, 0.352, 1.357 + 0.023 * turn],
         rightElbow: [0.7, -0.25, -1],
-        left: [0.112 + 0.035 * tap, 0.359 - 0.012 * tap, 1.268 + 0.042 * turn],
-        leftElbow: [-0.8, 0.1, -1],
+        left: [0.054 + 0.032 * tap, 0.388 - 0.02 * tap, 1.26 + 0.037 * turn + 0.005 * tap],
+        leftElbow: [-0.68, 0.45, -0.72],
         aim: [0.53 - 0.35 * turn, 0.71, 0.63],
         head: [-34 + 3 * turn, 27 + 3 * tap],
         lean: 4,
@@ -109,14 +109,14 @@ export const HABITS: Record<CharacterId, Habit> = {
     mood: "steady",
     gesture: "Count a pulse",
     pose: (beat) => ({
-      left: [0.1, 0.26, 1.13],
-      leftElbow: [-1, -0.4, -0.7],
-      right: [0.04, 0.31, 1.19 + 0.006 * beat],
-      rightElbow: [1, -0.5, -0.6],
+      left: [0.041, 0.312, 1.169],
+      leftElbow: [-1, -0.45, -0.86],
+      right: [0.151, 0.299, 1.283 + 0.004 * beat],
+      rightElbow: [1, 0.33, -0.62],
       lean: 5,
       head: [-13, 36],
       yaw: 5,
-      aim: [-0.8, -0.1, -0.44],
+      aim: [-0.699, -0.346, -0.665],
     }),
   },
   rockerboy: {
@@ -129,16 +129,18 @@ export const HABITS: Record<CharacterId, Habit> = {
     },
     mood: "loose",
     gesture: "Offbeat",
-    pose: (beat, t) => ({
-      left: [-0.38, 0.27, 1.35 + beat * 0.035],
-      leftElbow: [-0.43, -0.3, -1],
-      right: [0.1, 0.24, 1.1 + 0.081 * beat],
-      aim: [-0.49, 0.05, -0.87],
-      rightElbow: [1, -0.25, -0.6],
-      yaw: -18 + 5 * beat,
-      roll: -4 + 4 * beat,
-      lean: -3,
-      head: [27, 6 + Math.sin(t * 8 - 1) * 9],
+    pose: (beat, t, row) => ({
+      // Throw the sign on the backbeat. Keep the other hand low
+      // so the shoulder leads a nod instead of playing air guitar.
+      left: [-0.314 + 0.012 * beat, 0.246, 1.494 + 0.035 * beat],
+      leftElbow: [-0.53, 0.11, -1],
+      right: [row[AT.hip]! + 0.219, 0.109, row[AT.hip + 2]! - 0.019 + 0.022 * beat],
+      aim: [-0.19, 0, -1],
+      rightElbow: [0.58, -0.82, 0],
+      yaw: -17 + 4 * beat,
+      roll: -6 + 2.6 * beat,
+      lean: -1,
+      head: [19, 4 + Math.sin(t * 8 - 1) * 7],
     }),
   },
   media: {
@@ -152,14 +154,14 @@ export const HABITS: Record<CharacterId, Habit> = {
     mood: "watchful",
     gesture: "Frame a shot",
     pose: (beat) => ({
-      left: [-0.16, 0.43, 1.48],
-      right: [0.15, 0.43, 1.49 + beat * 0.01],
-      leftElbow: [-1, -0.2, -0.6],
-      rightElbow: [1, -0.2, -0.6],
+      left: [-0.151, 0.463, 1.507],
+      right: [0.203, 0.462, 1.515 + beat * 0.006],
+      leftElbow: [-0.82, -0.1, -0.96],
+      rightElbow: [0.75, -0.1, -1],
       lean: 6,
       yaw: -5,
-      roll: 7,
-      head: [8, 9],
+      roll: 2,
+      head: [7, 9],
       aim: [-0.45, 0.48, 0.78],
     }),
   },
@@ -178,7 +180,8 @@ export const HABITS: Record<CharacterId, Habit> = {
       // wearer's weight so the hand stays clear of both coat and brim.
       left: [row[AT.hip]! - 0.205, row[AT.hip + 1]! + 0.124, row[AT.hip + 2]! + 0.639],
       leftElbow: [-0.53, 1, -0.91],
-      right: [0.224, 0.05, 1.01],
+      right: [row[AT.hip]! + 0.206, 0.107, row[AT.hip + 2]! + 0.025],
+      aim: [-0.105, -0.07, -0.98],
       rightElbow: [0.65, -0.85, 0],
       lean: 2,
       yaw: -5,
@@ -197,10 +200,10 @@ export const HABITS: Record<CharacterId, Habit> = {
     mood: "steady",
     gesture: "Straighten cuffs",
     pose: (beat) => ({
-      right: [-0.062, 0.285, 1.24],
+      right: [0.055 + 0.012 * beat, 0.302, 1.255],
       rightElbow: [1, -0.4, -0.7],
-      aim: [-0.92, 0.35, 0.05],
-      left: [-0.035 + 0.04 * beat, 0.27, 1.18],
+      aim: [-0.84, -0.53, -0.47],
+      left: [0.006 + 0.019 * beat, 0.312, 1.19],
       leftElbow: [-1, -0.6, -0.35],
       yaw: 14,
       lean: -3,
@@ -218,11 +221,11 @@ export const HABITS: Record<CharacterId, Habit> = {
     mood: "loose",
     gesture: "Size them up",
     pose: (_beat, t) => ({
-      right: [0.068, 0.173, 1.46],
-      rightElbow: [0.32, 0.16, -1],
-      left: [0.105, 0.21, 1.165],
-      leftElbow: [-1, -0.45, -0.5],
-      aim: [-0.28, -0.36, 0.9],
+      right: [0.039, 0.149, 1.435],
+      rightElbow: [0.34, 0.32, -1],
+      left: [0.086, 0.14, 1.148],
+      leftElbow: [-1, -0.25, -0.52],
+      aim: [-0.39, -0.57, 0.795],
       lean: -4,
       roll: 2,
       yaw: -16,
@@ -241,14 +244,14 @@ export const HABITS: Record<CharacterId, Habit> = {
     gesture: "Neck stretch",
     pose: (beat, _, row) => ({
       // Palm on the nape, on the far side of the raised shoulder.
-      right: [row[AT.hip]! + 0.098, row[AT.hip + 1]! - 0.124, row[AT.hip + 2]! + 0.689],
-      rightElbow: [1, 0.6, 0.28],
-      left: [-0.175, 0.09, 1],
+      right: [row[AT.hip]! + 0.126, row[AT.hip + 1]! - 0.116, row[AT.hip + 2]! + 0.644],
+      rightElbow: [1, 0.82, -0.31],
+      left: [row[AT.hip]! - 0.245, 0.076, row[AT.hip + 2]! - 0.047],
       leftElbow: [-0.75, -1, 0],
-      yaw: 19,
-      lean: 2.4,
-      head: [-29 + 3 * beat, 6],
-      roll: -3,
+      yaw: 9,
+      lean: 4.4,
+      head: [-21 + 4 * beat, 13 - 3 * beat],
+      roll: -5,
       aim: [-1, 0, 0],
     }),
   },
@@ -552,10 +555,10 @@ const relaxed = [0.634, 0.442, 0.339, 0.265, 0.667, 0.54, 0.421, 0.353];
 const atBuckle = [0.809, 0.74, 0.64, 0.528];
 const signs: Record<CharacterId, readonly number[]> = {
   solo: [0.73, 0.8, 0.77, 0.67, 0.38, 0.33, 0.32, 0.31],
-  netrunner: [1, 0.78, 0.49, 0.26, 1, 1, 0.98, 0.97],
+  netrunner: [1, 0.78, 0.49, 0.26, 0.7, 0.55, 0.42, 0.34],
   tech: [0.91, 0.43, 0.21, 0.15, 0.97, 0.18, 0.06, 0.12],
-  medtech: [0.99, 0.98, 0.08, 0.05, 0.83, 0.84, 0.78, 0.73],
-  rockerboy: [0.62, 0.17, 0.19, 0.28, 0.87, 0.08, 0.15, 0.61],
+  medtech: [0.99, 0.98, 0.08, 0.05, 0.71, 0.64, 0.53, 0.45],
+  rockerboy: [0.62, 0.42, 0.33, 0.25, 0.97, 0.032, 0.035, 0.965],
   media: [1, 0.04, 0, 0.08, 1, 0.04, 0, 0.08],
   lawman: [0.48, 0.41, 0.26, 0.25, 0.91, 0.94, 0.31, 0.19],
   exec: [0.48, 0.21, 0.16, 0.13, 0.81, 0.93, 0.92, 0.79],
@@ -568,10 +571,10 @@ export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out
     let extend = signs[p.role][i]!;
     if (p.role === "netrunner" && i < 3)
       extend -= 0.41 * Math.max(0, Math.sin(cycle * 10 - 2.1 * i)) ** 2;
-    if (p.role === "tech" && i === 4) extend -= 0.52 * pressSwitch(cycle);
+    if (p.role === "tech" && i === 4) extend -= 0.448 * pressSwitch(cycle);
     if (p.role === "media" && i === 0) extend -= 0.56 * hold(cycle, 3.04, 3.47, 0.16);
     if (p.role === "medtech" && i <= 1) extend -= 0.13 * hold(cycle, 2.32, 3.97, 0.32);
-    if (p.role === "rockerboy" && i >= 4) extend += 0.08 * Math.sin(cycle * 8 - i * 0.43);
+    if (p.role === "rockerboy" && i >= 4) extend += 0.027 * Math.sin(cycle * 8 - i * 0.43);
     let rest = relaxed[i]!;
     if (
       idleAt !== null &&

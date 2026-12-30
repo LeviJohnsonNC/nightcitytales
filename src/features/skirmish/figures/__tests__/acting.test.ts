@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "@/engine/skirmish";
 import { IDLE } from "@/features/home/stage/acts";
-import { WORLD, type V } from "@/features/play/people/frames";
+import { at, len, sub, WORLD, type V } from "@/features/play/people/frames";
 import { Body } from "../body";
 import { bearing, atEase, freeHands, type Bearing } from "../bearing";
 import { character, expression } from "../acting";
@@ -19,6 +19,83 @@ const sample = (beat: number, p: Bearing = performer) => {
 };
 
 describe("hands, weight and gaze", () => {
+  it.each(["netrunner", "media"] as const)(
+    "anchors the %s projection to the posed hands only while they are in use",
+    (role) => {
+      for (const woman of [false, true]) {
+        const body = new Body(
+          { x: 0, y: 0 },
+          Math.PI / 2,
+          { woman, build: woman ? 0.9 : 1.1 },
+          "runner",
+          null,
+        );
+        body.bearing = { ...bearing(role, undefined, "steady"), load: woman ? 0 : 0.83 };
+        body.strolls = true;
+        body.as = IDLE(0);
+        const hold = (beat: number) => {
+          body.idleAt = time(beat);
+          body.settle();
+          return body.projection;
+        };
+        expect(hold(1.98)).toBeUndefined();
+        expect(hold(2.43)!.opacity).toBeLessThan(0.5);
+        const a = hold(2.88)!;
+        expect(a.finder).toBe(role === "media");
+        expect(a.opacity).toBe(1);
+        const { handL, handR } = body.bones;
+        if (role === "media") {
+          expect(a.centre[0]).toBeCloseTo((handR.o[0] + handL.o[0]) / 2, 5);
+          expect(a.centre[0] - a.across[0]).toBeGreaterThan(handL.o[0]);
+          expect(a.centre[0] + a.across[0]).toBeLessThan(handR.o[0]);
+          expect(a.centre[2]).toBeGreaterThan(handL.o[2]);
+        } else {
+          expect(a.centre[2] - handL.o[2]).toBeGreaterThan(0.095);
+          expect(Math.abs(a.cursor[0])).toBeLessThan(1);
+          expect(Math.abs(a.cursor[1])).toBeLessThan(1);
+          expect(Math.abs(a.cursor[0] - hold(3.64)!.cursor[0])).toBeGreaterThan(0.18);
+        }
+        expect(hold(4.65)).toBeUndefined();
+        expect(hold(3.08)).toBeDefined();
+        body.pace = 1.1;
+        expect(body.projection).toBeUndefined();
+        body.pace = 0;
+        body.quiet = true;
+        expect(body.projection).toBeUndefined();
+        body.quiet = false;
+        body.bearing = { ...body.bearing, injury: "arm" };
+        expect(body.projection).toBeUndefined();
+        body.bearing = { ...body.bearing, injury: null };
+        body.kind = "pistol";
+        expect(body.projection).toBeUndefined();
+        body.kind = null;
+        body.strolls = false;
+        expect(body.projection).toBeUndefined();
+        body.strolls = true;
+        body.idleAt = null;
+        expect(body.projection).toBeUndefined();
+      }
+    },
+  );
+
+  it("keeps the free hand supporting the Fixer's elbow through the chin stroke", () => {
+    for (const woman of [false, true]) {
+      const body = new Body({ x: 0, y: 0 }, Math.PI / 2, { woman, build: 1 }, "suit", null);
+      body.bearing = bearing("fixer", undefined, "steady");
+      body.strolls = true;
+      body.as = IDLE(0);
+      for (const beat of [2.52, 3.14, 3.9]) {
+        body.idleAt = time(beat);
+        body.settle();
+        const { handL, foreR, handR } = body.bones;
+        const palm = at(handL, [0, 0.074, 0]);
+        expect(len(sub(palm, foreR.o))).toBeLessThan(0.115);
+        expect(palm[2]).toBeLessThan(foreR.o[2]);
+        expect(handR.o[2] - foreR.o[2]).toBeGreaterThan(0.16);
+      }
+    }
+  });
+
   it("leads the first turn with the eyes and settles on the new point before looking back", () => {
     const before = sample(5.99);
     const lead = sample(6.14);
