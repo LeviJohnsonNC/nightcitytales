@@ -77,8 +77,7 @@ export type Mode =
 /** How somebody waits, before anything happens. Nobody waits the way anybody else does. */
 export type Manner = "runner" | "rusher" | "heavy" | "ghost" | "suit" | "shield";
 
-/** Where a shield is while somebody waits behind it: the middle of it, from between their feet.
- * It is strapped to their left arm, and that is where the arm keeps it. */
+/** Shield centre in the forearm calibration pose used by the mesh baker. */
 export const SHIELD_AT: V = [-0.1, 0.5, 0.92];
 export const BEHIND_IT = {
   left: [-0.04, 0.4, 1.02],
@@ -106,16 +105,22 @@ const READY: Record<Manner, Partial<Record<Hold, Stand>>> = {
   shield: {
     pistol: {
       ...BRACED,
-      ...BEHIND_IT,
-      hip: [0.02, -0.06, 0.82],
-      lean: 9,
+      // Brace across the staggered feet with the pistol wrist just outside
+      // the rim. Keep the elbow down and sight over the near shoulder.
+      hip: [-0.054, -0.095, 0.845],
+      hipYaw: -11,
+      hipRoll: -2,
+      lean: 13.5,
+      roll: 1.5,
       yaw: -18,
-      head: [18, 0],
-      right: [0.31, 0.2, 1.2],
-      aim: [-0.08, 0.9, 0.3],
-      rightElbow: [0.8, -0.7, -0.6],
-      rightFoot: [0.19, -0.27, 0.08],
-      leftFoot: [-0.16, 0.2, 0.08],
+      head: [21, -1],
+      right: [0.308, 0.225, 1.28],
+      left: [-0.034, 0.421, 1.011],
+      leftElbow: [-1, -0.115, -0.147],
+      aim: [0.115, 0.83, 0.54],
+      rightElbow: [0.526, -0.48, -1],
+      rightFoot: [0.181, -0.28, 0.08],
+      leftFoot: [-0.162, 0.228, 0.08],
     },
   },
   runner: {
@@ -557,6 +562,16 @@ function shelter(
   if (shielded)
     return {
       ...base,
+      // Move down behind the panel. The left elbow determines its
+      // angle, so keep it bent even when standing close to a wall.
+      hip: mark([-0.047, -0.089, 0.535], [-0.048, -0.132, 0.508], [-0.032, -0.023, 0.896]),
+      hipRoll: wall ? -3 : duck ? -2.4 : -1,
+      lean: wall ? -1.5 : duck ? 26.5 : 10.5,
+      roll: wall ? 1 : duck ? -0.8 : 3,
+      yaw: wall ? -26 : duck ? -5 : -15.5,
+      head: wall ? [37, 4] : duck ? [4, 18] : [18, -3],
+      left: mark([0, 0.436, 0.768], [0.028, 0.516, 0.76], [-0.034, 0.377, 1.058]),
+      leftElbow: mark([-1, -0.128, -0.193], [-1, -0.175, -0.19], [-1, -0.06, -0.237]),
       right: mark([0.31, 0.27, 0.848], [0.326, 0.248, 0.765], [0.304, 0.157, 1.246]),
       aim: [0.19, 0.43, 0.87],
       rightElbow: [0.75, -0.49, -1],
@@ -696,17 +711,13 @@ export function stance(
     rowOf({
       grab,
       ...pose,
-      // Nothing gets them to put it down but falling over.
-      ...(shielded && {
-        ...BEHIND_IT,
-        ...(shoots &&
-          (mode === "aim" || mode === "lowAim") && { right: gunhand(pose, mode === "aim") }),
-        left: [
-          -0.04,
-          0.4,
-          mode === "low" || mode === "hunker" ? 0.8 : mode === "lowAim" ? 0.92 : 1.02,
-        ],
-      }),
+      // Only the firing arm goes past the rim when the sights come up.
+      ...(shielded &&
+        (mode === "aim" || mode === "lowAim") && {
+          ...BEHIND_IT,
+          ...(shoots && { right: gunhand(pose, mode === "aim") }),
+          left: mode === "lowAim" ? [-0.04, 0.4, 0.92] : BEHIND_IT.left,
+        }),
     });
   switch (mode) {
     case "aim":

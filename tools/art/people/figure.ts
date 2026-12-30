@@ -6,10 +6,9 @@ import type { Extra, Outfit, Head } from "@/features/play/people/costumes";
 export type { Hair, Top, Extra, Outfit, Head } from "@/features/play/people/costumes";
 import type { HeldKind as Held } from "@/features/play/people/figureParts";
 import { MADE } from "@/features/play/people/peopleSheet";
-import { bonesOf } from "@/features/play/people/bones";
+import { REST, bonesOf } from "@/features/play/people/bones";
 import { skeleton, type Pose } from "@/features/play/people/skeleton";
-import { GATLING_AXIS, SHIELD_AT, stance } from "@/features/skirmish/figures/moves";
-import { poseOf } from "@/features/skirmish/figures/pose";
+import { GATLING_AXIS, SHIELD_AT } from "@/features/skirmish/figures/moves";
 import {
   WORLD,
   add,
@@ -1797,12 +1796,25 @@ function grip(pose: Pose): Frame {
     Math.abs(aim[2]) > 0.9 ? cross(aim, [1, 0, 0]) : [0, 0, 1],
   );
 }
-/** Where a shield is, for an arm in this pose: upright in front of them, once that arm is where
- * they hold it to wait. */
+// The mesh is strapped to the forearm in this calibration pose. Keep
+// it independent of the live guard so changing a waiting stance cannot
+// rotate the shield in every other action or invalidate a baked model.
+const carrier = { build: 1.2 };
+const waits = bonesOf(
+  skeleton(
+    {
+      ...REST,
+      hip: [0.02, -0.06, 0.82],
+      lean: 9,
+      yaw: -18,
+      left: [-0.04, 0.4, 1.02],
+      leftElbow: [-1, -0.1, -0.2],
+    },
+    carrier,
+  ),
+).foreL;
 export function carried(pose: Pose): Frame {
-  const spec = { build: 1.2 };
-  const waits = bonesOf(skeleton(poseOf(stance("ready", "shield", "heavyPistol")), spec)).foreL;
-  const now = bonesOf(skeleton(pose, spec)).foreL;
+  const now = bonesOf(skeleton(pose, carrier)).foreL;
   const [x, y, z] = SHIELD_AT;
   const from = sub([x, y, z], waits.o);
   const turn = (v: V): V => {

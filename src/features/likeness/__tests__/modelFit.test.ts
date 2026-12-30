@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { dot, mul, sub, type V } from "@/features/play/people/frames";
+import { Body } from "@/features/skirmish/figures/body";
+import { at, dot, mul, sub, type V } from "@/features/play/people/frames";
 import { TROUSER_TAPER } from "../models/tailor";
 import { bind } from "../models/hands";
 import { BONES } from "@/features/play/people/bones";
@@ -76,6 +77,50 @@ describe("garment fit", () => {
     ["close", detailFile],
     ["board", boardFile],
   ] as const) {
+    it(
+      "holds the " + name + " shield above the floor in cover and through an injured stride",
+      () => {
+        const shield = meshes(tier)("held-shield");
+        expect(shield.every((p) => p.bone === "foreL")).toBe(true);
+        // Transform the delivered edges, including the lower corners,
+        // through the live forearm with the same bind pose as the renderer.
+        const f = bind.foreL;
+        const edges = shield
+          .filter((p) => p.finish === FINISH.frame)
+          .map(({ x, y, z }): V => {
+            const offset = sub([x / 1000, y / 1000, z / 1000], f.o);
+            return [dot(offset, f.x), dot(offset, f.y), dot(offset, f.z)];
+          });
+        expect(edges.length).toBeGreaterThan(0);
+        for (const spec of [
+          { woman: true, build: 1 },
+          { woman: false, build: 1.2 },
+        ]) {
+          const rig = new Body({ x: 0, y: 0 }, 0, spec, "runner", "heavyPistol");
+          rig.behind = true;
+          const clearance = () => {
+            const { foreL, handL, head } = rig.bones;
+            expect(handL.o[1] - head.o[1]).toBeGreaterThan(0.145);
+            let floor = Infinity;
+            for (const v of edges) floor = Math.min(floor, at(foreL, v)[2]);
+            expect(floor).toBeGreaterThan(0);
+          };
+          for (const mode of ["ready", "low", "hunker", "tall", "ready"] as const) {
+            rig.mode = mode;
+            rig.settle();
+            clearance();
+          }
+          rig.pace = 5.5;
+          rig.lame = true;
+          rig.crouched = 1;
+          for (let i = 0; i < 78; i++) {
+            rig.at = { x: 0, y: ((i + 1) * rig.pace) / 60 };
+            rig.update(1000 / 60);
+            clearance();
+          }
+        }
+      },
+    );
     it("keeps the " + name + " skirt, trim and waistband on the shared two-leg drape", () => {
       const skirt = meshes(tier)("skirt");
       // The shader blends this pair into the pelvis by the waist. Trim

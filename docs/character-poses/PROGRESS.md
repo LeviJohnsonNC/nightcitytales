@@ -153,3 +153,9 @@
 - Hand rests saved at `d0a254d9`. The skirt used to move its waistband with each leg. Fitted it to the pelvis and let the front and back of the hem follow opposite legs. Verified the weights in both delivered meshes and inspected 62 final walk and combat views of Noor and Meiling across Chromium and WebKit.
 - All 1,085 focused tests, types, formatting and touched lint passed. Captured the seven studies for all 138 cast examples, plus the live creator, home and combat for three player looks. Some of the isolated studies need extra room around a boot or muzzle in both versions. Reframing those in the review camera.
 - Next, integrate new main work without losing either handoff, check the shield carry, finish the review, and run full checks.
+
+## 2026-12-30 05:41 UTC
+
+- Skirt fit saved at `6763a64b`. Integrated main through `487101d5` in `87387817` and kept the current handoff from each branch. Separated the shield attachment from the live guard. Lowered the pistol elbow, moved the shoulders behind the panel and let a bent arm absorb the dip on a wounded sprint.
+- All 1,088 focused tests passed with current main, plus types, touched lint and formatting. The board and detail bakes match byte for byte. Checked 264 shield views on twelve wearers in Chromium and WebKit and 304,800 frames at 60 Hz. The lowest estimated rim height during an injured run improved from 43 mm below the floor to 31 mm above it. Tests also check the actual delivered rim at both resolutions.
+- Next, verify the final cast comparisons and movement reel, run full project and browser checks and update the review. Main stays with the owner.

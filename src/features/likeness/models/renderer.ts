@@ -64,6 +64,7 @@ const GRIP = BONES.indexOf("grip");
 const GRIP_MATRIX = "skin[" + GRIP + "]";
 const CLOSED = new Float32Array(8);
 const DARK = [0, 0, 0, 0] as const;
+const FIXED_DOCK = [0, 0, 0, 1] as const;
 const materials = Object.entries(sheets);
 const HARDWARE_SLOT = 7 + materials.findIndex(([name]) => name === "hardware");
 
@@ -462,7 +463,12 @@ export class Models {
         gl.uniformMatrix4fv(u(GRIP_MATRIX), false, this.skin, GRIP * 16, 16);
         mounted = !!piece.mount;
       }
+      // The shield rides the forearm, but its rim and window must
+      // keep their shape when the sleeve underneath is tailored.
+      const shield = piece.part === "held-shield";
+      if (shield) gl.uniform4fv(u("dock"), FIXED_DOCK);
       gl.drawElements(gl.TRIANGLES, count, p.indexType, (falls ? p.start : p.first) * p.indexSize);
+      if (shield) gl.uniform4fv(u("dock"), DARK);
     }
     gl.bindVertexArray(null);
     if (

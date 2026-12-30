@@ -150,11 +150,17 @@ export function gait(
 
   const chest = ribCage(row);
   if (behind) {
-    row.set([-0.04 + 0.015 * swing, chest.o[1] + 0.33, chest.o[2] - 0.18 - ride], AT.left);
-    row.set([-1, -0.1, -0.2], AT.leftElbow);
-    row.set([0.3, chest.o[1] + 0.09 - 0.05 * swing, chest.o[2] - 0.05 - ride], AT.right);
-    row.set([0.65, -0.5, -1], AT.rightElbow);
-    row.set(hold === "melee" ? [0.29, 0.4, 0.87] : [0, 0.93, -0.36], AT.aim);
+    // Push through the handle. The panel moves with the chest while
+    // the weapon travels in a separate lane just beyond the rim.
+    const [x, y, z] = chest.o;
+    // Absorb the dip of an injured leg at the elbow so the bottom
+    // edge clears the floor even on a low sprint.
+    const handle = Math.max(0.805, z - 0.227 - ride);
+    row.set([x - 0.014 + 0.007 * swing, y + 0.432, handle], AT.left);
+    row.set([-1, -0.098, -0.164], AT.leftElbow);
+    row.set([x + 0.32, y + 0.186 - 0.022 * swing, z - 0.081 - ride], AT.right);
+    row.set([0.58, -0.52, -1], AT.rightElbow);
+    row.set(hold === "melee" ? [0.29, 0.4, 0.87] : [0.08, 0.94, -0.31], AT.aim);
     return row;
   }
 
