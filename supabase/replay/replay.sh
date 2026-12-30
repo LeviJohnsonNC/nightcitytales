@@ -86,3 +86,6 @@ fi
 # Also runnable independently on an already deployed target before publication.
 run "$HERE/verify-combat-deployment.sql" || exit 1
 echo "ok   combat deployment contract"
+
+run "$HERE/shop-deal.test.sql" || exit 1
+echo "ok   shop payment rollback, retry and grants"

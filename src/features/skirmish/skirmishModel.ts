@@ -610,6 +610,8 @@ export function wouldDo(state: Skirmish, at: Pointing, gear: Gear | null): strin
   const action = gearAction(gear, at);
   if (!action) return [refusal(state, askFor(gear, { tile })) ?? "Not there."];
   const near = standing(state, "them").filter((f) => metresOf(f.tile, tile) < 3).length;
+  if (gear.what === "panel")
+    return [refusal(state, askFor(gear, { tile })) ?? "Brace Last Stop here"];
   if (gear.what === "grapple") return ["Come down here"];
   if (mode === "boosters") return [near ? "Knocks one of them back" : "Come down here"];
   if (state.who === "tech") return ["Set it down here"];

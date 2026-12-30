@@ -58,6 +58,8 @@ export type Good = {
   name: string;
   /** The one place in the city that sells it. Anything else can be ordered from home. */
   shop?: string;
+  /** Extra local stock and made-to-order work never occupy one of the rotating slots. */
+  offer?: "always" | "weekly" | "work";
   /** Never sold at all: a trophy for something that happened, what their Role has at home, or
    * something a pet came back with. */
   given?: "trophy" | "role" | "find" | "want";

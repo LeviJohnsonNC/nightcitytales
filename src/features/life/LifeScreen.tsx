@@ -50,6 +50,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ChevronDown, House, MessageSquare, ShoppingBag } from "lucide-react";
 import {
   A_NIGHT_AT_THE_OPERA,
+  hasFlag,
   formatLifeClock,
   formatDuration,
   getSkill,
@@ -115,6 +116,7 @@ import { useLife } from "./useLife";
 import { CityTurns } from "./CityTurns";
 import { SceneHero } from "./SceneHero";
 import { injuryName } from "@/features/campaign/injury";
+import { ShopLead } from "./shop/ShopLead";
 import { ShopView } from "./shop/ShopView";
 import { browseLinkFor, newestBrowse } from "./browseIntent";
 import { standingAt } from "@/features/campaign/favours";
@@ -920,17 +922,20 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // they see.
   const [shopOpen, setShopOpen] = useState(false);
   /** The seller the Counter opens on, when the story or a log line chose one. */
-  const [shopVendor, setShopVendor] = useState<string | null>(null);
+  const [opening, setOpening] = useState<{ vendor: string | null; item?: string }>({
+    vendor: null,
+  });
+  const shopVendor = opening.vendor;
   const [statusOpen, setStatusOpen] = useState(false);
   const returnFromShop = useRef<{ scroll: number; target: string } | null>(null);
   const shopHeading = useRef<HTMLDivElement>(null);
-  const openShop = (vendorId: string | null = null) => {
+  const openShop = (vendorId: string | null = null, item?: string) => {
     returnFromShop.current = {
       scroll: window.scrollY,
       target: document.activeElement?.id === "life-browse" ? "life-browse" : "life-intent",
     };
     setStatusOpen(false);
-    setShopVendor(vendorId);
+    setOpening({ vendor: vendorId, ...(item && { item }) });
     setShopOpen(true);
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
   };
@@ -967,7 +972,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // trip away from the shop closes the Counter: it belongs to where they were.
   const standing = bundle ? standingAt(bundle.campaign) : null;
   const refused = !!bundle && refusedService(bundle.events, standing, bundle.clock.day);
-  const sellerHere = standing && !refused ? (shopsAt(standing)[0] ?? null) : null;
+  const sellerHere =
+    standing && !refused && !hasFlag(bundle?.places[standing], "shut")
+      ? (shopsAt(standing)[0] ?? null)
+      : null;
   const lastStanding = useRef(standing);
   useEffect(() => {
     if (lastStanding.current !== standing && shopOpen && shopVendor !== FIXER_VENDOR.id) {
@@ -996,7 +1004,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   useEffect(() => {
     if (!shopOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("[role=dialog]")) setShopOpen(false);
+      // Reduced motion can unmount the dialog before Escape reaches the window.
+      // Radix has already handled that key. Keep the shop open for the next one.
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=dialog]"))
+        setShopOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1630,6 +1641,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                   key={shopVendor ?? "shop"}
                   bundle={bundle}
                   vendorId={shopVendor}
+                  fromLead={opening.item}
+                  goHome={() => void goHome()}
                   talk={talkFrom(() => setShopOpen(false))}
                   onClose={() => setShopOpen(false)}
                   onTravel={life.travelTo}
@@ -1832,6 +1845,22 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       travel={life.travelTo}
                     />
                   )}
+                  {life.phase === "life" &&
+                    !first &&
+                    !life.fight &&
+                    !life.atNeighborhoodScene &&
+                    !call &&
+                    !inside &&
+                    !life.held &&
+                    !life.pendingCheck && (
+                      <ShopLead
+                        bundle={bundle}
+                        vehicle={life.vehicleRule}
+                        busy={life.busy || life.travelBusy}
+                        depart={life.depart}
+                        browse={openShop}
+                      />
+                    )}
                   {life.phase === "life" && (life.ipDaysUntil === 0 || life.lifeIpTally) && (
                     <IpTallyCard
                       heading="a week on the street, since the last award"

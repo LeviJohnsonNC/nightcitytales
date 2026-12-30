@@ -1,0 +1,758 @@
+/* The counter shares the colours and type of the Life screen. The seller's
+   paint marks the one thing they want to show you. */
+.counter-screen {
+  container-type: inline-size;
+  min-width: 0;
+  --till: var(--color-accent, #6df6ff);
+}
+.counter-receipt {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-inline: 0.9rem 0;
+  font-size: 0.9rem;
+  border-left-width: 2px;
+  background: #142324;
+  position: sticky;
+  top: calc(var(--scene-top, 0px) + 5px);
+  z-index: 4;
+  box-shadow: 0 4px 15px #0506094d;
+}
+.counter-receipt p {
+  padding-block: 0.5rem;
+}
+.counter-receipt.text-danger {
+  background: #331520;
+}
+.counter-top {
+  --paint: #82e6fb;
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  background: #100f19;
+  color: #fbfafc;
+  border: 1px solid #3e394a;
+  position: relative;
+}
+.counter-top[data-trade="street"] {
+  --paint: #ffb562;
+}
+.counter-top[data-trade="home"] {
+  --paint: #84efc8;
+}
+.counter-top[data-trade="gun_shop"] {
+  --paint: #71deff;
+}
+.counter-place,
+.counter-window {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.counter-photo {
+  position: relative;
+  flex: 1;
+  isolation: isolate;
+  min-height: 192px;
+  background: #171424;
+}
+.counter-photo > img,
+.counter-photo::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.counter-photo::after {
+  content: "";
+  background: linear-gradient(180deg, #0505104d, transparent 42%, #08071542 56%, #0c0914f7 100%);
+}
+.counter-bar,
+.counter-strip,
+.counter-picks,
+.counter-voice,
+.counter-refill,
+.counter-lookup summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.counter-bar {
+  padding: 12px;
+  justify-content: space-between;
+}
+.counter-bar button,
+.counter-cash {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  background: #0c0c17df;
+  border: 1px solid #e2e9ff33;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.counter-cash {
+  color: #d2d0dc;
+}
+.counter-cash b {
+  color: white;
+  font-size: 0.9rem;
+}
+.counter-shop-name {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0 18px 15px;
+  overflow-wrap: anywhere;
+}
+.counter-shop-name small,
+.counter-strip,
+.counter-voice strong,
+.counter-setting summary,
+.counter-refill strong {
+  font: 600 11px/1.3 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.counter-shop-name small,
+.counter-voice strong,
+.counter-strip b,
+.counter-copy b {
+  color: var(--paint);
+}
+.counter-shop-name h2,
+.counter-copy strong {
+  font: 800 clamp(32px, 4.8cqw, 50px)/1 var(--font-display);
+  letter-spacing: -0.025em;
+}
+.counter-shop-name h2 {
+  margin-top: 4px;
+  text-shadow: 0 1px 6px #090515;
+}
+.counter-voice {
+  gap: 12px;
+  padding: 12px 17px;
+  background: #100f19;
+  border-top: 1px solid #373342;
+}
+.counter-voice strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.counter-voice p {
+  font-size: 15px;
+  line-height: 1.32;
+  color: #f0eef3;
+}
+.counter-window {
+  border-left: 1px solid #373342;
+  padding: 18px;
+  gap: 16px;
+  background:
+    radial-gradient(
+      ellipse at 8% 42%,
+      color-mix(in srgb, var(--paint) 9%, transparent),
+      transparent 65%
+    ),
+    #100f19;
+}
+.counter-strip {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: #bbb7ca;
+}
+.counter-strip b::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 9px;
+  margin-right: 7px;
+  transform: skew(-15deg);
+  background: var(--paint);
+}
+.counter-feature {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  grid-template-columns: minmax(0, 0.97fr) minmax(0, 1.03fr);
+  gap: 20px;
+  text-align: left;
+  width: 100%;
+}
+.counter-object {
+  isolation: isolate;
+  aspect-ratio: 1.13;
+  width: 100%;
+  outline: 1px solid #ece4ff24;
+  outline-offset: -1px;
+}
+.counter-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.counter-copy strong {
+  font-size: clamp(24px, 3.4cqw, 38px);
+}
+.counter-copy > span {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #d8d8e4;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.counter-copy > b {
+  font-size: 22px;
+}
+.counter-picks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 7px;
+}
+.counter-picks button,
+.counter-refill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.15;
+  border: 1px solid #686274;
+  font-weight: 600;
+}
+.counter-picks button:last-child {
+  background: var(--paint);
+  color: #090c10;
+  border-color: var(--paint);
+  font-weight: 800;
+}
+.counter-picks button[aria-expanded="true"],
+.counter-bar button:hover,
+.counter-picks button:hover {
+  background: #f7f8ff;
+  color: #111421;
+}
+.counter-feature:hover .counter-object {
+  outline-color: var(--paint);
+}
+.counter-top button:focus-visible,
+.counter-lookup summary:focus-visible,
+.counter-refill:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.counter-story {
+  display: grid;
+  grid-column: 1/-1;
+  gap: 10px;
+  color: #ede7f2;
+  background: #191725;
+  padding: 14px 16px;
+  font-size: 15px;
+  border-left: 3px solid var(--paint, var(--color-accent));
+}
+.counter-story > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.counter-story button {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  font-size: 13px;
+  padding: 8px;
+  border: 1px solid #61576d;
+  background: #11111c;
+}
+.counter-story button b {
+  color: var(--paint, var(--color-cool));
+}
+.counter-refill {
+  width: 100%;
+  border: 1px solid #57d6c55c;
+  background: #3fffc909;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  gap: 10px;
+  text-align: left;
+}
+.counter-refill strong,
+.counter-refill b {
+  color: #7aeec9;
+}
+.counter-refill b {
+  margin-left: auto;
+}
+.counter-lookup,
+.counter-setting {
+  border: 1px solid var(--color-hairline);
+  background: var(--color-surface);
+}
+.counter-lookup summary,
+.counter-setting summary {
+  cursor: pointer;
+  padding: 12px 14px;
+  min-height: 44px;
+}
+.counter-lookup summary {
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+.counter-lookup summary::-webkit-details-marker {
+  display: none;
+}
+.counter-lookup summary svg:first-child {
+  color: var(--color-accent);
+}
+.counter-lookup summary svg:last-child {
+  margin-left: auto;
+}
+.counter-lookup[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.counter-lookup > div,
+.counter-setting p {
+  padding: 0 14px 14px;
+}
+.counter-lookup input {
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  min-height: 44px;
+  background: var(--color-background);
+  border: 1px solid var(--color-hairline);
+}
+.counter-refill:hover,
+.counter-lookup summary:hover,
+.counter-setting summary:hover {
+  background: #b5ecff0d;
+}
+@container (max-width:740px) {
+  .counter-top {
+    grid-template-columns: 100%;
+  }
+  .counter-photo {
+    min-height: clamp(124px, 32cqw, 178px);
+  }
+  .counter-bar {
+    padding: 8px 10px;
+  }
+  .counter-bar button {
+    min-height: 40px;
+  }
+  .counter-cash {
+    min-height: 34px;
+  }
+  .counter-shop-name {
+    padding: 0 13px 10px;
+  }
+  .counter-shop-name h2 {
+    font-size: clamp(28px, 7.5cqw, 38px);
+  }
+  .counter-voice {
+    gap: 10px;
+    padding: 9px 12px;
+  }
+  .counter-voice p {
+    font-size: 14px;
+  }
+  .counter-window {
+    padding: 13px;
+    border-top: 1px solid #373342;
+    border-left: 0;
+    gap: 12px;
+  }
+  .counter-strip {
+    font-size: 10px;
+    letter-spacing: 0.065em;
+  }
+  .counter-feature {
+    gap: 14px;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  }
+  .counter-object {
+    aspect-ratio: 1.05;
+    max-height: 190px;
+  }
+  .counter-copy {
+    gap: 6px;
+  }
+  .counter-copy strong {
+    font-size: clamp(22px, 6cqw, 28px);
+  }
+  .counter-copy > span {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .counter-copy > b {
+    font-size: 19px;
+  }
+  .counter-picks button {
+    font-size: 13px;
+    padding: 6px 3px;
+  }
+}
+@container (max-width:345px) {
+  .counter-window {
+    padding: 10px;
+  }
+  .counter-picks {
+    gap: 5px;
+  }
+  .counter-picks button {
+    font-size: 12.5px;
+  }
+  .counter-picks svg {
+    display: none;
+  }
+  .counter-copy > span {
+    font-size: 13px;
+  }
+  .counter-strip {
+    font-size: 9px;
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .counter-screen * {
+    scroll-behavior: auto;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.counter-controls,
+.counter-dealings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: start;
+}
+.counter-controls nav {
+  font-size: 14px;
+  gap: 8px;
+}
+.counter-controls nav button {
+  min-height: 44px;
+}
+.counter-controls nav button:first-child {
+  flex-shrink: 0;
+}
+.counter-dealings > section > button {
+  min-height: 44px;
+}
+.counter-dealings > div button {
+  min-height: 44px;
+}
+.counter-screen .counter-voice > div:first-child:not(:only-child) {
+  width: 56px;
+  height: 56px;
+}
+@container (min-width:760px) {
+  .counter-controls,
+  .counter-dealings {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 42%);
+    gap: 18px;
+  }
+  .counter-controls:has(.counter-lookup[open]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .counter-dealings > div {
+    min-height: 46px;
+  }
+  .counter-screen .counter-voice > div:first-child:not(:only-child) {
+    width: 76px;
+    height: 76px;
+  }
+  .counter-voice p {
+    font-size: 16px;
+  }
+}
+@container (max-width:360px) {
+  .counter-controls nav {
+    gap: 5px;
+    justify-content: space-between;
+  }
+  .counter-controls nav button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+.counter-range {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.counter-lane {
+  position: relative;
+  overflow: hidden;
+}
+.counter-lane svg {
+  display: block;
+  width: 100%;
+  height: 112px;
+  background: #14131e;
+}
+.counter-lane strong {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  color: #8feafe;
+  font-family: var(--font-mono);
+}
+.counter-picks button {
+  cursor: pointer;
+}
+.counter-range .counter-picks button {
+  background: #161221;
+  border: 1px solid #544964;
+  color: #f3f5fa;
+  font-weight: 600;
+}
+.counter-range .counter-picks button[aria-pressed="true"] {
+  background: #84e6fb;
+  color: #151123;
+}
+.counter-range .counter-picks button:hover {
+  border-color: white;
+}
+.counter-reading > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.counter-reading {
+  color: #81e8ff;
+  min-width: 0;
+}
+.counter-reading + .counter-reading {
+  color: #ffc174;
+}
+.counter-track,
+.counter-track span {
+  display: block;
+  height: 5px;
+  margin-block: 4px;
+  background: #353142;
+}
+.counter-track span {
+  background: currentColor;
+}
+.counter-bench {
+  position: relative;
+}
+.counter-bench svg[role="img"] {
+  width: 100%;
+  display: block;
+}
+.counter-bench p {
+  font-size: 15px;
+  padding-top: 12px;
+}
+.counter-bench button {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  top: 4px;
+  right: 5px;
+  border: 1px solid #ffffff3a;
+  background: #0c0d16dc;
+  min-height: 40px;
+  padding: 0 9px;
+  font-size: 13px;
+}
+.nc-rabbit {
+  transform: translateX(208px);
+}
+.nc-mug {
+  transform-origin: 386px 118px;
+}
+.nc-brace {
+  transform-origin: 220px 116px;
+}
+.nc-spill {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nc-rabbit {
+    animation: nc-bolt 1.9s both;
+  }
+  .nc-cell {
+    animation: nc-clip 0.45s both;
+  }
+  .nc-mug {
+    animation: nc-bonk 0.52s 1.27s ease-in-out both;
+  }
+  .nc-spill {
+    animation: nc-drop 0.51s 1.27s both;
+  }
+  .nc-brace {
+    animation: nc-stand 0.96s ease-out both;
+  }
+  .nc-lane-arrow {
+    animation: nc-screen 1.5s both;
+  }
+}
+@keyframes nc-bolt {
+  0%,
+  33% {
+    transform: translateX(0);
+  }
+  41% {
+    transform: translateX(-6px);
+  }
+  67% {
+    transform: translateX(208px);
+  }
+  72% {
+    transform: translate(190px, -9px);
+  }
+  82% {
+    transform: translateX(195px);
+  }
+  100% {
+    transform: translateX(208px);
+  }
+}
+@keyframes nc-clip {
+  from {
+    transform: translateY(-110px);
+  }
+  80% {
+    transform: translateY(2px);
+  }
+}
+@keyframes nc-bonk {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  36% {
+    transform: rotate(19deg);
+  }
+  72% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes nc-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-15px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+@keyframes nc-stand {
+  0%,
+  16% {
+    transform: scaleY(0.16) skewX(-25deg);
+  }
+  80% {
+    transform: scaleY(1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes nc-screen {
+  0%,
+  55% {
+    opacity: 0;
+    transform: translateX(80px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.counter-sheet > button:last-child {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  top: 4px;
+  right: 4px;
+  background: #131220df;
+  opacity: 1;
+}
+.counter-sheet {
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.counter-sheet section {
+  min-width: 0;
+}
+.counter-sheet button {
+  cursor: pointer;
+  min-height: 42px;
+}
+.counter-sheet button:disabled {
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .counter-sheet,
+  .counter-sheet * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.counter-trial {
+  display: grid;
+  gap: 12px;
+}
+.counter-canvas {
+  height: clamp(220px, 43dvh, 430px);
+  overflow: hidden;
+  position: relative;
+  background: #080b13;
+  border: 1px solid #3d3852;
+}
+.counter-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.counter-adjust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.counter-adjust button {
+  border: 1px solid #6e6381;
+  color: #dcd8f0;
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 1.25;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.counter-adjust button:hover {
+  background: #342e4b;
+}

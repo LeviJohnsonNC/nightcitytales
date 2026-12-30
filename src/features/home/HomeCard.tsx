@@ -11,7 +11,14 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   const worth = worthOf(it);
   const power = switches(it) && (
     <button type="button" onClick={() => stage.flipIt(it.id)}>
-      <Power aria-hidden /> {it.on ? "Turn off" : "Turn on"}
+      <Power aria-hidden />{" "}
+      {it.good === "cab_light"
+        ? it.glow
+          ? "Show VACANT"
+          : "Show HIRED"
+        : it.on
+          ? "Turn off"
+          : "Turn on"}
     </button>
   );
   // Something given has a plate on it, and a rack has what is on the rack.

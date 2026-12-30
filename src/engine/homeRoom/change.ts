@@ -143,7 +143,10 @@ export function recolor(home: HomeRoom, id: number, colors: Colors): Outcome {
 }
 export const flip = (home: HomeRoom, id: number): HomeRoom => ({
   ...home,
-  items: home.items.map((it) => (it.id === id ? { ...it, on: !it.on } : it)),
+  items: home.items.map((it) => {
+    if (it.id !== id) return it;
+    return it.good === "cab_light" ? { ...it, glow: it.glow === 0 ? 1 : 0 } : { ...it, on: !it.on };
+  }),
 });
 
 /** Some of one wall, by the metre, or some of the floor, by the square metre. */

@@ -1,7 +1,24 @@
+import { panelStory, type Salvage } from "../panelSalvage";
 /** Pieces that one place in the city sells and nobody will send you: getting one home, and
  * whether there is anywhere at home for it to go. */
+import { unpack } from "./change";
 import { goodOf, HOME_STEP, piecesAt, planOf, type Good } from "./goods";
 import { fitOf, SIDES, squareUp, wallLength, type HomeRoom, type Turn, type Wish } from "./room";
+
+/** The meter follows the actual sitter. Never write this temporary glow over
+ * the setting the player chose. */
+export function cabOccupied(home: HomeRoom, onSeat: (id: number) => boolean) {
+  return (
+    home.items.some((i) => i.good === "cab_light") &&
+    home.items.some((i) => ["sofa", "sectional", "backseat"].includes(i.good) && onSeat(i.id))
+  );
+}
+export function hiredCab(home: HomeRoom): HomeRoom {
+  return {
+    ...home,
+    items: home.items.map((i) => (i.good === "cab_light" ? { ...i, glow: 1 } : i)),
+  };
+}
 
 /** Which of a place's pieces they have, stood somewhere or still in a box. */
 export function piecesFrom(home: HomeRoom, place: string): Good[] {
@@ -9,9 +26,22 @@ export function piecesFrom(home: HomeRoom, place: string): Good[] {
   return piecesAt(place).filter((g) => have.has(g.id));
 }
 /** Home, in a box by the door. */
-export const delivered = (home: HomeRoom, good: string): HomeRoom => ({
+export const delivered = (home: HomeRoom, good: string, panel?: Salvage): HomeRoom => ({
   ...home,
-  boxes: [...home.boxes, { id: home.next, good, color: 0, second: 0, glow: 0 }],
+  boxes: [
+    ...home.boxes,
+    {
+      id: home.next,
+      good,
+      color: 0,
+      second: 0,
+      glow: 0,
+      ...(panel &&
+        good === "last_stop_table" && {
+          mark: { panel, kind: panel.damage, says: panelStory(panel) },
+        }),
+    },
+  ],
   next: home.next + 1,
 });
 
@@ -33,13 +63,21 @@ function* wishes(home: HomeRoom, good: Good): Generator<Wish> {
   }
 }
 export type Space = "fits" | "crowded" | "too_big";
+/** Use the exact box and unpacking rules to try an object in the room.
+ * The copy never goes through the keeper, nor does any pet move in. */
+export function firstFit(home: HomeRoom, id: string) {
+  const good = goodOf(id);
+  if (good) for (const wish of wishes(home, good)) if (fitOf(home, wish).ok) return wish;
+  return null;
+}
+export function tryAtHome(home: HomeRoom, id: string, panel?: Salvage) {
+  const at = firstFit(home, id);
+  if (!at) return null;
+  const trial = unpack(delivered(home, id, panel), home.next, at);
+  return trial.ok ? trial : null;
+}
 /** Whether it would go anywhere as the place is now, or would if something were moved. */
 export function spaceFor(home: HomeRoom, id: string): Space {
-  const good = goodOf(id);
-  if (!good) return "too_big";
-  const goes = (room: HomeRoom) => {
-    for (const wish of wishes(room, good)) if (fitOf(room, wish).ok) return true;
-    return false;
-  };
+  const goes = (room: HomeRoom) => firstFit(room, id) !== null;
   return goes(home) ? "fits" : goes({ ...home, items: [] }) ? "crowded" : "too_big";
 }

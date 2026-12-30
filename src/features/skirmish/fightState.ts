@@ -28,6 +28,7 @@ import {
 } from "@/engine";
 import { centreOf, tileOf } from "@/engine/grid";
 import {
+  takeHome,
   bagged,
   enlist,
   exitsOf,
@@ -105,6 +106,8 @@ type Pockets = {
   injury: Injury | null;
 };
 export type SavedFight = {
+  /** Kept in the final snapshot so a receipt cannot describe a different panel. */
+  salvage?: ReturnType<typeof takeHome>;
   v: 1;
   /** One from before anything in a room could burn, or hang in the air, says nothing about it,
    * and one from before there was more than one kind of grenade, or of round, only says how
@@ -251,6 +254,7 @@ export function pocketsOf(input: {
       chrome: fitted,
       spare: roundsOf(rounds),
       grenades: bagOf(grenades),
+      hasRocketTube: launchers.some(({ does }) => does.loads === "rocket"),
       ...(tubes.length && {
         launcher: tubes.some(({ does }) => does.twice) ? { twice: true as const } : {},
       }),
@@ -475,7 +479,12 @@ export const rowOf = (live: LiveEncounter, id: string) =>
   id === "you" ? playerOf(live)?.id : live.state.combatants[id] && id;
 
 /** The rows, with where the fight has got to written on them. */
-export function writtenOn(live: LiveEncounter, now: Skirmish, from: Pockets): LiveEncounter {
+export function writtenOn(
+  live: LiveEncounter,
+  now: Skirmish,
+  from: Pockets,
+  day?: number,
+): LiveEncounter {
   const player = playerOf(live)!;
   const ground = battlefieldFor(live);
   const combatants = { ...live.state.combatants };
@@ -518,7 +527,10 @@ export function writtenOn(live: LiveEncounter, now: Skirmish, from: Pockets): Li
       woundState: woundStateFor(1, hpMax, seriouslyWoundedThreshold),
     });
   }
-  data[player.id]!.skirmish = savedOf(now, ground, from) as unknown as Json;
+  const snapshot = savedOf(now, ground, from);
+  const salvage = day && takeHome(now, live.id, day, live.layout.arena.label);
+  if (salvage && salvage.length) snapshot.salvage = salvage;
+  data[player.id]!.skirmish = snapshot as unknown as Json;
   return {
     ...live,
     cover: coverDamageFrom(ground, now.cover),

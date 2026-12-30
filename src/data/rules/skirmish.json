@@ -2175,6 +2175,8 @@
       "medtech_bag": "bag",
       "road_flare": "flare",
       "grapple_gun": "grapple",
+      "rabbit": "rabbit",
+      "last_stop": "panel",
       "vial_of_poison": "poison",
       "vial_of_biotoxin": "biotoxin",
       "popup_ranged": "popgun",
@@ -2229,6 +2231,8 @@
       "tenths": 2,
       "glare": 1
     },
+    "rabbit": { "name": "Rabbit", "cost": 1 },
+    "panel": { "name": "Last Stop", "cost": 1 },
     "grapple": {
       "name": "Grapple gun",
       "uses": 2,

@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { atArrival } from "../../life/lifeArrival";
-import type { CampaignEvent, CampaignFlag, CampaignInventoryItem, Json } from "@/lib/backend";
-import { ammoFormOf, sameStack, spareRounds, type AmmoForm } from "@/engine";
+import type {
+  ShopDeal,
+  CampaignEvent,
+  CampaignFlag,
+  CampaignInventoryItem,
+  Json,
+} from "@/lib/backend";
+import { ammoFormOf, spareRounds, type AmmoForm } from "@/engine";
 
 /** A campaign's inventory, vitals and ledger, small enough to hold in one hand. */
 const inventory: CampaignInventoryItem[] = [];
@@ -16,32 +22,41 @@ const quantityWrites: { id: string; quantity: number }[] = [];
 const equippedWrites: { id: string; equipped: boolean }[] = [];
 
 vi.mock("@/lib/backend", () => ({
-  addInventoryItem: vi.fn(
-    async (
-      _campaignId: string,
-      item: { kind: string; itemId: string; quantity: number; stack: boolean; notes?: string },
-    ) => {
-      const added = { kind: item.kind, item_id: item.itemId, notes: item.notes ?? null };
-      const existing = item.stack ? inventory.find((r) => sameStack(r, added)) : undefined;
-      if (existing) {
-        existing.quantity += item.quantity;
-        return existing;
+  commitShopDeal: vi.fn(async (deal: ShopDeal) => {
+    if (deal.before.cash !== eurobucks) return "changed";
+    const { kind, itemId, got, slot, equip, hold, after } = deal.quote;
+    if (!hold) {
+      if (deal.stack)
+        inventory.find((r) => r.id === deal.stack!.id)!.quantity = deal.stack.quantity;
+      else {
+        if (equip)
+          for (const worn of inventory.filter((r) => r.equipped && r.slot === slot)) {
+            worn.equipped = false;
+            equippedWrites.push({ id: worn.id, equipped: false });
+          }
+        inventory.push({
+          id: "row-" + inventory.length,
+          kind,
+          item_id: itemId,
+          quantity: got.quantity,
+          slot,
+          equipped: equip,
+          ammo_loaded: null,
+          notes: got.notes ?? null,
+        } as CampaignInventoryItem);
       }
-      const row = {
-        id: `row-${inventory.length}`,
-        kind: item.kind,
-        item_id: item.itemId,
-        quantity: item.quantity,
-        // The real addInventoryItem derives this; the fake records that it was asked to.
-        slot: item.kind === "armor" ? "body" : item.kind,
-        equipped: false,
-        ammo_loaded: null,
-        notes: item.notes ?? null,
-      } as unknown as CampaignInventoryItem;
-      inventory.push(row);
-      return row;
-    },
-  ),
+    }
+    if (deal.regulars) flags.set("vendor_regulars", deal.regulars);
+    clock = deal.after;
+    eurobucks = after;
+    for (const event of [deal.receipt, ...deal.events])
+      ledger.push({
+        type: event.type,
+        summary: event.summary ?? "",
+        data: event.data as Record<string, unknown>,
+      });
+    return "saved";
+  }),
   updateCampaignVitals: vi.fn(async (_id: string, patch: { eurobucks?: number }) => {
     if (patch.eurobucks !== undefined) eurobucks = patch.eurobucks;
     return {};
@@ -78,8 +93,15 @@ vi.mock("@/lib/backend", () => ({
   }),
   listCampaignEvents: vi.fn(async () => ledgerEvents),
   // The shop reads its week back off the same ledger the purchases are written to.
-  listLatestCampaignEventsOfTypes: vi.fn(async (_c: string, types: readonly string[]) =>
-    ledger.filter((e) => types.includes(e.type)).map((e) => ({ type: e.type, data: e.data })),
+  listLatestCampaignEventsOfTypes: vi.fn(
+    async (_c: string, types: readonly string[], limit = 400, before: number | null = null) =>
+      ledger
+        .map((e, index) => ({ seq: index + 1, type: e.type, data: e.data }))
+        .filter((e) => types.includes(e.type) && (before === null || e.seq < before))
+        .slice(-limit),
+  ),
+  olderShopRecords: vi.fn(async (_c: string, before: number) =>
+    ledger.slice(0, before - 1).filter((e) => e.type === "hold_placed"),
   ),
   getCampaign: vi.fn(async () => ({
     campaign: { id: "c", day: clock.day, minute: clock.minute },
@@ -106,8 +128,9 @@ const {
   purchase,
   reloadWeapon,
   reloadableWeapons,
-  spendVisit,
   stockedShelf,
+  loadShopEvents,
+  boughtThisWeek,
   sell,
   resoldAt,
   placeHold,
@@ -122,6 +145,7 @@ const {
   shelfFor,
   shopStock,
   weaponProfile,
+  shopQuote,
   WEAPONS,
   AMMUNITION,
   vendorPrice,
@@ -161,6 +185,31 @@ describe("the shelf as the character sees it", () => {
     const shelf = stockedShelf(shopStock({ vendor: GUNS, seed: "c", day: 1 }), 0);
     expect(shelf.length).toBeGreaterThan(0);
     expect(shelf.every((i) => !i.affordable)).toBe(true);
+  });
+});
+
+describe("busy campaigns", () => {
+  it("does not restock the last unit when its receipt moves off the newest page", async () => {
+    ledger.push({
+      type: "purchase",
+      summary: "",
+      data: { vendorId: "street@k3", day: 8, quantity: 1, itemId: "rabbit", kind: "gear" },
+    });
+    for (let i = 0; i < 420; i++)
+      ledger.push({ type: "shop_interests", summary: "", data: { needs: [] } });
+    const rows = await loadShopEvents("c");
+    expect(rows).toHaveLength(421);
+    expect(Object.values(boughtThisWeek(rows, "street@k3", 9))).toEqual([1]);
+  });
+  it("keeps sparse old history without fetching every old shop visit", async () => {
+    ledger.push({ type: "hold_placed", summary: "", data: { day: 1 } });
+    for (let i = 0; i < 500; i++)
+      ledger.push({ type: "shop_seen", summary: "", data: { day: i + 1 } });
+    ledger.push({ type: "haggle", summary: "", data: { day: 500 } });
+    const rows = await loadShopEvents("c");
+    expect(rows).toHaveLength(401);
+    expect(rows[0]!.type).toBe("hold_placed");
+    expect(rows.at(-1)?.type).toBe("haggle");
   });
 });
 
@@ -336,7 +385,7 @@ describe("armor you buy is armor you are wearing", () => {
     expect(inventory[0]!.equipped).toBe(true);
   });
 
-  it("takes the old piece off, because you cannot wear two vests", async () => {
+  it.each([true, false])("replaces the old vest only with explicit consent (%s)", async (wear) => {
     inventory.push({
       id: "old",
       kind: "armor",
@@ -352,9 +401,11 @@ describe("armor you buy is armor you are wearing", () => {
       kind: "armor",
       itemId: item.itemId,
       quantity: 1,
+      ...(wear && { wear }),
     });
-    expect(equippedWrites).toContainEqual({ id: "old", equipped: false });
-    expect(inventory.find((r) => r.id === "old")!.equipped).toBe(false);
+    expect(equippedWrites).toEqual(wear ? [{ id: "old", equipped: false }] : []);
+    expect(inventory.find((r) => r.id === "old")!.equipped).toBe(!wear);
+    expect(inventory.at(-1)!.equipped).toBe(wear);
   });
 
   it("leaves a helmet on when you buy a vest", async () => {
@@ -556,9 +607,19 @@ describe("whether it is in stock", () => {
 describe("the visit costs an evening", () => {
   it("spends the vendor's own minutes, off the clock it reads for itself", async () => {
     clock = { day: 1, minute: 60 };
-    const after = await spendVisit("c", "gun_shop");
-    expect(after?.minute).toBe(60 + GUNS.minutes);
-    expect(clock).toEqual(after);
+    const input = {
+      campaignId: "c",
+      vendorId: "gun_shop",
+      kind: ORDINARY.kind,
+      itemId: ORDINARY.itemId,
+      quantity: 1,
+      visitId: "one",
+    };
+    await purchase(input);
+    await purchase(input);
+    expect(clock.minute).toBe(60 + GUNS.minutes);
+    await purchase({ ...input, visitId: "two" });
+    expect(clock.minute).toBe(60 + GUNS.minutes * 2);
   });
 
   it("costs more to go through a fixer than to walk to the street", () => {
@@ -817,6 +878,64 @@ describe("a seller who knows you", () => {
     expect(ledger.some((e) => e.type === "hold_ended")).toBe(true);
   });
 
+  it.each([399, 400, 425])("agrees with a held rifle tag at %ieb", async (cash) => {
+    eurobucks = cash;
+    const data = {
+      vendorId: "gun_shop",
+      vendorLabel: GUNS.label,
+      kind: "weapon",
+      itemId: "assault_rifle",
+      name: "Assault Rifle",
+      price: 500,
+      deposit: 100,
+      day: 1,
+      until: 8,
+    };
+    ledger.push(
+      { type: "hold_placed", summary: "", data },
+      { type: "haggle", summary: "", data: { vendorId: GUNS.id, day: 1, won: true, percent: 15 } },
+    );
+    const shelf = shopShelf({
+      vendor: GUNS,
+      campaignId: "c",
+      day: 1,
+      eurobucks,
+      context: { events: ledger, flags: [], places: {} },
+    }).shelf;
+    const item = shelf.find((i) => i.itemId === data.itemId)!;
+    const expected = shopQuote(GUNS, item, { day: 1, cash, inventory, charged: false });
+    expect(item.price).toBe(400);
+    const out = await purchase({
+      campaignId: "c",
+      vendorId: GUNS.id,
+      kind: "weapon",
+      itemId: data.itemId,
+      quantity: 1,
+      expected,
+    });
+    expect(out.ok).toBe(cash >= 400);
+    expect(eurobucks).toBe(cash < 400 ? cash : cash - 400);
+    expect(ledger.filter((e) => e.type === "hold_ended")).toHaveLength(Number(cash >= 400));
+  });
+
+  it("requires a new confirmation after a changed balance", async () => {
+    const item = stockedShelf(shopStock({ vendor: GUNS, day: 1, seed: "c" }), eurobucks).find(
+      (i) => i.itemId === ORDINARY.itemId,
+    )!;
+    const expected = shopQuote(GUNS, item, { day: 1, cash: eurobucks, inventory, charged: false });
+    eurobucks++;
+    const out = await purchase({
+      campaignId: "c",
+      vendorId: GUNS.id,
+      kind: item.kind,
+      itemId: item.itemId,
+      quantity: 1,
+      expected,
+    });
+    expect(out).toMatchObject({ ok: false, stockKey: "changed" });
+    expect([inventory.length, eurobucks]).toEqual([0, 10001]);
+  });
+
   it("does not hold things for a stranger", async () => {
     const item = rolledIn();
     const out = await placeHold({
@@ -828,7 +947,7 @@ describe("a seller who knows you", () => {
     expect(out.ok).toBe(false);
   });
 
-  it("sets aside a find that answers what you asked for, and passes the word", () => {
+  it("spots a find that answers what you asked for, and passes the word", () => {
     const swap = getVendor("street@k3");
     let day = 1;
     let find = shopStock({ vendor: swap, seed: "c", day }).find((i) => i.layer === "find");

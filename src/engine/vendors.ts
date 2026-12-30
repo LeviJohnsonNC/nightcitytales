@@ -508,7 +508,7 @@ function itemsOfKind(kind: ItemKind, place?: string): { id: string; name: string
       return [];
     // One place in the city has each of these.
     case "home":
-      return GOODS.filter((g) => g.shop && (!place || g.shop === place));
+      return GOODS.filter((g) => g.shop && !g.offer && (!place || g.shop === place));
   }
 }
 

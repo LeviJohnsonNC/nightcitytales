@@ -2452,6 +2452,16 @@
       "alt": "Toggle, conversation portrait 3",
       "focalPoint": [0.5, 0.32]
     },
+    "life.keeper.home-h3.2": {
+      "src": "/images/keepers/home-h3-2.webp",
+      "alt": "Steve listening across his workbench at the Shed",
+      "focalPoint": [0.5, 0.28]
+    },
+    "life.keeper.home-h3.3": {
+      "src": "/images/keepers/home-h3-3.webp",
+      "alt": "Steve laughing under his raised welding visor",
+      "focalPoint": [0.5, 0.4]
+    },
     "life.room.bar.lamps.filthy": {
       "src": "/images/life-wave-four-v1/bar-lamps-filthy.webp",
       "alt": "Bar interior, lamps light, filthy condition",

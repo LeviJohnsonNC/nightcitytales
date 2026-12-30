@@ -2,7 +2,8 @@
 import { composeLifeFight } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { openFight } from "@/features/skirmish/fightState";
-import type { FullEncounter, Json } from "@/lib/backend";
+import { fightRows } from "./fightRows";
+import type { Json } from "@/lib/backend";
 import { freshDb } from "@/features/life/__tests__/lifeTurnHarness";
 
 const scene = composeLifeFight({
@@ -36,35 +37,4 @@ live.data["player"]!.skirmish = openFight({
   jump: "first",
 }) as unknown as Json;
 
-/** The same fight as the rows it is kept in. */
-export const getActiveFight = async (): Promise<FullEncounter> =>
-  structuredClone({
-    encounter: {
-      id: live.id,
-      status: "active",
-      layout: live.layout,
-      cover: live.cover,
-      round: 1,
-      active_index: 0,
-      order_ids: live.state.order,
-      version: 0,
-    },
-    combatants: Object.values(live.state.combatants).map((c) => ({
-      id: c.id,
-      name: c.name,
-      is_player: c.isPlayer,
-      side: c.side,
-      hp_current: c.hp,
-      hp_max: c.hpMax,
-      wound_state: c.woundState,
-      ref: c.ref,
-      body: c.body,
-      seriously_wounded_threshold: c.seriouslyWoundedThreshold,
-      death_save_penalty: c.deathSavePenalty,
-      sp_head: c.spHead,
-      sp_body: c.spBody,
-      initiative: c.initiative,
-      defeated: c.defeated,
-      data: live.data[c.id],
-    })),
-  }) as unknown as FullEncounter;
+export const getActiveFight = async () => fightRows(live);

@@ -6,8 +6,8 @@
  * each read off what the ledger already holds and none of them a discount:
  *
  *   - INTERESTS: up to two needs, from the finds' own capabilities ("something
- *     quiet"). A find that matches, at a seller who knows you, is set aside for
- *     you and passed on by word of mouth. It never changes what turns up — the
+ *     quiet"). A seller who knows you points out a match and passes the tip
+ *     on by word of mouth. Only a deposit reserves stock. It never changes what turns up — the
  *     city does not start stocking itself around the player.
  *   - A HOLD: one thing, citywide, kept for you against a deposit for a stated
  *     number of days at the price on the day. Buy it inside the hold and the
@@ -20,7 +20,10 @@
  * Data: the `holds` block of `place-shops.json`, `houseRule: true`.
  * Pure: ledger rows in, plain objects out.
  */
+import finds from "@/data/rules/counter-finds.json";
+import { goodOf } from "./homeRoom/goods";
 import placeShops from "@/data/atlas/place-shops.json";
+import type { AmmoForm } from "./ammoTypes";
 import { checkPercent } from "./checkOdds";
 import { RANGE_BAND_MAX, singleShotDV } from "./combatTables";
 import { GADGET_CAPABILITIES, readGadget } from "./gadgets";
@@ -45,11 +48,11 @@ export const HOLD_ENDED_EVENT = "hold_ended";
 // Interests.
 // ---------------------------------------------------------------------------
 
-/** The needs a character can name: the finds' capabilities, and nothing else. */
-export const SHOP_INTEREST_IDS: string[] = Object.keys(GADGET_CAPABILITIES);
+const needs: Record<string, string> = finds.needs;
+export const SHOP_INTEREST_IDS = [...Object.keys(GADGET_CAPABILITIES), ...Object.keys(needs)];
 
 export function interestLabel(id: string): string {
-  return GADGET_CAPABILITIES[id]?.label ?? id;
+  return GADGET_CAPABILITIES[id]?.label ?? needs[id] ?? id;
 }
 
 /** The needs a stored list holds: known ones only, no repeats, at most the cap. */
@@ -74,6 +77,9 @@ export function interestsFrom(events: readonly { type: string; data?: unknown }[
 
 /** True when a find answers one of the character's needs. */
 export function answersInterest(itemId: string, interests: readonly string[]): boolean {
+  if (goodOf(itemId)?.shop) return interests.includes("home");
+  const find = finds.gear.find((g) => g.id === itemId);
+  if (find) return interests.includes(find.need);
   const gadget = readGadget(itemId);
   return !!gadget && interests.includes(gadget.capability);
 }
@@ -94,6 +100,10 @@ export type Hold = {
   /** The day it was held, and the last day it is kept. */
   day: number;
   until: number;
+  /** Absent on legacy holds. Do not turn a grenade into a ten-pack. */
+  form?: AmmoForm;
+  /** Use the ledger identity when ending a hold across multiple tabs. */
+  receiptId?: string;
 };
 
 /** The deposit a hold on something at `price` costs. At least 1eb. */
@@ -114,6 +124,7 @@ export function holdPlacedEventData(input: Omit<Hold, "until"> & { until?: numbe
     deposit: whole(input.deposit),
     day: whole(input.day),
     until: whole(input.until ?? input.day + HOLD_DAYS),
+    ...(input.form && { form: input.form }),
   };
 }
 
@@ -132,6 +143,7 @@ export function readHold(raw: unknown): Hold | null {
   const until = num("until");
   if (!vendorId || !kind || !itemId || price === null || deposit === null) return null;
   if (day === null || until === null) return null;
+  const form = str("form");
   return {
     vendorId,
     vendorLabel: str("vendorLabel") ?? vendorId,
@@ -142,6 +154,8 @@ export function readHold(raw: unknown): Hold | null {
     deposit,
     day,
     until,
+    ...(kind === "ammunition" &&
+      (form === "rounds" || form === "rocket" || form === "grenade") && { form }),
   };
 }
 
@@ -151,13 +165,18 @@ export function readHold(raw: unknown): Hold | null {
  * event to have lapsed; the deposit was already paid and stays paid.
  */
 export function activeHold(
-  events: readonly { type: string; data?: unknown }[],
+  events: readonly { type: string; data?: unknown; id?: string }[],
   day: number,
 ): Hold | null {
   let hold: Hold | null = null;
   for (const event of events) {
-    if (event.type === HOLD_PLACED_EVENT) hold = readHold(event.data);
-    else if (event.type === HOLD_ENDED_EVENT) hold = null;
+    if (event.type === HOLD_PLACED_EVENT) {
+      hold = readHold(event.data);
+      if (hold && event.id) hold.receiptId = event.id;
+    } else if (event.type === HOLD_ENDED_EVENT) {
+      const id = payloadOf(event)["holdId"];
+      if (!id || id === hold?.receiptId) hold = null;
+    }
   }
   return hold && day <= hold.until ? hold : null;
 }

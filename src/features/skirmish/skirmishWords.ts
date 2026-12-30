@@ -239,6 +239,14 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         ];
       case "coat":
         return [`There is ${e.round === "biotoxin" ? "biotoxin" : "poison"} on your blade.`];
+      case "freed":
+        return e.rabbit
+          ? [
+              `Rabbit takes off, drawing the gunner’s eye. ${e.id === "you" ? "You're free." : whom(e.id) + " can move again."}`,
+            ]
+          : [];
+      case "braced":
+        return ["The feet lock. Half cover on both sides of the timetable."];
       case "flare":
         return ["You light a flare. Whoever is near it has nowhere to hide."];
       case "fades":

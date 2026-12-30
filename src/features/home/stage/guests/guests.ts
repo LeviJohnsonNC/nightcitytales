@@ -143,6 +143,13 @@ type Round = {
 type Chat = { with: Round; lines: readonly string[]; at: number; t: number; mine: boolean };
 
 export class Guests {
+  seatedOn(id: number) {
+    for (const r of this.round.values()) {
+      const using = r.person.using;
+      if (using?.use === "sit" && using.item === id) return true;
+    }
+    return false;
+  }
   private readonly round = new Map<string, Round>();
   /** People come back, and a body is dear to make. */
   private readonly bodies = new Map<string, Person>();

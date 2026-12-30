@@ -13,6 +13,7 @@ export * from "./streams";
 export * from "./lobs";
 export * from "./kit";
 export * from "./items";
+export * from "./panels";
 export * from "./dim";
 export * from "./fight";
 export * from "./floors";
