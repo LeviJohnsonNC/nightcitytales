@@ -4,10 +4,7 @@
   "items": [
     {
       "art": "public/images/items/find-rabbit",
-      "widths": [
-        1024,
-        640
-      ],
+      "widths": [1024, 640],
       "references": [
         "public/images/items/find-crawler-640.webp",
         "public/images/places/the-swap-640.webp"
@@ -16,10 +13,7 @@
     },
     {
       "art": "public/images/items/find-last-stop",
-      "widths": [
-        1024,
-        640
-      ],
+      "widths": [1024, 640],
       "references": [
         "public/images/home-goods/last_stop_table.webp",
         "public/images/items/find-crawler-640.webp",
@@ -29,10 +23,7 @@
     },
     {
       "art": "public/images/keepers/home-h3",
-      "widths": [
-        1024,
-        512
-      ],
+      "widths": [1024, 512],
       "references": [
         "public/images/keepers/gun_shop-d3-512.webp",
         "public/images/life-wave-six-v1/h3-honest-hiros-used-cars-night-512.webp"
@@ -41,24 +32,14 @@
     },
     {
       "art": "public/images/keepers/home-h3-2",
-      "widths": [
-        1024,
-        512
-      ],
-      "references": [
-        "public/images/keepers/home-h3.webp"
-      ],
+      "widths": [1024, 512],
+      "references": ["public/images/keepers/home-h3.webp"],
       "prompt": "One new landscape 3:2 conversation portrait for Night City Tales, an original cyberpunk roleplaying game. The reference painting is the canonical identity of Steve from Steve’s Shed. Paint the EXACT SAME friendly heavyset 54-year-old Japanese and Hispanic man with the same weathered brown complexion, dark warm eyes, short grey buzz, short salt-and-pepper beard, dark eyebrows, fine distinct branching scars beside his left eye on the viewer's right, thick nose, smile lines. Same raised welder visor above hairline, oil-stained rolled tobacco sleeves, work apron with brass fittings, worn chrome LEFT forearm (viewer’s right), ordinary flesh hands. Preserve his age and proportions. Use the same exceptional detailed brushy, rich painterly game art with confident strokes in half-shadow, warm spark orange and pools of cold weld blue, not a photo. Old Japantown, a converted wrecking shed. Retro 2040s Night City details include salvage from boxy futuristic vehicles and close packed stacked cyan and magenta megatowers framed in the rain outside. Only Steve. His eye line near 40 percent height in the central third must stay clear in a square avatar crop. No people behind him, text, letters, logo, watermark, typography, borders, panes or montage. A new moment on the next visit. Medium portrait, waist-up at counter height, straight on. He has set the headrest down out of sight. Steve faces the customer, straightens his back, lifts one eyebrow and listens thoughtfully, chin up, forearms resting comfortably on his steel workbench edge with one battered yellow taxi roof light switched off beside a pair of pliers. His fingers are relaxed. The sofa made from an oxblood automotive backseat with tail lamps is on the right behind him, shelves on the left. Overcast morning light from the open door on his left and an orange work light opposite. Let the face read clearly even at thumbnail size."
     },
     {
       "art": "public/images/keepers/home-h3-3",
-      "widths": [
-        1024,
-        512
-      ],
-      "references": [
-        "public/images/keepers/home-h3.webp"
-      ],
+      "widths": [1024, 512],
+      "references": ["public/images/keepers/home-h3.webp"],
       "prompt": "One new landscape 3:2 conversation portrait for Night City Tales, an original cyberpunk roleplaying game. The reference painting is the canonical identity of Steve from Steve’s Shed. Paint the EXACT SAME friendly heavyset 54-year-old Japanese and Hispanic man with the same weathered brown complexion, dark warm eyes, short grey buzz, short salt-and-pepper beard, dark eyebrows, fine distinct branching scars beside his left eye on the viewer's right, thick nose, smile lines. Same raised welder visor above hairline, oil-stained rolled tobacco sleeves, work apron with brass fittings, worn chrome LEFT forearm (viewer’s right), ordinary flesh hands. Preserve his age and proportions. Use the same exceptional detailed brushy, rich painterly game art with confident strokes in half-shadow, warm spark orange and pools of cold weld blue, not a photo. Old Japantown, a converted wrecking shed. Retro 2040s Night City details include salvage from boxy futuristic vehicles and close packed stacked cyan and magenta megatowers framed in the rain outside. Only Steve. His eye line near 40 percent height in the central third must stay clear in a square avatar crop. No people behind him, text, letters, logo, watermark, typography, borders, panes or montage. A different moment, closer, head and shoulders. Late shift. Steve turns his nose slightly towards the viewer's left but meets our gaze, letting out a genuine delighted laugh, amused crinkles, teeth just showing. No tabletop, no held object, no hands in frame. His raised welding visor still visible. Frame a cinematic close-up as if leaning in to share an off-the-record tip. A slant of amber under a corrugated metal awning lights his face. A band of weld-blue light outlines his head, cool rain through a square opening behind, a sliver of distant electric-pink train high above the street and the polished back fins of a gutted sedan way out of focus. Maintain fine detail on the eyes and facial planes, nightside shadows amber against teal, powerful thumbnail."
     }
   ]
