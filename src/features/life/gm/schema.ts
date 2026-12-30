@@ -276,6 +276,18 @@ const storyRoom = z
   .strict();
 const threat = z.object({ who: line, over: line }).strict();
 
+/** Whoever wants them dead has come for them, or sent somebody, and it is now. Only `is` and
+ * `who` are shown to the GM. */
+const somebodyComes = z
+  .object({
+    n: int,
+    is: passage,
+    against: z.array(z.object(drawn).strict()).min(1).max(4),
+    beside: z.array(z.object(drawn).strict()).max(1),
+    wants: z.enum(FIGHT_AIMS),
+  })
+  .strict();
+
 /** A story they are in the middle of, as far as it can be got at from where they are
  * (`storyForGm`). Its people are shown among everybody else, and who fights beside whom,
  * what each one resists with and how hard a thing is are for reading the answer. */
@@ -493,6 +505,7 @@ export const askSchema = z
       .optional(),
     /** What the campaign has going on, all of it the engine's. */
     arriving: line.optional(),
+    coming: somebodyComes.optional(),
     onTheirMind: lines.optional(),
     /** What is really going on with whoever is in trouble, on a turn that could bring it out. */
     behindIt: line.optional(),

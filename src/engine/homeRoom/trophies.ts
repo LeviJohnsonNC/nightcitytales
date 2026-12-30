@@ -51,7 +51,7 @@ export type Lived = {
    * give them it came with, and what was said about it. */
   nights: readonly {
     name: string;
-    role: "friend" | "fixer" | "ripperdoc" | "landlord" | "old_flame";
+    role: "friend" | "fixer" | "ripperdoc" | "landlord" | "old_flame" | "enemy";
     kind: number;
     says: string;
     day: number | null;
@@ -259,6 +259,7 @@ export function trophiesFor(life: Lived): Given[] {
     ["t_docs", from("ripperdoc")],
     ["t_landlords", from("landlord")],
     ["t_flames", from("old_flame")],
+    ["t_foes", from("enemy")],
   ] as const)
     if (theirs)
       give(good, line(`From ${theirs.name}`, when(theirs.day), theirs.says), { kind: theirs.kind });

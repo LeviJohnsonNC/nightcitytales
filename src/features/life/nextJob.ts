@@ -152,7 +152,10 @@ export function tiesFrom(npcs: readonly CampaignNpc[], dead: readonly string[] =
           : "Somebody you have met",
       ...((gender === "male" || gender === "female") && { gender }),
     };
-    return Array.from({ length: role === "enemy" ? dangerOfNpc(npc) : 1 }, () => tie);
+    return Array.from(
+      { length: role === "enemy" && feels === "sour" ? dangerOfNpc(npc) : 1 },
+      () => tie,
+    );
   });
 }
 

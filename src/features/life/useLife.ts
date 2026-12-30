@@ -73,7 +73,15 @@ import { noteHome, saveHome } from "@/features/campaign/homeRoom";
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
 import { askTagFrom } from "./hookOffer";
-import { feelingsOf, pendingFight, settleLifeFight, startLifeFight } from "./gm/gmFightOps";
+import {
+  chooseFate,
+  fateDue,
+  feelingsOf,
+  pendingFight,
+  settleLifeFight,
+  startLifeFight,
+} from "./gm/gmFightOps";
+import { feudPage, feudWarning } from "@/features/campaign/feud";
 import { commitStandoffRoll, endStandoff, readStandoffIdea } from "./gm/standoffOps";
 
 type EndedStandoff = Parameters<typeof endStandoff>[1];
@@ -125,6 +133,11 @@ export function useLife(campaignId: string) {
   });
   const settleFight = useMutation({
     mutationFn: () => settleLifeFight(campaignId),
+    onSettled: invalidate,
+  });
+
+  const fate = useMutation({
+    mutationFn: (kill: boolean) => chooseFate(campaignId, kill),
     onSettled: invalidate,
   });
 
@@ -494,11 +507,17 @@ export function useLife(campaignId: string) {
             face: npc && (faceOfContact(campaignId, npc) ?? (isStranger(npc) ? null : undefined)),
             between: betweenYou(open, npc, bundle.clock.day),
             page: friendPage(bundle, person.key),
+            feud: bundle.feud?.key === person.key ? feudPage(bundle.feud, bundle.clock.day) : null,
           };
         })
       : [],
     /** Whoever is about done with the player, and has told them so. */
-    warned: bundle ? warnedBy(bundle) : [],
+    warned: bundle
+      ? [...[feudWarning(bundle.feud, bundle.clock.day) ?? []].flat(), ...warnedBy(bundle)]
+      : [],
+    /** Whoever wanted them dead is on the floor, and what becomes of them is the player's to say. */
+    fate: bundle ? fateDue(bundle) : null,
+    chooseFate: (kill: boolean) => fate.mutate(kill),
     /** Every promise, plan and debt so far, and the ones nothing has come of yet. */
     matters: { every: remembers ? everyMatter(remembers) : [], open },
     clocks: bundle?.pressure.filter((p) => !p.clock.hidden).map((p) => p.clock) ?? [],
@@ -543,7 +562,7 @@ export function useLife(campaignId: string) {
       standoff.reset();
       return idea.mutateAsync({ id, words }).catch(() => null);
     },
-    fightError: settleFight.isError,
+    fightError: settleFight.isError || fate.isError,
     /** Something has to be answered before anything else can be done. */
     held: !!pendingCheck || !!fight,
     takeNeighborhoodAction: (id: string) =>
@@ -553,6 +572,7 @@ export function useLife(campaignId: string) {
       turn.isPending ||
       startFight.isPending ||
       settleFight.isPending ||
+      fate.isPending ||
       standoff.isPending ||
       hangUp.isPending ||
       check.isPending ||

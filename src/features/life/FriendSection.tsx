@@ -4,11 +4,13 @@
  * card under the scene where that person first showed it. Presentation only: every line is the
  * engine's (`friendOps.ts`).
  */
+import { fateSays } from "@/engine";
 import { readGrewCloser } from "@/engine/ledger";
 import { npcArtwork, findNpc } from "@/features/cast/npcDirectory";
 import { Button } from "@/components/ui/button";
 import type { CampaignEvent } from "@/lib/backend";
 import { cn } from "@/lib/utils";
+import type { FeudPage } from "@/features/campaign/feud";
 import type { FriendPage } from "./friendOps";
 import type { Asking, HudPerson } from "./hud/PeopleStrip";
 
@@ -90,11 +92,87 @@ export function FriendSection({ page, asking }: { page: FriendPage; asking?: Ask
   );
 }
 
-/** Somebody who trusted the player and is about done with them: there until it is answered. */
+/** Whoever wants the player dead: how that stands, and everything that has come of it. */
+export function EnemySection({ page }: { page: FeudPage }) {
+  const { coming, met, mark } = page;
+  return (
+    <div className="space-y-4 pt-3">
+      <p className={cn("text-base font-bold", page.open ? "text-ember" : "text-foreground")}>
+        {page.says}
+      </p>
+      {coming && (
+        <div className="space-y-2 border-l-2 border-ember bg-ember/10 px-3 py-3 text-sm">
+          <p>{coming.says}</p>
+          <Knows of={coming} />
+        </div>
+      )}
+      {met.length > 0 && (
+        <div className="space-y-1.5">
+          <p className={KICKER}>What has come of it</p>
+          <ul className="space-y-1.5">
+            {met.map(({ says, day }) => (
+              <li
+                key={`${day}:${says}`}
+                className="flex items-baseline justify-between gap-3 text-sm"
+              >
+                <span>{says}</span>
+                <span className="num shrink-0 text-xs text-muted-foreground">Day {day}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {mark && <p className="text-sm text-muted-foreground">{mark}</p>}
+    </div>
+  );
+}
+/** What they have worked out about how the player fights, and what would beat it. */
+const Knows = ({ of }: { of: { knows?: string; beats?: string } }) => (
+  <>
+    {of.knows && <p>{of.knows}</p>}
+    {of.beats && <p className="font-semibold">{of.beats}</p>}
+  </>
+);
+
+/** Whoever it was is on the floor in front of them, and nobody else gets to say. */
+export function FateCard({
+  name,
+  busy,
+  onChoose,
+}: {
+  name: string;
+  busy: boolean;
+  onChoose: (kill: boolean) => void;
+}) {
+  const says = fateSays(name);
+  const npc = findNpc(name);
+  return (
+    <section className="life-check life-fate" aria-labelledby="life-fate">
+      <div className="life-fate-who">
+        {npc && <img {...npcArtwork(npc)} sizes="120px" alt="" />}
+        <div>
+          <h2 id="life-fate">{says.title}</h2>
+          <p>{says.says}</p>
+        </div>
+      </div>
+      <div className="life-fate-choices">
+        <Button variant="destructive" disabled={busy} onClick={() => onChoose(true)}>
+          {says.kill}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => onChoose(false)}>
+          {says.live}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** Somebody who trusted the player and is about done with them, or somebody on their way to do
+ * them harm: there until it is answered. */
 export function WarnedCard({
   of,
 }: {
-  of: { key: string; name: string; title: string; says: string };
+  of: { key: string; name: string; title: string; says: string; knows?: string; beats?: string };
 }) {
   const npc = findNpc(of.name);
   return (
@@ -103,6 +181,7 @@ export function WarnedCard({
       <div>
         <p className="life-trust-says">{of.title}</p>
         <p>{of.says}</p>
+        <Knows of={of} />
       </div>
     </aside>
   );

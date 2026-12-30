@@ -117,6 +117,7 @@ import type { OracleAnswer } from "@/features/campaign/oracles";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
 import { doorOf } from "@/features/campaign/wants";
+import { feudOf, type Feud } from "@/features/campaign/feud";
 import { CLOSER_EVENTS, closerNow, leftBy, type Closeness } from "@/features/campaign/closer";
 import { tiesNow, type Ties } from "@/features/campaign/ties";
 import { homeTurf } from "@/features/campaign/you";
@@ -267,6 +268,8 @@ export type LifeBundle = {
   ties: Ties;
   /** What they have for good from whoever they were there for. */
   left: ReturnType<typeof leftBy>;
+  /** Whoever wants them dead, and what has come of it so far. */
+  feud: Feud | null;
 };
 
 export async function loadLife(campaignId: string, reconcileOffer = true): Promise<LifeBundle> {
@@ -474,6 +477,20 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     },
     closerRows,
   );
+  // And whoever wants them dead, off the same rows.
+  const live = liveHookSituation(merged);
+  const feud = feudOf({
+    campaignId,
+    npcs: cast.npcs,
+    rows: closerRows,
+    memories,
+    settledJobs,
+    offered: work.offered,
+    open: [
+      full.campaign.current_mission_id,
+      (live?.data as { missionId?: string } | null | undefined)?.missionId,
+    ],
+  });
   // Somebody who would bleed for them, asking them along, comes before anything that pays.
   const asked = nextTheirNight({
     campaignId,
@@ -489,6 +506,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
         : [];
     }),
     settledJobs,
+    feud,
   });
   // One of the big ones comes round once, when they are ready for it, ahead of whatever
   // else was going. The other one waits its turn.
@@ -543,6 +561,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       memories,
       settledJobs,
       moves: trophyRows.filter((row) => row.type === LEDGER_EVENTS.movedHouse),
+      feudOver: feud?.now.at === "over",
     },
     wantRows,
   );
@@ -571,6 +590,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     closer: closer.now,
     ties: tiesNow({ campaignId, npcs: cast.npcs, closer: closer.now, rows: closer.rows }),
     left: leftBy(settledJobs),
+    feud,
     want: wants.now,
     insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,
     injury: readInjury(full.flags),

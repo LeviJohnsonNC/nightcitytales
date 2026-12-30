@@ -52,6 +52,7 @@ import { alsoHereAt } from "./alsoHere";
 import { knownWalkOnNames } from "@/features/cast/walkOnNames";
 import { appearsAsProp } from "@/features/campaign/castSeeding";
 import { chronicleFor } from "@/features/campaign/chronicleModel";
+import { whereTheyAre } from "@/features/campaign/feud";
 import { arcTellFor } from "@/features/campaign/arcs";
 import { reputationProp } from "@/features/campaign/recognition";
 import { roomInWords } from "@/engine/homeRoom";
@@ -190,7 +191,11 @@ export function castHere(bundle: LifeBundle): HauntPerson | null {
   if (guest) return { key: guest.key, name: guest.name, role: "met", haunts: [] };
   return whoIsAt({
     placeKey,
-    people: hauntPeople(bundle.npcs, bundle.campaign, homeTurf(bundle.character), bundle.places),
+    people: whereTheyAre(
+      hauntPeople(bundle.npcs, bundle.campaign, homeTurf(bundle.character), bundle.places),
+      bundle.feud,
+      bundle.clock.day,
+    ),
     day: bundle.clock.day,
     minute: bundle.clock.minute,
     seed: bundle.campaign.id,

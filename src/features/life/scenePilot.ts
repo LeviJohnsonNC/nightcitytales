@@ -9,6 +9,7 @@ import {
   readNarrationPlace,
   type MadeUpRoom,
   type Memory,
+  type Mission,
 } from "@/engine";
 import { readStoryMoved } from "@/engine/ledger";
 import { acquaintanceOf } from "@/features/campaign/people";
@@ -125,9 +126,21 @@ const momentTitles = {
 } as const;
 type MomentKind = keyof typeof momentTitles;
 
+// Only a completed recovery at this mission's site earns the object close-up.
+// Unknown and older targets keep the symbolic recovery paintings.
+const recoveredObjects: Record<string, string> = {
+  "a sealed data shard": "shard",
+  "a prototype cyberarm": "cyberarm",
+  "a crate of unlogged medical stock": "medical-stock",
+  "a braindance master recording": "braindance",
+  "an AV flight recorder": "flight-recorder",
+};
+
 function receiptKind(
   event: CampaignEvent,
   memories: ReadonlyMap<string, Memory>,
+  day: number,
+  mission: Mission | undefined,
 ): MomentKind | null {
   const data = event.data as Record<string, unknown> | null;
   if (event.type === "life_action" && typeof data?.["repaid"] === "number" && data["repaid"] > 0)
@@ -147,19 +160,22 @@ function receiptKind(
     return "handoff";
   if (event.type === "job_moved") {
     const move = readJobMoved(event.data);
-    if (move?.ended === "delivered") return "handoff";
-    if (move?.ended === "sold") return "job-sold";
-    if (move?.ended === "quit") return "job-quit";
-    if (move?.lost || move?.ended === "gone") return "target-lost";
-    if (move?.taken) return "target-recovered";
-    if (move?.settled) return "complication-settled";
-    if (move?.learned?.length) return "lead-uncovered";
-    if (move?.past?.length) return "obstacle-cleared";
+    if (!move || move.day !== day || (mission && move.missionId !== mission.id)) return null;
+    if (move.ended === "delivered") return "handoff";
+    if (move.ended === "sold") return "job-sold";
+    if (move.ended === "quit") return "job-quit";
+    if (move.lost || move.ended === "gone") return "target-lost";
+    if (move.taken) return "target-recovered";
+    if (move.settled) return "complication-settled";
+    if (move.learned?.length) return "lead-uncovered";
+    if (move.past?.length) return "obstacle-cleared";
   }
   if (event.type === "story_moved") {
     const move = readStoryMoved(event.data);
-    if (move?.ended === "quit") return "job-quit";
-    if (move?.did?.length || move?.hinted?.length) return "lead-uncovered";
+    if (!move || move.day !== day || (mission && move.missionId !== mission.id)) return null;
+    if (move.ended === "quit") return "job-quit";
+    // A finished step can be anything from a conversation to a rescue.
+    if (move.hinted?.length) return "lead-uncovered";
   }
   if (event.type === "life_action" && readCashFound(event.data)) return "cash-gained";
   if (event.type === "downtime_bills" && typeof data?.["total"] === "number" && data["total"] > 0)
@@ -194,8 +210,9 @@ export function pilotOutcome(input: {
   narration: CampaignEvent;
   scene: SceneArt;
   day: number;
+  mission?: Mission | undefined;
 }): SceneArt | null {
-  const { events, start, narration, scene, day } = input;
+  const { events, start, narration, scene, day, mission } = input;
   if (
     start?.type !== "player_input" ||
     narration.seq <= start.seq ||
@@ -204,14 +221,14 @@ export function pilotOutcome(input: {
     return null;
   const memories = new Map<string, Memory>();
   const counts = new Map<MomentKind, number>();
-  const eligible: { kind: MomentKind; variant: number }[] = [];
+  const eligible: { kind: MomentKind; variant: number; first: boolean }[] = [];
   for (const event of events) {
     if (event.type === "day_began") counts.clear();
     if (event.type === "people_remember") {
       for (const memory of readPeopleRemember(event.data)?.memories ?? [])
         memories.set(memory.id, memory);
     }
-    const kind = receiptKind(event, memories);
+    const kind = receiptKind(event, memories, day, mission);
     if (!kind) continue;
     const count = counts.get(kind) ?? 0;
     counts.set(kind, count + 1);
@@ -225,13 +242,21 @@ export function pilotOutcome(input: {
       // of three on alternate days. Never repeat a picture within one evening.
       const hasSecondSet = catalogArt(`life.moment.${kind}.4`, "").src !== null;
       const offset = hasSecondSet && day % 2 === 0 ? 3 : 0;
-      eligible.push({ kind, variant: offset + count + 1 });
+      eligible.push({ kind, variant: offset + count + 1, first: count === 0 });
     }
   }
   if (eligible.length !== 1) return null;
-  const { kind, variant } = eligible[0]!;
+  const { kind, variant, first } = eligible[0]!;
   const title = momentTitles[kind];
-  const art = catalogArt(`life.moment.${kind}.${variant}`, title);
+  const target =
+    kind === "target-recovered" &&
+    first &&
+    mission?.retrieval &&
+    mission.offer?.placeKey === placeKeyOf(readNarrationPlace(narration.data))
+      ? recoveredObjects[mission.retrieval.open.target]
+      : undefined;
+  const object = target && catalogArt(`life.recovery.${target}`, title);
+  const art = object && object.src ? object : catalogArt(`life.moment.${kind}.${variant}`, title);
   if (!art.src) return null;
   return {
     ...scene,

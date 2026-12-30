@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gmNotesEventData, readGmNotes, type GmNotes } from "@/engine";
+import { generateJob } from "@/engine/missions/generator";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
 import { lifeSceneMoment, roomScene } from "../sceneMoment";
 import { faceOfContact } from "../alsoHere";
@@ -228,6 +229,11 @@ describe("saved scene illustration", () => {
       name: "Kai",
       artwork: { src: "/images/life-wave-five-v1/walkon-noodle-bar-cook-male-older-2.webp" },
     });
+    const stranger = narration({
+      where: "counter",
+      view: { at: "o3", speaker: { id: walkon.subject, kind: "person" } },
+    });
+    expect(lifeSceneMoment({ ...input(stranger), faces: [walkon] }).portrait).toBeNull();
     expect(lifeSceneMoment({ ...state, day: 1 }).portrait?.artwork.src).toBe(
       "/images/flavor/noodle-bar-cook-male-older.webp",
     );
@@ -532,7 +538,116 @@ describe("saved scene illustration", () => {
   });
 });
 
+describe("illustrations earned on a job", () => {
+  const start = event(1, "player_input", {}, "I take the target.");
+
+  it.each([
+    [51, "shard"],
+    [65, "braindance"],
+    [87, "medical-stock"],
+    [118, "flight-recorder"],
+    [121, "cyberarm"],
+  ] as const)("shows the actual target of job %i only after recovery", (seed, target) => {
+    const mission = generateJob(seed);
+    const location = mission.offer!.placeKey!;
+    const row = narration({ where: "by the door" }, 3, location);
+    const move = { missionId: mission.id, day: 1, taken: true };
+    const receipt = event(4, "job_moved", { job: move });
+    const state = { ...input(row, [start, row, receipt]), mission, location };
+    const asset = `/images/life-jobs-v1/recovered-${target}.webp`;
+    expect(lifeSceneMoment(state).scene).toMatchObject({
+      title: "Target recovered",
+      artwork: { src: asset },
+      viewCaption: "Moment illustration",
+    });
+    // A settled roll writes the move before its narration. A direct action writes it after.
+    const rolled = { ...state, events: [start, { ...receipt, seq: 2 }, row] };
+    expect(lifeSceneMoment(structuredClone(rolled)).scene.artwork?.src).toBe(asset);
+    const retaken = { ...state, events: [{ ...receipt, seq: 0 }, start, row, receipt] };
+    expect(lifeSceneMoment(retaken).scene.artwork?.src).toContain("target-recovered-2.webp");
+    const unknown = structuredClone(mission);
+    unknown.retrieval!.open.target = "a future object";
+    expect(lifeSceneMoment({ ...state, mission: unknown }).scene.artwork?.src).toContain(
+      "target-recovered-1.webp",
+    );
+    for (const patch of [
+      { blocked: true },
+      { checking: true },
+      { events: [start, row] },
+      { events: [start, row, receipt, { ...start, seq: 5 }] },
+      { events: [start, row, event(4, "job_moved", { job: { ...move, day: 2 } })] },
+      { events: [start, row, event(4, "job_moved", { job: { ...move, missionId: "other" } })] },
+      { events: [start, row, event(4, "job_moved", { job: { ...move, taken: false, alarm: 1 } })] },
+    ])
+      expect(lifeSceneMoment({ ...state, ...patch }).scene.title).not.toBe("Target recovered");
+    const away = narration({ where: "at the bar" }, 3, "g6");
+    expect(
+      lifeSceneMoment({ ...input(away, [start, away, receipt]), mission, location: "g6" }).scene
+        .artwork?.src,
+    ).not.toBe(asset);
+  });
+
+  it("reserves Lead uncovered for a story hint, never an arbitrary completed step", () => {
+    const row = narration({ where: "market" });
+    const title = (move: Record<string, Json>) =>
+      lifeSceneMoment(
+        input(row, [
+          start,
+          row,
+          event(3, "story_moved", { story: { missionId: "story", day: 1, ...move } }),
+        ]),
+      ).scene.title;
+    expect(title({ did: ["help"] })).not.toBe("Lead uncovered");
+    expect(title({ hinted: ["next"] })).toBe("Lead uncovered");
+    expect(title({ hinted: ["next"], ended: "quit" })).toBe("Job abandoned");
+  });
+});
+
 describe("street, travel and hour illustrations", () => {
+  it("uses the local meaning of a cemetery, a loading dock and a named shelter", () => {
+    const see = (place: string, where: string, minute = 660) =>
+      roomScene(place, narration({ where }, 2, place), false, minute);
+    expect(see("i1", "in the cemetery among the tents").artwork?.src).toContain("i1-day");
+    expect(see("i1", "back in the graveyard").artwork?.src).toContain("i1-day");
+    expect(see("i1", "the park", 1320).artwork?.src).toContain("park-night");
+    expect(see("i10", "on the dock").artwork?.src).toContain("i10-day");
+    expect(see("i10", "by the dock beside the crates").artwork?.src).toContain("i10-day");
+    expect(see("i10", "on the waterfront").artwork?.src).toContain("waterfront-day");
+    expect(see("l4", "inside the Underground")).toMatchObject({
+      artwork: { src: "/images/life-jobs-v1/l4-night.webp" },
+      viewCaption: "Sheltered view",
+    });
+    expect(see("q4", "inside Seral Grove").viewCaption).toBe("Sheltered view");
+    expect(see("l4", "inside the maintenance office").artwork?.src).not.toContain("l4-night");
+    expect(see("x6", "inside Doc Moss’s Greenhouse").artwork?.src).toContain("x6-day");
+    expect(see("x6", "inside the greenhouse", 1240).artwork?.src).toContain("x6-night");
+    expect(see("x5", "inside the mall").artwork?.src).toContain("x5-day");
+    expect(see("x5", "inside a storage office").artwork?.src).not.toContain("x5-day");
+  });
+
+  it("keeps a saved home photo off confirmed outdoor, arrival and named room views", () => {
+    const location = "t9";
+    const homePicture = "data:image/webp;base64,localhost";
+    const see = (where: string, earlier: CampaignEvent[] = []) => {
+      const row = narration({ where }, 3, location);
+      return lifeSceneMoment({
+        ...input(row, [...earlier, row]),
+        location,
+        minute: 660,
+        atHome: true,
+        homePicture,
+      }).scene;
+    };
+    expect(see("").artwork?.src).toBe(homePicture);
+    expect(see("on the rooftop").artwork?.src).toContain("rooftop-day");
+    expect(see("Palms courtyard").artwork?.src).toContain("palms-courtyard-day");
+    expect(
+      see("by the rail", [narration({ where: "on the rooftop" }, 1, location)]).artwork?.src,
+    ).toContain("rooftop-day");
+    const trip = event(1, "travelled", { from: "g6", to: location, minutes: 23, mode: "by cab" });
+    expect(see("", [trip]).artwork?.src).toMatch(/-cab-day-[123]\.webp$/);
+    expect(see("", [trip, event(2, "player_input", {})]).artwork?.src).toBe(homePicture);
+  });
   it("responds to the clock and confirmed outdoor location, with a qualified district view", () => {
     const street = narration({ where: "Street outside Camden Court" }, 2, "a1");
     const alley = narration({ where: "the alley behind Camden Court" }, 2, "a1");

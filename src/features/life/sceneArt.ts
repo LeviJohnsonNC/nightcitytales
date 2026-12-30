@@ -71,7 +71,10 @@ export function sceneArt(locationKey: string | null | undefined): SceneArt {
 
   const title = place?.name ?? landmark?.name ?? district?.name ?? "Night City";
   const districtName = district?.name ?? "";
-  const zone = district && isCombatZone(district.key) ? " · Combat Zone" : "";
+  const zone =
+    district && isCombatZone(district.key) && !districtName.endsWith("Combat Zone")
+      ? " · Combat Zone"
+      : "";
   // Standing in the district itself: naming it twice reads as a bug.
   const subtitle =
     districtName && districtName !== title ? `${districtName}${zone}` : zone.slice(3);

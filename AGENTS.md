@@ -139,6 +139,8 @@ dossier, and left out of anything that reads the cast by role. How far the playe
 never gives it out, and no number of it is shown. What the fixer, ripperdoc, landlord and old flame do is by who they are (`favours.roles`), and which of the five know each other is `engine/ties.ts` (drawn from the campaign's id: changing any list in `people-ties.json` redraws it for campaigns in play). Their own nights are big jobs in `engine/theirs/`
 (`theirId`, rebuilt from the id like the generated ones, so the same rule holds: add to the ends of lists). `life/theirNight.ts` says when one is asked, `Story.brings` makes who
 asked the partner in it, an ending marked `there` is what makes family, and nobody but the owner's own play should tell the owner what is in them.
+Whoever wants the player dead is `engine/feud.ts` over `people-enemy.json` (`houseRule: true`, [how](docs/one-gm.md), "Somebody who wants them dead"): when they
+come, what they bring and where it stands are folded from rows (`campaign/feud.ts`), never stored as a state, never said by the GM, never without two days' warning, and never at the player's home.
 Who is laid up in a bed and who is turning on the player is `campaign/friendState.ts`
 (`data` on their own row): ask `upAndAbout` before putting anybody in a fight, a job or a kitchen, and nobody turns without a cause
 the player did, a warning they saw and days to answer it (`engine/turning.ts`). The GM never sets an amount: prices come off the venue's menu,

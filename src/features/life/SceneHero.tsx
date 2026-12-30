@@ -66,6 +66,11 @@ export function SceneHero({
   const onFail = (src: string) => setFailed((previous) => new Set([...previous, src]));
   const alt = focus?.name ?? scene.alt;
   const title = focus?.name ?? scene.title;
+  // In an illustrated room the venue already appears above the title.
+  // Keep the line below for the clock and any distinct fallback caption.
+  const isRoom = !!scene.viewCaption || selected.title !== base.title;
+  const caption =
+    scene.viewCaption && art ? scene.viewCaption : illustrated && isRoom ? null : scene.subtitle;
   const imageTitle =
     !focus && scene.viewCaption?.startsWith("View of ") ? scene.viewCaption.slice(8) : title;
   return (
@@ -78,7 +83,7 @@ export function SceneHero({
       data-picture={!!art}
       data-portrait={!!focusPortrait}
       data-item={!!focusItem}
-      data-room={!!scene.viewCaption || selected.title !== base.title}
+      data-room={isRoom}
     >
       {focus && art && (
         <img
@@ -144,9 +149,7 @@ export function SceneHero({
               </span>
             </>
           ) : (
-            [scene.viewCaption && art ? scene.viewCaption : scene.subtitle, formatLifeClock(clock)]
-              .filter(Boolean)
-              .join(" · ")
+            [caption, formatLifeClock(clock)].filter(Boolean).join(" · ")
           )}
         </p>
       </div>

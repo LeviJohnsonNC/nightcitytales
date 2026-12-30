@@ -20,7 +20,9 @@ import {
   composeLifeFight,
   describePosition,
   districtProfile,
+  fateSays,
   fightAftermath,
+  hurtSays,
   whatTheRoomDid,
   FIGHT_SOURS,
   GRUDGE_DUE_DAYS,
@@ -48,6 +50,7 @@ import {
   type MadeUpRoom,
   type Standoff,
   type StandoffOver,
+  isTheirs,
 } from "@/engine";
 import {
   LEDGER_EVENTS,
@@ -59,11 +62,13 @@ import {
   readFriendCame,
   readLifeFightSettled,
   readStandoffRolled,
+  type LifeFightMarks,
 } from "@/engine/ledger";
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
 import { injuryLine, type LastingInjury } from "@/features/campaign/injury";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import { besideIn, leftBy } from "@/features/campaign/closer";
+import { fateOf, feudMark } from "@/features/campaign/feud";
 import { hasTurned, layUp, upAndAbout, type LaidUp } from "@/features/campaign/friendState";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import type { KnownBeside } from "@/features/skirmish/fightState";
@@ -73,6 +78,7 @@ import { notePlaceVisit } from "@/features/campaign/placeState";
 import { addToTally } from "@/features/campaign/tally";
 import { buryTheDead } from "@/features/campaign/theDead";
 import {
+  fileStartingEvent,
   listCampaignEventsOfTypes,
   appendCampaignEvent,
   getCampaign,
@@ -96,6 +102,7 @@ import { enemyKeyOf, noteHunt } from "../wantOps";
 import { planFor, storyIn } from "../lifeStoryOps";
 import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
+import { feudPlanFor } from "./feudTurn";
 import { promptOf, standoffId, standoffTries } from "./standoffRows";
 import { findRoom, spotBefore, wreckedHere } from "./tonight";
 
@@ -117,6 +124,57 @@ export type PendingFight =
   | ({ stage: "calm"; standoff: Standoff } & Started)
   | { stage: "settle"; fight: Started; encounterId: string; status: string; result: unknown }
   | { stage: "tell"; report: string; rolled: string | null };
+
+/** Whoever wants them dead is on the floor and still breathing, and it is up to the player. Until
+ * they have said, nothing about the fight is settled. */
+export function fateDue(
+  bundle: Pick<LifeBundle, "events" | "feud" | "story">,
+): { name: string; encounterId: string } | null {
+  const { feud, events } = bundle;
+  const pending = feud ? pendingFight(events) : null;
+  if (pending?.stage !== "settle" || !theirsToSay(bundle, pending.fight.fight)) return null;
+  const recap = readBattlefieldRecap(pending.result);
+  const result = recap && lifeFightResult(pending.status, recap);
+  const { encounterId } = pending;
+  return result?.ending === "won" &&
+    result.down.some((p) => p.id === feud!.key) &&
+    !fateOf(events, encounterId)
+    ? { name: feud!.name, encounterId }
+    : null;
+}
+/** On a job it is the job that says what becomes of anybody, unless the job is between the two
+ * of them. */
+const theirsToSay = ({ story }: Pick<LifeBundle, "story">, fight: LifeFight) =>
+  !fight.story || isTheirs(story?.story.id);
+/** They have said. The first answer is the one that counts. */
+export async function chooseFate(campaignId: string, kill: boolean): Promise<void> {
+  const bundle = await loadLife(campaignId);
+  const due = fateDue(bundle);
+  if (due) {
+    const says = fateSays(due.name);
+    await fileStartingEvent(campaignId, `enemy:fate:${due.encounterId}`, {
+      type: LEDGER_EVENTS.enemyFate,
+      summary: says[kill ? "killed" : "spared"],
+      data: { who: bundle.feud!.key, fight: due.encounterId, kill },
+    });
+  }
+  await settleLifeFight(campaignId);
+}
+
+/** Whoever was got at had the player there, and then did not. */
+async function leftThere(
+  bundle: LifeBundle,
+  mark: LifeFightMarks["feud"] | null,
+  { fight, at }: Pick<Started, "fight" | "at">,
+  skip: readonly { id: string }[] = [],
+): Promise<string | null> {
+  if (mark?.kind !== "friend" || mark.how !== "left") return null;
+  const npc = bundle.npcs.find((n) => keyOf(n) === fight.mate && n.status !== "dead");
+  if (!npc || skip.some((p) => p.id === fight.mate)) return null;
+  const { day } = bundle.clock;
+  const bed = await layUp(bundle.campaign.id, npc, { at, day, saved: true });
+  return bed && hurtSays("left", npc.name, bed.until - day, describePosition(bed.at));
+}
 
 const startedById = (events: readonly Row[], id: string) => {
   const row = events.find((e) => e.id === id);
@@ -256,7 +314,11 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   const { day, minute } = full.campaign;
   const { fight, scene } = lifeFightMap(pending, { events, npcs, day, minute });
   const story = await storyIn(full);
-  const plan = fight.story ? planFor(story, fight.story, day) : null;
+  const plan = fight.story
+    ? planFor(story, fight.story, day)
+    : fight.feud || fight.against.some((p) => p.id === enemyKeyOf(npcs))
+      ? feudPlanFor(await loadLife(campaignId), fight)
+      : null;
   // Whoever they brought is as good as they ever were at whatever it is they do.
   const partner = partnerNow({ story, npcs });
   const theirs = partner && partner.id === fight.mate ? [[partner.id, partner.as] as const] : [];
@@ -464,7 +526,16 @@ async function settle(
   const { fight } = pending;
   const { vitals } = bundle;
   const standoff = standoffAfter(fight.fight, standoffTries(bundle.events, fight.id));
+  const { feud } = bundle;
   const fought = lifeFightResult(pending.status, recap);
+  // The player said what becomes of whoever wants them dead, and this is where it does.
+  const fate =
+    feud && theirsToSay(bundle, fight.fight) ? fateOf(bundle.events, pending.encounterId) : null;
+  const foe = fate && fought.down.find((p) => p.id === feud!.key);
+  if (foe && fate.kill) {
+    fought.down = fought.down.filter((p) => p !== foe);
+    fought.dead = [...fought.dead, foe];
+  }
   const from = bundle.events.map((e) => e.type).lastIndexOf("encounter_started");
   const events = bundle.events.slice(Math.max(0, from));
   const goal = events
@@ -516,6 +587,23 @@ async function settle(
     const bed = await layUp(campaignId, npc, { at: fight.at, day: bundle.clock.day, saved });
     if (bed) beds.push({ id, name, bed });
   }
+  const feudIs = feudMark({
+    ...{ feud, fight: fight.fight, how: result.ending, events, encounterId: pending.encounterId },
+    down: [
+      ...(result.ending === "won" ? result.down : []),
+      ...result.ran.filter((p) => p.gaveUp && result.ending === "won"),
+    ],
+    dead: result.dead,
+  });
+  if (feudIs) {
+    after.marks.feud = feudIs;
+    // There is one of these between them already, and it keeps its own score.
+    after.grudge = null;
+  }
+  const spared = feudIs?.foe === "down" && bundle.npcs.find((n) => keyOf(n) === feud!.key);
+  if (spared && foe)
+    await layUp(campaignId, spared, { at: fight.at, day: bundle.clock.day, saved: false });
+  const abandoned = await leftThere(bundle, feudIs, fight, [...result.dead, ...result.down]);
   const hurt = beds.filter((b) => !result.down.some((p) => p.id === b.id));
   const onJob = await fightOnJob(bundle, fight.at, fight.fight, {
     ...result,
@@ -538,6 +626,8 @@ async function settle(
       ({ name, bed }) =>
         `${name} went down for the player and will live. They are being taken to ${describePosition(bed.at)}, and are there until day ${bed.until}.`,
     ),
+    ...(foe ? [fateSays(foe.name)[fate!.kill ? "killed" : "spared"]] : []),
+    ...(abandoned ? [abandoned] : []),
     ...(onJob ? [onJob] : []),
   ].join(" ");
   // On their feet first, so a failure past here can never leave them on the floor. Then
@@ -608,6 +698,14 @@ export async function settleStandoff(
     cash: vitals.eurobucks,
     friend: friendIn(fight, feelingsOf(bundle.npcs, clock.day))?.id,
   });
+  const feudIs =
+    over.how === "undo"
+      ? null
+      : feudMark({ feud: bundle.feud, fight, how: after.left ? "left" : "quiet" });
+  if (feudIs) {
+    after.marks.feud = feudIs;
+    after.grudge = null;
+  }
   if (after.cash > vitals.eurobucks) throw new Error("You do not have that much on you.");
   const to = after.held ? nearestWithTag(at, "police", { limit: 1 })[0]?.key : undefined;
   const { cleared, left, held } = after;
@@ -639,6 +737,7 @@ export async function settleStandoff(
     { deaths: [], grudge: after.grudge },
     "was stared down by you",
   );
+  const abandoned = await leftThere(bundle, feudIs, pending);
   // The receipt goes before the costs it names, as it does after a fight.
   await appendCampaignEvent({
     campaign_id: campaignId,
@@ -650,6 +749,7 @@ export async function settleStandoff(
         after.report,
         to && `They are at ${describePosition(to)} now.`,
         `They have ${vitals.hp_current} of ${vitals.hp_max} HP.`,
+        abandoned,
         onJob,
       ]
         .filter(Boolean)
@@ -678,6 +778,7 @@ export async function settleLifeFight(campaignId: string): Promise<void> {
   const pending = pendingFight(bundle.events);
   // Dead is settled in the fight itself, and nobody here brings them back.
   if (!pending || pending.stage === "start" || bundle.campaign.status !== "active") return;
+  if (fateDue(bundle)) return;
   if (pending.stage === "calm") {
     await settleStandoff(bundle, pending, pending.standoff.end!);
     return settleLifeFight(campaignId);

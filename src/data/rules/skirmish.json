@@ -2287,9 +2287,10 @@
     "voice": 2
   },
   "goals": {
-    "note": "Fights that are about something. `hold`: still standing when so many rounds are done. `work`: so many turns of the hand on one thing before the rounds run out, from beside it, or from `metres` off by a Netrunner who can see it; whoever knows machines gets `quick` out of each action. `catch`: somebody makes for the far door from the start, and has to be brought down first; they stay and fight for as long as it takes to leave `start` turns of running between them and it. `out`: the far door, with whoever is being looked after within `near` metres. Missing one never ends a fight or a story. It becomes an ordinary fight, and costs something afterwards. `wired`: what looks as if it would have something to plug into.",
+    "note": "Fights that are about something. `hold`: still standing when so many rounds are done. `work`: so many turns of the hand on one thing before the rounds run out, from beside it, or from `metres` off by a Netrunner who can see it; whoever knows machines gets `quick` out of each action. `catch`: somebody makes for the far door from the start, and has to be brought down first; they stay and fight for as long as it takes to leave `start` turns of running between them and it. `out`: the far door, with whoever is being looked after within `near` metres. Whoever has come for the player in person, and only makes for the door when it goes badly, can take the first of `tough` times what anybody of their sort can from somebody alone and the second from two, and `stronger` of `bosses` more for each Rank. Missing one never ends a fight or a story. It becomes an ordinary fight, and costs something afterwards. `wired`: what looks as if it would have something to plug into.",
     "metres": 12,
     "quick": 2,
+    "tough": [1.6, 3],
     "start": 4,
     "near": 8,
     "wired": [
@@ -2348,7 +2349,8 @@
       "fixer": "trigger",
       "landlord": "bruiser",
       "friend": "wirehead",
-      "old_flame": "trigger"
+      "old_flame": "trigger",
+      "enemy": "bruiser"
     },
     "any": ["trigger", "bruiser", "wirehead"],
     "does": {

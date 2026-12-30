@@ -2,7 +2,8 @@
  *
  * Each is written by hand for whichever of the six a player has: two for the friend
  * (`firstNight.ts`, `secondNight.ts`), and one each for the fixer, the ripperdoc, the landlord
- * and the old flame (`fixerNight.ts`, `docNight.ts`, `landlordNight.ts`, `flameNight.ts`), out of
+ * and the old flame (`fixerNight.ts`, `docNight.ts`, `landlordNight.ts`, `flameNight.ts`), and
+ * one for whoever wants the player dead (`foeNight.ts`, `foes.ts`), which nobody comes along on, out of
  * what there is behind that one (`friends.ts`, `fixers.ts`, `docs.ts`, `landlords.ts`,
  * `flames.ts`). What is really going on in
  * it, and who else is in it, are drawn from the number in its id, which also carries whose it is,
@@ -15,6 +16,7 @@ import { named, packed, unpacked } from "../tales";
 import { dealer, wordsFor, type TaleTier } from "../tales/deal";
 import { calledBy, type GoodAt } from "../yourPeople";
 import { THEIR_NIGHTS } from "../closer";
+import { foeArms } from "../feud";
 import { DOC_TRUTHS, docNight } from "./docNight";
 import { docOf, nightDocs } from "./docs";
 import { FIRST_TRUTHS, firstNight } from "./firstNight";
@@ -22,13 +24,15 @@ import { FIXER_TRUTHS, fixerNight } from "./fixerNight";
 import { fixerOf, nightFixers } from "./fixers";
 import { FLAME_TRUTHS, flameNight } from "./flameNight";
 import { flameOf, nightFlames } from "./flames";
+import { FOE_TRUTHS, foeNight } from "./foeNight";
+import { foeOf, nightFoes } from "./foes";
 import { nightFriends, ownOf as friendOf } from "./friends";
 import { LANDLORD_TRUTHS, landlordNight } from "./landlordNight";
 import { landlordOf, nightLandlords } from "./landlords";
 import type { Before, Night, NightRole } from "./night";
 import { SECOND_TRUTHS, secondNight } from "./secondNight";
 
-export { nightDocs, nightFixers, nightFlames, nightFriends, nightLandlords };
+export { nightDocs, nightFixers, nightFlames, nightFoes, nightFriends, nightLandlords };
 /** Who somebody would be to the player, for having a night of their own. */
 export const whoseNight = (name: string): NightRole | null =>
   friendOf(name)
@@ -41,15 +45,22 @@ export const whoseNight = (name: string): NightRole | null =>
           ? "landlord"
           : flameOf(name)
             ? "old_flame"
-            : null;
+            : foeOf(name)
+              ? "enemy"
+              : null;
 /** How many of them somebody has. */
 export function nightsWith(name: string): number {
   const role = whoseNight(name);
   return role ? THEIR_NIGHTS.each[role] : 0;
 }
-/** What there is behind somebody, whichever of the five they are. */
+/** What there is behind somebody, whichever of the six they are. */
 export const ownOf = (name: string) =>
-  friendOf(name) ?? fixerOf(name) ?? docOf(name) ?? landlordOf(name) ?? flameOf(name);
+  friendOf(name) ??
+  fixerOf(name) ??
+  docOf(name) ??
+  landlordOf(name) ??
+  flameOf(name) ??
+  foeOf(name);
 export type { Before };
 
 export type TheirSeed = {
@@ -118,6 +129,8 @@ function told(id: string, from: TheirSeed): Story {
     const d = dealer(n, tier);
     const [doc, fixer] = [docOf(name), fixerOf(name)];
     const [landlord, flame] = [landlordOf(name), flameOf(name)];
+    const foe = foeOf(name);
+    if (foe) return foeNight(d, as(foe), d.pick(FOE_TRUTHS), foeArms(name));
     if (landlord) return landlordNight(d, as(landlord), d.pick(LANDLORD_TRUTHS));
     if (flame) return flameNight(d, as(flame), d.pick(FLAME_TRUTHS));
     if (doc) return docNight(d, as(doc), d.pick(DOC_TRUTHS));
@@ -142,7 +155,13 @@ function told(id: string, from: TheirSeed): Story {
       : person.name.startsWith("The ")
         ? `${id.slice(0, 17).replace(/[^a-z0-9]+/g, "_")}_${stableKey(person.name)}`
         : `met_${stableKey(person.name)}`;
-  const story: Story = { ...made, id, pays: 0, from: { jobs: 0, reputation: 0 }, brings: "pal" };
+  const story: Story = {
+    ...made,
+    id,
+    pays: 0,
+    from: { jobs: 0, reputation: 0 },
+    ...(!foeOf(name) && { brings: "pal" }),
+  };
   return named(story, new Map(story.people.map((p) => [p.id, known(p)])));
 }
 

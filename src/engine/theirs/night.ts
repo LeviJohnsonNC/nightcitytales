@@ -13,13 +13,15 @@ export type Pal<O = Own> = ReturnType<typeof wordsFor> & {
   own: O;
 };
 /** Who that is to the player. */
-export type NightRole = "friend" | "fixer" | "ripperdoc" | "landlord" | "old_flame";
-const WHO: Record<NightRole, string> = {
+export type NightRole = "friend" | "fixer" | "ripperdoc" | "landlord" | "old_flame" | "enemy";
+export const WHO: Record<NightRole, string> = {
   friend: "friend",
   fixer: "fixer, and a friend by now",
   ripperdoc: "ripperdoc, and a friend by now",
   landlord: "landlord, and a friend by now",
   old_flame: "old flame, and a friend by now, with nothing starting up again between them",
+  enemy:
+    "enemy, who has been trying to have them killed, and has asked them here because there is nobody else to ask",
 };
 /** How the first of them came out, for the second to remember. */
 export type Before = "home" | "bye" | "paid" | "gone" | null;

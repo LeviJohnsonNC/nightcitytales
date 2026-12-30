@@ -142,7 +142,7 @@ export type HauntPerson = {
   role: CastRole | "met";
   /** Their places. Given rather than derived, so a caller can override them. */
   haunts: string[];
-  /** In a bed there, at every hour. */
+  /** In a bed there, or said they would be: there at every hour. */
   laidUp?: true;
 };
 

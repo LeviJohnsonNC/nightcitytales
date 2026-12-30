@@ -75,9 +75,19 @@ export const rivals = (state: Skirmish, who: Fighter) =>
 /** They came for the player, or for whoever the player is looking after. Anybody else is in
  * the way, and whoever is giving them trouble is more in the way than most. */
 export const rank = (f: Fighter) =>
-  f.role === "you" ? 0 : f.role === "minded" || isMate(f) ? 0.5 : f.role === "turret" ? 2 : 1;
+  f.wanted
+    ? -1
+    : f.role === "you"
+      ? 0
+      : f.role === "minded" || isMate(f)
+        ? 0.5
+        : f.role === "turret"
+          ? 2
+          : 1;
 const MATES = new Set<string>(["trigger", "bruiser", "sawbones", "wirehead"]);
 export const isMate = (f: Fighter) => MATES.has(f.role);
 /** Whoever they go after when there is nobody to shoot. */
-export const prey = (state: Skirmish, who: Fighter, closest: Fighter) =>
-  who.side === "them" && !who.turned && !state.hidden ? youIn(state) : closest;
+export const prey = (state: Skirmish, who: Fighter, closest: Fighter) => {
+  if (who.side !== "them" || who.turned) return closest;
+  return standing(state, "you").find((f) => f.wanted) ?? (state.hidden ? closest : youIn(state));
+};
