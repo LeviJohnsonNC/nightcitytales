@@ -1,0 +1,71 @@
+# Would you go back?
+
+A pilot at The Swap, Toggle’s Temple and Steve’s Shed. Will someone who came for ammunition spot something worth trying, use it and come back to browse?
+
+## Five minutes at the counter
+
+Run `bun run dev` and open these paths. The public review uses a sample character, the shipping Counter and actual weekly stock. It never spends campaign money or saves a purchase. The screenshots below come from separate isolated Life campaigns.
+
+| Where to start         | What to try                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/shop-review?shop=k3` | Ask Marrow about Rabbit. Select **Run it**. Then type “Fifty eddies. What if a gunner pins my friend?” in **Check stock**.                 |
+| `/shop-review?shop=d3` | Try **Brace it**. Search for an assault rifle, choose **Try on range** and compare it with your pistol at 6 and 30 metres. Switch cover.   |
+| `/shop-review?shop=h3` | Try **See at home** under Borrowed Sun. Turn off the light and pull back to see what the room looks like. Look for the 20eb cab light too. |
+| All three              | Add `&day=16` to go past restock. Each of the three weekly specials sits out this week. Add `&known=0` to visit as a stranger.             |
+
+## From a counter to a fight and back home
+
+| ![A 100eb portable bus shelter in Toggle’s Temple](last-stop.webp) | ![The purchased shelter gives half cover after reloading](cover.webp) | ![A survivor can be recovered or left behind](recover.webp) |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Toggle’s Temple                                                    | Totentanz                                                             | After the win                                               |
+
+**Last Stop** costs one action. Both sides can use the cover. This character talked a hurt guard down and kept the panel. Steve’s Shed charges 50eb for the work. A destroyed panel, defeat or flight yields no part.
+
+| ![A clean panel from Totentanz on day 9](conversion.webp) | ![The finished table in the studio on reload](unpacked.webp) |
+| --------------------------------------------------------- | ------------------------------------------------------------ |
+| A quote for this exact panel                              | At home with 950eb of the original 1,100eb                   |
+
+This run left the paint intact. Only actual damage leaves scars. [Tests](../../src/engine/__tests__/counterFinds.test.ts) also check a damaged table, packing and moving house.
+
+## The Swap
+
+| ![Marrow offers Rabbit for 50eb](the-swap.webp) | ![Other choices on this shelf](ask-marrow.webp) | ![Rabbit runs into Marrow’s coffee](rabbit.webp) |
+| ----------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
+| First screen                                    | Ask Marrow                                      | Free demonstration                               |
+
+**Rabbit** clears a pin on you or one visible companion. Spend one action and the crawler. Compare [pinned](pinned.webp) with [after release](released.webp). The camera moves while the character stays on the same square.
+
+## Steve’s Shed
+
+![The 100eb Borrowed Sun on the desktop counter](the-shed.webp)
+
+See [the light in the studio after reload](morning.webp) or [the robot dog stepping off its dock](dog.webp). The cab light switches from VACANT to HIRED for a cat or visitor on the sofa. You can flip it yourself. Steve asks about the dog if you bought it. If a keeper dies, someone else minds the shop.
+
+## The errand
+
+Compare [the firing lane](range.webp) with [the held rifle](pickup.webp). A 500eb rifle with a 100eb deposit should refuse 399eb, collect exactly 400eb with 400 or 425 in hand and leave 0 or 25. The player can cancel a refill with Escape and stay at the counter.
+
+## What changed on the shelves
+
+Run `bun tools/shops/stock.ts`. The comparison used `shopping-review-0` through `shopping-review-99`, eight weeks starting day 1, no purchases or supply shocks. Across 32 sellers, the ordered ordinary rows matched main at `487101d5` in all 25,600 observations.
+
+| Weekly special | Appearances / eligible weeks | Campaigns seeing one by week eight | First sightings in weeks 3–8 |
+| -------------- | ---------------------------: | ---------------------------------: | ---------------------------: |
+| Rabbit         |                    203 / 619 |                                 96 |                           39 |
+| Last Stop      |                    224 / 600 |                                 95 |                           37 |
+| Borrowed Sun   |                    203 / 619 |                                 97 |                           45 |
+
+All three shops had no weekly special in 334 of the 800 campaign weeks. The 20eb light and Rabbit added 196 first sightings at 50eb or less. Steve’s ordinary rotation produced zero first sightings after week two. The study assumes a visit every week. It cannot tell us how often a person will choose to shop.
+
+## Verification and limits
+
+- [Playwright journeys](../../e2e/shopping.spec.ts) start inside Life. A local adapter takes the place of sign-in, hosted saves and GM calls. The fight starts from a staged encounter with the bought inventory. The game resolves the turns, targets, outcome, delivery and apartment placement. The screenshots are browser captures, including phone-sized touch views.
+- Run `bun run test:browser e2e/shopping.spec.ts --workers=1` with Chromium installed. Across the review, 15 cases passed on desktop and phone-sized Chromium. A separate phone-sized WebKit run covered 14. The last reduced-motion Escape regression ran in Chromium only. [Art and prompts](../shopping-art.json) cover the two paintings of gear and three portraits. The room models supply their own thumbnails.
+- [Database checks](../../supabase/replay/README.md) use a disposable PostgreSQL database. The shop test covers seven write failures, stale input, retries and access. Separate local sessions raced checkouts, and eight purchase or hold plans captured in the browser were replayed twice each against PostgreSQL. No hosted campaign, paid GM or physical phone was used.
+- Apply [the pending migration](../../supabase/migrations/APPLIED.md) before publishing the client. Check a signed-in test campaign, a physical phone and audio before release. The muted local fight requested a missing development music asset.
+
+## The decision before adding sellers
+
+Give five fresh players matched saves on the old and new builds. Alternate which build comes first. Start at the counter and ask them to repeat their last ammunition purchase. Then allow free play across a restock without naming any finds or suggesting a return. Record the time to the receipt, what they bought, what they actually used, any voluntary return and what drew them back.
+
+Aim for **four of five** to refill unaided within 15 seconds and **three of five** to both use a find and return unprompted to browse. Exclude pickups and errands. Observe both apartment and combat use across the group. Stop on a price error, duplicate cost, lost item or unexpected armor swap. Revise and retest before expanding if either target slips.

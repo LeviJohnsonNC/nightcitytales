@@ -17,6 +17,12 @@ PGURL=postgres://postgres@localhost:5432/replay supabase/replay/replay.sh
 | `replay.sh`            | Shim, baseline, then every migration added after the baseline. The CI gate.                                                                                                                                            |
 | `rebuild-baseline.sh`  | How `baseline.sql` was made, so it is checkable and can be moved forward.                                                                                                                                              |
 
+The replay also runs [the shop transaction checks](shop-deal.test.sql) after the combat checks.
+Use a disposable database for the replay. The shop checks seed test rows, verify grants,
+try a different account, inject write failures and roll back. Before publishing the Counter,
+apply `20261230010000_shop_deal.sql` and follow the [deployment ledger](../migrations/APPLIED.md).
+Running the replay does not deploy anything.
+
 ## Why it starts from a baseline
 
 Because the migration directory is not a runnable sequence, and was never going
