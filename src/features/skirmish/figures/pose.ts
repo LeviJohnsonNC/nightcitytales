@@ -6,6 +6,7 @@ import type { Pose } from "@/features/play/people/skeleton";
 const PARTS = [
   ["hip", [0, 0, 0.94]],
   ["hipYaw", [0]],
+  ["hipRoll", [0]],
   ["lean", [0]],
   ["yaw", [0]],
   ["roll", [0]],
@@ -62,6 +63,7 @@ export function poseOf(row: Row): Pose {
   return {
     hip: v3(row, AT.hip),
     hipYaw: row[AT.hipYaw]!,
+    hipRoll: row[AT.hipRoll]!,
     lean: row[AT.lean]!,
     yaw: row[AT.yaw]!,
     roll: row[AT.roll]!,

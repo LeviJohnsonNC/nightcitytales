@@ -20,6 +20,8 @@ import {
 export type Pose = {
   hip: V;
   hipYaw?: number;
+  /** Drop the hip over the unweighted leg, independently of the shoulders. */
+  hipRoll?: number;
   lean?: number;
   yaw?: number;
   roll?: number;
@@ -68,23 +70,43 @@ export function bend(a: V, b: V, l1: number, l2: number, pole: V, last?: V) {
   return { joint: add(a, add(mul(dir, x), mul(side, h))), end: add(a, mul(dir, reach)), side };
 }
 
+export type Proportions = { woman?: boolean | undefined; build?: number | undefined };
+export const shoulderWidth = ({ woman, build }: Proportions) =>
+  (woman ? 0.163 : 0.192) * (1 + ((build ?? 1) - 1) * 0.55);
+
+/** The lumbar curve carries the rib cage back toward centre as one hip
+ * lifts. A straight pivot at the belt would tip the whole head sideways.
+ * Keep the same frame for contacts on a moving jacket and the skeleton. */
+export function chestFrame(
+  hip: V,
+  yaw: number,
+  lean: number,
+  roll: number,
+  hipRoll: number,
+): Frame {
+  const spine = turned(WORLD, hip, yaw, lean, roll);
+  const across = 0.32 * Math.sin((hipRoll * Math.PI) / 180);
+  return { ...spine, o: at(spine, [across, -0.012, 0.405]) };
+}
+
 export type Skeleton = ReturnType<typeof skeleton>;
-export function skeleton(
-  pose: Pose,
-  spec: { woman?: boolean | undefined; build?: number | undefined },
-) {
-  const { woman } = spec;
-  const wide = 1 + ((spec.build ?? 1) - 1) * 0.55;
-  const shoulder = (woman ? 0.163 : 0.192) * wide,
-    hipWide = woman ? 0.098 : 0.094;
+export function skeleton(pose: Pose, spec: Proportions) {
+  const shoulder = shoulderWidth(spec),
+    hipWide = spec.woman ? 0.098 : 0.094;
   const lean = pose.lean ?? 0;
-  const pelvis = turned(WORLD, pose.hip, pose.hipYaw ?? 0, lean * 0.45, 0);
-  const spine = turned(WORLD, pose.hip, pose.yaw ?? 0, lean, pose.roll ?? 0);
-  const chest: Frame = { ...spine, o: at(spine, [0, -0.012, 0.405]) };
+  const hipRoll = pose.hipRoll ?? 0;
+  const pelvis = turned(WORLD, pose.hip, pose.hipYaw ?? 0, lean * 0.45, hipRoll);
+  const chest = chestFrame(pose.hip, pose.yaw ?? 0, lean, pose.roll ?? 0, hipRoll);
   const neck = at(chest, [0, -0.012, 0.175]);
   const [turn = 0, nod = 0] = pose.head ?? [];
   // The head stays closer to level than the back it is on.
-  const face = turned(chest, neck, turn, nod - lean * (Math.abs(lean) < 60 ? 0.62 : 0));
+  const face = turned(
+    chest,
+    neck,
+    turn,
+    nod - lean * (Math.abs(lean) < 60 ? 0.62 : 0),
+    0.36 * hipRoll,
+  );
   // A little big for the body: it is what tells people apart from across a street.
   const big = 1.09;
   const head: Frame = {

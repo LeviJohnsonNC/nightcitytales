@@ -3,6 +3,8 @@ import { bend, skeleton } from "@/features/play/people/skeleton";
 import {
   add,
   along,
+  cross,
+  rad,
   turned,
   at,
   dot,
@@ -37,21 +39,34 @@ export function restingWrists(bones: Bones): Bones {
     const { o, y } = wrist;
     const atHip = sub(o, bones.pelvis.o);
     const down = smooth(-0.47, -0.88, y[2]) * smooth(0.21, 0.062, atHip[2]);
+    // Once the thumb catches the pocket, the palm lies along the
+    // trousers. Following the forearm all the way would fan the fingers
+    // out in front of the belt. Release before the hand lifts or swings.
     const belt =
-      smooth(0.078, 0.141, atHip[1]) *
-      smooth(0.24, 0.12, Math.abs(atHip[0])) *
-      smooth(0.09, 0.53, -side * y[0]) *
-      smooth(0.22, 0.103, atHip[2]) *
-      smooth(0.02, 0.071, atHip[2]);
+      smooth(0.042, 0.093, atHip[1]) *
+      smooth(0.218, 0.152, atHip[1]) *
+      smooth(0.263, 0.21, Math.abs(atHip[0])) *
+      smooth(0.015, 0.057, atHip[2]) *
+      smooth(0.206, 0.124, atHip[2]) *
+      smooth(-0.075, 0.211, -side * y[0]) *
+      smooth(0.02, -0.51, y[2]);
     const swing = down * smooth(0.17, 0.24, side * atHip[0]);
     if (swing + belt === 0) return wrist;
-    return turned(
-      wrist,
-      o,
-      -side * (17 * belt + 1.8 * swing),
-      2.5 * belt,
-      side * (2 * belt - 31.5 * swing),
+    const free = turned(wrist, o, -side * 1.8 * swing, 0, -side * 31.5 * swing);
+    if (!belt) return free;
+    const pelvis = bones.pelvis;
+    const fingers = unit(
+      add(mul(pelvis.z, -1), add(mul(pelvis.x, -0.26 * side), mul(pelvis.y, 0.19))),
     );
+    const outward = add(mul(pelvis.x, 0.77 * side), mul(pelvis.y, 0.64));
+    const palm = along(o, fingers, mul(cross(fingers, outward), side));
+    // Match the palm twist baked into the hand mesh.
+    const flat = turned(palm, o, 0, 0, (-side * 0.39) / rad);
+    // Share the turn with the forearm. The hand should not fold up
+    // against the cuff as a gesture starts.
+    const fore = side === 1 ? bones.foreR : bones.foreL;
+    const follow = belt * smooth(0.128, 0.805, dot(flat.y, fore.y));
+    return along(o, mix(free.y, flat.y, follow), mix(free.z, flat.z, follow));
   };
   return { ...bones, handR: relax(bones.handR, 1), handL: relax(bones.handL, -1) };
 }

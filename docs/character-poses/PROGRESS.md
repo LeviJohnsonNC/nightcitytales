@@ -1,0 +1,21 @@
+# Character posture and movement
+
+`codex/cast-body-language` from main `c4896d2b`. Make the cast look confident and at home in their gear in the creator, apartment and fights. Preserve faces, saved appearances, authored interactions, hit timing and rules.
+
+## 2026-12-30 00:24 UTC
+
+- Captured the starting point in unsaved creator, home and fight fixtures on three custom characters. Checked standing, walking and armed studies. A hand can float over the fly, chins tip up, some feet barely take weight and long guns push the firing elbow out.
+- Next, solve the weight shift, torso and arms together. Inspect gestures, locomotion and weapon handling through the same rigs. Compare the cast from matching views and verify the shipping screens, browser tests, unit suite, types, lint and build.
+- No blockers. Review and merge stay with the owner.
+
+## 2026-12-30 00:32 UTC
+
+- Local rig pass in `play/people/skeleton`, `skirmish/figures`, `likeness/models` and `home/stage/person`. Opposing hip and shoulder tilt, height from leg reach, free elbows from shoulder width, jacket contacts and pocket hand rotation. The apartment Solo now uses the same stance and gesture timing as the preview.
+- The initial radio pose missed the wrist clearance test. Releasing the pelvic tilt as the actor comes up to the earpiece fixed it. All 387 figure and likeness tests passed. Rendered 138 identities, 80 Role, frame and attitude combinations and 20 outfit examples in local Chromium. First inspection found high jacket hands still holding air on some outfits.
+- Next, check joint travel through the cycle, refine contact and silhouette, then walk and combat. No hosted saves or deployment.
+
+## 2026-12-30 00:38 UTC
+
+- Standing checkpoint. The free boot steps in and forward. The hip over the resting leg drops and the shoulders stay open. The hand by the pocket follows the trousers. Folded arms, clasped wrists, lapels, a free holster and the apron each have different contacts.
+- A 36 Hz sweep of the drawn joints found a nearly 180° forearm reversal during the Nomad's reach and an inherited combat bounce on four residents. The wrist now goes around the shoulder. Repeating the sweep over 135 human looks and 80 custom combinations gave a maximum Nomad frame turn under 23° and less than 0.1 mm ankle lift throughout the standing cycle.
+- 649 tests passed across home, figures and likeness, including the new `posture.test.ts`. Typecheck passed before adding that test. Remaining checks include motion through starts and stops, armed stances, final local fixtures and the full gates.

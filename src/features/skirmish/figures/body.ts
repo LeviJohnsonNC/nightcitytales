@@ -69,6 +69,7 @@ for (const c of ["rightFoot", "leftFoot", "rightToe", "leftToe"] as const)
 const QUICK = new Float64Array(CHANNELS).fill(1);
 for (const [c, n, by] of [
   ["hip", 3, 0.86],
+  ["hipRoll", 1, 0.86],
   ["lean", 1, 0.86],
   ["roll", 1, 0.8],
   ["head", 2, 0.72],
@@ -92,6 +93,7 @@ const WRIST: Record<Hold, number> = {
 /** How far a back bends each way, and how low a knock sends them, in the channels' own units. */
 const SPINE: Partial<Record<number, readonly [number, number]>> = {
   [AT.hip + 2]: [0.6, 0.98],
+  [AT.hipRoll]: [-12, 12],
   [AT.lean]: [-24, 58],
   [AT.roll]: [-22, 22],
   [AT.yaw]: [-58, 58],
@@ -629,7 +631,7 @@ export class Body {
       row = this.as ? rowOf(this.as) : stance(this.mode, this.manner, this.kind, this.behind);
       if (this.bearing) {
         if (this.strolls && this.idleAt !== null)
-          atEase(row, this.bearing, this.idleAt, this.quiet);
+          atEase(row, this.bearing, this.idleAt, this.quiet, this.spec);
         else if (!this.strolls)
           onGuard(row, this.bearing, this.lived, this.mode, this.kind, this.behind, this.quiet);
       }
@@ -667,6 +669,16 @@ export class Body {
       this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1 + (this.bearing?.hurt ?? 0);
     const fast = this.mode === "stagger" ? 6.4 : this.manner === "rusher" ? 3.4 : 2.05;
     const breath = Math.sin(t * fast);
+    // A standing actor has already transferred weight and fitted the
+    // pelvis to both feet. Breathe through the chest and carry the cuffs
+    // with it. Reserve a fighter's bounce for the combat floor.
+    if (this.strolls && this.idleAt !== null && this.bearing) {
+      row[AT.lean]! += breath * 0.48 * hard;
+      row[AT.hip + 2]! += breath * 0.0015;
+      row[AT.right + 2]! += breath * 0.003;
+      row[AT.left + 2]! += breath * 0.003;
+      return;
+    }
     row[AT.hip + 2]! += breath * 0.005 * hard;
     row[AT.lean]! += breath * 0.9 * hard;
     row[AT.right + 2]! += breath * 0.007 * hard;
@@ -676,7 +688,7 @@ export class Body {
     row[AT.hip]! += sway * 0.011 * hard;
     row[AT.yaw]! += sway * 1.3;
     row[AT.roll]! -= sway * 0.5;
-    if (this.manner === "rusher" && this.mode === "ready") {
+    if (!this.strolls && this.manner === "rusher" && this.mode === "ready") {
       // Cannot stand still.
       const bounce = Math.abs(Math.sin(t * 4.4));
       row[AT.hip + 2]! += bounce * 0.022;

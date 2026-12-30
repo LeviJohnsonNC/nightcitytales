@@ -2,7 +2,7 @@ import { presenceOf } from "@/features/likeness/models/stance";
 import { shadowPlane, soleContact } from "./shadows";
 import { skyOf } from "./lamps";
 import { AMBLE, ball, heel } from "@/features/skirmish/figures/stroll";
-import { pocket, pivot } from "@/features/likeness/models/stance";
+import { pivot } from "@/features/likeness/models/stance";
 import { clothing } from "@/features/likeness/dress";
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
 import {
@@ -266,7 +266,6 @@ export class Person {
   /** Metres a second, now. */
   private speed = 0;
   private idle = 0;
-  private pocket = false;
   private bits: Bit[] = [];
   /** The bag, swinging on its chain: how far over, and how fast. */
   private readonly swing = { x: 0, y: 0, vx: 0, vy: 0 };
@@ -296,7 +295,6 @@ export class Person {
       "room",
     );
     if (request !== this.fitting) return false;
-    this.pocket = look.signature === "solo" && !look.likeness;
     const pose = look.style
       ? bearing(
           look.style.role,
@@ -326,8 +324,8 @@ export class Person {
     next.strolls = true;
     next.bearing = pose;
     next.quiet = this.still;
-    next.idleAt = this.pocket ? null : 0;
-    next.as = this.pocket ? pocket(0) : IDLE(0);
+    next.idleAt = 0;
+    next.as = IDLE(0);
     next.settle();
     this.body = next;
     this.parts = layers;
@@ -489,7 +487,6 @@ export class Person {
         }
         const turn = wrap(body.face - body.heading);
         if (!this.still && Math.abs(turn) > 0.09) this.pivot(body, turn);
-        else if (this.pocket) body.as = pocket(this.still ? 0 : this.idle);
         else {
           body.idleAt = this.idle;
           body.as = IDLE(0);
