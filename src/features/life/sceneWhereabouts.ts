@@ -1,6 +1,7 @@
 import {
   getPlace,
   placeKeyOf,
+  placeOpenGround,
   readGmNotes,
   readLifeFightMarks,
   readNarrationPlace,
@@ -13,6 +14,7 @@ import {
   isOutdoorSceneArea,
   reportsIndoors,
   savedPilotArea,
+  sceneAreaWords,
   type OutdoorSceneGround,
   type SceneArea,
 } from "./sceneArea";
@@ -26,7 +28,8 @@ export function reportedWhereabouts(
   atHome: boolean,
 ): SceneWhereabouts | undefined {
   if (!notes || (notes.view && notes.view.at !== location)) return undefined;
-  const venue = getPlace(placeKeyOf(location) ?? location)?.name ?? "";
+  const key = placeKeyOf(location) ?? location;
+  const venue = getPlace(key)?.name ?? "";
   const room = notes.room ?? notes.view?.room;
   const saved = notes.view?.area ?? (!room && savedPilotArea(location, venue, notes.where));
   const area = saved && (saved.id !== "home-workbench" || atHome) ? saved : undefined;
@@ -34,8 +37,20 @@ export function reportedWhereabouts(
   if (room) return { room };
 
   const fightGround = notes.fight?.ground?.at;
-  const ground =
-    fightGround && fightGround !== "here" ? fightGround : confirmedSceneGround(notes.where, venue);
+  if (fightGround && fightGround !== "here") return { ground: fightGround };
+  const ground = confirmedSceneGround(notes.where, venue);
+  const open = placeOpenGround(key);
+  if (open) {
+    const position = sceneAreaWords(notes.where, venue);
+    // The Boneyard is a camp in a cemetery. The Slammer's dock is for
+    // loading, well away from the sea. A named shelter can itself be indoors.
+    if (
+      (key === "i1" && ground === "park" && /^(?:cemetery|graveyard)\b/.test(position)) ||
+      (key === "i10" && position === "dock") ||
+      (open.hour && !position && reportsIndoors(notes.where, venue))
+    )
+      return { ground: open.at };
+  }
   if (ground) return { ground };
   return reportsIndoors(notes.where, venue) ? { indoors: true } : undefined;
 }

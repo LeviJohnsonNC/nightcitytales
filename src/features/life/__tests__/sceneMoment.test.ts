@@ -604,6 +604,21 @@ describe("illustrations earned on a job", () => {
 });
 
 describe("street, travel and hour illustrations", () => {
+  it("uses the local meaning of a cemetery, a loading dock and a named shelter", () => {
+    const see = (place: string, where: string, minute = 660) =>
+      roomScene(place, narration({ where }, 2, place), false, minute);
+    expect(see("i1", "in the cemetery among the tents").artwork?.src).toContain("i1-day");
+    expect(see("i1", "the park", 1320).artwork?.src).toContain("park-night");
+    expect(see("i10", "on the dock").artwork?.src).toContain("i10-day");
+    expect(see("i10", "on the waterfront").artwork?.src).toContain("waterfront-day");
+    expect(see("l4", "inside the Underground")).toMatchObject({
+      artwork: { src: "/images/life-jobs-v1/l4-night.webp" },
+      viewCaption: "Sheltered view",
+    });
+    expect(see("q4", "inside Seral Grove").viewCaption).toBe("Sheltered view");
+    expect(see("l4", "inside the maintenance office").artwork?.src).not.toContain("l4-night");
+  });
+
   it("keeps a saved home photo off confirmed outdoor, arrival and named room views", () => {
     const location = "t9";
     const homePicture = "data:image/webp;base64,localhost";

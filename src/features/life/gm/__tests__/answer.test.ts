@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { venueProfile } from "@/engine/venueProfile";
 import { getPlace } from "@/engine";
-import { savedPilotArea } from "../../sceneArea";
+import { plannedSceneAreas, savedPilotArea } from "../../sceneArea";
 import { ONE_GM } from "../prompt";
 import { answerGm, gmPacket, type Reply } from "../answer.server";
 import { askSchema, type GmAsk, type GmTurn } from "../schema";
@@ -156,6 +156,33 @@ describe("reading the GM's reply", () => {
     expect((await answer({ where: "at the front desk" }, clinic)).notes.view?.area?.id).toBe(
       "reception",
     );
+  });
+
+  it("offers and recognizes all 34 additional rooms only while casing the right site", async () => {
+    let count = 0;
+    for (const location of ["e4", "g14", "h4", "n9", "r5", "s1", "s3", "s5"]) {
+      const place = { name: getPlace(location)!.name, district: "Night City", visits: 1 };
+      const job = {
+        here: true as const,
+        after: "a recording",
+        the: "the drive",
+        from: place.name,
+        broker: "Kit",
+        brokerId: "kit",
+        pays: "500eb",
+      };
+      const site = { location, place, job };
+      const rooms = gmPacket(ask(site)).place.rooms;
+      expect(gmPacket(ask({ location, place })).place.rooms).toBeUndefined();
+      for (const area of plannedSceneAreas(location, true)) {
+        expect(rooms, location).toContainEqual(expect.objectContaining(area));
+        const reply = { where: "Inside " + area.name, area: area.id };
+        expect((await answer(reply, site)).notes.view?.area).toEqual(area);
+        expect((await answer(reply, { location, place })).notes.view?.area).toBeUndefined();
+        count++;
+      }
+    }
+    expect(count).toBe(34);
   });
 
   it("exposes and validates real floor-plan areas at expanded venues", async () => {

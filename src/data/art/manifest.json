@@ -5170,7 +5170,7 @@
     "life.area.g14.reception": {
       "src": "/images/life-jobs-v1/g14-reception.webp",
       "alt": "Empty leather waiting chairs and the marble reception counter at Ardent & Pryce",
-      "focalPoint": [0.5, 0.45]
+      "focalPoint": [0.15, 0.57]
     },
     "life.area.g14.recovery": {
       "src": "/images/life-jobs-v1/g14-recovery.webp",
@@ -5240,12 +5240,12 @@
     "life.area.r5.private": {
       "src": "/images/life-jobs-v1/r5-private.webp",
       "alt": "A basalt desk and a single cypress overlooking the controlled entry lanes",
-      "focalPoint": [0.5, 0.45]
+      "focalPoint": [0.16, 0.42]
     },
     "life.area.r5.reception": {
       "src": "/images/life-jobs-v1/r5-reception.webp",
       "alt": "Smoked armor glass and a brass biometric reader at the gatehouse desk",
-      "focalPoint": [0.5, 0.45]
+      "focalPoint": [0.89, 0.52]
     },
     "life.area.r5.service": {
       "src": "/images/life-jobs-v1/r5-service.webp",
@@ -5265,7 +5265,7 @@
     "life.area.s1.reception": {
       "src": "/images/life-jobs-v1/s1-reception.webp",
       "alt": "Green vending machines and orange waiting seats at the Greenbox entrance",
-      "focalPoint": [0.57, 0.5]
+      "focalPoint": [0.95, 0.52]
     },
     "life.area.s1.service": {
       "src": "/images/life-jobs-v1/s1-service.webp",
@@ -5330,7 +5330,7 @@
     "life.recovery.medical-stock": {
       "src": "/images/life-jobs-v1/recovered-medical-stock.webp",
       "alt": "A strapped medical freight crate with a scorched serial plate and cold-chain light",
-      "focalPoint": [0.5, 0.49]
+      "focalPoint": [0.25, 0.53]
     },
     "life.recovery.shard": {
       "src": "/images/life-jobs-v1/recovered-shard.webp",
@@ -5456,6 +5456,191 @@
       "src": "/images/life-jobs-v1/l3-night.webp",
       "alt": "Warm windows trace a vertical neighborhood through the dark shell of the ruined factory",
       "focalPoint": [0.51, 0.46]
+    },
+    "life.venue.l4.night": {
+      "src": "/images/life-jobs-v1/l4-night.webp",
+      "alt": "A disused subway tunnel with mushroom beds under grow lights opposite a lit tent",
+      "focalPoint": [0.56, 0.48]
+    },
+    "life.venue.m3.day": {
+      "src": "/images/life-jobs-v1/m3-day.webp",
+      "alt": "Concrete barriers lead to a checkpoint between two military observation towers",
+      "focalPoint": [0.35, 0.39]
+    },
+    "life.venue.m3.night": {
+      "src": "/images/life-jobs-v1/m3-night.webp",
+      "alt": "Checkpoint floodlights wash the barriers beneath massive dark lookout towers",
+      "focalPoint": [0.35, 0.39]
+    },
+    "life.venue.m4.day": {
+      "src": "/images/life-jobs-v1/m4-day.webp",
+      "alt": "An armored transporter at a pump on the sunlit concrete of the base motor pool",
+      "focalPoint": [0.29, 0.34]
+    },
+    "life.venue.m4.night": {
+      "src": "/images/life-jobs-v1/m4-night.webp",
+      "alt": "Hangar floodlights rake across the parked armored transports and fueling station",
+      "focalPoint": [0.29, 0.34]
+    },
+    "life.venue.m6.day": {
+      "src": "/images/life-jobs-v1/m6-day.webp",
+      "alt": "A worn toy bear, old vests and boots at a surplus stall outside the base fence",
+      "focalPoint": [0.16, 0.46]
+    },
+    "life.venue.m6.night": {
+      "src": "/images/life-jobs-v1/m6-night.webp",
+      "alt": "Lantern light falls across a rail of old armor under the floodlit base wall",
+      "focalPoint": [0.16, 0.46]
+    },
+    "life.venue.n2.day": {
+      "src": "/images/life-jobs-v1/n2-day.webp",
+      "alt": "A patched generator among tents in the shadow of a walled luxury development",
+      "focalPoint": [0.32, 0.5]
+    },
+    "life.venue.n2.night": {
+      "src": "/images/life-jobs-v1/n2-night.webp",
+      "alt": "Stove light and a glowing tent contrast with the bright villas above HTown’s wall",
+      "focalPoint": [0.32, 0.5]
+    },
+    "life.venue.o3.day": {
+      "src": "/images/life-jobs-v1/o3-day.webp",
+      "alt": "Red lanterns and market stalls lead to the lunar arch above Ganymede Street",
+      "focalPoint": [0.48, 0.32]
+    },
+    "life.venue.o3.night": {
+      "src": "/images/life-jobs-v1/o3-night.webp",
+      "alt": "Neon and lantern light wash the stalls beneath the moon emblem of Ganymede Street",
+      "focalPoint": [0.46, 0.26]
+    },
+    "life.venue.p8.day": {
+      "src": "/images/life-jobs-v1/p8-day.webp",
+      "alt": "A blank outdoor movie screen and folding chairs between stacked homes in a former parking lot",
+      "focalPoint": [0.57, 0.4]
+    },
+    "life.venue.p8.night": {
+      "src": "/images/life-jobs-v1/p8-night.webp",
+      "alt": "An empty screen catches the light from the stacked windows at North Cargo Village",
+      "focalPoint": [0.57, 0.4]
+    },
+    "life.venue.r1.day": {
+      "src": "/images/life-jobs-v1/r1-day.webp",
+      "alt": "Biometric gates and a streamlined private monorail high above the city",
+      "focalPoint": [0.41, 0.36]
+    },
+    "life.venue.r1.night": {
+      "src": "/images/life-jobs-v1/r1-night.webp",
+      "alt": "A dark monorail beyond cyan ticket gates and a gold-lit waiting lounge",
+      "focalPoint": [0.41, 0.36]
+    },
+    "life.venue.r6.day": {
+      "src": "/images/life-jobs-v1/r6-day.webp",
+      "alt": "Improvised water taps serve a camp beneath the gleaming wall of the Executive Zone",
+      "focalPoint": [0.6, 0.4]
+    },
+    "life.venue.r6.night": {
+      "src": "/images/life-jobs-v1/r6-night.webp",
+      "alt": "Firelight spills across the water point below the vertical lights of the executive wall",
+      "focalPoint": [0.6, 0.4]
+    },
+    "life.venue.s2.day": {
+      "src": "/images/life-jobs-v1/s2-day.webp",
+      "alt": "A short coastal cargo ship tied to yellow bollards beside a working wharf",
+      "focalPoint": [0.59, 0.49]
+    },
+    "life.venue.s2.night": {
+      "src": "/images/life-jobs-v1/s2-night.webp",
+      "alt": "Cargo floodlights and rippling green and scarlet reflections around a moored coastal ship",
+      "focalPoint": [0.59, 0.49]
+    },
+    "life.venue.u1.day": {
+      "src": "/images/life-jobs-v1/u1-day.webp",
+      "alt": "Homes stacked on the hull of a cargo ship rise above a courier bike in dry dock",
+      "focalPoint": [0.59, 0.42]
+    },
+    "life.venue.u1.night": {
+      "src": "/images/life-jobs-v1/u1-night.webp",
+      "alt": "Light from stacked homes and work lamps spills down the rusting hull into the dry dock",
+      "focalPoint": [0.59, 0.42]
+    },
+    "life.venue.u5.day": {
+      "src": "/images/life-jobs-v1/u5-day.webp",
+      "alt": "A clipped tree and circular bench framed by a bright grid of container-style apartments",
+      "focalPoint": [0.54, 0.49]
+    },
+    "life.venue.u5.night": {
+      "src": "/images/life-jobs-v1/u5-night.webp",
+      "alt": "Cyan and pink lights trace the stacked façades around a spotlit flowering tree",
+      "focalPoint": [0.54, 0.49]
+    },
+    "life.venue.v1.day": {
+      "src": "/images/life-jobs-v1/v1-day.webp",
+      "alt": "A sun pennant flies above the camp and a customized motorcycle at the foot of the dam",
+      "focalPoint": [0.42, 0.49]
+    },
+    "life.venue.v1.night": {
+      "src": "/images/life-jobs-v1/v1-night.webp",
+      "alt": "A glowing violet dome and campfire beneath the floodlit curve of the dam",
+      "focalPoint": [0.42, 0.49]
+    },
+    "life.venue.v3.day": {
+      "src": "/images/life-jobs-v1/v3-day.webp",
+      "alt": "Dusty container homes, a motorcycle and a camper at the edge of the city",
+      "focalPoint": [0.44, 0.45]
+    },
+    "life.venue.v3.night": {
+      "src": "/images/life-jobs-v1/v3-night.webp",
+      "alt": "Warm light leaks under a desert awning across the ravine from the city lights",
+      "focalPoint": [0.44, 0.45]
+    },
+    "life.venue.v5.day": {
+      "src": "/images/life-jobs-v1/v5-day.webp",
+      "alt": "A painted sunburst above outdoor beer taps and empty lawn chairs at María’s",
+      "focalPoint": [0.75, 0.29]
+    },
+    "life.venue.v5.night": {
+      "src": "/images/life-jobs-v1/v5-night.webp",
+      "alt": "A row of amber bulbs and a purple bar light over the tables at María’s",
+      "focalPoint": [0.75, 0.29]
+    },
+    "life.venue.x1.day": {
+      "src": "/images/life-jobs-v1/x1-day.webp",
+      "alt": "A huge white alligator above a disused pink wash bay fitted with water taps",
+      "focalPoint": [0.4, 0.05]
+    },
+    "life.venue.x1.night": {
+      "src": "/images/life-jobs-v1/x1-night.webp",
+      "alt": "Blue water cans shine beneath the neon alligator at a repurposed car wash",
+      "focalPoint": [0.4, 0.05]
+    },
+    "life.venue.x4.day": {
+      "src": "/images/life-jobs-v1/x4-day.webp",
+      "alt": "Sunflowers frame a geodesic growing dome among the reclaimed garden beds",
+      "focalPoint": [0.32, 0.37]
+    },
+    "life.venue.x4.night": {
+      "src": "/images/life-jobs-v1/x4-night.webp",
+      "alt": "An illuminated growing dome among sunflowers and handmade garden lamps",
+      "focalPoint": [0.32, 0.37]
+    },
+    "life.venue.x5.day": {
+      "src": "/images/life-jobs-v1/x5-day.webp",
+      "alt": "Disused escalators rise over planter beds beneath the overgrown glass roof of a mall",
+      "focalPoint": [0.59, 0.33]
+    },
+    "life.venue.x5.night": {
+      "src": "/images/life-jobs-v1/x5-night.webp",
+      "alt": "Violet light on silent escalators and a garden growing inside the ruined mall",
+      "focalPoint": [0.59, 0.33]
+    },
+    "life.venue.x6.day": {
+      "src": "/images/life-jobs-v1/x6-day.webp",
+      "alt": "An empty medical chair between tomato vines and a wall of colored bottles",
+      "focalPoint": [0.61, 0.52]
+    },
+    "life.venue.x6.night": {
+      "src": "/images/life-jobs-v1/x6-night.webp",
+      "alt": "A task lamp lights the empty chair beneath tomato vines and a violet grow light",
+      "focalPoint": [0.61, 0.52]
     }
   },
   "itemArt": {
