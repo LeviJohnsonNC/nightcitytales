@@ -290,7 +290,10 @@ export default function Totentanz() {
       className={fight ? "sk-icon" : "tz-icon"}
       aria-label={muted ? "Turn sound on" : "Mute sound"}
       onClick={() => {
-        if (muted) sound.unlock();
+        if (muted && !menu && !document.hidden) {
+          sound.mute(false);
+          sound.unlock();
+        }
         setMuted(!muted);
       }}
     >

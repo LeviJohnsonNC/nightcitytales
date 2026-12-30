@@ -191,7 +191,7 @@ export class Troupe {
   // One request from the selected target. Only borrow the stage between
   // frames, when neither the shot insert nor the board needs its pixels.
   private target: { id: string; canvas: HTMLCanvasElement } | null = null;
-  private readonly photos = new WeakMap<Actor, { turned: boolean; photo: HTMLCanvasElement }>();
+  private photos = new WeakMap<Actor, { turned: boolean; photo: HTMLCanvasElement }>();
   poseForTarget(id: string, canvas: HTMLCanvasElement) {
     const request = { id, canvas };
     this.target = request;
@@ -887,6 +887,9 @@ export class Troupe {
     for (const [id, patch] of patches)
       if (people[id]) people[id].patch = patch;
       else whose(id).shade = { patch, alpha: shades.get(id.slice(0, -6))! };
+    // The first board is already drawn. Upgrade subsequent target pictures
+    // between shots without invalidating a card the player is reading.
+    if (studio.streamDetails()) this.photos = new WeakMap();
     return { people, sheet: studio.canvas, metre: metre * studio.scale };
   }
 }

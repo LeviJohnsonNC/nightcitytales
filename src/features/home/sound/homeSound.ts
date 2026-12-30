@@ -1,6 +1,7 @@
 /** What a home sounds like. Most of it is made here out of tones and filtered noise; the rest
  * is recordings the game already has (`docs/fight-sounds.md`, `docs/life-sound.md`). A radio
  * that is on plays the game's own radio playlist, small and far away, as a radio does. */
+import { SceneSamples } from "@/lib/sceneSamples";
 import { uploadedAsset } from "@/features/chargen/art";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { shuffleRound, playlistTracks } from "@/features/music/soundtrack";
@@ -15,6 +16,11 @@ const FILES = {
   room: ["life-v1/home"],
 } as const;
 type File = keyof typeof FILES;
+const soundFile = (name: string) => `${import.meta.env.BASE_URL}audio/${name}.mp3`;
+const opening = [
+  ...Object.values(FILES).map(([one]) => one),
+  ...Object.values(FILES).flatMap((takes) => takes.slice(1)),
+].map(soundFile);
 /** A minor, F, C, G: every song there is. */
 const CHORDS = [
   [110, 164.8, 220, 261.6, 329.6],
@@ -29,6 +35,7 @@ export class HomeSound {
   private echo!: GainNode;
   private hiss!: AudioBuffer;
   private readonly files = new Map<string, AudioBuffer>();
+  private loader: SceneSamples | null = null;
   private readonly strings = new Map<number, AudioBuffer>();
   private muted = false;
   private beats = 0;
@@ -39,11 +46,13 @@ export class HomeSound {
 
   /** Browsers allow no sound until something has been pressed. */
   unlock() {
-    if (this.context) return void (this.context.state === "suspended" && this.context.resume());
+    if (this.muted) return;
+    if (this.context)
+      return void (this.context.state === "suspended" && this.context.resume().catch(() => {}));
     if (typeof AudioContext === "undefined") return;
     const c = (this.context = new AudioContext());
     this.out = c.createGain();
-    this.out.gain.value = this.muted ? 0 : 0.8;
+    this.out.gain.value = 0.8;
     const squeeze = c.createDynamicsCompressor();
     squeeze.threshold.value = -14;
     this.out.connect(squeeze).connect(c.destination);
@@ -61,24 +70,17 @@ export class HomeSound {
     this.echo = c.createGain();
     this.echo.gain.value = 0.16;
     this.echo.connect(room).connect(this.out);
-    void this.load(c);
+    this.load(c);
     this.tune();
   }
-  private async load(c: AudioContext) {
-    await Promise.all(
-      Object.values(FILES)
-        .flat()
-        .map(async (name) => {
-          try {
-            const file = await fetch(`${import.meta.env.BASE_URL}audio/${name}.mp3`);
-            if (file.ok) this.files.set(name, await c.decodeAudioData(await file.arrayBuffer()));
-          } catch {
-            /* A sound that will not load is a silence. */
-          }
-        }),
-    );
-    const room = this.files.get(FILES.room[0]);
-    if (!room || this.context !== c) return;
+  private load(c: AudioContext) {
+    if (this.loader) return;
+    this.loader = new SceneSamples(c, this.files, (url, buffer) => {
+      if (url === soundFile(FILES.room[0])) this.ambience(c, buffer);
+    });
+    this.loader.queue(opening);
+  }
+  private ambience(c: AudioContext, room: AudioBuffer) {
     const source = c.createBufferSource();
     source.buffer = room;
     source.loop = true;
@@ -100,7 +102,9 @@ export class HomeSound {
   }
   private file(name: File, gain = 1, rate = 1) {
     const list = FILES[name];
-    const buffer = this.files.get(list[Math.floor(Math.random() * list.length)]!);
+    const buffer =
+      this.files.get(soundFile(list[Math.floor(Math.random() * list.length)]!)) ??
+      this.files.get(soundFile(list[0]));
     if (!buffer) return;
     const c = this.context!;
     const source = c.createBufferSource();
@@ -346,7 +350,7 @@ export class HomeSound {
     const c = this.context;
     if (!c) return;
     if (!this.radio) {
-      if (!this.wantsRadio) return;
+      if (this.muted || !this.wantsRadio) return;
       this.radio = new Audio();
       this.radio.addEventListener("ended", () => this.next());
       this.radioLevel = c.createGain();
@@ -378,10 +382,19 @@ export class HomeSound {
     this.giveWay(this.wantsRadio && !muted);
     if (!this.context) return;
     this.out.gain.setTargetAtTime(muted ? 0 : 0.8, this.context.currentTime, 0.03);
-    if (muted) this.radio?.pause();
-    else if (this.wantsRadio) void this.radio?.play().catch(() => {});
+    if (muted) {
+      this.loader?.stop();
+      this.loader = null;
+      this.radio?.pause();
+    } else {
+      this.load(this.context);
+      this.tune();
+    }
   }
   dispose() {
+    this.loader?.stop();
+    this.loader = null;
+    this.files.clear();
     this.wantsRadio = false;
     this.giveWay(false);
     this.radio?.pause();

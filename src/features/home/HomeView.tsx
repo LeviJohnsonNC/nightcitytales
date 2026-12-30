@@ -361,6 +361,10 @@ function Over({
             aria-label={muted ? "Turn sound on" : "Turn sound off"}
             title={muted ? "Turn sound on" : "Turn sound off"}
             onClick={() => {
+              if (muted && !planning) {
+                sound.mute(false);
+                sound.unlock();
+              }
               setMuted(!muted);
               keep("combat-muted", String(!muted));
             }}

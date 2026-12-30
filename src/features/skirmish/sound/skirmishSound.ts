@@ -3,6 +3,7 @@
  *
  * The music is one track that is let in by degrees: far off and muffled while the player is
  * thinking and safe, wide open when it is going badly. */
+import { SceneSamples } from "@/lib/sceneSamples";
 import { rainBuffer } from "./rain";
 import music from "@/assets/neon-storm-front.mp3.asset.json";
 
@@ -97,6 +98,29 @@ export type SoundName = keyof typeof SOUNDS;
 export const soundUrl = (name: SoundName, take: number) =>
   `${import.meta.env.BASE_URL}audio/skirmish/${name}${SOUNDS[name] > 1 ? `-${take + 1}` : ""}.mp3`;
 
+// First footsteps, aim, a shot and the room loops can all be needed before
+// the first exchange ends. Start with one take of each, ahead of rare cues.
+const first: SoundName[] = [
+  "turn_you",
+  "step",
+  "cloth",
+  "raise",
+  "cock",
+  "heavyPistol",
+  "rifle",
+  "smg",
+  "shotgun",
+  "flesh",
+  "ricochet",
+  "hurt_low",
+  "hurt_high",
+  "fire",
+  "heart",
+  "turn_them",
+];
+const names = new Set([...first, ...(Object.keys(SOUNDS) as SoundName[])]);
+const opening = [...names].map((name) => soundUrl(name, 0));
+
 export class SkirmishSound {
   /** An unsaved scene can bring its own room tone through the same mute,
    * compressor and lifetime as the fight. */
@@ -114,15 +138,18 @@ export class SkirmishSound {
   private readonly takes = new Map<string, AudioBuffer>();
   private readonly last = new Map<SoundName, number>();
   private muted = false;
+  private loader: SceneSamples | null = null;
+  private requested = new Set<SoundName>();
   private heartbeat: ReturnType<typeof setInterval> | null = null;
 
   /** Browsers allow no sound until the player has pressed something. */
   unlock() {
-    if (this.context) return void this.context.resume();
+    if (this.muted) return;
+    if (this.context) return void this.context.resume().catch(() => {});
     if (typeof AudioContext === "undefined") return;
     const context = (this.context = new AudioContext());
     this.master = context.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.9;
+    this.master.gain.value = 0.9;
     const squeeze = context.createDynamicsCompressor();
     squeeze.threshold.value = -10;
     squeeze.ratio.value = 5;
@@ -146,7 +173,7 @@ export class SkirmishSound {
     this.open.type = "lowpass";
     this.open.frequency.value = 420;
     this.open.connect(this.score).connect(this.master);
-    void this.load(context);
+    this.load();
     if (this.roomToneInsteadOfMusic) {
       this.roomToneInsteadOfMusic(context, this.ambience);
       return;
@@ -155,27 +182,20 @@ export class SkirmishSound {
     this.track.loop = true;
     this.track.crossOrigin = "anonymous";
     context.createMediaElementSource(this.track).connect(this.open);
-    if (!this.muted) void this.track.play().catch(() => {});
-    this.mood(0.15);
+    void this.track.play().catch(() => {});
+    this.mood(this.intensity);
   }
-  private async load(context: AudioContext) {
-    await Promise.all(
-      (Object.keys(SOUNDS) as SoundName[]).flatMap((name) =>
-        Array.from({ length: SOUNDS[name] }, async (_, take) => {
-          try {
-            const file = await fetch(soundUrl(name, take));
-            if (!file.ok) return;
-            this.takes.set(
-              `${name}/${take}`,
-              await context.decodeAudioData(await file.arrayBuffer()),
-            );
-          } catch {
-            /* A sound that will not load is a silence, never a fight that stops. */
-          }
-        }),
-      ),
-    );
-    this.fire(this.burning);
+  private load() {
+    if (this.loader || this.muted || !this.context) return;
+    this.loader = new SceneSamples(this.context, this.takes, (url) => {
+      if (url === soundUrl("fire", 0)) this.fire(this.burning);
+    });
+    this.loader.queue(opening);
+  }
+  private stopLoading() {
+    this.loader?.stop();
+    this.loader = null;
+    this.requested.clear();
   }
   private roomTone(context: AudioContext) {
     const long = 0.85;
@@ -195,11 +215,22 @@ export class SkirmishSound {
     const context = this.context;
     if (!context || this.muted || document.hidden) return;
     const n = SOUNDS[name];
+    // Alternate recordings are only needed for cues actually used in this fight.
+    if (!this.requested.has(name)) {
+      this.requested.add(name);
+      this.loader?.queue(Array.from({ length: n }, (_, take) => soundUrl(name, take)));
+    }
     const before = this.last.get(name) ?? -1;
-    const take = n < 2 ? 0 : (before + 1 + Math.floor(Math.random() * (n - 1))) % n;
-    this.last.set(name, take);
-    const buffer = this.takes.get(`${name}/${take}`);
+    let take = n < 2 ? 0 : (before + 1 + Math.floor(Math.random() * (n - 1))) % n;
+    let buffer = this.takes.get(soundUrl(name, take));
+    // The randomly chosen alternate may still be on the way. Prefer any
+    // different loaded take before repeating the previous recording.
+    for (let i = 0; !buffer && i < n; i++) {
+      take = (before + 1 + i) % n;
+      buffer = this.takes.get(soundUrl(name, take));
+    }
     if (!buffer) return;
+    this.last.set(name, take);
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = 1 + (Math.random() - 0.5) * 0.08;
@@ -230,8 +261,10 @@ export class SkirmishSound {
     score.gain.setTargetAtTime(this.level, now + 0.22, 0.3);
   }
   private level = 0;
+  private intensity = 0.15;
   /** How bad things are, from 0 to 1: how much of the music is let in. */
   mood(much: number) {
+    this.intensity = much;
     const { context } = this;
     if (!context) return;
     const now = context.currentTime;
@@ -269,7 +302,7 @@ export class SkirmishSound {
     const { context } = this;
     if (!context || (!much && !this.flames)) return;
     if (!this.flames) {
-      const buffer = this.takes.get("fire/0");
+      const buffer = this.takes.get(soundUrl("fire", 0));
       if (!buffer) return;
       const source = context.createBufferSource();
       source.buffer = buffer;
@@ -287,18 +320,28 @@ export class SkirmishSound {
     this.heartbeat = on ? setInterval(() => this.play("heart", 0, 0.75), 860) : null;
   }
   mute(muted: boolean) {
+    if (this.muted === muted) return;
     this.muted = muted;
     if (!this.context) return;
     this.master.gain.setTargetAtTime(muted ? 0 : 0.9, this.context.currentTime, 0.03);
-    if (muted) this.track?.pause();
-    else void this.track?.play().catch(() => {});
+    if (muted) {
+      this.stopLoading();
+      this.track?.pause();
+    } else {
+      this.load();
+      void this.track?.play().catch(() => {});
+    }
   }
   dispose() {
+    this.stopLoading();
     this.heart(false);
     this.track?.pause();
     if (this.track) this.track.src = "";
     void this.context?.close();
     this.context = null;
+    this.track = null;
+    this.takes.clear();
+    this.last.clear();
     this.weather = null;
     this.flames = null;
   }

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { isolate } from "./fixtures/night-city-broadcast/local";
 
@@ -95,5 +96,58 @@ test("a phone turn reuses a smaller room and restores detail without changing th
   await expect(canvas).toHaveAttribute("width", "585");
   await select(page, "Quality");
   await expect(canvas).toHaveAttribute("width", "780");
+  expect(errors).toEqual([]);
+});
+
+test("a muted fight is playable before close-up models arrive and remembers the room setting", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors = await isolate(page);
+  const sounds: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.includes("/audio/") || pathname.includes("/__l5e/")) sounds.push(pathname);
+  });
+  const phone = { width: 390, height: 844 };
+  await page.setViewportSize(phone);
+  await page.goto("/test-home", { waitUntil: "domcontentloaded" });
+  await select(page, "Performance");
+  let allow!: () => void;
+  const waiting = new Promise<void>((resolve) => (allow = resolve));
+  let pending = 0;
+  await page.route(/\/images\/people\/models\/detail\.bin/, async (route) => {
+    pending++;
+    await waiting;
+    await route.continue();
+  });
+  try {
+    await page.goto(
+      "/test-fight?at=d4&seed=5&fight=Guard:pistol,Bouncer:fists,Rook:enforcer,Reef:pistol&crowd=packed&who=solo&model=ember",
+      {
+        waitUntil: "domcontentloaded",
+      },
+    );
+    await expect(page.getByText("Your turn")).toBeVisible({ timeout: 60_000 });
+    await expect(graphics(page)).toHaveAccessibleName("Graphics quality, Performance");
+    await expect.poll(() => pending).toBeGreaterThan(0);
+    await graphics(page).click();
+    const { violations } = await new AxeBuilder({ page })
+      .include('[role="dialog"]')
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+    await page.getByRole("button", { name: "Close graphics settings" }).click();
+    await page.getByRole("button", { name: /^Shoot/ }).click();
+    await expect(page.locator(".sk-target canvas[data-ready]")).toBeVisible();
+    await page.getByRole("button", { name: /^Fire/ }).click();
+    await expect(page.getByText("1 action left")).toBeVisible({ timeout: 30_000 });
+  } finally {
+    allow();
+  }
+  await select(page, "Quality");
+  await expect(page.getByText("1 action left")).toBeVisible();
+  await expect(page.getByRole("button", { name: /End turn/ })).toBeEnabled();
+  expect(sounds).toEqual([]);
   expect(errors).toEqual([]);
 });

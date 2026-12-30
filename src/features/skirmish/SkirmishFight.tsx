@@ -81,6 +81,11 @@ export function useFightSound(covered = false) {
         aria-pressed={muted}
         aria-label={muted ? "Turn sound on" : "Turn sound off"}
         onClick={() => {
+          if (muted && !covered) {
+            // iOS needs the first unlock inside the actual unmute gesture.
+            sound.mute(false);
+            sound.unlock();
+          }
           setMuted(!muted);
           keep("combat-muted", String(!muted));
         }}

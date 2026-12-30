@@ -392,6 +392,9 @@ export class Studio {
     for (const part of reserve) this.backups.add(part);
     if (request === this.fitting) select?.();
   }
+  streamDetails() {
+    return !this.closed && this.models.streamDetails();
+  }
   private async fetchPart(part: FigurePart) {
     const answer = await fetch(figureUrl(part));
     if (!answer.ok || !answer.body) throw new Error(`No figure ${part}`);
