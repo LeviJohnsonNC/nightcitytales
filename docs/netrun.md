@@ -4,7 +4,8 @@ Open `/test-netrun` on the branch build, signed out. Use the speaker if you want
 the game's Black Ice track and effects. Only actions advance the clock.
 A checkpoint in Run settings lasts until you reload or leave the page.
 
-[Desktop opening](netrun/bodega.webp) · [Phone encounter](netrun/hunter-phone.webp)
+[Desktop opening](netrun/bodega.webp) · [Open relay](netrun/relay.webp) ·
+[Opposed roll](netrun/roll.webp) · [Phone encounter](netrun/hunter-phone.webp)
 from the production build in Chromium.
 
 ## Milestone 1.5 playtest
