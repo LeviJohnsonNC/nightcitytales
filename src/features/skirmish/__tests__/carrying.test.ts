@@ -27,6 +27,8 @@ const EVERYTHING = {
     medtech_bag: 1,
     road_flare: 3,
     grapple_gun: 1,
+    rabbit: 1,
+    last_stop: 1,
     vial_of_poison: 2,
     vial_of_biotoxin: 1,
   },
@@ -131,6 +133,11 @@ describe("the director, with all of it", () => {
     let now = performance.now();
     let told = 0;
     for (let i = 0; i < 16 && !s.outcome; i++) {
+      if (prefer === "rabbit" && i === 0) {
+        const you = { ...s.fighters["you"]!, pinnedBy: standing(s, "them")[0]!.id };
+        s = { ...s, fighters: { ...s.fighters, you } };
+        director.told = { ...director.told, fighters: { ...director.told.fighters, you } };
+      }
       if (prefer === "hypo" || prefer === "bag") {
         const you = { ...s.fighters["you"]!, hp: Math.min(9, s.fighters["you"]!.hp) };
         s = { ...s, fighters: { ...s.fighters, you } };
@@ -159,6 +166,7 @@ describe("the director, with all of it", () => {
       }
       const facts = (x: Skirmish) => [
         Object.values(x.fighters).map((f) => [f.id, f.hp, f.down, f.tile, f.loaded]),
+        x.arena.cover?.map((c) => c.id),
         x.items,
         x.flares ?? [],
       ];

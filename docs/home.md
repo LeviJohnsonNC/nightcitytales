@@ -121,7 +121,7 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
 
 ## Furniture from the city
 
-43 pieces that nobody will deliver, in six shops:
+46 pieces tied to six shops. You buy them in person and get a box by the door.
 
 | Shop                        | Where                           | Sells                   | In the back    |
 | --------------------------- | ------------------------------- | ----------------------- | -------------- |
@@ -134,17 +134,23 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
 
 - **They are ordinary shops** (`docs/shopping-discovery.md`): a `home` seller in `place-shops.json`, on the same
   Counter, with the same haggling and holds. A good says which shop has it with `shop` in `home-goods.json`.
-- **Stock:** a few pieces a week (`stock.pieces` in `place-shops.json`), going round so all six are seen in two weeks. There is one of
-  each: what is at home is not out again, unless they sell it.
+- Each shop still rotates up to four ordinary pieces a week. Once a piece is home, even boxed, it leaves the rotation.
+- [Steve’s Shed](shopping-pilot/REVIEW.md) has three additional offers. The 20eb cab light flips to HIRED for a cat
+  or guest on a sofa, sectional or back seat. The manual setting returns when they get up. Borrowed Sun is an
+  occasional 100eb lamp. The cat can sleep in the light. The 50eb Last Stop table needs a recovered panel. Its
+  mark keeps the place, day and actual damage when the player packs the table or moves house.
 - **The back room** opens once three of that shop's pieces are at home, or the place has taken to them.
-- **Buying** puts it in a box by the door through the same bill the room uses (`sendHome`), so it is paid for and
-  theirs or neither. The card says how big it is, what it does, and whether it will go in the home they have.
+- **See at home** runs the unpack and fit checks on a private copy of the player's room. Turn the view, change
+  the light or wake the dog. If it needs space or a bigger home, the Counter warns
+  the player before payment. The piece can stay boxed until it fits. Street housing has no delivery or deposit.
+- The Counter calls `sendHome` to plan delivery. `apply_shop_deal` checks the old room and commits the new box,
+  payment and receipt together. The room has no outstanding bill for that delivery. The player chooses the final spot.
 - **Around town**, the last shelf at home, is the collection: what they have, and the shape of what they have not.
   On the test page all of it can be bought with play money.
 - **Typed words** open one: asking for a couch goes to somebody who sells furniture, and asking for a shop never does
   (`browseIntent.ts`).
 - The pictures are the models themselves: `tools/home/goods.mjs` takes them again after a model changes.
-- The six keepers show initials until their [portraits](art-style.md#must-have-the-faces-behind-the-counters) are made.
+- Steve has a [portrait and two conversation paintings](shopping-art.json). The other five home sellers use initials.
 
 ## What nobody can buy
 

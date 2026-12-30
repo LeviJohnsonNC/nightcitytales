@@ -26,6 +26,8 @@ export const ITEM_ART_READY: readonly string[] = [
   "find-relay_clip",
   "find-timer_fuse",
   "find-crawler",
+  "find-rabbit",
+  "find-last-stop",
   "find-pneumatic_driver",
   "find-tool_roll",
   "find-lock_gun",
@@ -102,6 +104,8 @@ export const ITEM_ART_SLUGS: readonly string[] = [
     "find-relay_clip",
     "find-timer_fuse",
     "find-crawler",
+    "find-rabbit",
+    "find-last-stop",
     "find-pneumatic_driver",
     "find-tool_roll",
     "find-lock_gun",
@@ -110,6 +114,8 @@ export const ITEM_ART_SLUGS: readonly string[] = [
 
 /** The picture slug for one shelf item. */
 export function itemArtSlug(kind: ItemKind | string, itemId: string): string {
+  if (kind === "gear" && itemId === "rabbit") return "find-rabbit";
+  if (kind === "gear" && itemId === "last_stop") return "find-last-stop";
   const gadget = readGadget(itemId);
   if (gadget) return `find-${gadget.base}`;
   if (kind === "weapon") return WEAPON_ART[itemId] ?? "pistol";
@@ -146,7 +152,7 @@ export function itemPictures(kind: ItemKind | string, itemId: string, small = tr
   if (kind === "home")
     return [{ url: `/images/home-goods/${itemId}.webp`, focus: "50% 50%", fit: "contain" }];
   const pictures: ItemPicture[] = [];
-  if (!readGadget(itemId)) {
+  if (!readGadget(itemId) && itemId !== "rabbit" && itemId !== "last_stop") {
     const own = itemArt(`${kind}.${itemId}`, itemId);
     if (own.src) {
       const local = own.src.startsWith("/images/") && own.src.endsWith(".webp");

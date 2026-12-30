@@ -12,7 +12,15 @@ import {
 import { GOODS } from "@/engine/homeRoom";
 import { stockedShelf } from "@/features/campaign/shopping";
 import { ITEM_ART_SLUGS, itemArtSlug, itemArtUrl, itemPictures } from "../itemArt";
-import { counterSections, findCard, pieceCard, restockLine, stockMark } from "../shopViewModel";
+import {
+  featured,
+  shelfMatches,
+  counterSections,
+  findCard,
+  pieceCard,
+  restockLine,
+  stockMark,
+} from "../shopViewModel";
 
 const TOGGLE = getVendor(placeVendorId("gun_shop", "d3"));
 
@@ -177,5 +185,55 @@ describe("furniture", () => {
     expect(counter).toHaveLength(shelf.length);
     expect([shelves, line]).toEqual([[], []]);
     expect(stockMark(counter[0]!)?.text).toBe("only one");
+  });
+});
+
+describe("one counter from the window to search", () => {
+  const stock = (vendor: string) =>
+    stockedShelf(shopStock({ vendor: getVendor(vendor), seed: "shopping-review-7", day: 9 }), 500);
+  const swap = stock("street@k3");
+  it("finds real answers at the requested price and never promises missing stock", () => {
+    const query = "Fifty eddies. What if a gunner pins my friend?";
+    expect(shelfMatches(swap, query).map((i) => i.itemId)).toEqual(["rabbit", "smoke_ammo"]);
+    expect(
+      shelfMatches(
+        swap.filter((i) => i.itemId !== "rabbit"),
+        query,
+      ).map((i) => i.itemId),
+    ).toEqual(["smoke_ammo"]);
+    expect(shelfMatches(swap, "Help a pinned friend 40eb")).toEqual([]);
+    expect(shelfMatches(swap, "I'm pinned 100eb").map((i) => i.itemId)).toContain("grapple_gun");
+  });
+
+  it("opens the same shelf row from search, including requested furniture, holds and the ordinary line", () => {
+    const steve = stock("home@h3");
+    const sun = featured(steve)!;
+    expect(sun.itemId).toBe("borrowed_sun");
+    expect(shelfMatches(steve, "borrowed sun")[0]).toBe(sun);
+    const sign = { ...steve.find((i) => i.itemId === "cab_light")!, forYou: true };
+    expect(featured([sign, sun])).toBe(sign);
+    const guns = stock("gun_shop@d3");
+    const rifle = guns.find((i) => i.itemId === "assault_rifle")!;
+    expect(shelfMatches(guns, "assault rifle")[0]).toBe(rifle);
+    const pickup = {
+      ...rifle,
+      key: "held" as const,
+      pickup: {
+        name: rifle.name,
+        vendorLabel: TOGGLE.label,
+        vendorId: "gun_shop@d3",
+        kind: "weapon",
+        itemId: rifle.itemId,
+        price: 500,
+        deposit: 100,
+        until: 4,
+        day: 1,
+      },
+    };
+    expect(featured([sign, pickup, sun])).toBe(pickup);
+    expect(featured([sign, pickup, sun], sun.itemId)).toBe(sun);
+    expect(featured([sign, pickup, { ...sun, available: false }], sun.itemId)).toBe(pickup);
+    expect(shelfMatches([pickup], "rifle")[0]).toBe(pickup);
+    expect(featured([{ ...pickup, available: false }, sun])).toBe(sun);
   });
 });

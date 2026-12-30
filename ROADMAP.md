@@ -542,16 +542,26 @@ questions. The same pictures follow your choices through the read-back. Their pi
 
 ---
 
-## Shipped: shopping as discovery
+## Shopping as discovery
 
-The plan is `docs/shopping-discovery.md`: four passes from honest shelves to strange
-gear the engine can keep its word about, then a store UI overhaul.
+[The Counter pilot](docs/shopping-pilot/REVIEW.md) is ready for a player check. The shared
+Counter shows the merchandise first. A deposit locks the agreed price. Players can
+repeat a refill in two taps, compare weapons on a firing lane or preview a delivery in
+their own room. Three sellers can get an extra find. A wind-up decoy breaks a pin. A rescued sunroof
+lights up a rented room. Cover that survives a fight can come home as a table.
+
+Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
+a physical phone and the five-player comparison in the review. Four should repeat the
+refill unaided within 15 seconds. Three should use a find and come back to browse on
+their own. Look for both home and combat use, and count no errands or pickups as returns.
+
+[Shopping as discovery](docs/shopping-discovery.md) records the four earlier passes.
 
 - **Pass 1, honest shelves (shipped).** The stock die was rolled every time Buy was
   pressed and never written down, so "not in stock tonight" meant "press again". Stock is
   now derived per stock week (`engine/shopStock.ts`): staples, each shop's own line, the
-  week's unusual roll and a back room the place's goodwill opens, with "new since your
-  last visit", "What's unusual?" and a restock countdown.
+  week's unusual roll and a back room the place's goodwill opens. "Back in stock"
+  compares shelves across visits. Each counter shows when stock turns over.
 - **Pass 2, strange gear (shipped).** Finds (`engine/gadgets.ts`): ten base objects, each
   with a capability the engine enforces (quiet, remote, quick) and at most one limit (one
   use, temperamental, conspicuous), turned up per shop per week on their own seeded die
@@ -566,8 +576,9 @@ gear the engine can keep its word about, then a store UI overhaul.
   by them. Selling at half the printed price; a find you sell sits on that shelf for two
   weeks and can be bought back.
 - **Pass 4, merchants who know you (shipped).** Ask the sellers who know you to keep an eye
-  out for something quiet, remote or quick: a matching find is set aside and passed on by
-  word of mouth. One hold citywide with a 20% deposit for a week. Try a gun on the range at
+  out for something quiet, remote or quick, something for home, a way out of a pin or
+  cover. They pass on a tip. Only a paid deposit reserves the item. One hold citywide
+  with a 20% deposit for a week. Try a gun on the range at
   Toggle's, the Quartermaster, Hachiman Arms and the Armory. The Sell tab says where each
   thing came from and what it has been through.
 - **The Counter (store UI, shipped).** The shop opens inline in Life's main column
@@ -585,7 +596,7 @@ gear the engine can keep its word about, then a store UI overhaul.
 - **People behind the counters (shipped).** Every place seller has a
   keeper with a name, a line, and a two-paragraph scene. There is a greeting that knows
   whether you are a regular. A collapsible "Your dealings" row holds the hold, the word
-  from sellers and what you asked them to look out for. All 26 keepers have a portrait
+  from sellers and what you asked them to look out for. 27 keepers have a portrait
   (`public/images/keepers`, listed in `KEEPER_ART_READY`; the prompts are in
   `docs/art-style.md`). A keeper not listed there shows their initials.
 - **Haggling as a scene (shipped).** It is the printed Haggle, rolled with the game's own
@@ -600,7 +611,7 @@ gear the engine can keep its word about, then a store UI overhaul.
 - **Next:**
   - put the ripperdoc in the same shell, if the Counter holds up in play.
     Still open from the plan:
-  - the Watch, Pass, Reveal and Shield capabilities (each needs an engine lever first);
+  - the Watch, Pass and Reveal capabilities, each waiting on an engine effect,
   - repair and restoration terms;
   - a narrator eval of the finds' packet line.
 

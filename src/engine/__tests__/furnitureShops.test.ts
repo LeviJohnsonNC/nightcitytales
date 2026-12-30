@@ -12,19 +12,22 @@ import {
   rehouse,
   spaceFor,
   squareUp,
+  tryAtHome,
 } from "../homeRoom";
 
 const SHOPS = PLACE_SHOPS.filter((s) => s.vendor === "home").map((s) =>
   getVendor(placeVendorId("home", s.place)),
 );
 const out = (vendor: (typeof SHOPS)[number], more = {}) =>
-  shopStock({ vendor, seed: "camp", day: 1, ...more }).map((i) => i.itemId);
+  shopStock({ vendor, seed: "camp", day: 1, ...more })
+    .filter((i) => i.layer !== "local")
+    .map((i) => i.itemId);
 
 describe("the city's furniture shops", () => {
   it("sell between them every piece that cannot be ordered, each in one place", () => {
     const sold = SHOPS.flatMap((v) => shelfFor(v).map((i) => i.itemId));
     expect(new Set(sold).size).toBe(sold.length);
-    expect(sold.sort()).toEqual(GOODS.flatMap((g) => (g.shop ? [g.id] : [])).sort());
+    expect(sold.sort()).toEqual(GOODS.flatMap((g) => (g.shop && !g.offer ? [g.id] : [])).sort());
     for (const v of SHOPS) {
       expect(v.backRoom).toHaveLength(1);
       expect(shelfFor(v).every((i) => goodOf(i.itemId)!.shop === v.place)).toBe(true);
@@ -38,7 +41,11 @@ describe("the city's furniture shops", () => {
       expect(first).toHaveLength(STOCK_PIECES);
       expect(out(v, { day: 7 })).toEqual(first);
       expect(new Set([...first, ...second, ...v.backRoom])).toEqual(
-        new Set(piecesAt(v.place!).map((g) => g.id)),
+        new Set(
+          piecesAt(v.place!)
+            .filter((g) => !g.offer)
+            .map((g) => g.id),
+        ),
       );
       expect(first).not.toContain(v.backRoom[0]);
       expect(out(v, { backRoomOpen: true })).toContain(v.backRoom[0]);
@@ -91,5 +98,10 @@ describe("getting it home", () => {
           if (o.ok) full = o.home;
         }
     expect(spaceFor(full, "piano")).toBe("crowded");
+    expect(spaceFor(full, "borrowed_sun")).toBe("crowded");
+    expect(tryAtHome(full, "borrowed_sun")).toBeNull();
+    const boxed = delivered(full, "borrowed_sun");
+    expect(boxed.items).toEqual(full.items);
+    expect(piecesFrom(boxed, "h3").map((g) => g.id)).toContain("borrowed_sun");
   });
 });

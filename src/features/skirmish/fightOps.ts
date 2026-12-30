@@ -17,9 +17,10 @@ import {
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
 import { callOffFight } from "@/features/campaign/oldFight";
-import { DEFAULT_START } from "@/engine";
+import { DEFAULT_START, RECOVERED_EVENT, type Salvage } from "@/engine";
 import {
   appendCampaignEvent,
+  recoveryFiled,
   getActiveFight,
   getCampaign,
   getCharacter,
@@ -32,6 +33,24 @@ import {
 import type { Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { ledgerOf } from "./fightLedger";
 import { readyUsed, resume, savedFight, usedUp, writtenOn, type SavedFight } from "./fightState";
+
+/** One optional recovery receipt per encounter, with the encounter UUID as
+ * the receipt UUID. Replaying it can never put another panel on the bench. */
+export async function recoverPanels(campaignId: string, panels: Salvage[]) {
+  const first = panels[0];
+  if (!first) return;
+  try {
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      id: first.encounterId,
+      type: RECOVERED_EVENT,
+      summary: `Recovered ${panels.length === 1 ? "a Last Stop panel" : panels.length + " Last Stop panels"} from ${first.place} on day ${first.day}. Steve’s Shed can make it into a table.`,
+      data: { panels },
+    });
+  } catch (error) {
+    if (!(await recoveryFiled(campaignId, first.encounterId))) throw error;
+  }
+}
 
 type Turned = { state: Skirmish; events: readonly SkirmishEvent[] };
 /** `kept`: everything so far is written down. `stuck`: it would not go, and waits to be told
@@ -102,7 +121,7 @@ export class FightKeeper {
     const { live, from, at: before, campaignId } = this;
     if (now.outcome) await this.settle(now);
     this.live = await saveLiveEncounter(
-      writtenOn(live, now, from),
+      writtenOn(live, now, from, this.day),
       ledgerOf({ campaignId, live, from, before, now, events }),
     );
     this.at = now;

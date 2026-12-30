@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import manifest from "../src/data/art/manifest.json" with { type: "json" };
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
@@ -675,6 +676,30 @@ async function moving(page: Page) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.locator(".nc-atlas")).toHaveAttribute("data-motion", "on");
 }
+
+test("a trip across sunrise frames the daytime destination at its painted focal point", async ({
+  page,
+}) => {
+  const { dialog, errors } = await openMap(page, "minute=359");
+  await moving(page);
+  await button(page, "Cab").click();
+  await dialog.getByRole("searchbox").fill("Chopper");
+  await dialog
+    .locator(".nc-results .nc-address")
+    .filter({ hasText: /^Chopper/ })
+    .first()
+    .click();
+  await dialog.locator(".nc-go").click();
+  const arrival = dialog.locator(".nc-film-art");
+  const { src, focalPoint } = manifest.sceneArt["life.venue.a2.day"];
+  await expect(arrival).toHaveAttribute("src", src);
+  await expect(arrival).toHaveCSS(
+    "object-position",
+    focalPoint.map((v) => v * 100 + "%").join(" "),
+  );
+  await button(page, "Skip travel animation").click();
+  expect(errors).toEqual([]);
+});
 
 test("cinematic travel waits for the receipt, follows the first leg and keeps the next one", async ({
   page,

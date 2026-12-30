@@ -81,8 +81,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
   character. The best furniture is out in the city, in six shops that never have the same things two weeks running, and
   what nobody sells turns up in a box by the door when something worth remembering happens. Nights there give back some of the Humanity chrome took, and one thing done there before a job helps once on it. A stray cat turns up at the door, and there is a robot dog for sale. People who like them come over, sit down and have opinions about the place. `/test-home` is the same thing with play money and no account.
-- At a shop's Counter, open **Talk the price down** and try a pitch in your own words. Review or
-  revise it for free before you choose whether to roll.
+- [Go shopping](docs/shopping-pilot/REVIEW.md) from Life. Follow a tip across town, ask The Swap
+  what helps a pinned friend, try a rifle against your current gun at Toggle’s Temple or see a lamp
+  in your own apartment at Steve’s Shed. Check stock for free. Try **Talk the price down** in
+  your own words and revise before rolling. A deposit reserves one item at the agreed price.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

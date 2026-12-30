@@ -88,6 +88,9 @@ export class Company {
     if (use === "fill") this.feedingAt = { item, t: 1.8 };
     if (use === "tease") this.throwDot(at, 0.9);
   }
+  get catSeat() {
+    return this.animals.get("cat")?.perchedOn;
+  }
   private readonly animals = new Map<Who, Animal>();
   dot: (Spot & { t: number; side: Spot }) | null = null;
   private feedingAt: { item: number; t: number } | null = null;
@@ -144,6 +147,14 @@ export class Company {
       }, 5200);
     }
     this.knock = 3.2;
+  }
+  /** In a preview no day passes and nothing can be brought home. */
+  displayDock() {
+    this.together();
+    const dog = this.animals.get("dog");
+    const perch =
+      dog && perchesIn(this.host.home, dog.pet).find((p) => p.item === dockIn(this.host.home)?.id);
+    if (dog && perch) dog.showDock(perch, this.startFor(dog.pet));
   }
   cameIn() {
     this.newDay();

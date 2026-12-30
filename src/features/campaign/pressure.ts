@@ -43,6 +43,8 @@ import {
   upsertClock,
   upsertFactionStanding,
   type CampaignClock,
+  type ClockUpsert,
+  type FactionUpsert,
   type CampaignEvent,
   type CampaignFaction,
   type Json,
@@ -207,15 +209,32 @@ export async function applyPressure(
   if (options.notAgainAfter && repeatsLastReport(reports, options.notAgainAfter)) {
     return { pressure: pressureFrom(await listClocks(campaignId)), moved: [] };
   }
-  const change = applyObservations(reports, {
-    heatMultiplier: options.districtKey ? heatMultiplier(options.districtKey) : 1,
-  });
-  if (!change.ticks.length && !change.standings.length) {
-    return { pressure: pressureFrom(await listClocks(campaignId)), moved: [] };
+  const plan = await pressurePlan(campaignId, reports, options.districtKey);
+  for (const clock of plan.clocks) await upsertClock(campaignId, clock);
+  for (const faction of plan.factions) await upsertFactionStanding(campaignId, faction);
+  if (plan.event) {
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      ...plan.event,
+      ...(options.beatId && { beat_id: options.beatId }),
+    });
   }
+  return { pressure: pressureFrom(await listClocks(campaignId)), moved: plan.moved };
+}
 
-  const beat = options.beatId ? { beat_id: options.beatId } : {};
-  const existing = pressureFrom(await listClocks(campaignId));
+/** A hot purchase takes the same consequences as a reported observation. Work them
+ * out before checkout so the money, exposure and ledger can all commit together. */
+export async function pressurePlan(
+  campaignId: string,
+  reports: ObservationReport[],
+  districtKey?: string | null,
+) {
+  const change = applyObservations(reports, {
+    heatMultiplier: districtKey ? heatMultiplier(districtKey) : 1,
+  });
+  const clocks: (ClockUpsert & { before: number | null })[] = [];
+  const factions: (FactionUpsert & { before: number | null })[] = [];
+  const existing = pressureFrom(change.ticks.length ? await listClocks(campaignId) : []);
   const byKey = new Map(existing.map((p) => [p.clock.key, p]));
   const moved: string[] = [];
 
@@ -230,7 +249,8 @@ export async function applyPressure(
     const after = tickClock(before, tick.delta);
     if (after.filled === before.filled) continue;
 
-    await upsertClock(campaignId, {
+    clocks.push({
+      before: byKey.get(after.key)?.clock.filled ?? null,
       clockKey: after.key,
       label: tick.definition.label,
       filled: after.filled,
@@ -241,14 +261,15 @@ export async function applyPressure(
     moved.push(`${tick.definition.label}: ${after.filled}/${after.segments}`);
   }
 
-  const factionRows = await listCampaignFactions(campaignId);
+  const factionRows = change.standings.length ? await listCampaignFactions(campaignId) : [];
   const current = new Map(standingsFrom(factionRows).map((s) => [s.factionId, s.standing]));
   for (const shift of change.standings) {
     const before = current.get(shift.factionId) ?? 0;
     const after = clampStanding(before + shift.delta);
     if (after === before) continue;
     const faction = getFaction(shift.factionId);
-    await upsertFactionStanding(campaignId, {
+    factions.push({
+      before: current.get(shift.factionId) ?? null,
       factionId: shift.factionId,
       name: faction.name,
       standing: after,
@@ -256,21 +277,18 @@ export async function applyPressure(
     moved.push(`${faction.name} now sees you as ${standingBand(after).label}.`);
   }
 
-  if (moved.length) {
-    await appendCampaignEvent({
-      campaign_id: campaignId,
-      type: "pressure_moved",
-      summary: moved.join(" · "),
-      data: {
-        notes: change.notes,
-        observations: reports.map((r) => r.observation),
-        signature: reportSignature(reports),
-      } as unknown as Json,
-      ...beat,
-    });
-  }
-
-  return { pressure: pressureFrom(await listClocks(campaignId)), moved };
+  const event = moved.length
+    ? {
+        type: "pressure_moved",
+        summary: moved.join(" · "),
+        data: {
+          notes: change.notes,
+          observations: reports.map((r) => r.observation),
+          signature: reportSignature(reports),
+        } as unknown as Json,
+      }
+    : null;
+  return { clocks, factions, moved, event };
 }
 
 // ---------------------------------------------------------------------------

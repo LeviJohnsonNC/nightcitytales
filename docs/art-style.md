@@ -172,6 +172,10 @@ Painterly cyberpunk character portrait for a game UI, rendered as a digital oil 
 
 #### `home-h3.png` — Steve, Steve's Shed
 
+The [shopping art record](shopping-art.json) has the final prompts, references, output paths
+and responsive widths for Steve at his bench, his two conversation paintings, Rabbit and
+Last Stop. The three new furniture thumbnails come from their in-game 3D models.
+
 ```text
 Painterly cyberpunk character portrait for a game UI, rendered as a digital oil painting with visible brush texture and a matte-painting finish. Not photorealistic, not a 3D render, not anime cel shading. High-end cinematic concept art quality, with the spirit of late-1980s and 1990s cyberpunk and Blade Runner-style neon noir, but grounded, human, and lived-in. Square, 1:1. Head and shoulders, the person behind their own counter or table, looking at the viewer as a customer walks up; the face sits in the upper-middle of the frame and fills about a third of it, and must still read when the picture is shown at 80 pixels. Their place is readable behind them but softer than they are. Grounded and lived-in: aging metal, grime, worn fabric, believable wear. No text, no readable signage, no logos, no watermarks, no captions, no collage, no weapons aimed at the camera. DO NOT let previous images influence the composition of this one. Subject: Steve, a broad, scarred man of fifty-four of mixed Japanese and Hispanic descent with a grey buzz cut and short beard, a welding mask pushed up on his head and an old chrome forearm showing below a rolled sleeve, holding a car headrest he has just re-covered and looking shyly proud of it. Behind him a workshop shed with half a sedan, falling sparks and a sofa made from its back seat. Palette: weld blue, spark orange, oily brown.
 ```

@@ -1,6 +1,8 @@
 /** What is under the Items button, and what is always working. */
 import { describe, expect, it } from "vitest";
+import local from "@/data/rules/counter-finds.json";
 import catalog from "@/data/rules/catalog.json";
+import { coverMaxHp } from "../../cover";
 import { seededRng } from "../../dice";
 import { tileKey, tilesFor, type Tile } from "../../grid";
 import {
@@ -13,6 +15,8 @@ import {
   groundOf,
   healsFor,
   itemOdds,
+  shieldFrom,
+  panelsLeft,
   itemOf,
   ITEMS,
   metresOf,
@@ -75,7 +79,9 @@ const me = (over: Partial<Parameters<typeof enlist>[0]>) =>
 
 describe("what comes along", () => {
   it("knows something real for everything it lists", () => {
-    const ids = new Set([...catalog.gear, ...catalog.cyberware].map((i: { id: string }) => i.id));
+    const ids = new Set(
+      [...catalog.gear, ...catalog.cyberware, ...local.gear].map((i: { id: string }) => i.id),
+    );
     for (const id of [...Object.keys(SKIRMISH.kit.items), ...Object.keys(SKIRMISH.kit.traits)])
       expect(ids.has(id), id).toBe(true);
     expect(new Set(Object.values(SKIRMISH.kit.items))).toEqual(new Set(ITEMS));
@@ -333,5 +339,96 @@ describe("always working", () => {
     expect(talkOdds({ ...s, talk: 14 }, s.fighters["foe_0"]!).tenths).toBeGreaterThan(
       talkOdds({ ...s, talk: 12 }, s.fighters["foe_0"]!).tenths,
     );
+  });
+});
+
+describe("salvage from the counter", () => {
+  it("puts each purchase into the fight as a consumable", () => {
+    expect(me({ gear: { rabbit: 1, last_stop: 2 } }).items).toMatchObject({ rabbit: 1, panel: 2 });
+  });
+  it("lets the crawler clear just one pin, with no movement", () => {
+    const pinned = but(having("rabbit"), "you", { pinnedBy: "foe_0" });
+    const s = but(pinned, "foe_1", {
+      role: "trigger",
+      side: "you",
+      pinnedBy: "foe_0",
+      tile: at(7),
+    });
+    for (const targetId of ["you", "foe_1"]) {
+      const { state, events } = act(s, use("rabbit", { targetId }));
+      expect(state.fighters[targetId]!.pinnedBy).toBeNull();
+      expect(state.fighters[targetId === "you" ? "foe_1" : "you"]!.pinnedBy).toBe("foe_0");
+      expect(state.fighters[targetId]!.tile).toEqual(s.fighters[targetId]!.tile);
+      expect([state.actions, state.items?.rabbit]).toEqual([s.actions - 1, 0]);
+      expect(did(events, "freed")).toEqual([{ type: "freed", id: targetId, rabbit: true }]);
+    }
+  });
+  it("refuses an unpinned target, a foe, or a companion behind a wall", () => {
+    const s = having("rabbit");
+    expect(refusal(s, use("rabbit"))).toBeTruthy();
+    expect(refusal(s, use("rabbit", { targetId: "foe_0" }))).toBeTruthy();
+    const friend = but(s, "foe_1", {
+      role: "trigger",
+      side: "you",
+      pinnedBy: "foe_0",
+      tile: at(11),
+    });
+    const arena = {
+      ...s.arena,
+      environment: {
+        ...s.arena.environment!,
+        structures: [
+          {
+            rect: { x: 17, y: 0, width: 2, height: 40 },
+            blocksShots: true,
+          },
+        ] as NonNullable<Skirmish["arena"]["environment"]>["structures"],
+      },
+    };
+    expect(refusal({ ...friend, arena }, use("rabbit", { targetId: "foe_1" }))).toMatch(/see/);
+    expect(s.items?.rabbit).toBe(1);
+  });
+  it("braces a panel once with real half cover for both sides", () => {
+    const s = having("panel");
+    const { state, events } = act(s, use("panel", { at: at(7) }));
+    expect([state.actions, state.items?.panel]).toEqual([s.actions - 1, 0]);
+    const piece = state.arena.cover!.at(-1)!;
+    expect(did(events, "braced")[0]?.coverId).toBe(piece.id);
+    const ground = groundOf(state.arena, state.cover);
+    expect(ground.blocked.has(tileKey(at(7)))).toBe(true);
+    for (const [a, b] of [
+      [OPEN, at(8)],
+      [at(8), OPEN],
+    ] as const)
+      expect(shieldFrom(ground, a, b)).toEqual({ level: "half", coverId: piece.id });
+    expect(panelsLeft(state)).toEqual([]);
+    const won = { ...state, outcome: "won" as const };
+    expect(panelsLeft(won)[0]?.damage).toBe(0);
+    expect(panelsLeft({ ...won, cover: { [piece.id]: 3 } })[0]?.damage).toBe(3);
+    const broken = { [piece.id]: coverMaxHp(piece) };
+    expect(groundOf(state.arena, broken).blocked.has(tileKey(at(7)))).toBe(false);
+    expect(panelsLeft({ ...won, cover: broken })).toEqual([]);
+    expect(panelsLeft({ ...won, outcome: "lost" })).toEqual([]);
+    expect(panelsLeft({ ...won, outcome: "left" })).toEqual([]);
+  });
+  it("protects occupied squares, exits, routes and objectives", () => {
+    const s = having("panel");
+    const target = use("panel", { at: at(7) });
+    expect(refusal(s, use("panel", { at: at(8) }))).toBeTruthy();
+    expect(refusal(but(s, "foe_1", { tile: at(7) }), target)).toBeTruthy();
+    expect(
+      refusal({ ...s, exit: { label: "out", tiles: [at(7)], yours: true } }, target),
+    ).toBeTruthy();
+    expect(refusal({ ...s, stash: at(7) }, target)).toBeTruthy();
+    const wall = (n: number, y: number, h: number) => ({
+      id: "wall" + n,
+      label: "Wall",
+      thickness: "thick" as const,
+      material: "steel",
+      rect: { x: 14, y, width: 2, height: h },
+    });
+    const arena = { ...s.arena, cover: [wall(0, 0, 12), wall(1, 14, 46)] };
+    expect(refusal({ ...s, arena }, target)).toMatch(/cut off/);
+    expect(s.arena.cover).toEqual([]);
   });
 });

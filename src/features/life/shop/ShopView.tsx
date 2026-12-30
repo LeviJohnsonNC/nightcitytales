@@ -5,48 +5,42 @@
  * screen's main column in place of the scene (`LifeScreen`).
  */
 import { useMemo } from "react";
-import { DEFAULT_START, nearestShops, type TravelMode } from "@/engine";
+import { homeOf } from "@/features/campaign/home";
+import { DEFAULT_START, nearestShops, travelMinutes, type TravelMode } from "@/engine";
 import { uploadedAsset } from "@/features/chargen/art";
-import { PLACE_DOSSIERS } from "@/features/atlas/placeDossiers";
+import { placeImage, placeThumb } from "./shopViewModel";
 import type { LifeBundle } from "../lifeOps";
 import { useShop } from "../useShop";
 import { CounterView } from "./CounterView";
 import type { Talk } from "../TalkAcross";
 
-/** A place's painting, the wide cut, or null when it has none. */
-export function placeImage(placeKey: string): string | null {
-  const slug = PLACE_DOSSIERS[placeKey]?.image;
-  return slug ? `/images/places/${slug}.webp` : null;
-}
-
-/** The small cut, for thumbnails. */
-export function placeThumb(placeKey: string): string | null {
-  const slug = PLACE_DOSSIERS[placeKey]?.image;
-  return slug ? `/images/places/${slug}-640.webp` : null;
-}
-
 export function ShopView({
   bundle,
   onClose,
+  goHome,
   onTravel,
   travelBusy = false,
   travelMode,
   onTalk,
   talk,
   vendorId = null,
+  fromLead,
 }: {
   bundle: LifeBundle;
   /** The seller to open on, when the story asked for one. */
   vendorId?: string | null;
+  fromLead?: string | undefined;
   /** Talk across the counter without leaving it. */
   talk?: Talk | undefined;
   onClose: () => void;
+  goHome?: () => void;
   onTravel?: ((placeKey: string) => void) | undefined;
   travelBusy?: boolean;
   travelMode?: TravelMode | undefined;
   onTalk?: (() => void) | undefined;
 }) {
   const shop = useShop(bundle, true, vendorId);
+  const home = homeOf(bundle);
   const from = bundle.campaign.location_key ?? DEFAULT_START;
   const near = useMemo(() => nearestShops(from, travelMode), [from, travelMode]);
   // A seller at a place shows that place; the fixer and an unpictured place
@@ -64,6 +58,12 @@ export function ShopView({
   return (
     <CounterView
       shop={counter}
+      fromLead={shop.vendor.id === vendorId ? fromLead : undefined}
+      delivery={
+        goHome && bundle.homeRoom && shop.message?.delivery
+          ? { go: goHome, minutes: home.here ? 0 : travelMinutes(from, home.at, travelMode) }
+          : undefined
+      }
       image={image}
       near={near}
       imageOf={placeThumb}

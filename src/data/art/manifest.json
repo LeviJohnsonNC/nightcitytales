@@ -2452,6 +2452,16 @@
       "alt": "Toggle, conversation portrait 3",
       "focalPoint": [0.5, 0.32]
     },
+    "life.keeper.home-h3.2": {
+      "src": "/images/keepers/home-h3-2.webp",
+      "alt": "Steve listening across his workbench at the Shed",
+      "focalPoint": [0.5, 0.28]
+    },
+    "life.keeper.home-h3.3": {
+      "src": "/images/keepers/home-h3-3.webp",
+      "alt": "Steve laughing under his raised welding visor",
+      "focalPoint": [0.5, 0.4]
+    },
     "life.room.bar.lamps.filthy": {
       "src": "/images/life-wave-four-v1/bar-lamps-filthy.webp",
       "alt": "Bar interior, lamps light, filthy condition",
@@ -5641,6 +5651,1006 @@
       "src": "/images/life-jobs-v1/x6-night.webp",
       "alt": "A task lamp lights the empty chair beneath tomato vines and a violet grow light",
       "focalPoint": [0.61, 0.52]
+    },
+    "life.room.bar.dark.filthy": {
+      "src": "/images/life-jobs-v2/bar-dark-filthy.webp",
+      "alt": "A tiny light glints on beer taps and cocktail umbrellas in a filthy bar.",
+      "focalPoint": [0.54, 0.44]
+    },
+    "life.room.bar.neon.ruined": {
+      "src": "/images/life-jobs-v2/bar-neon-ruined.webp",
+      "alt": "A blue neon fish hangs over a broken red bar and twisted stools.",
+      "focalPoint": [0.8, 0.14]
+    },
+    "life.room.bar.white.ruined": {
+      "src": "/images/life-jobs-v2/bar-white-ruined.webp",
+      "alt": "White tubes shine on stools knocked loose from the damaged bar.",
+      "focalPoint": [0.55, 0.67]
+    },
+    "life.room.bedsit.dark.filthy": {
+      "src": "/images/life-jobs-v2/bedsit-dark-filthy.webp",
+      "alt": "A dim bedside light catches the mess between a cramped bunk and a sink full of dishes.",
+      "focalPoint": [0.48, 0.48]
+    },
+    "life.room.bedsit.neon.ruined": {
+      "src": "/images/life-jobs-v2/bedsit-neon-ruined.webp",
+      "alt": "A glowing pink tube outlines a broken wall bed beside a battered kitchenette.",
+      "focalPoint": [0.46, 0.4]
+    },
+    "life.room.bedsit.white.ruined": {
+      "src": "/images/life-jobs-v2/bedsit-white-ruined.webp",
+      "alt": "A battered yellow fridge stands among the remains of a tiny one-room home.",
+      "focalPoint": [0.55, 0.47]
+    },
+    "life.room.chapel.dark.filthy": {
+      "src": "/images/life-jobs-v2/chapel-dark-filthy.webp",
+      "alt": "Votive candles light two wings made of salvaged metal over the littered floor of a dark chapel.",
+      "focalPoint": [0.61, 0.03]
+    },
+    "life.room.chapel.lamps.ruined": {
+      "src": "/images/life-jobs-v2/chapel-lamps-ruined.webp",
+      "alt": "Warm bulbs hang in a broken brass ring behind the cracked altar.",
+      "focalPoint": [0.63, 0.44]
+    },
+    "life.room.chapel.neon.ruined": {
+      "src": "/images/life-jobs-v2/chapel-neon-ruined.webp",
+      "alt": "Magenta light shines through a broken rose window onto fallen pews.",
+      "focalPoint": [0.57, 0.14]
+    },
+    "life.room.chapel.white.ruined": {
+      "src": "/images/life-jobs-v2/chapel-white-ruined.webp",
+      "alt": "White light crosses a cracked stone altar and broken benches.",
+      "focalPoint": [0.54, 0.44]
+    },
+    "life.room.clinic.dark.ruined": {
+      "src": "/images/life-jobs-v2/clinic-dark-ruined.webp",
+      "alt": "A low bulb picks out a broken chair and scattered fittings in a dark clinic.",
+      "focalPoint": [0.56, 0.54]
+    },
+    "life.room.clinic.lamps.ruined": {
+      "src": "/images/life-jobs-v2/clinic-lamps-ruined.webp",
+      "alt": "Warm task lamps illuminate a torn treatment chair and broken equipment.",
+      "focalPoint": [0.63, 0.45]
+    },
+    "life.room.clinic.neon.ruined": {
+      "src": "/images/life-jobs-v2/clinic-neon-ruined.webp",
+      "alt": "A violet scanner hoop surrounds a damaged chair in a wrecked implant clinic.",
+      "focalPoint": [0.57, 0.41]
+    },
+    "life.room.clinic.white.ruined": {
+      "src": "/images/life-jobs-v2/clinic-white-ruined.webp",
+      "alt": "A damaged surgery chair sits under hard white lights beside torn-open cabinets.",
+      "focalPoint": [0.51, 0.42]
+    },
+    "life.room.den.dark.filthy": {
+      "src": "/images/life-jobs-v2/den-dark-filthy.webp",
+      "alt": "A candle burns beside a discarded visor and cans on a filthy basement table.",
+      "focalPoint": [0.46, 0.77]
+    },
+    "life.room.den.neon.ruined": {
+      "src": "/images/life-jobs-v2/den-neon-ruined.webp",
+      "alt": "Water surrounds a scorched card table and a tipped chair under neon strips.",
+      "focalPoint": [0.59, 0.51]
+    },
+    "life.room.den.white.ruined": {
+      "src": "/images/life-jobs-v2/den-white-ruined.webp",
+      "alt": "Rubble from a broken arch covers the end of a meeting table under white lamps.",
+      "focalPoint": [0.58, 0.44]
+    },
+    "life.room.diner.dark.filthy": {
+      "src": "/images/life-jobs-v2/diner-dark-filthy.webp",
+      "alt": "Stacked dishes glow inside a greasy warmer at a dim lunch counter.",
+      "focalPoint": [0.53, 0.39]
+    },
+    "life.room.diner.neon.ruined": {
+      "src": "/images/life-jobs-v2/diner-neon-ruined.webp",
+      "alt": "Green strips glow under the crumpled counter of a ruined noodle diner.",
+      "focalPoint": [0.58, 0.11]
+    },
+    "life.room.diner.white.ruined": {
+      "src": "/images/life-jobs-v2/diner-white-ruined.webp",
+      "alt": "White ceiling lights reveal a crumpled diner grill below a broken hood.",
+      "focalPoint": [0.57, 0.49]
+    },
+    "life.room.firehall.dark.ruined": {
+      "src": "/images/life-jobs-v2/firehall-dark-ruined.webp",
+      "alt": "A single lantern picks out a battered helmet and hose in a dark fire station.",
+      "focalPoint": [0.57, 0.95]
+    },
+    "life.room.firehall.lamps.ruined": {
+      "src": "/images/life-jobs-v2/firehall-lamps-ruined.webp",
+      "alt": "A worn fire engine stands by a battered table, hose and broken pole under warm lamps.",
+      "focalPoint": [0.35, 0.5]
+    },
+    "life.room.firehall.neon.ruined": {
+      "src": "/images/life-jobs-v2/firehall-neon-ruined.webp",
+      "alt": "Red and sea-green light washes over a crushed rescue engine and broken gate.",
+      "focalPoint": [0.62, 0.39]
+    },
+    "life.room.firehall.white.ruined": {
+      "src": "/images/life-jobs-v2/firehall-white-ruined.webp",
+      "alt": "White panels light a derelict fire engine propped on blocks in a ruined bay.",
+      "focalPoint": [0.49, 0.37]
+    },
+    "life.room.flat.dark.filthy": {
+      "src": "/images/life-jobs-v2/flat-dark-filthy.webp",
+      "alt": "A heavy headset trails cables past a stained sofa and discarded food cartons in a dark flat.",
+      "focalPoint": [0.55, 0.87]
+    },
+    "life.room.flat.neon.ruined": {
+      "src": "/images/life-jobs-v2/flat-neon-ruined.webp",
+      "alt": "Red signs glow across a wrecked flat high above the city.",
+      "focalPoint": [0.4, 0.46]
+    },
+    "life.room.flat.white.ruined": {
+      "src": "/images/life-jobs-v2/flat-white-ruined.webp",
+      "alt": "White light catches an armchair beside the broken wall of a gutted flat.",
+      "focalPoint": [0.55, 0.44]
+    },
+    "life.room.hospital.dark.ruined": {
+      "src": "/images/life-jobs-v2/hospital-dark-ruined.webp",
+      "alt": "A small battery light glimmers between wrecked hospital beds.",
+      "focalPoint": [0.4, 0.46]
+    },
+    "life.room.hospital.lamps.ruined": {
+      "src": "/images/life-jobs-v2/hospital-lamps-ruined.webp",
+      "alt": "Warm wall lamps reveal damaged beds and a fallen trolley.",
+      "focalPoint": [0.46, 0.45]
+    },
+    "life.room.hospital.neon.ruined": {
+      "src": "/images/life-jobs-v2/hospital-neon-ruined.webp",
+      "alt": "Turquoise and pink light falls over a wrecked ward and its tilted surgical lamp.",
+      "focalPoint": [0.56, 0.4]
+    },
+    "life.room.hospital.white.ruined": {
+      "src": "/images/life-jobs-v2/hospital-white-ruined.webp",
+      "alt": "Stark lights reveal a damaged operating theatre and ward beyond.",
+      "focalPoint": [0.62, 0.41]
+    },
+    "life.room.hostel.dark.filthy": {
+      "src": "/images/life-jobs-v2/hostel-dark-filthy.webp",
+      "alt": "Dim light reaches unmade bunks and discarded food containers behind torn curtains.",
+      "focalPoint": [0.61, 0.51]
+    },
+    "life.room.hostel.lamps.ruined": {
+      "src": "/images/life-jobs-v2/hostel-lamps-ruined.webp",
+      "alt": "Warm bunk lights catch a broken ladder and torn bedding.",
+      "focalPoint": [0.57, 0.43]
+    },
+    "life.room.hostel.neon.ruined": {
+      "src": "/images/life-jobs-v2/hostel-neon-ruined.webp",
+      "alt": "Cyan light traces the split rims of a row of sleeping pods.",
+      "focalPoint": [0.59, 0.41]
+    },
+    "life.room.hostel.white.ruined": {
+      "src": "/images/life-jobs-v2/hostel-white-ruined.webp",
+      "alt": "A white ceiling light reveals a fallen tank and crushed bunks.",
+      "focalPoint": [0.45, 0.4]
+    },
+    "life.room.hotel.dark.filthy": {
+      "src": "/images/life-jobs-v2/hotel-dark-filthy.webp",
+      "alt": "Dirty mugs are stacked beside a grimy check-in terminal in a dim hotel.",
+      "focalPoint": [0.51, 0.47]
+    },
+    "life.room.hotel.lamps.ruined": {
+      "src": "/images/life-jobs-v2/hotel-lamps-ruined.webp",
+      "alt": "A crooked chandelier and leaning baggage cart frame a battered hotel desk.",
+      "focalPoint": [0.58, 0.31]
+    },
+    "life.room.hotel.neon.ruined": {
+      "src": "/images/life-jobs-v2/hotel-neon-ruined.webp",
+      "alt": "Pink and green tubes light a hotel lobby strewn with broken glass.",
+      "focalPoint": [0.53, 0.35]
+    },
+    "life.room.hotel.white.ruined": {
+      "src": "/images/life-jobs-v2/hotel-white-ruined.webp",
+      "alt": "Harsh white light shines from a smashed hotel counter toward a damaged hallway.",
+      "focalPoint": [0.49, 0.47]
+    },
+    "life.room.landing.dark.filthy": {
+      "src": "/images/life-jobs-v2/landing-dark-filthy.webp",
+      "alt": "One dim light reaches the rubbish piled outside the apartment doors.",
+      "focalPoint": [0.51, 0.75]
+    },
+    "life.room.landing.neon.ruined": {
+      "src": "/images/life-jobs-v2/landing-neon-ruined.webp",
+      "alt": "Neon spills across broken stairs and exposed apartment doors.",
+      "focalPoint": [0.47, 0.4]
+    },
+    "life.room.landing.white.ruined": {
+      "src": "/images/life-jobs-v2/landing-white-ruined.webp",
+      "alt": "Exposed wires spill from broken mail lockers on a brightly lit landing.",
+      "focalPoint": [0.45, 0.39]
+    },
+    "life.room.office.dark.filthy": {
+      "src": "/images/life-jobs-v2/office-dark-filthy.webp",
+      "alt": "A desk lamp lights food cartons, dusty monitors and papers in a filthy office.",
+      "focalPoint": [0.51, 0.45]
+    },
+    "life.room.office.lamps.ruined": {
+      "src": "/images/life-jobs-v2/office-lamps-ruined.webp",
+      "alt": "Green desk lamps glow beside fallen filing cabinets in a damaged office.",
+      "focalPoint": [0.41, 0.46]
+    },
+    "life.room.office.neon.ruined": {
+      "src": "/images/life-jobs-v2/office-neon-ruined.webp",
+      "alt": "Neon lights the cables spilling from a damaged office workstation.",
+      "focalPoint": [0.54, 0.48]
+    },
+    "life.room.office.white.ruined": {
+      "src": "/images/life-jobs-v2/office-white-ruined.webp",
+      "alt": "A broken white strip light hangs above a desk against peeling red plaster.",
+      "focalPoint": [0.54, 0.38]
+    },
+    "life.room.police.dark.ruined": {
+      "src": "/images/life-jobs-v2/police-dark-ruined.webp",
+      "alt": "A lone orange light casts the shadows of twisted cell bars across a wrecked police station.",
+      "focalPoint": [0.57, 0.33]
+    },
+    "life.room.police.lamps.ruined": {
+      "src": "/images/life-jobs-v2/police-lamps-ruined.webp",
+      "alt": "Warm lamps light the broken duty desk and a cell door hanging off its hinges.",
+      "focalPoint": [0.59, 0.47]
+    },
+    "life.room.police.neon.ruined": {
+      "src": "/images/life-jobs-v2/police-neon-ruined.webp",
+      "alt": "Red and blue strips light the damaged duty booth and bent bars.",
+      "focalPoint": [0.59, 0.46]
+    },
+    "life.room.police.white.ruined": {
+      "src": "/images/life-jobs-v2/police-white-ruined.webp",
+      "alt": "White strip lights fall across bent bars and a toppled booking desk.",
+      "focalPoint": [0.57, 0.49]
+    },
+    "life.room.shop.dark.filthy": {
+      "src": "/images/life-jobs-v2/shop-dark-filthy.webp",
+      "alt": "An amber bulb lights an old scale amid boxes and coils of wire.",
+      "focalPoint": [0.4, 0.39]
+    },
+    "life.room.shop.neon.ruined": {
+      "src": "/images/life-jobs-v2/shop-neon-ruined.webp",
+      "alt": "A loose washer drum rests beneath torn pink tubing in a ruined laundry.",
+      "focalPoint": [0.42, 0.68]
+    },
+    "life.room.shop.white.ruined": {
+      "src": "/images/life-jobs-v2/shop-white-ruined.webp",
+      "alt": "A bent shutter has crushed the pawnshop counter beneath a white tube light.",
+      "focalPoint": [0.49, 0.5]
+    },
+    "life.room.workshop.dark.filthy": {
+      "src": "/images/life-jobs-v2/workshop-dark-filthy.webp",
+      "alt": "A bare inspection light picks out oily rags and gears on a cluttered bench.",
+      "focalPoint": [0.45, 0.42]
+    },
+    "life.room.workshop.neon.ruined": {
+      "src": "/images/life-jobs-v2/workshop-neon-ruined.webp",
+      "alt": "A bicycle frame encloses the view of a wrecked motorbike under broken neon.",
+      "focalPoint": [0.53, 0.37]
+    },
+    "life.room.workshop.white.ruined": {
+      "src": "/images/life-jobs-v2/workshop-white-ruined.webp",
+      "alt": "A damaged industrial arm hangs above an inspection pit under a white strip light.",
+      "focalPoint": [0.37, 0.25]
+    },
+    "life.venue.a10.day": {
+      "src": "/images/life-jobs-v2/a10-day.webp",
+      "alt": "Fresh basil and silver domes sit beneath an arch overlooking the city at Paradiso Terrestre.",
+      "focalPoint": [0.25, 0.56]
+    },
+    "life.venue.a11.day": {
+      "src": "/images/life-jobs-v2/a11-day.webp",
+      "alt": "A small service robot sits in a repair cradle above the busy bar at Short Circuit.",
+      "focalPoint": [0.28, 0.4]
+    },
+    "life.venue.a12.day": {
+      "src": "/images/life-jobs-v2/a12-day.webp",
+      "alt": "Red booths and old photographs surround a sunny table at Soprano’s.",
+      "focalPoint": [0.47, 0.46]
+    },
+    "life.venue.a13.day": {
+      "src": "/images/life-jobs-v2/a13-day.webp",
+      "alt": "A black jacket opens over bronze armor scales at the tailor’s sunlit cutting table.",
+      "focalPoint": [0.99, 0.29]
+    },
+    "life.venue.a14.day": {
+      "src": "/images/life-jobs-v2/a14-day.webp",
+      "alt": "Sun catches a plaster saint and the service bell among old pharmacy bottles.",
+      "focalPoint": [0.43, 0.22]
+    },
+    "life.venue.a2.day": {
+      "src": "/images/life-jobs-v2/a2-day.webp",
+      "alt": "Daylight catches the old grinder and chilled bottles at Chopper’s.",
+      "focalPoint": [0.15, 0.065]
+    },
+    "life.venue.a4.day": {
+      "src": "/images/life-jobs-v2/a4-day.webp",
+      "alt": "Sunlight crosses a courtyard of stacked sleeping cubes in a converted brick building.",
+      "focalPoint": [0.54, 0.41]
+    },
+    "life.venue.a5.day": {
+      "src": "/images/life-jobs-v2/a5-day.webp",
+      "alt": "Pink balconies overlook bright arcade cabinets and the harbor at Danger Gal housing.",
+      "focalPoint": [0.64, 0.4]
+    },
+    "life.venue.a6.day": {
+      "src": "/images/life-jobs-v2/a6-day.webp",
+      "alt": "A pink clock crowns the art deco detective agency above a busy walkway.",
+      "focalPoint": [0.53, 0.02]
+    },
+    "life.venue.a7.day": {
+      "src": "/images/life-jobs-v2/a7-day.webp",
+      "alt": "Shamrock glass casts green light over the booths and brass taps at Fiddler’s Green.",
+      "focalPoint": [0.67, 0.31]
+    },
+    "life.venue.a8.day": {
+      "src": "/images/life-jobs-v2/a8-day.webp",
+      "alt": "Light from the high windows falls across green felt and a brass cue rest at Greta’s.",
+      "focalPoint": [0.44, 0.57]
+    },
+    "life.venue.b1.day": {
+      "src": "/images/life-jobs-v2/b1-day.webp",
+      "alt": "A slit of daylight crosses frosted glass and steel drawers at the Afterlife’s empty bar.",
+      "focalPoint": [0.32, 0.49]
+    },
+    "life.venue.b10.day": {
+      "src": "/images/life-jobs-v2/b10-day.webp",
+      "alt": "Water spills from a chrome sphere by the spa pool overlooking the marina.",
+      "focalPoint": [0.99, 0.04]
+    },
+    "life.venue.b11.day": {
+      "src": "/images/life-jobs-v2/b11-day.webp",
+      "alt": "A red and white armored ambulance waits at the open dispatch bay.",
+      "focalPoint": [0.5, 0.62]
+    },
+    "life.venue.b12.day": {
+      "src": "/images/life-jobs-v2/b12-day.webp",
+      "alt": "Sunlight filters into the atrium between TravlStay’s stacked rooms and a food stall.",
+      "focalPoint": [0.45, 0.5]
+    },
+    "life.venue.b13.day": {
+      "src": "/images/life-jobs-v2/b13-day.webp",
+      "alt": "The curved Ziggurat tower hangs above planted terraces and the sunlit marina.",
+      "focalPoint": [0.54, 0.36]
+    },
+    "life.venue.b14.day": {
+      "src": "/images/life-jobs-v2/b14-day.webp",
+      "alt": "Daylight shines past a ship’s bell, coils of rope and the crowded counter at Ruggels Way Surplus.",
+      "focalPoint": [0.64, 0.21]
+    },
+    "life.venue.b2.day": {
+      "src": "/images/life-jobs-v2/b2-day.webp",
+      "alt": "Steam rises from bowls beneath the glowing horns and blue tank at Buffalo’s.",
+      "focalPoint": [0.57, 0.33]
+    },
+    "life.venue.b4.day": {
+      "src": "/images/life-jobs-v2/b4-day.webp",
+      "alt": "Sunlight plays on gold cups and orchids in the empty salon beside the baths.",
+      "focalPoint": [0.46, 0.7]
+    },
+    "life.venue.b5.day": {
+      "src": "/images/life-jobs-v2/b5-day.webp",
+      "alt": "A painted face overlooks a bronze head wrapped in violet light at GraffitiX.",
+      "focalPoint": [0.4, 0.37]
+    },
+    "life.venue.b6.day": {
+      "src": "/images/life-jobs-v2/b6-day.webp",
+      "alt": "Cobalt pendants and a painted moon frame a sunlit table at La Lune Blue.",
+      "focalPoint": [0.96, 0.04]
+    },
+    "life.venue.b8.day": {
+      "src": "/images/life-jobs-v2/b8-day.webp",
+      "alt": "Scarves hang from colorful sleeping cubes opposite the stadium.",
+      "focalPoint": [0.54, 0.42]
+    },
+    "life.venue.c2.day": {
+      "src": "/images/life-jobs-v2/c2-day.webp",
+      "alt": "Fruit projections glow across the glass supermarket below the Continental Brands offices.",
+      "focalPoint": [0.41, 0.42]
+    },
+    "life.venue.c3.day": {
+      "src": "/images/life-jobs-v2/c3-day.webp",
+      "alt": "Curved windows follow the brainlike folds of the Cortex Complex in daylight.",
+      "focalPoint": [0.5, 0.46]
+    },
+    "life.venue.c4.day": {
+      "src": "/images/life-jobs-v2/c4-day.webp",
+      "alt": "Violet lights and a projected blue skyline shine through the three-story glass wall at Delirium.",
+      "focalPoint": [0.52, 0.43]
+    },
+    "life.venue.c6.day": {
+      "src": "/images/life-jobs-v2/c6-day.webp",
+      "alt": "A brass lamp and leather chairs catch the sun in The Ledger’s marble bar.",
+      "focalPoint": [0.49, 0.55]
+    },
+    "life.venue.c7.day": {
+      "src": "/images/life-jobs-v2/c7-day.webp",
+      "alt": "Sunlight reaches a waiting treatment couch and articulated lamp in the Quiet Room.",
+      "focalPoint": [0.89, 0.04]
+    },
+    "life.venue.d2.night": {
+      "src": "/images/life-jobs-v2/d2-night.webp",
+      "alt": "Red beacons mark the skeletal broadcast tower above blue nighttime haze.",
+      "focalPoint": [0.39, 0.47]
+    },
+    "life.venue.d3.day": {
+      "src": "/images/life-jobs-v2/d3-day.webp",
+      "alt": "Work lights reach across the empty underground range and its damp access tunnel.",
+      "focalPoint": [0.39, 0.4]
+    },
+    "life.venue.d4.day": {
+      "src": "/images/life-jobs-v2/d4-day.webp",
+      "alt": "Sun cuts across the exposed walkways and speaker stacks of Totentanz high above the ruins.",
+      "focalPoint": [0.19, 0.13]
+    },
+    "life.venue.d5.day": {
+      "src": "/images/life-jobs-v2/d5-day.webp",
+      "alt": "A chandelier fitted with work lights hangs over the empty chair in a ruined tower lobby.",
+      "focalPoint": [0.65, 0.28]
+    },
+    "life.venue.e2.day": {
+      "src": "/images/life-jobs-v2/e2-day.webp",
+      "alt": "A patched pickup sits beside the open doorway of Chrome Cross in Little China.",
+      "focalPoint": [0.79, 0.51]
+    },
+    "life.venue.e3.day": {
+      "src": "/images/life-jobs-v2/e3-day.webp",
+      "alt": "Morning light reaches the dartboard and medal cases in Little China’s Forlorn Hope.",
+      "focalPoint": [0.21, 0.47]
+    },
+    "life.venue.e5.day": {
+      "src": "/images/life-jobs-v2/e5-day.webp",
+      "alt": "Baskets and washing hang over a busy market beneath the balconies of Prosperity Gardens.",
+      "focalPoint": [0.39, 0.51]
+    },
+    "life.venue.e6.day": {
+      "src": "/images/life-jobs-v2/e6-day.webp",
+      "alt": "A tea seller pours a steaming cup beside a golden cat and rows of herbs at Auntie Mei’s.",
+      "focalPoint": [0.18, 0.62]
+    },
+    "life.venue.e7.day": {
+      "src": "/images/life-jobs-v2/e7-day.webp",
+      "alt": "Sunlight flashes on jade, old cameras and a hanging tooth at Dragon’s Tooth Pawn.",
+      "focalPoint": [0.75, 0.12]
+    },
+    "life.venue.f10.day": {
+      "src": "/images/life-jobs-v2/f10-day.webp",
+      "alt": "A projection of a mechanical eye glows above the empty chair and lecture benches at the Annex.",
+      "focalPoint": [0.81, 0.23]
+    },
+    "life.venue.f11.day": {
+      "src": "/images/life-jobs-v2/f11-day.webp",
+      "alt": "A tiny robot in a party hat shares The Co-Op’s counter with a jumble of electronics.",
+      "focalPoint": [0.58, 0.39]
+    },
+    "life.venue.f2.day": {
+      "src": "/images/life-jobs-v2/f2-day.webp",
+      "alt": "Tree-filled terraces rise beneath the sunlit glass dome of Sphere Alpha.",
+      "focalPoint": [0.59, 0.04]
+    },
+    "life.venue.f3.day": {
+      "src": "/images/life-jobs-v2/f3-day.webp",
+      "alt": "Crimson banners and winged stone figures frame the steps of Night City Symphony Hall.",
+      "focalPoint": [0.37, 0.27]
+    },
+    "life.venue.f5.day": {
+      "src": "/images/life-jobs-v2/f5-day.webp",
+      "alt": "An outdoor pool table and patched couches overlook the skyline at Parkside Living.",
+      "focalPoint": [0.68, 0.9]
+    },
+    "life.venue.f8.day": {
+      "src": "/images/life-jobs-v2/f8-day.webp",
+      "alt": "Morning sun catches the compact student rooms and glass lounge at University Cubes.",
+      "focalPoint": [0.53, 0.32]
+    },
+    "life.venue.f9.day": {
+      "src": "/images/life-jobs-v2/f9-day.webp",
+      "alt": "Afternoon sun falls across mismatched sofas and a glowing tabletop at Yewtree.",
+      "focalPoint": [0.56, 0.5]
+    },
+    "life.venue.g1.day": {
+      "src": "/images/life-jobs-v2/g1-day.webp",
+      "alt": "Sunlight runs down the columns of 1st Night City Bank to the glass doors.",
+      "focalPoint": [0.54, 0.19]
+    },
+    "life.venue.g10.day": {
+      "src": "/images/life-jobs-v2/g10-day.webp",
+      "alt": "Black glass and gold trim frame the sunlit entrance of the twin Thurgood Towers.",
+      "focalPoint": [0.57, 0.52]
+    },
+    "life.venue.g12.day": {
+      "src": "/images/life-jobs-v2/g12-day.webp",
+      "alt": "A plain gray office block sits between bright advertising towers at Raven Microcybernetics.",
+      "focalPoint": [0.54, 0.34]
+    },
+    "life.venue.g13.day": {
+      "src": "/images/life-jobs-v2/g13-day.webp",
+      "alt": "Morning light finds a few clubgoers and a cleaning robot on Seafoam’s steps.",
+      "focalPoint": [0.65, 0.59]
+    },
+    "life.venue.g14.day": {
+      "src": "/images/life-jobs-v2/g14-day.webp",
+      "alt": "A silver tree sits on the black reception counter above the city at Ardent & Pryce.",
+      "focalPoint": [0.76, 0.39]
+    },
+    "life.venue.g15.day": {
+      "src": "/images/life-jobs-v2/g15-day.webp",
+      "alt": "A marble bust in a tiny armored vest stands beside sample books at Gentry & Blake.",
+      "focalPoint": [0.25, 0.34]
+    },
+    "life.venue.g2.day": {
+      "src": "/images/life-jobs-v2/g2-day.webp",
+      "alt": "Clear breathing masks hang above a white counter overlooking the smog at Air.",
+      "focalPoint": [0.41, 0.23]
+    },
+    "life.venue.g3.day": {
+      "src": "/images/life-jobs-v2/g3-day.webp",
+      "alt": "A worn bear head hangs above the taps and a pair of charging gloves at Bear’s.",
+      "focalPoint": [0.88, 0.02]
+    },
+    "life.venue.g5.day": {
+      "src": "/images/life-jobs-v2/g5-day.webp",
+      "alt": "An armored transport passes the tiered concrete towers of the first police precinct.",
+      "focalPoint": [0.77, 0.47]
+    },
+    "life.venue.g6.day": {
+      "src": "/images/life-jobs-v2/g6-day.webp",
+      "alt": "A silver platform hangs among fractured blue reflections on the empty floor of Club Atlantis.",
+      "focalPoint": [0.41, 0.23]
+    },
+    "life.venue.g7.day": {
+      "src": "/images/life-jobs-v2/g7-day.webp",
+      "alt": "Gold doors and dark balconies curve around the sunlit corner of Glenlife Perfected.",
+      "focalPoint": [0.61, 0.54]
+    },
+    "life.venue.g8.day": {
+      "src": "/images/life-jobs-v2/g8-day.webp",
+      "alt": "The Hall of Justice casts a deep shadow over two statues and a crowd on the steps.",
+      "focalPoint": [0.35, 0.4]
+    },
+    "life.venue.g9.day": {
+      "src": "/images/life-jobs-v2/g9-day.webp",
+      "alt": "Steam curls from a cup beside the copper coffee pot at Kasim’s.",
+      "focalPoint": [0.77, 0.71]
+    },
+    "life.venue.h1.day": {
+      "src": "/images/life-jobs-v2/h1-day.webp",
+      "alt": "A glass lift and bright entrance stand out against the armored facade of Crisis Medical Center.",
+      "focalPoint": [0.61, 0.33]
+    },
+    "life.venue.h2.day": {
+      "src": "/images/life-jobs-v2/h2-day.webp",
+      "alt": "A dark aircar floats by the golden marquee and red carpet of Highcourt Plaza.",
+      "focalPoint": [0.39, 0.62]
+    },
+    "life.venue.h4.day": {
+      "src": "/images/life-jobs-v2/h4-day.webp",
+      "alt": "Baskets of produce and a glowing cooler crowd the sunny front of Mrs. Suzuki’s Bodega.",
+      "focalPoint": [0.48, 0.63]
+    },
+    "life.venue.h6.day": {
+      "src": "/images/life-jobs-v2/h6-day.webp",
+      "alt": "An orange payment machine flanks the single entrance of an unmarked cube hotel.",
+      "focalPoint": [0.28, 0.6]
+    },
+    "life.venue.h7.day": {
+      "src": "/images/life-jobs-v2/h7-day.webp",
+      "alt": "A tabby sleeps on a strip of sunlit brass beneath the torn, unlit lantern.",
+      "focalPoint": [0.63, 0.55]
+    },
+    "life.venue.h8.day": {
+      "src": "/images/life-jobs-v2/h8-day.webp",
+      "alt": "Sunlight cuts through the steam above the copper pot and red stools at Nakamura’s Counter.",
+      "focalPoint": [0.23, 0.49]
+    },
+    "life.venue.i2.day": {
+      "src": "/images/life-jobs-v2/i2-day.webp",
+      "alt": "A huge braindance visor glows pink on the sunlit club facade at MindNutz Lover.",
+      "focalPoint": [0.52, 0.07]
+    },
+    "life.venue.i3.day": {
+      "src": "/images/life-jobs-v2/i3-day.webp",
+      "alt": "A painted tiger watches over the bright teal counter and open doors of Savage Docs.",
+      "focalPoint": [0.74, 0.14]
+    },
+    "life.venue.i4.day": {
+      "src": "/images/life-jobs-v2/i4-day.webp",
+      "alt": "A bright kingfisher mural covers the side of the artists’ lofts beside the fire escape.",
+      "focalPoint": [0.54, 0.06]
+    },
+    "life.venue.i5.day": {
+      "src": "/images/life-jobs-v2/i5-day.webp",
+      "alt": "A small sweeper crosses the sunlit ring at the Slammer’s waterfront bar.",
+      "focalPoint": [0.65, 0.48]
+    },
+    "life.venue.i7.day": {
+      "src": "/images/life-jobs-v2/i7-day.webp",
+      "alt": "The rose window of Union Chapel catches the sun beneath towering flyovers.",
+      "focalPoint": [0.38, 0.2]
+    },
+    "life.venue.j2.day": {
+      "src": "/images/life-jobs-v2/j2-day.webp",
+      "alt": "An orange tug floats just below the exposed stairs of the Dock 14 apartments.",
+      "focalPoint": [0.67, 0.69]
+    },
+    "life.venue.j5.day": {
+      "src": "/images/life-jobs-v2/j5-day.webp",
+      "alt": "Metal hands shine in the display at a dockside medical workshop.",
+      "focalPoint": [0.21, 0.14]
+    },
+    "life.venue.j6.day": {
+      "src": "/images/life-jobs-v2/j6-day.webp",
+      "alt": "Rusty’s waterfront bar sits under the tilted windows of a salvaged submarine bridge.",
+      "focalPoint": [0.57, 0.32]
+    },
+    "life.venue.j7.day": {
+      "src": "/images/life-jobs-v2/j7-day.webp",
+      "alt": "Potted peppers and steel balconies line a sunny dockside apartment block.",
+      "focalPoint": [0.07, 0.67]
+    },
+    "life.venue.k1.day": {
+      "src": "/images/life-jobs-v2/k1-day.webp",
+      "alt": "A bronze Buddha and a pool of stained-glass light flank the closed furnace at Herschel’s.",
+      "focalPoint": [0.12, 0.34]
+    },
+    "life.venue.k5.day": {
+      "src": "/images/life-jobs-v2/k5-day.webp",
+      "alt": "A metal arm on the repair bench bears the same red stripes as the tram behind it.",
+      "focalPoint": [0.55, 0.84]
+    },
+    "life.venue.l1.day": {
+      "src": "/images/life-jobs-v2/l1-day.webp",
+      "alt": "A painted firebird hangs over the cots and supplies at From the Ashes.",
+      "focalPoint": [0.31, 0.14]
+    },
+    "life.venue.l2.day": {
+      "src": "/images/life-jobs-v2/l2-day.webp",
+      "alt": "Two short glasses and a towering sandwich sit in a shaft of sunlight at Jesse James’ Kosher Deli.",
+      "focalPoint": [0.51, 0.99]
+    },
+    "life.venue.l5.day": {
+      "src": "/images/life-jobs-v2/l5-day.webp",
+      "alt": "A helmeted toy duck and a jar of sweets guard the Quartermaster’s barred counter.",
+      "focalPoint": [0.01, 0.96]
+    },
+    "life.venue.m1.day": {
+      "src": "/images/life-jobs-v2/m1-day.webp",
+      "alt": "A transport hovers beside the reinforced balconies of the corporate housing block.",
+      "focalPoint": [0.77, 0.18]
+    },
+    "life.venue.m2.day": {
+      "src": "/images/life-jobs-v2/m2-day.webp",
+      "alt": "A low-flying transport casts its shadow across the dark face of the Militech offices.",
+      "focalPoint": [0.96, 0.05]
+    },
+    "life.venue.m5.night": {
+      "src": "/images/life-jobs-v2/m5-night.webp",
+      "alt": "A lamp lights the awning at Pell’s Trailer as searchlights sweep the wall behind it.",
+      "focalPoint": [0.44, 0.41]
+    },
+    "life.venue.n1.day": {
+      "src": "/images/life-jobs-v2/n1-day.webp",
+      "alt": "Daylight shines under the broad concrete bridge of the third police precinct.",
+      "focalPoint": [0.14, 0.19]
+    },
+    "life.venue.n10.day": {
+      "src": "/images/life-jobs-v2/n10-day.webp",
+      "alt": "A red kit bag rests by the sunlit elevators and breakfast bar in staff housing.",
+      "focalPoint": [0.24, 0.1]
+    },
+    "life.venue.n11.day": {
+      "src": "/images/life-jobs-v2/n11-day.webp",
+      "alt": "An air ambulance hovers beside the high landing decks of Trauma Team Tower.",
+      "focalPoint": [0.33, 0.66]
+    },
+    "life.venue.n12.day": {
+      "src": "/images/life-jobs-v2/n12-day.webp",
+      "alt": "A metal wolf watches over the tables and drinking horns in Vargtimmen.",
+      "focalPoint": [0.04, 0.04]
+    },
+    "life.venue.n13.day": {
+      "src": "/images/life-jobs-v2/n13-day.webp",
+      "alt": "One tangle of pink flowers breaks the grid of concrete cubes at Watson Central Cubelife.",
+      "focalPoint": [0.62, 0.1]
+    },
+    "life.venue.n14.day": {
+      "src": "/images/life-jobs-v2/n14-day.webp",
+      "alt": "A gray cat guards the till beside the old tripod camera at Hachiman Arms.",
+      "focalPoint": [0.06, 0.42]
+    },
+    "life.venue.n15.day": {
+      "src": "/images/life-jobs-v2/n15-day.webp",
+      "alt": "A lamp shaped like a raised fist glows beside a stethoscope and a steaming pot at Picket Line Clinic.",
+      "focalPoint": [0.72, 0.55]
+    },
+    "life.venue.n3.day": {
+      "src": "/images/life-jobs-v2/n3-day.webp",
+      "alt": "Red and blue courts mirror the two halves of a shared corporate housing block.",
+      "focalPoint": [0.5, 0.05]
+    },
+    "life.venue.n4.day": {
+      "src": "/images/life-jobs-v2/n4-day.webp",
+      "alt": "The black pumpjack behind the museum glass stands out beneath Petrochem’s blue pennants.",
+      "focalPoint": [0.32, 0.22]
+    },
+    "life.venue.n5.day": {
+      "src": "/images/life-jobs-v2/n5-day.webp",
+      "alt": "Daylight reaches the stair foot above the red-lit tables of an old subway station.",
+      "focalPoint": [0.36, 0.17]
+    },
+    "life.venue.n7.day": {
+      "src": "/images/life-jobs-v2/n7-day.webp",
+      "alt": "Red lanterns and indigo curtains frame a midday view from the counter at Sakura’s.",
+      "focalPoint": [0.34, 0.21]
+    },
+    "life.venue.n8.day": {
+      "src": "/images/life-jobs-v2/n8-day.webp",
+      "alt": "Daylight cuts beneath a circular speaker rig and bright test patterns at Smash/Cut.",
+      "focalPoint": [0.57, 0.09]
+    },
+    "life.venue.n9.day": {
+      "src": "/images/life-jobs-v2/n9-day.webp",
+      "alt": "Shadows of iron gates stripe the approach to SovOil’s red and gold towers.",
+      "focalPoint": [0.6, 0.08]
+    },
+    "life.venue.o1.day": {
+      "src": "/images/life-jobs-v2/o1-day.webp",
+      "alt": "Pink petals drift over lion guardians and vivid banners at the Nakagawa Kabuki Theater.",
+      "focalPoint": [0.75, 0.39]
+    },
+    "life.venue.o2.day": {
+      "src": "/images/life-jobs-v2/o2-day.webp",
+      "alt": "A giant projected tuna swims above the red and gold entrance to Yum Seng.",
+      "focalPoint": [0.58, 0.3]
+    },
+    "life.venue.o4.day": {
+      "src": "/images/life-jobs-v2/o4-day.webp",
+      "alt": "Daylight falls across the ink and tattoo tools under the tiger at the Ivory Needle.",
+      "focalPoint": [0.26, 0.84]
+    },
+    "life.venue.p10.day": {
+      "src": "/images/life-jobs-v2/p10-day.webp",
+      "alt": "Daylight stripes the moving walkway in Rocklin’s glass tunnel to the Innovation Hub.",
+      "focalPoint": [0.57, 0.37]
+    },
+    "life.venue.p11.day": {
+      "src": "/images/life-jobs-v2/p11-day.webp",
+      "alt": "Sunlight picks out the white satellite dishes above the city at WorldSat.",
+      "focalPoint": [0.69, 0.03]
+    },
+    "life.venue.p12.day": {
+      "src": "/images/life-jobs-v2/p12-day.webp",
+      "alt": "Chalk tallies and a bank of broadcast screens hang over the bar at The Studio Audience.",
+      "focalPoint": [0.35, 0.27]
+    },
+    "life.venue.p2.day": {
+      "src": "/images/life-jobs-v2/p2-day.webp",
+      "alt": "Slanting daylight grazes a black piano and the gilt stage at Chatelaine’s.",
+      "focalPoint": [0.03, 0.71]
+    },
+    "life.venue.p3.day": {
+      "src": "/images/life-jobs-v2/p3-day.webp",
+      "alt": "A smiling green pickle points to Dilly’s neon heart and holds a sign reading “Practice safe sex!”",
+      "focalPoint": [0.84, 0.3]
+    },
+    "life.venue.p5.day": {
+      "src": "/images/life-jobs-v2/p5-day.webp",
+      "alt": "A camera drone floats beside the giant 54 and curved screens above the network’s entrance.",
+      "focalPoint": [0.64, 0.04]
+    },
+    "life.venue.p6.day": {
+      "src": "/images/life-jobs-v2/p6-day.webp",
+      "alt": "A black van waits by the gate below the sunlit private conapts in Westbrook Hills.",
+      "focalPoint": [0.62, 0.79]
+    },
+    "life.venue.p7.day": {
+      "src": "/images/life-jobs-v2/p7-day.webp",
+      "alt": "Armored red engines and rescue gear stand ready in the sunlit bays of Firestation #1.",
+      "focalPoint": [0.49, 0.84]
+    },
+    "life.venue.p9.day": {
+      "src": "/images/life-jobs-v2/p9-day.webp",
+      "alt": "Tall chrome figures stand beside the glass skybridges at Rocklin Augmentics.",
+      "focalPoint": [0.99, 0.03]
+    },
+    "life.venue.q1.day": {
+      "src": "/images/life-jobs-v2/q1-day.webp",
+      "alt": "The ring lights and sculpted chrome arms of Anjelika’s shine in daylight.",
+      "focalPoint": [0.39, 0.1]
+    },
+    "life.venue.q2.day": {
+      "src": "/images/life-jobs-v2/q2-day.webp",
+      "alt": "A pink cascade of crystal catches daylight over the polished floor of Bella Mia.",
+      "focalPoint": [0.73, 0.07]
+    },
+    "life.venue.q3.day": {
+      "src": "/images/life-jobs-v2/q3-day.webp",
+      "alt": "Morning light passes through a glass corner suite suspended high above Charter Hill.",
+      "focalPoint": [0.39, 0.24]
+    },
+    "life.venue.q5.day": {
+      "src": "/images/life-jobs-v2/q5-day.webp",
+      "alt": "Sunlight catches the metallic lining of an ivory coat in the window of Ascent Outfitters.",
+      "focalPoint": [0.09, 0.15]
+    },
+    "life.venue.r2.night": {
+      "src": "/images/life-jobs-v2/r2-night.webp",
+      "alt": "Blood oranges and white lilies fill the counter at Executive Zone Oasis as aircraft pass the windows.",
+      "focalPoint": [0.06, 0.77]
+    },
+    "life.venue.r3.night": {
+      "src": "/images/life-jobs-v2/r3-night.webp",
+      "alt": "A blue cascade and slender cypresses frame the gold-lit entrance to the Davies Estate.",
+      "focalPoint": [0.4, 0.55]
+    },
+    "life.venue.r4.night": {
+      "src": "/images/life-jobs-v2/r4-night.webp",
+      "alt": "The illuminated fairways and ponds of the Greens look out over the bay at night.",
+      "focalPoint": [0.63, 0.25]
+    },
+    "life.venue.r5.night": {
+      "src": "/images/life-jobs-v2/r5-night.webp",
+      "alt": "Red taillights shine on wet asphalt beneath the stacked security booths at Lazarus Gatehouse.",
+      "focalPoint": [0.35, 0.9]
+    },
+    "life.venue.r7.day": {
+      "src": "/images/life-jobs-v2/r7-day.webp",
+      "alt": "The marble fountain reflects sunlight across the white and gold Aurelian Suite reception.",
+      "focalPoint": [0.99, 0.85]
+    },
+    "life.venue.s1.day": {
+      "src": "/images/life-jobs-v2/s1-day.webp",
+      "alt": "Green shutters and a glowing cube line the sunlit drive at Greenbox Storage Units.",
+      "focalPoint": [0.05, 0.08]
+    },
+    "life.venue.s3.day": {
+      "src": "/images/life-jobs-v2/s3-day.webp",
+      "alt": "A container truck passes under the scanning gantries at the Weighbridge.",
+      "focalPoint": [0.55, 0.42]
+    },
+    "life.venue.s4.day": {
+      "src": "/images/life-jobs-v2/s4-day.webp",
+      "alt": "The harbor shines through the front of Skiv’s Counter onto red stools and old nautical gear.",
+      "focalPoint": [0.32, 0.75]
+    },
+    "life.venue.s5.day": {
+      "src": "/images/life-jobs-v2/s5-day.webp",
+      "alt": "A round porthole looks out on the harbor above an empty surgical bed at Berth Nine.",
+      "focalPoint": [0.57, 0.4]
+    },
+    "life.venue.t1.day": {
+      "src": "/images/life-jobs-v2/t1-day.webp",
+      "alt": "Sun glints off the lifts and glass canopy between the paired blocks of Acorn Towers.",
+      "focalPoint": [0.47, 0.94]
+    },
+    "life.venue.t10.day": {
+      "src": "/images/life-jobs-v2/t10-day.webp",
+      "alt": "A mirror ball scatters daylight over the roller derby track and a pair of skates at Xanadu.",
+      "focalPoint": [0.93, 0.07]
+    },
+    "life.venue.t2.day": {
+      "src": "/images/life-jobs-v2/t2-day.webp",
+      "alt": "Hot sunlight crosses the Armory’s old soldier mural, high arch and canvas-covered truck.",
+      "focalPoint": [0.74, 0.16]
+    },
+    "life.venue.t4.day": {
+      "src": "/images/life-jobs-v2/t4-day.webp",
+      "alt": "Midday shadows stripe the open walkway and courtyard of the converted motel apartments.",
+      "focalPoint": [0.34, 0.26]
+    },
+    "life.venue.t5.day": {
+      "src": "/images/life-jobs-v2/t5-day.webp",
+      "alt": "A giant cyan display of a cybernetic hand and head rises above the entrance to Dynalar.",
+      "focalPoint": [0.84, 0.17]
+    },
+    "life.venue.t6.day": {
+      "src": "/images/life-jobs-v2/t6-day.webp",
+      "alt": "Sunlight catches a flight helmet and the worn banner above the North Heywood Forlorn Hope.",
+      "focalPoint": [0.61, 0.22]
+    },
+    "life.venue.t7.day": {
+      "src": "/images/life-jobs-v2/t7-day.webp",
+      "alt": "Sun and purple grow lamps light seedlings beneath the smiling cat at Nana Meow’s Nursery.",
+      "focalPoint": [0.73, 0.05]
+    },
+    "life.venue.t8.day": {
+      "src": "/images/life-jobs-v2/t8-day.webp",
+      "alt": "A mechanical cat eye and turquoise paw prints mark the former shelter’s converted clinic.",
+      "focalPoint": [0.38, 0.03]
+    },
+    "life.venue.u2.day": {
+      "src": "/images/life-jobs-v2/u2-day.webp",
+      "alt": "Colored container homes sit on the roof trusses of the Old Ironworks Building.",
+      "focalPoint": [0.44, 0.04]
+    },
+    "life.venue.u4.day": {
+      "src": "/images/life-jobs-v2/u4-day.webp",
+      "alt": "A yellow long-necked work drone stands beneath the stacked glass floors at Zhirafa Office Park.",
+      "focalPoint": [0.97, 0.81]
+    },
+    "life.venue.u6.day": {
+      "src": "/images/life-jobs-v2/u6-day.webp",
+      "alt": "Steam rises from a worker’s lunch tray and the great metal urn at the Shift Change.",
+      "focalPoint": [0.69, 0.99]
+    },
+    "life.venue.u7.day": {
+      "src": "/images/life-jobs-v2/u7-day.webp",
+      "alt": "A hard hat and a clock stand out beside the clean examination cot at the Second Shift.",
+      "focalPoint": [0.99, 0.16]
+    },
+    "life.venue.u8.day": {
+      "src": "/images/life-jobs-v2/u8-day.webp",
+      "alt": "A row of hard hats hangs over the sunlit tool counter and little fishbowl at the Tool Crib.",
+      "focalPoint": [0.05, 0.23]
+    },
+    "life.venue.v2.day": {
+      "src": "/images/life-jobs-v2/v2-day.webp",
+      "alt": "An aircraft passes above the armored gates of the second precinct in Santo Domingo.",
+      "focalPoint": [0.5, 0.05]
+    },
+    "life.venue.v4.day": {
+      "src": "/images/life-jobs-v2/v4-day.webp",
+      "alt": "A truck crosses the elevated road immediately above the apartments of Heywood Suites.",
+      "focalPoint": [0.31, 0.04]
+    },
+    "life.venue.v6.day": {
+      "src": "/images/life-jobs-v2/v6-day.webp",
+      "alt": "A heavy chrome bike catches sunlight beneath MetalStorm’s steel skull and the Pacifica Bridge.",
+      "focalPoint": [0.415, 0.415]
+    },
+    "life.venue.v7.day": {
+      "src": "/images/life-jobs-v2/v7-day.webp",
+      "alt": "A red car stands on the lift above maps and cases in Woodchipper’s Garage.",
+      "focalPoint": [0.01, 0.18]
+    },
+    "life.venue.v8.night": {
+      "src": "/images/life-jobs-v2/v8-night.webp",
+      "alt": "String lights line the awning at Lupe’s Rig. A dog sleeps on a blanket below the glowing dam.",
+      "focalPoint": [0.27, 0.24]
+    },
+    "life.venue.w1.day": {
+      "src": "/images/life-jobs-v2/w1-day.webp",
+      "alt": "Sunlight hits a yellow workshop arm and a salvaged metal hand at Bits’n’Bolts.",
+      "focalPoint": [0.74, 0.36]
+    },
+    "life.venue.w2.day": {
+      "src": "/images/life-jobs-v2/w2-day.webp",
+      "alt": "A painted cube in sunglasses grins from the wall of Cubeland by the Sea beside the rides.",
+      "focalPoint": [0.12, 0.28]
+    },
+    "life.venue.w3.day": {
+      "src": "/images/life-jobs-v2/w3-day.webp",
+      "alt": "A pink cat hologram waves over small plates on the sunlit sushi conveyor at Mister Rice Guy.",
+      "focalPoint": [0.44, 0.03]
+    },
+    "life.venue.w4.day": {
+      "src": "/images/life-jobs-v2/w4-day.webp",
+      "alt": "Sunlight falls on the round violet canopy and faded wall portrait of the Playhouse apartments.",
+      "focalPoint": [0.23, 0.32]
+    },
+    "life.venue.w6.day": {
+      "src": "/images/life-jobs-v2/w6-day.webp",
+      "alt": "Bamboo shadows play over the brass doors of Pleasant Valley Apartments below the roof garden.",
+      "focalPoint": [0.43, 0.24]
+    },
+    "life.venue.w7.day": {
+      "src": "/images/life-jobs-v2/w7-day.webp",
+      "alt": "A painted owl and skull look out over the waterfront from the windowless walls of Scenic Cubes.",
+      "focalPoint": [0.55, 0.37]
+    },
+    "life.venue.w8.day": {
+      "src": "/images/life-jobs-v2/w8-day.webp",
+      "alt": "Oranges and blenders line the sunny counter facing the empty punk stage at The Twenty.",
+      "focalPoint": [0.6, 0.56]
+    },
+    "life.venue.w9.day": {
+      "src": "/images/life-jobs-v2/w9-day.webp",
+      "alt": "An empty pink mascot head rests on a clinic chair among spangled costumes at Funhouse Mirror.",
+      "focalPoint": [0.29, 0.83]
+    },
+    "life.venue.x2.day": {
+      "src": "/images/life-jobs-v2/x2-day.webp",
+      "alt": "A huge painted skull overlooks the courtyard of Coronado Heights with Playland’s rides across the water.",
+      "focalPoint": [0.2, 0.23]
     }
   },
   "itemArt": {

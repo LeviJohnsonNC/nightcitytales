@@ -276,3 +276,8 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261229010000_life_income.sql` — pending deployment. Apply after
   `20261118020000_life_check_record.sql`. Verify both RPCs before enabling paid
   Life work. This reads the existing ledger and adds no table.
+
+- `20261230010000_shop_deal.sql` — pending deployment. Apply before releasing
+  the shopping pilot. Verify authenticated access to `apply_shop_deal(payload)`
+  and denial for anonymous callers. The fresh local replay and CI use
+  `supabase/replay/shop-deal.test.sql` on disposable data only.

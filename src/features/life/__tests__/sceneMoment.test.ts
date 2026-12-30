@@ -328,7 +328,7 @@ describe("saved scene illustration", () => {
     ).toBe("/images/life-wave-five-v1/cash-gained-4.webp");
   });
 
-  it("matches a reusable room to known conditions and leaves incompatible rooms on the venue", () => {
+  it("uses the saved lighting for both maintained and ruined workshops", () => {
     const room = {
       name: "Workroom",
       kind: "workshop" as const,
@@ -343,7 +343,34 @@ describe("saved scene illustration", () => {
       artwork: { src: "/images/life-pilot-v1/workshop-white-kept.webp" },
     });
     const ruined = narration({ where: "Workroom", room: { ...room, state: "ruined" } });
-    expect(roomScene("o3", ruined).viewCaption).toMatch(/^View of /);
+    expect(roomScene("o3", ruined)).toMatchObject({
+      title: "Workroom",
+      viewCaption: "Room illustration",
+      artwork: { src: "/images/life-jobs-v2/workshop-white-ruined.webp" },
+    });
+  });
+
+  it("names the pictured venue when a saved room needs a wider view", () => {
+    const area = { id: "service", name: "the washroom and lockers" };
+    const row = narration({ where: area.name, view: { at: "a4", area } }, 2, "a4");
+    for (const minute of [615, 1200]) {
+      const view = roomScene("a4", row, false, minute);
+      expect(view.title).toBe("The washroom and lockers");
+      expect(view.viewCaption).toBe("View of Cube-A-Rama");
+      expect(view.artwork?.src).toBe(roomScene("a4", undefined, false, minute).artwork?.src);
+    }
+  });
+
+  it("identifies the venue if a precise area painting fails to load", () => {
+    const area = { id: "bar", name: "the bar" };
+    const row = narration({ where: area.name, view: { at: "a2", area } }, 2, "a2");
+    const venue = roomScene("a2", undefined, false, 615);
+    const view = roomScene("a2", row, false, 615);
+    expect(venue.viewCaption).toBe("Day view");
+    expect(view.artwork?.src).not.toBe(venue.artwork?.src);
+    expect(view.viewCaption).toBeUndefined();
+    expect(view.fallback?.artwork).toEqual(venue.artwork);
+    expect(view.fallback?.viewCaption).toBe("View of Chopper’s");
   });
 
   it("keeps unknown venue speakers anonymous, and changes framing on later days", () => {
@@ -755,7 +782,8 @@ describe("street, travel and hour illustrations", () => {
     );
     expect(roomScene("little_europe", room, false, 660)).toMatchObject({
       title: "Ruined clinic",
-      artwork: { src: "/images/places/little-europe.webp" },
+      viewCaption: "Room illustration",
+      artwork: { src: "/images/life-jobs-v2/clinic-white-ruined.webp" },
     });
   });
 

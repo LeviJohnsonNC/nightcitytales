@@ -1,11 +1,21 @@
 /** What the player owns, as the fight has it, and what is left of it afterwards. */
 import { describe, expect, it } from "vitest";
 import catalog from "@/data/rules/catalog.json";
-import { enlist, SKIRMISH, wardOf, type Skirmish } from "@/engine/skirmish";
+import { act, panelRefusal, enlist, SKIRMISH, wardOf, type Skirmish } from "@/engine/skirmish";
 import { fightAt } from "@/engine/skirmish/__tests__/anywhere";
-import { seededRng } from "@/engine";
+import { seededRng, tilesFor } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { pocketsOf, resume, savedOf, spent, thrown, usedUp, type SavedFight } from "../fightState";
+import {
+  writtenOn,
+  savedFight,
+  pocketsOf,
+  resume,
+  savedOf,
+  spent,
+  thrown,
+  usedUp,
+  type SavedFight,
+} from "../fightState";
 
 const STATS = ["int", "ref", "dex", "tech", "cool", "will", "luck", "move", "body", "emp"];
 type Row = { item_id: string } & Record<string, unknown>;
@@ -152,6 +162,42 @@ describe("what is left of it", () => {
 });
 
 describe("a fight that was saved", () => {
+  it("restores a shot-up Last Stop and both pocket counts without charging for them twice", () => {
+    const { s, from } = fight([gun("heavy_pistol"), row("rabbit"), row("last_stop")]);
+    const tile = tilesFor(s.arena).find((at) => !panelRefusal(s, at))!;
+    const planted = act(s, { kind: "item", what: "panel", at: tile }).state;
+    const id = planted.arena.cover!.at(-1)!.id;
+    const now = { ...planted, cover: { ...planted.cover, [id]: 7 } };
+    const saved = JSON.parse(JSON.stringify(savedOf(now, s.arena, from))) as SavedFight;
+    const back = again(saved, s);
+    expect(back.arena.cover?.filter((p) => p.id === id)).toHaveLength(1);
+    expect(back.cover[id]).toBe(7);
+    const live = {
+      id: "game",
+      layout: { version: 2, arena: s.arena },
+      cover: {},
+      data: { player: {} },
+      state: {
+        order: ["player"],
+        combatants: {
+          player: { id: "player", isPlayer: true, hpMax: 40, seriouslyWoundedThreshold: 20 },
+        },
+      },
+    } as unknown as LiveEncounter;
+    const save = (outcome: Skirmish["outcome"]) =>
+      savedFight(writtenOn(live, { ...back, outcome }, saved.from, 11));
+    expect(save(null)?.salvage).toBeUndefined();
+    expect(save("left")?.salvage).toBeUndefined();
+    expect(save("won")?.salvage).toEqual([
+      { encounterId: "game", day: 11, place: s.arena.label, id, damage: 7 },
+    ]);
+    expect(back.items).toMatchObject({ panel: 0, rabbit: 1 });
+    expect(usedUp(saved.from, back).left).toEqual([{ id: "row_last_stop", now: 0 }]);
+    const after = { ...back, items: { ...back.items, rabbit: 0 } };
+    expect(usedUp(saved.from, after).left).toContainEqual({ id: "row_rabbit", now: 0 });
+    expect(usedUp(saved.from, after)).toEqual(usedUp(from, after));
+  });
+
   const again = (saved: SavedFight, s: Skirmish) =>
     resume(
       {

@@ -165,3 +165,9 @@
 - Shield fit saved at `afce9783`. Full suite passed with 7,586 tests in 521 files. Types, changed formatting and lint passed with 16 existing warnings. Updated a stale browser assertion to expect the new cache keys on the three rebaked files and the existing versions on the others. All four desktop and phone equipment cases passed in isolation.
 - Captured 966 matched studies for 138 characters and 27 pairs from the game. All studies differ and keep the figure inside the frame. Recorded 13 movement comparisons and both angles of 13 apartment activities on the three players.
 - Next, finish the cast viewer, verify the browser suites and production build and give the owner the final comparison and PR.
+
+## 2026-12-30 05:55 UTC
+
+- Pushed the equipment assertions at `a7fd1b43`. Verified browsing, filtering, apartment actions, side-by-side and wipe, chapter jumps, half speed and phone sizes in Chromium and WebKit. The local gallery uses MP4 or WebM depending on the browser. The silent video decodes through all 1,669 frames.
+- Main advanced through #629 and #630 to `cac972d7`. Preserved both handoff entries and verified the merged director still has the new cover and pin events as well as the pose branch’s weapon exchange. Stopped the superseded browser rerun so the combined code can be checked together.
+- Next, verify the integrated tree including the new apartment and combat code, production build, review notes and final GitHub checks.

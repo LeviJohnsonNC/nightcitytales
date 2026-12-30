@@ -16,10 +16,9 @@ import { ROUNDS, SKIRMISH, takesOf, type GunId, type RoundId } from "@/engine/sk
 export const GUN_LOADS_FLAG = "gun_loads";
 export type GunLoads = Record<string, RoundId>;
 
-const KINDS = SKIRMISH.kit.rounds as Record<string, RoundId | undefined>;
+import { roundKindOf } from "@/engine/skirmish/counter";
+export { roundKindOf };
 const GUNS = SKIRMISH.kit.guns as Record<string, GunId | undefined>;
-/** What kind of round a row of ammunition is, once it is known to be rounds. */
-export const roundKindOf = (itemId: string): RoundId => KINDS[itemId] ?? "basic";
 
 export function readLoads(flags: readonly Pick<CampaignFlag, "flag" | "value">[]): GunLoads {
   const value = flags.find((f) => f.flag === GUN_LOADS_FLAG)?.value;

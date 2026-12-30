@@ -336,6 +336,21 @@ Feet, Subdermal Grip, Interface Plugs, a Hidden Holster, Skill Chips, smart glas
 and glow sticks. To try it: `/test-fight?at=g6&fight=The bouncer:pistol&carry=airhypo,road_flare:3,grapple_gun
 &chrome=popup_ranged,grapple_hand,cybersnake`.
 
+### Two things to look for while shopping
+
+[The shopping pilot](shopping-pilot/REVIEW.md) adds two single-use items to the ordinary
+pockets. Both cost one action. A refused target costs nothing.
+
+- **Rabbit** breaks a gunner’s pin on you or one visible companion. Everybody stays in place.
+  It leaves other pins and Overwatch alone. The grapple gun still moves only its user.
+- **Last Stop** braces thin steel cover on a free adjacent square. Either side can use or
+  destroy it. `panels.ts` keeps exits and objectives accessible, and the saved board keeps
+  placement and damage. On a saved win the player may recover surviving panels. Each one
+  can be made into a table at Steve’s Shed once. A clean escape yields no panel.
+
+The range at Toggle’s reuses `enlist` and `shotOdds` with the player's skills. The screen
+uses the same cover as Last Stop. No campaign roll, shot, or inventory change occurs.
+
 ## In the game
 
 | What                      | How                                                                                              |

@@ -3,7 +3,7 @@
  * It is one flag, `home_room`, with its bill in it (`engine/homeRoom/kept.ts`), and it says which
  * address it is the room at. Living anywhere else means having moved, and then their things are
  * in boxes there: nothing is written for it until something is unpacked. */
-import { addressOf, readHousingText, type Home } from "@/engine";
+import { addressOf, readHousingText, type Salvage, type Home } from "@/engine";
 import {
   delivered,
   firstHome,
@@ -84,33 +84,29 @@ export function piecesKept(
   const kept = keptIn(flags);
   return kept ? piecesFrom(kept.room, place).map((g) => g.id) : [];
 }
-/** Bought somewhere in the city: paid for, and in a box by their door. */
-export async function sendHome(
+/** Prepare the exact same writing as the room keeper. Checkout commits the bill and
+ * its box together, so it must never leave a second debit for settleHomeBill. */
+export function sendHome(
   full: FullCampaign,
   character: FullCharacter,
   good: string,
   cost: number,
-): Promise<{ ok: true } | { ok: false; reason: string }> {
+  requestId: string,
+  panel?: Salvage,
+): Saved | { ok: false; reason: "no_home" } {
   const here = livedIn(full, character);
-  if (!here) return { ok: false, reason: "You'd need a place of your own to put it in." };
-  const { room, rev, at } = here;
-  const saved = await saveHome(full.campaign.id, {
-    room: delivered(room, good),
+  if (!here) return { ok: false, reason: "no_home" };
+  const kept = keptIn(full.flags);
+  if (kept?.bill) return { ok: false, reason: "behind" };
+  const written = writeKept(kept, here.room.eurobucks, {
+    room: delivered(here.room, good, panel),
     spent: cost,
-    rev,
-    at,
-    // Never this page again, so a second press is somebody else's and not the first one retried.
-    by: crypto.randomUUID(),
+    rev: here.rev,
+    at: here.at,
+    by: requestId,
     told: true,
   });
-  if (saved.ok) return saved;
-  return {
-    ok: false,
-    reason:
-      saved.reason === "short"
-        ? `That is ${cost}eb, and you don't have it any more.`
-        : "Something at home changed while you were paying. Nothing was taken. Try again.",
-  };
+  return written.ok ? { ok: true, kept: { ...written.kept, bill: null } } : written;
 }
 
 /** Before a move: what the home they own will fetch, written down where a dropped connection
