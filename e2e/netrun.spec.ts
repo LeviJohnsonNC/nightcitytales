@@ -87,7 +87,7 @@ test("netrun · pressure, seed, audio and rank controls, safe cancel and deliber
   await page.getByLabel("Power cuts after 3 turns").uncheck();
   await page.getByLabel("Dice seed").fill("11");
   await press(page, "Apply settings");
-  const effect = page.waitForResponse((r) => r.url().endsWith("/skirmish/deploy.mp3"));
+  const effect = page.waitForResponse((r) => r.url().endsWith("/netrun/link.mp3"));
   await press(page, "Sound");
   expect((await effect).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "true");
@@ -147,6 +147,12 @@ test("netrun · motion leaves no extra page below a scan or beside a slash", asy
 test("netrun · reveal lands on the real roll, skip spends only one action, shutters follow the lock", async ({
   page,
 }) => {
+  const effects = new Set<string>();
+  page.on("response", (response) => {
+    if (response.ok() && response.url().includes("/audio/netrun/"))
+      effects.add(new URL(response.url()).pathname.split("/").pop()!);
+  });
+  await press(page, "Sound");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await scan(page);
   await moves(page, "Backdoor");
@@ -173,4 +179,9 @@ test("netrun · reveal lands on the real roll, skip spends only one action, shut
   await expect(page.locator(".nr-segments [data-lit=true]")).toHaveCount(1);
   await moves(page, "Zap");
   await expect(page.locator(".nr-fracture")).toBeAttached();
+  await expect
+    .poll(() => Array.from(effects))
+    .toEqual(
+      expect.arrayContaining(["roll.mp3", "lock.mp3", "latch.mp3", "bite.mp3", "shatter.mp3"]),
+    );
 });
