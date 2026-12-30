@@ -1160,14 +1160,15 @@
         },
         {
           "at": 8,
-          "gives": "Every one of those shots hits for 4 more.",
-          "more": 4
+          "gives": "Twice a fight, and every shot does 40% less the second time.",
+          "uses": 2,
+          "part": 0.6
         },
         {
           "at": 9,
-          "gives": "Twice a fight, and every shot does a third less the second time.",
-          "uses": 2,
-          "part": 0.7
+          "gives": "Every one of those shots hits for 3 more, and the second time is nearly as good.",
+          "more": 3,
+          "part": 0.8
         },
         {
           "at": 10,
@@ -1225,14 +1226,14 @@
           "turret": {
             "hp": 40,
             "armor": 6,
-            "skill": 14,
             "more": 1
           }
         },
         {
           "at": 9,
-          "gives": "A bigger gun on it.",
+          "gives": "A bigger gun on it, and it shoots straighter.",
           "turret": {
+            "skill": 14,
             "more": 2
           }
         },
@@ -1329,8 +1330,8 @@
         },
         {
           "at": 10,
-          "gives": "They are 30% worse at hitting you, and you are 20% better at hitting them.",
-          "shakes": 3,
+          "gives": "They are 20% worse at hitting you, and you are 20% better at hitting them.",
+          "shakes": 2,
           "tenths": 2
         }
       ],
@@ -1405,8 +1406,8 @@
         },
         {
           "at": 8,
-          "gives": "34 to 44 damage.",
-          "damage": [34, 44]
+          "gives": "32 to 42 damage.",
+          "damage": [32, 42]
         },
         {
           "at": 9,

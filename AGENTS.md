@@ -705,8 +705,11 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   to do what its one sentence says: in a fight it is `skirmish/cards.ts` and one line in the rule it bends, and outside
   one it is read off `bundle.cards`. Measure a new one with `tools/pacing/fights.ts --cards none,<card>` (no kind of
   fight won more than about 10 in 100 more often). A card that only helps when something fails hardly ever comes up for
-  somebody good at it. Ranks stop at `top` until there is harder work to meet them, and every Role
-  has two cards of its own in `climb.json`.
+  somebody good at it. Every Role has three cards of its own in `climb.json`. Ranks stop
+  at `top` (10), and `past` that there is another card every so many points, what was turned down included. A Rank opens harder work
+  (`minRank` in `job-tiers.json`), so nothing may make one add more than about 20 in 100 to a kind of fight: `fights.ts --ranks`, and
+  `tools/pacing/mixes.ts` looks for a mix of cards that wins everything. From Rank `known` the city says how they work (`knownFor`):
+  the Rap Sheet, the enemy, and the narrator when somebody has heard of them.
 - `src/features/narration/` owns the prompt text Life's two prompts SHARE (the GM's, and the
   older narrator's behind "Suggest actions"); what follows was learned when there was a Job
   prompt as well.
