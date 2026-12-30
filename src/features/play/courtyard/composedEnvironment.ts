@@ -5,6 +5,7 @@ import { clearOfTall, paintRoomLamp, reflectedLamp } from "./roomLamps";
 import { signaturesFor, type SignatureArt } from "./roomSignatures";
 import { paintRoomWallLight, paintRoomWallPiece } from "./roomWalls";
 import { paintBounds } from "./paintBounds";
+import { propLight } from "./spriteLight";
 import { paintCellBars } from "./cellBars";
 /** World-building art from the same resolved parcels that constrain play. */
 import { paintSection, paintWallContact } from "./interiorFinish";
@@ -559,8 +560,9 @@ export function* createComposedEnvironment(
     if (glow && glowBox)
       image.setData(
         "light",
-        crop(glow, `${key}-light`, glowBox)
-          .setBlendMode("ADD")
+        // Painted onto the surface directly underneath. Keep its depth and
+        // fading, but don't flush the sprite batch twice for every wall.
+        propLight(crop(glow, `${key}-light`, glowBox))
           .setDepth(depth + 0.5)
           .setVisible(false),
       );

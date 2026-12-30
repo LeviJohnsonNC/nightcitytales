@@ -285,7 +285,7 @@ export class HomeStage {
       // Start the district alongside the materials. A slow image must not
       // delay the first frame or walking into the room.
       const view = materialImage(`/images/after-dark/${this.outside}.webp`);
-      const materials = await loadMaterials();
+      const [materials] = await Promise.all([loadMaterials(), this.company.prepare()]);
       if (this.closed) return;
       this.painter = new Painter(this.canvas, this.home, materials, this.outside);
       void view.then((image) => {
@@ -334,6 +334,7 @@ export class HomeStage {
       this.last = performance.now();
       this.frames = requestAnimationFrame(this.tick);
     } catch (e) {
+      this.company.close();
       if (!this.closed)
         this.set({ failed: e instanceof Error ? e.message : "The room could not be drawn." });
     }
@@ -342,6 +343,7 @@ export class HomeStage {
     this.closed = true;
     this.print = null;
     cancelAnimationFrame(this.frames);
+    this.company.close();
     this.person?.dispose();
     this.painter?.dispose();
   }

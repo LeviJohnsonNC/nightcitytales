@@ -22,7 +22,7 @@ import { lit } from "../models/kit";
 import type { Live } from "../painter";
 import { placed, times, type V3 } from "../view";
 import { moved, type Coat } from "./body";
-import { CAT, CAT_SIZE, catCollar, catMade } from "./cat";
+import { CAT, CAT_SIZE, catCollar } from "./cat";
 import { DOG, DOG_SIZE, dogMade, forDog } from "./dog";
 import {
   CURL,
@@ -827,22 +827,24 @@ export class Animal {
   }
 
   // --- to look at ----------------------------------------------------------------------------
-  private body(): NonNullable<Animal["made"]> {
+  private body(prepared?: Coat | null): NonNullable<Animal["made"]> {
     const { kind, coat, collar } = this.pet;
     const key = `${kind}/${coat}/${this.light}`;
-    if (this.made?.key !== key)
+    if (this.made?.key !== key) {
+      if (kind === "cat" && !prepared) throw new Error("The cat couldn't be drawn.");
       this.made = {
         key,
-        coat: kind === "cat" ? catMade(coat) : dogMade(coat, this.light),
+        coat: kind === "cat" ? prepared! : dogMade(coat, this.light),
         collar: null,
       };
+    }
     const band = collar === null || kind === "dog" ? null : COLLAR(collar);
     if (this.made.collar !== band) this.made.collar = band;
     return this.made;
   }
   /** Built before anybody sees it, so that nothing stops while it is. */
-  ready() {
-    this.body();
+  ready(prepared: Coat | null) {
+    this.body(prepared);
   }
   draw(live: Live, mark: number) {
     const made = this.body();
@@ -889,13 +891,14 @@ export class Animal {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    for (const { l, power } of each.slice(0, 2)) {
+    for (const { l, power } of each.slice(0, live.lean ? 1 : 2)) {
       const dark = Math.min(0.6, (power / total) * 0.8);
       if (dark < 0.06) continue;
-      const many = live.lean ? 2 : 3;
+      const many = live.lean ? 1 : 3;
       for (let i = 0; i < many; i++) {
         const a = (i / many) * Math.PI * 2;
-        const [lx, ly] = [l.at[0] + Math.cos(a) * 0.08, l.at[1] + Math.sin(a) * 0.08];
+        const radius = many === 1 ? 0 : 0.08;
+        const [lx, ly] = [l.at[0] + Math.cos(a) * radius, l.at[1] + Math.sin(a) * radius];
         const up = Math.max(0.5, l.at[2] - on);
         const [fx, fy] = [(at[0] - lx) / up, (at[1] - ly) / up];
         const k = Math.min(1, 1.5 / (Math.hypot(fx, fy) || 1));
