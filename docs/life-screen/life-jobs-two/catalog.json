@@ -1,0 +1,408 @@
+{
+  "version": "life-jobs-v2",
+  "generator": "Built-in image generation with existing Night City Tales paintings as references",
+  "baseRevision": "487101d5",
+  "encodedBytes": 3433174,
+  "images": [
+    {
+      "id": "bedsit-dark-filthy",
+      "slot": "life.room.bedsit.dark.filthy",
+      "asset": "/images/life-jobs-v2/bedsit-dark-filthy.webp",
+      "allowed": {
+        "kind": "bedsit",
+        "light": "dark",
+        "state": "filthy"
+      },
+      "alt": "A dim bedside light catches the mess between a cramped bunk and a sink full of dishes.",
+      "focalPoint": [0.48, 0.48],
+      "styleReferences": ["public/images/life-wave-two-v1/bedsit-dark-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is one small room somebody lives in, with a bed in an alcove and a kitchenette. The room is dirt and rubbish everywhere and the light is hardly any light: a bulb, a candle. Intimate view down into a cramped sleeping alcove from the kitchenette, a single naked low-watt amber bulb in a jelly jar tucked on the bunk wall as the only working light. Heap of stained blankets, heaps of greasy food cartons and battered drink pouches, elbow of kitchen sink encrusted with dishes. A rusted cooling fan and a dead chunky wall computer in the headboard. Faint reflected ultramarine from between bent slats. Preserve deep velvety shadows. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-74a6ddf1-a425-4a08-8bd9-5c4fe64ad3e7.png",
+      "masterSha256": "b9249b4f4662d41bb71f398b95645e9fa14e6784ec025099131c5935a20bdb55",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 34346,
+        "1024": 123898
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "bedsit-neon-ruined",
+      "slot": "life.room.bedsit.neon.ruined",
+      "asset": "/images/life-jobs-v2/bedsit-neon-ruined.webp",
+      "allowed": {
+        "kind": "bedsit",
+        "light": "neon",
+        "state": "ruined"
+      },
+      "alt": "A glowing pink tube outlines a broken wall bed beside a battered kitchenette.",
+      "focalPoint": [0.46, 0.4],
+      "styleReferences": ["public/images/life-wave-three-v1/bedsit-neon-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is one small room somebody lives in, with a bed in an alcove and a kitchenette. The room is falling apart, or abandoned and the light is coloured light off signs or strips. A cutaway-like oblique angle from a busted folding table to a narrow wall bed hanging loose by one hinge. A fuchsia tube threaded around its curved metal recess glows beneath dangling insulation, revealing a split pillow. Beaten marine green boiler and snapped kitchenette to the right. Thin pyramid of cold blue light through the shattered fan housing. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-509bb834-ca2f-4d79-ace8-ea4ef11ba231.png",
+      "masterSha256": "05f95d99ecc73b32d6ba25e86eeb7abfe681b5ef8576d0d887826f7dfbba4ed7",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 46734,
+        "1024": 170140
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "bedsit-white-ruined",
+      "slot": "life.room.bedsit.white.ruined",
+      "asset": "/images/life-jobs-v2/bedsit-white-ruined.webp",
+      "allowed": {
+        "kind": "bedsit",
+        "light": "white",
+        "state": "ruined"
+      },
+      "alt": "A battered yellow fridge stands among the remains of a tiny one-room home.",
+      "focalPoint": [0.55, 0.47],
+      "styleReferences": ["public/images/life-wave-three-v1/bedsit-white-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is one small room somebody lives in, with a bed in an alcove and a kitchenette. The room is falling apart, or abandoned and the light is hard white light. Cramped modular home under the brittle light of a rectangular inspection panel. Looking from the alcove with peeled-open bed frame and stained mattress to a toppled white galley with a fractured basin and a tiny faded sunflower-yellow fridge. Broken concrete sprinkled over a woven turquoise mat and a snapped drinks synthesizer. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-5d5a0a31-7a9c-4d60-a002-d0b6d89980cc.png",
+      "masterSha256": "3eaa9907f6d35863a4878c0e2fb0f5ede4685eb69a77f1491f892cde91a70840",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 47588,
+        "1024": 167258
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "chapel-lamps-ruined",
+      "slot": "life.room.chapel.lamps.ruined",
+      "asset": "/images/life-jobs-v2/chapel-lamps-ruined.webp",
+      "allowed": {
+        "kind": "chapel",
+        "light": "lamps",
+        "state": "ruined"
+      },
+      "alt": "Warm bulbs hang in a broken brass ring behind the cracked altar.",
+      "focalPoint": [0.63, 0.44],
+      "styleReferences": ["public/images/life-wave-two-v1/chapel-lamps-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a small chapel or temple, with benches and an altar. The room is falling apart, or abandoned and the light is ordinary warm lamps. Look diagonally across splintered pews in an improvised chapel built around a rusting turbine housing. A once-gilded concentric induction halo torn from the wall now leans against a fractured stone altar. Three ordinary tungsten bulbs strung through its rings, ochre wax pooled on a chipped step. The collapsed ceiling and snapped cable trunking expose a slice of violet concrete city. Profound amber stillness. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-e3674ec2-2f2d-402b-9dc3-3b2d1bd64276.png",
+      "masterSha256": "2bd9d264a2819fa1bfaf8fffc6c527528c0a3a01b040e48605ecb07abaa5f04a",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 48262,
+        "1024": 177412
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "den-dark-filthy",
+      "slot": "life.room.den.dark.filthy",
+      "asset": "/images/life-jobs-v2/den-dark-filthy.webp",
+      "allowed": {
+        "kind": "den",
+        "light": "dark",
+        "state": "filthy"
+      },
+      "alt": "A candle burns beside a discarded visor and cans on a filthy basement table.",
+      "focalPoint": [0.49, 0.57],
+      "styleReferences": ["public/images/life-pilot-v1/den-dark-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a cellar or a bare back room with tables: a card game, a meeting, a hideout. The room is dirt and rubbish everywhere and the light is hardly any light: a bulb, a candle. Sit just above the surface of the rickety basement table in a filthy private den. A guttering yellow utility bulb under a cracked metal cone, an unplugged viewer visor and a few old tokens mottled with tarnish. Wheezing ventilation grilles above crate stools, piles of greasy takeaway bags and crushed cans wrapping around the supports. Low-key chiaroscuro. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-9e2e7d01-7f47-4b6e-a27f-f14bef292960.png",
+      "masterSha256": "d668be80659ff0dd70ff75fa7439f29f463061b2936ee70fd0368f0a60fdc633",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 43314,
+        "1024": 159780
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "den-neon-ruined",
+      "slot": "life.room.den.neon.ruined",
+      "asset": "/images/life-jobs-v2/den-neon-ruined.webp",
+      "allowed": {
+        "kind": "den",
+        "light": "neon",
+        "state": "ruined"
+      },
+      "alt": "Water surrounds a scorched card table and a tipped chair under neon strips.",
+      "focalPoint": [0.59, 0.51],
+      "styleReferences": ["public/images/life-wave-three-v1/den-neon-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a cellar or a bare back room with tables: a card game, a meeting, a hideout. The room is falling apart, or abandoned and the light is coloured light off signs or strips. View to the left through a fallen steel beam into a flooded cellar den. A six-sided card table with a burned hole in the emerald felt, overturned folding chairs, mauve seat foam and a broken security monitor in the water. A half-circle of hot vermilion tubing and a blue service cable cast separate broken reflections. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-d9459b0b-6c2f-422e-acc9-11a9381cb767.png",
+      "masterSha256": "11d64886cc73fad088ddf068a172a608eccd98e4374b982e694d6809b28cde39",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 48548,
+        "1024": 179262
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "den-white-ruined",
+      "slot": "life.room.den.white.ruined",
+      "asset": "/images/life-jobs-v2/den-white-ruined.webp",
+      "allowed": {
+        "kind": "den",
+        "light": "white",
+        "state": "ruined"
+      },
+      "alt": "Rubble from a broken arch covers the end of a meeting table under white lamps.",
+      "focalPoint": [0.58, 0.44],
+      "styleReferences": ["public/images/life-wave-three-v1/den-white-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a cellar or a bare back room with tables: a card game, a meeting, a hideout. The room is falling apart, or abandoned and the light is hard white light. An abandoned cellar meeting room. Beneath a row of brutal rectangular white work lamps, a collapsed brick ceiling arch has punched a hole in one end of a long rust-colored table surrounded by battered mismatched chairs, an old videophone on a remaining slice of table. Dust picks up the light against muted bottle-green tiles. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-2f66a369-2a1c-49e2-ac0a-cf7f283db2a5.png",
+      "masterSha256": "1a11e97b8d1d54a36f46d5b825d240ce7731de46a4effddcca9e191edd5e785e",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 44612,
+        "1024": 165320
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "flat-dark-filthy",
+      "slot": "life.room.flat.dark.filthy",
+      "asset": "/images/life-jobs-v2/flat-dark-filthy.webp",
+      "allowed": {
+        "kind": "flat",
+        "light": "dark",
+        "state": "filthy"
+      },
+      "alt": "Discarded cartons and cables surround a sagging sofa in a dim flat.",
+      "focalPoint": [0.48, 0.5],
+      "styleReferences": ["public/images/life-pilot-v1/flat-dark-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a flat with a hallway, a living room, a bedroom and a kitchen. The room is dirt and rubbish everywhere and the light is hardly any light: a bulb, a candle. View over the rounded back of a stuffed armchair into a dark living room hollowed out of a housing stack. Oily pizza boxes and tangled braindance cables around a sprung sofa, the only source a failing little amber lamp clipped to a hydroponics rack. A foldout galley full of used pans in near darkness, traffic barely visible through thick smoked louvers. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-a91200fb-008b-40c0-a4c2-983ac7f03d68.png",
+      "masterSha256": "896ccbf8482de0182b83cb3479497e7aa82f376953b7909cc29248096e04e0d2",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 38224,
+        "1024": 146442
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "flat-neon-ruined",
+      "slot": "life.room.flat.neon.ruined",
+      "asset": "/images/life-jobs-v2/flat-neon-ruined.webp",
+      "allowed": {
+        "kind": "flat",
+        "light": "neon",
+        "state": "ruined"
+      },
+      "alt": "Red signs glow across a wrecked flat high above the city.",
+      "focalPoint": [0.4, 0.46],
+      "styleReferences": ["public/images/life-wave-three-v1/flat-neon-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a flat with a hallway, a living room, a bedroom and a kitchen. The room is falling apart, or abandoned and the light is coloured light off signs or strips. Side-on across an apartment high above the commercial district, past torn curtains and a kitchenette. A split avocado-green conversation sofa stranded beneath ceiling cables and slabs of fallen stucco. Giant cherry-red tubes on the next tower cut three diagonal bands across the sofa. A glass fish tank with no water catches reflected cyan. Outside the cracked corner glazing, stacked light wells and skybridges. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-9a53ff2a-0c9f-4d34-9c04-549d06a98535.png",
+      "masterSha256": "3a94b830c3af075a24f9a2e1f6d26e43a9cae7bce0753521e192abf28e16dd0a",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 51972,
+        "1024": 202906
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "flat-white-ruined",
+      "slot": "life.room.flat.white.ruined",
+      "asset": "/images/life-jobs-v2/flat-white-ruined.webp",
+      "allowed": {
+        "kind": "flat",
+        "light": "white",
+        "state": "ruined"
+      },
+      "alt": "White light catches an armchair beside the broken wall of a gutted flat.",
+      "focalPoint": [0.55, 0.44],
+      "styleReferences": ["public/images/life-wave-three-v1/flat-white-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a flat with a hallway, a living room, a bedroom and a kitchen. The room is falling apart, or abandoned and the light is hard white light. From the hallway into an apartment gutted for parts. A white task rail still working casts a brutal geometric blade through floating gypsum across an orange wing chair, a half dismantled console and the broken partition exposing the kitchen. Bare utility conduits like roots behind it. Dried vines and a lattice of fine copper wire. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-9f16c1b2-df5f-4102-bacd-5a46bf5dc6b4.png",
+      "masterSha256": "b66f025f59fc4f49d0696346127bc8ebe59555f9d14fd91e2a40bc947ac922a5",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 49202,
+        "1024": 181976
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "hospital-neon-ruined",
+      "slot": "life.room.hospital.neon.ruined",
+      "asset": "/images/life-jobs-v2/hospital-neon-ruined.webp",
+      "allowed": {
+        "kind": "hospital",
+        "light": "neon",
+        "state": "ruined"
+      },
+      "alt": "Turquoise and pink light falls over a wrecked ward and its tilted surgical lamp.",
+      "focalPoint": [0.56, 0.4],
+      "styleReferences": ["public/images/life-wave-three-v1/hospital-neon-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a hospital ward, with triage and a theatre. The room is falling apart, or abandoned and the light is coloured light off signs or strips. The circular surgical light of a triage ward is tilted almost vertical over two empty, collapsed hospital gurneys like an eclipse. One segmented mint light tube flickers along a crooked canopy, electric rose light leaks from the torn red privacy screen. Partly caved ceiling, pale chunks of plaster, cobalt bed wheels and broken vitals units in shallow water. Frame from the side, distinct clusters of shape and luminous negative space. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-4bf87bc5-10d9-425b-9142-46cd00547c5c.png",
+      "masterSha256": "18709678115c3c78baa9d159aff72a4994af4f86972a40f4844fff551e9c3ee3",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 49452,
+        "1024": 173136
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "landing-dark-filthy",
+      "slot": "life.room.landing.dark.filthy",
+      "asset": "/images/life-jobs-v2/landing-dark-filthy.webp",
+      "allowed": {
+        "kind": "landing",
+        "light": "dark",
+        "state": "filthy"
+      },
+      "alt": "One dim light reaches the rubbish piled outside the apartment doors.",
+      "focalPoint": [0.53, 0.49],
+      "styleReferences": ["public/images/life-wave-two-v1/landing-dark-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is the stairs and the landing outside people’s doors. The room is dirt and rubbish everywhere and the light is hardly any light: a bulb, a candle. Close sideways at floor level on a filthy halfway landing wedged between short concrete flights. One dim orange door light barely catches a greasy boot tread on a heap of takeaway bowls and a collapsed bag of trash. Leaking pipe, old intercoms with CRT peepholes, rusty wheelchair lift folded against a ribbed rail. Inky plum and black. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-f7b7d3f8-8a1c-40ba-88f8-6abc404de552.png",
+      "masterSha256": "cc1832cd3c7471bd04f40399bf48ee514287c01a0df997267721a2dd101d06e3",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 35910,
+        "1024": 136476
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "landing-neon-ruined",
+      "slot": "life.room.landing.neon.ruined",
+      "asset": "/images/life-jobs-v2/landing-neon-ruined.webp",
+      "allowed": {
+        "kind": "landing",
+        "light": "neon",
+        "state": "ruined"
+      },
+      "alt": "Neon spills across broken stairs and exposed apartment doors.",
+      "focalPoint": [0.47, 0.4],
+      "styleReferences": ["public/images/life-wave-three-v1/landing-neon-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is the stairs and the landing outside people’s doors. The room is falling apart, or abandoned and the light is coloured light off signs or strips. Peer up from a half flight at a landing where the outside wall has fallen away. Stairs zigzag across the image toward reinforced apartment doors under a broken strip of poisonous yellow-green, dim violet light off the advertising stacks outside, curled metal banister and snapped concrete steps. An old red emergency terminal clings to the wall. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-5e880cbb-6926-445c-a8be-02a9aa1d26eb.png",
+      "masterSha256": "f973a60484f2fdd5c4f532ee255a038a5a23a798a3c873f4bf2cd6c782b59dfc",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 47780,
+        "1024": 170420
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "landing-white-ruined",
+      "slot": "life.room.landing.white.ruined",
+      "asset": "/images/life-jobs-v2/landing-white-ruined.webp",
+      "allowed": {
+        "kind": "landing",
+        "light": "white",
+        "state": "ruined"
+      },
+      "alt": "Exposed wires spill from broken mail lockers on a brightly lit landing.",
+      "focalPoint": [0.45, 0.39],
+      "styleReferences": ["public/images/life-wave-three-v1/landing-white-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is the stairs and the landing outside people’s doors. The room is falling apart, or abandoned and the light is hard white light. A severe downward view over a torn balustrade where the stairwell meets a landing lined with thick security doors. Flat hard-white working fluorescent panel lights sheets of peeling blue paint and a snapped-open stack of brushed chrome mail lockers spilling coils of colored wire onto cracked terrazzo. Concrete dust drifts into the well. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-eedf8ab5-71ec-4f25-8d30-9f7fa173ea1a.png",
+      "masterSha256": "3ef87ded4fdbfcdfcd29019d2c54eaedd403df1fa51a81dfd778b00b112e358d",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 53682,
+        "1024": 195372
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "office-dark-filthy",
+      "slot": "life.room.office.dark.filthy",
+      "asset": "/images/life-jobs-v2/office-dark-filthy.webp",
+      "allowed": {
+        "kind": "office",
+        "light": "dark",
+        "state": "filthy"
+      },
+      "alt": "A desk lamp lights food cartons, dusty monitors and papers in a filthy office.",
+      "focalPoint": [0.51, 0.45],
+      "styleReferences": ["public/images/life-wave-two-v1/office-dark-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a small office over or behind something, with a room for whoever runs it. The room is dirt and rubbish everywhere and the light is hardly any light: a bulb, a candle. Peering sideways between dusty Venetian blinds at a cramped bookkeeper’s pit over a freight yard. Greasy thumbprints on the dead stacked monitors, overflowing food cartons, stale coffee rings, heaps of loose receipts under a battered mesh desk chair. One tiny low-watt brass gooseneck task lamp on the keyboard in a pool of burnt honey. Slivers of steel blue against stained green walls. Almost black corners, rich readable texture. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-f4180e92-1af9-4b67-ae27-d191c604050e.png",
+      "masterSha256": "47dcb730524769c59ed541d8b9223a8242a89373447ef22199a544834674c9df",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 41790,
+        "1024": 159796
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "workshop-white-ruined",
+      "slot": "life.room.workshop.white.ruined",
+      "asset": "/images/life-jobs-v2/workshop-white-ruined.webp",
+      "allowed": {
+        "kind": "workshop",
+        "light": "white",
+        "state": "ruined"
+      },
+      "alt": "A damaged industrial arm hangs above an inspection pit under a white strip light.",
+      "focalPoint": [0.41, 0.4],
+      "styleReferences": ["public/images/life-wave-three-v1/workshop-white-worn-512.webp"],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Invent an entirely new composition and layout using the supplied room only as a paint and material reference in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. This is a garage, a lock-up, a workshop or a store. The room is falling apart, or abandoned and the light is hard white light. Low diagonal from the open side of a machine bay. A derelict orange industrial manipulator droops on a sheared post above an inspection pit, its square gripper hanging by one hose. A harsh white inspection strip on the remaining gantry rakes a buckled worktable, split battery casings and stone dust. Scuffed cobalt tool drawers pulled out like stairs, chalky whites against inky Prussian blue. Show one fully realized, sharply detailed place in the dense and improvised technology of Night City. Unoccupied. No figures, people, bodies, violence, plot clues or legible symbols. No centered vanishing-point template or reused room layout. Hold dimensional shadows with readable detail, keep the lit subject near the center.",
+      "master": "exec-d91036b8-595a-49a4-8434-541c5cface42.png",
+      "masterSha256": "71a4db61b759ab9081acfe6d86f4764040bfbe07388d4ae434fdf3a58022cb1d",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 52500,
+        "1024": 189664
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    }
+  ]
+}

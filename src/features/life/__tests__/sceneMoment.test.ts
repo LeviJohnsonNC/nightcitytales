@@ -328,7 +328,7 @@ describe("saved scene illustration", () => {
     ).toBe("/images/life-wave-five-v1/cash-gained-4.webp");
   });
 
-  it("matches a reusable room to known conditions and leaves incompatible rooms on the venue", () => {
+  it("uses the saved lighting for both maintained and ruined workshops", () => {
     const room = {
       name: "Workroom",
       kind: "workshop" as const,
@@ -343,7 +343,11 @@ describe("saved scene illustration", () => {
       artwork: { src: "/images/life-pilot-v1/workshop-white-kept.webp" },
     });
     const ruined = narration({ where: "Workroom", room: { ...room, state: "ruined" } });
-    expect(roomScene("o3", ruined).viewCaption).toMatch(/^View of /);
+    expect(roomScene("o3", ruined)).toMatchObject({
+      title: "Workroom",
+      viewCaption: "Room illustration",
+      artwork: { src: "/images/life-jobs-v2/workshop-white-ruined.webp" },
+    });
   });
 
   it("keeps unknown venue speakers anonymous, and changes framing on later days", () => {

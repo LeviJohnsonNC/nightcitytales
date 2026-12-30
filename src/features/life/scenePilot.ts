@@ -35,6 +35,8 @@ const roomVariants = [
   { light: "white", state: "filthy" },
   { light: "neon", state: "filthy" },
   { light: "lamps", state: "ruined" },
+  { light: "neon", state: "ruined" },
+  { light: "white", state: "ruined" },
 ] as const;
 
 /** A specific condition never falls through to a contradictory painting. */

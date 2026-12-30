@@ -5641,6 +5641,86 @@
       "src": "/images/life-jobs-v1/x6-night.webp",
       "alt": "A task lamp lights the empty chair beneath tomato vines and a violet grow light",
       "focalPoint": [0.61, 0.52]
+    },
+    "life.room.bedsit.dark.filthy": {
+      "src": "/images/life-jobs-v2/bedsit-dark-filthy.webp",
+      "alt": "A dim bedside light catches the mess between a cramped bunk and a sink full of dishes.",
+      "focalPoint": [0.48, 0.48]
+    },
+    "life.room.bedsit.neon.ruined": {
+      "src": "/images/life-jobs-v2/bedsit-neon-ruined.webp",
+      "alt": "A glowing pink tube outlines a broken wall bed beside a battered kitchenette.",
+      "focalPoint": [0.46, 0.4]
+    },
+    "life.room.bedsit.white.ruined": {
+      "src": "/images/life-jobs-v2/bedsit-white-ruined.webp",
+      "alt": "A battered yellow fridge stands among the remains of a tiny one-room home.",
+      "focalPoint": [0.55, 0.47]
+    },
+    "life.room.chapel.lamps.ruined": {
+      "src": "/images/life-jobs-v2/chapel-lamps-ruined.webp",
+      "alt": "Warm bulbs hang in a broken brass ring behind the cracked altar.",
+      "focalPoint": [0.63, 0.44]
+    },
+    "life.room.den.dark.filthy": {
+      "src": "/images/life-jobs-v2/den-dark-filthy.webp",
+      "alt": "A candle burns beside a discarded visor and cans on a filthy basement table.",
+      "focalPoint": [0.49, 0.57]
+    },
+    "life.room.den.neon.ruined": {
+      "src": "/images/life-jobs-v2/den-neon-ruined.webp",
+      "alt": "Water surrounds a scorched card table and a tipped chair under neon strips.",
+      "focalPoint": [0.59, 0.51]
+    },
+    "life.room.den.white.ruined": {
+      "src": "/images/life-jobs-v2/den-white-ruined.webp",
+      "alt": "Rubble from a broken arch covers the end of a meeting table under white lamps.",
+      "focalPoint": [0.58, 0.44]
+    },
+    "life.room.flat.dark.filthy": {
+      "src": "/images/life-jobs-v2/flat-dark-filthy.webp",
+      "alt": "Discarded cartons and cables surround a sagging sofa in a dim flat.",
+      "focalPoint": [0.48, 0.5]
+    },
+    "life.room.flat.neon.ruined": {
+      "src": "/images/life-jobs-v2/flat-neon-ruined.webp",
+      "alt": "Red signs glow across a wrecked flat high above the city.",
+      "focalPoint": [0.4, 0.46]
+    },
+    "life.room.flat.white.ruined": {
+      "src": "/images/life-jobs-v2/flat-white-ruined.webp",
+      "alt": "White light catches an armchair beside the broken wall of a gutted flat.",
+      "focalPoint": [0.55, 0.44]
+    },
+    "life.room.hospital.neon.ruined": {
+      "src": "/images/life-jobs-v2/hospital-neon-ruined.webp",
+      "alt": "Turquoise and pink light falls over a wrecked ward and its tilted surgical lamp.",
+      "focalPoint": [0.56, 0.4]
+    },
+    "life.room.landing.dark.filthy": {
+      "src": "/images/life-jobs-v2/landing-dark-filthy.webp",
+      "alt": "One dim light reaches the rubbish piled outside the apartment doors.",
+      "focalPoint": [0.53, 0.49]
+    },
+    "life.room.landing.neon.ruined": {
+      "src": "/images/life-jobs-v2/landing-neon-ruined.webp",
+      "alt": "Neon spills across broken stairs and exposed apartment doors.",
+      "focalPoint": [0.47, 0.4]
+    },
+    "life.room.landing.white.ruined": {
+      "src": "/images/life-jobs-v2/landing-white-ruined.webp",
+      "alt": "Exposed wires spill from broken mail lockers on a brightly lit landing.",
+      "focalPoint": [0.45, 0.39]
+    },
+    "life.room.office.dark.filthy": {
+      "src": "/images/life-jobs-v2/office-dark-filthy.webp",
+      "alt": "A desk lamp lights food cartons, dusty monitors and papers in a filthy office.",
+      "focalPoint": [0.51, 0.45]
+    },
+    "life.room.workshop.white.ruined": {
+      "src": "/images/life-jobs-v2/workshop-white-ruined.webp",
+      "alt": "A damaged industrial arm hangs above an inspection pit under a white strip light.",
+      "focalPoint": [0.41, 0.4]
     }
   },
   "itemArt": {
