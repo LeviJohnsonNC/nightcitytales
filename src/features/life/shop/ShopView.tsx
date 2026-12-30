@@ -24,10 +24,12 @@ export function ShopView({
   onTalk,
   talk,
   vendorId = null,
+  fromLead,
 }: {
   bundle: LifeBundle;
   /** The seller to open on, when the story asked for one. */
   vendorId?: string | null;
+  fromLead?: string | undefined;
   /** Talk across the counter without leaving it. */
   talk?: Talk | undefined;
   onClose: () => void;
@@ -56,6 +58,7 @@ export function ShopView({
   return (
     <CounterView
       shop={counter}
+      fromLead={shop.vendor.id === vendorId ? fromLead : undefined}
       delivery={
         goHome && bundle.homeRoom && shop.message?.delivery
           ? { go: goHome, minutes: home.here ? 0 : travelMinutes(from, home.at, travelMode) }

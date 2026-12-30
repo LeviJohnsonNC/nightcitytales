@@ -37,7 +37,7 @@ export function ShopLead({
   vehicle: TravelModeRule | null;
   busy: boolean;
   depart: (request: TripRequest) => Promise<void>;
-  browse: (id: string) => void;
+  browse: (id: string, itemId: string) => void;
 }) {
   const [trip, setTrip] = useState<Lead | null>(null);
   const { campaign, shopWindow, clock } = bundle;
@@ -83,7 +83,7 @@ export function ShopLead({
             type="button"
             className="life-link min-h-11"
             disabled={busy}
-            onClick={() => browse(arrived.vendor.id)}
+            onClick={() => browse(arrived.vendor.id, item.itemId)}
           >
             Still here · See {item.name} · {item.price}eb
           </button>

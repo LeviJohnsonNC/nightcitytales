@@ -328,9 +328,12 @@ export function demoName(item: StockedItem, shop: ShopController) {
   return null;
 }
 
-export function featured(shelf: readonly StockedItem[]) {
+export function featured(shelf: readonly StockedItem[], fromLead?: string) {
   const available = shelf.filter((i) => i.available);
   return (
+    // Someone who crossed town and tapped See should land on that product,
+    // even with a different pickup or pricier requested item waiting here.
+    available.find((i) => i.itemId === fromLead) ??
     available.find((i) => i.pickup) ??
     available.find((i) => i.panel) ??
     available.find((i) => i.forYou && i.key === "special") ??

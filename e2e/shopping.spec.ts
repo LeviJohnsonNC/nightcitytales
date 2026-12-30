@@ -300,9 +300,18 @@ for (const item of ["panel", "rabbit"] as const)
       if (phone) {
         // Wait for the camera to frame the four outlined squares on touch.
         await expect(page.getByText("Choose an open square beside you.")).toBeVisible();
+        const plate = page.locator(".sk-plate.sk-you").first();
+        await expect
+          .poll(() => plate.evaluate((el) => el.getBoundingClientRect().top))
+          .toBeLessThan(180);
         await page.touchscreen.tap(334, 257);
-      } else await page.keyboard.press("ArrowRight");
-      await brace.click();
+        await expect(brace).toBeEnabled();
+        await brace.tap();
+      } else {
+        await page.keyboard.press("ArrowRight");
+        await expect(brace).toBeEnabled();
+        await brace.press("Enter");
+      }
     } else {
       expect(initial.pinnedBy).toBeTruthy();
       await button(page, /^Release Rabbit/).click();
@@ -368,3 +377,55 @@ for (const item of ["panel", "rabbit"] as const)
     }
     await done();
   });
+
+test("a 20eb furniture lead opens on the requested light even in a week with a 100eb special", async ({
+  page,
+}) => {
+  const done = await openLife(page, "place=g6&week=3&regular&furniture&wallet=20");
+  await follow(page, /Visit Steve.s Shed/, /Still here · See Off-duty cab light/);
+  const feature = page.locator(".counter-feature");
+  await expect(feature).toHaveAccessibleName(/Off-duty cab light · 20eb/);
+  await feature.click();
+  await button(page.getByRole("dialog"), "Buy · 20eb").click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(feature).toHaveAccessibleName(/Borrowed Sun · 100eb/);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await browse(page);
+  await expect(page.locator(".counter-screen")).not.toContainText("Off-duty cab light");
+  expect((await brief(page)).money).toBe(0);
+  await done();
+});
+
+test("street housing can look at the sign but cannot pay for delivery or leave a deposit", async ({
+  page,
+}) => {
+  const done = await openLife(page, "place=h3&regular&street");
+  await browse(page);
+  const before = await brief(page);
+  await buyFromSearch(page, "cab light");
+  const modal = page.getByRole("dialog");
+  await expect(modal).toContainText("need a place of your own");
+  await expect(button(modal, "See at home")).toHaveCount(0);
+  await expect(button(modal, "Buy · 20eb")).toBeDisabled();
+  await expect(button(modal, /^Hold · /)).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+  expect(await brief(page)).toEqual(before);
+  await done();
+});
+
+test("Steve remembers a purchased dog on a return visit", async ({ page }) => {
+  const done = await openLife(page, "place=h3&wallet=1100");
+  await browse(page);
+  const counter = page.locator(".counter-screen");
+  await expect(counter).not.toContainText("How’s the dog?");
+  await buyFromSearch(page, "Robot dog");
+  const modal = page.getByRole("dialog");
+  await button(modal, "Buy · 1000eb").click();
+  await expect(modal).toBeHidden();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await browse(page);
+  await expect(counter).toContainText("How’s the dog?");
+  expect((await brief(page)).money).toBe(100);
+  await done();
+});

@@ -922,17 +922,20 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // they see.
   const [shopOpen, setShopOpen] = useState(false);
   /** The seller the Counter opens on, when the story or a log line chose one. */
-  const [shopVendor, setShopVendor] = useState<string | null>(null);
+  const [opening, setOpening] = useState<{ vendor: string | null; item?: string }>({
+    vendor: null,
+  });
+  const shopVendor = opening.vendor;
   const [statusOpen, setStatusOpen] = useState(false);
   const returnFromShop = useRef<{ scroll: number; target: string } | null>(null);
   const shopHeading = useRef<HTMLDivElement>(null);
-  const openShop = (vendorId: string | null = null) => {
+  const openShop = (vendorId: string | null = null, item?: string) => {
     returnFromShop.current = {
       scroll: window.scrollY,
       target: document.activeElement?.id === "life-browse" ? "life-browse" : "life-intent",
     };
     setStatusOpen(false);
-    setShopVendor(vendorId);
+    setOpening({ vendor: vendorId, ...(item && { item }) });
     setShopOpen(true);
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
   };
@@ -1635,6 +1638,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                   key={shopVendor ?? "shop"}
                   bundle={bundle}
                   vendorId={shopVendor}
+                  fromLead={opening.item}
                   goHome={() => void goHome()}
                   talk={talkFrom(() => setShopOpen(false))}
                   onClose={() => setShopOpen(false)}

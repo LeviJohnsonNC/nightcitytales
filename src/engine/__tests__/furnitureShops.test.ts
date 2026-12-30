@@ -12,6 +12,7 @@ import {
   rehouse,
   spaceFor,
   squareUp,
+  tryAtHome,
 } from "../homeRoom";
 
 const SHOPS = PLACE_SHOPS.filter((s) => s.vendor === "home").map((s) =>
@@ -97,5 +98,10 @@ describe("getting it home", () => {
           if (o.ok) full = o.home;
         }
     expect(spaceFor(full, "piano")).toBe("crowded");
+    expect(spaceFor(full, "borrowed_sun")).toBe("crowded");
+    expect(tryAtHome(full, "borrowed_sun")).toBeNull();
+    const boxed = delivered(full, "borrowed_sun");
+    expect(boxed.items).toEqual(full.items);
+    expect(piecesFrom(boxed, "h3").map((g) => g.id)).toContain("borrowed_sun");
   });
 });

@@ -40,12 +40,18 @@ if (!saved) {
   db.campaign.id = id;
   db.vitals.campaign_id = id;
   db.campaign.home_place_key = "p4";
-  db.campaign.housing_id = "studio_apartment";
+  db.campaign.housing_id = args.has("street") ? "street" : "studio_apartment";
   db.campaign.known_places = ["g6", "p4"];
   db.inventory.push(item("heavy_pistol", "weapon", "weapon"));
   if (args.has("armor")) db.inventory.push(item("leathers", "armor", "body", true));
   if (args.has("regular"))
     void live.setCampaignFlag(id, "vendor_regulars", ["gun_shop@d3", "home@h3", "street@k3"]);
+  if (args.has("furniture"))
+    void live.appendCampaignEvent({
+      campaign_id: id,
+      type: "shop_interests",
+      data: { needs: ["home"] },
+    });
   if (args.has("refill")) {
     void live.appendCampaignEvent({
       campaign_id: id,

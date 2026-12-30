@@ -1119,6 +1119,7 @@ function WhereToShop({
 
 export function CounterView({
   shop,
+  fromLead,
   delivery,
   image,
   near,
@@ -1130,6 +1131,7 @@ export function CounterView({
   talk,
 }: {
   shop: ShopController;
+  fromLead?: string | undefined;
   delivery?: { go: () => void; minutes: number } | undefined;
   /** The painting of where this seller is, or null to draw the stand-in. */
   image: string | null;
@@ -1153,7 +1155,7 @@ export function CounterView({
     setMode(what);
     setOpen(itemKey(item));
   };
-  const feature = featured(shop.shelf);
+  const feature = featured(shop.shelf, fromLead);
   const [tab, setTab] = useState<"buy" | "sell">("buy");
   const [haggling, setHaggling] = useState(false);
   const sections = useMemo(

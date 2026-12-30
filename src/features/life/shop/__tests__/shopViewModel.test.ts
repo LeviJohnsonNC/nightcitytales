@@ -231,6 +231,8 @@ describe("one counter from the window to search", () => {
       },
     };
     expect(featured([sign, pickup, sun])).toBe(pickup);
+    expect(featured([sign, pickup, sun], sun.itemId)).toBe(sun);
+    expect(featured([sign, pickup, { ...sun, available: false }], sun.itemId)).toBe(pickup);
     expect(shelfMatches([pickup], "rifle")[0]).toBe(pickup);
     expect(featured([{ ...pickup, available: false }, sun])).toBe(sun);
   });
