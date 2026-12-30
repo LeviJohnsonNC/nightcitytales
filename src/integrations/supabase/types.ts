@@ -1321,7 +1321,6 @@ export type Database = {
     Functions: {
       apply_life_income: { Args: { payload: Json }; Returns: boolean }
       apply_shop_deal: { Args: { payload: Json }; Returns: boolean }
-      save_net_action: { Args: { payload: Json }; Returns: number }
       award_improvement_points: { Args: { payload: Json }; Returns: number }
       can_append_campaign_event: {
         Args: { target_campaign_id: string }
@@ -1422,6 +1421,7 @@ export type Database = {
       }
       save_character: { Args: { payload: Json }; Returns: string }
       save_encounter_state: { Args: { payload: Json }; Returns: undefined }
+      save_net_action: { Args: { payload: Json }; Returns: number }
       settle_investigation: { Args: { payload: Json }; Returns: Json }
       settle_job: { Args: { payload: Json }; Returns: Json }
       spend_ip_on_role_rank: {

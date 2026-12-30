@@ -66,7 +66,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   Auto adjusts detail as you play. Performance and Quality keep your preference on this device.
 - [After Hours](docs/netrun.md) at `/test-netrun` is a standalone Netrunner trial.
   Take the lock and leave, or risk the Hunter for a way past the guards. It needs
-  no account and makes no changes to a campaign.
+  no account and makes no changes to a campaign. In Life, a Netrunner can
+  [jack into eligible retrievals](docs/netrun.md#milestone-2--one-live-retrieval).
+  Each move saves HP, job consequences and progress before showing the dice.
 - [Character appearance](docs/character-likeness.md) carries a player's face, hair, complexion and
   build into the apartment and the moving combat board. Create a look during character creation
   or edit it from an existing character's sheet without starting another adventure.

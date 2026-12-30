@@ -176,6 +176,10 @@ once it has actually been run.
 
 ## Pending
 
+- `20261231010000_net_action.sql` — pending deployment. Install before releasing
+  the live reader. [Local replay checks](../replay/net-action.test.sql) cover
+  owner access, stale writers, rollback and duplicate saves. No remote execution.
+
 - `20261220010000_evening_recovery.sql` — pending. Apply after Life
   evenings and before the matching server and client. Serializes interrupted
   saves and retries under the campaign owner lock. No longer called: see below.
