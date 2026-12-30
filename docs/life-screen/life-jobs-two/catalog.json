@@ -2,7 +2,7 @@
   "version": "life-jobs-v2",
   "generator": "Built-in image generation with existing Night City Tales paintings as references",
   "baseRevision": "487101d5",
-  "encodedBytes": 12371142,
+  "encodedBytes": 23058010,
   "images": [
     {
       "id": "bar-dark-filthy",
@@ -1402,6 +1402,978 @@
       "quality": {
         "512": 85,
         "1024": 87
+      }
+    },
+    {
+      "id": "a10-day",
+      "slot": "life.venue.a10.day",
+      "asset": "/images/life-jobs-v2/a10-day.webp",
+      "allowed": {
+        "place": "a10",
+        "hour": "day"
+      },
+      "alt": "Fresh basil and silver domes sit beneath an arch overlooking the city at Paradiso Terrestre.",
+      "focalPoint": [0.25, 0.56],
+      "styleReferences": [
+        "public/images/places/paradiso-terrestre-640.webp",
+        "public/images/life-jobs-v1/f7-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Paradiso Terrestre in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Look past a beautiful still life of fresh tomatoes, real basil and silver serving domes on a dark sideboard into the neo-Italian restaurant. A towering arch frames a hypersaturated blue harbor flanked by rust-red residential stacks, a passing aerodyne and stacked bridges. Vines weave around the hanging copper lighting, white tablecloths and classical marble sculpture, a little hydroponic herb tank. Fine contrast of opulence with the impossible industrial waterfront. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-003196fd-40a7-4c7b-bc3b-9f1f5d461746.png",
+      "masterSha256": "7570ea4213f293b05a2a95115b0207def0d6be63ca8f050e69b35c4f63183815",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 71358,
+        "1024": 236768
+      },
+      "quality": {
+        "512": 83,
+        "1024": 83
+      }
+    },
+    {
+      "id": "a11-day",
+      "slot": "life.venue.a11.day",
+      "asset": "/images/life-jobs-v2/a11-day.webp",
+      "allowed": {
+        "place": "a11",
+        "hour": "day"
+      },
+      "alt": "A small service robot sits in a repair cradle above the busy bar at Short Circuit.",
+      "focalPoint": [0.28, 0.4],
+      "styleReferences": [
+        "public/images/places/short-circuit-640.webp",
+        "public/images/life-jobs-v1/l3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Short Circuit in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. From the edge of a mezzanine in a three-level clubhouse workshop for techs. A tiny spherical service robot with its left housing open hangs in a repair cradle over a scuffed communal bar. Copper wire spools, neon-blue rails, soldering station beside a pint, a long diagonal stair across a wall of hardware, patrons as distant silhouettes. Blades of sunlight stripe the cavern through armor louvers, catching the motes of hot metal. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-668727d7-3456-4dc9-8348-8f14b3ba3c6e.png",
+      "masterSha256": "eba8a901ab11b6c09aee9645df274c0805ad6c615e0c60388ed233a59621373d",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 71814,
+        "1024": 236518
+      },
+      "quality": {
+        "512": 83,
+        "1024": 83
+      }
+    },
+    {
+      "id": "a12-day",
+      "slot": "life.venue.a12.day",
+      "asset": "/images/life-jobs-v2/a12-day.webp",
+      "allowed": {
+        "place": "a12",
+        "hour": "day"
+      },
+      "alt": "Red booths and old photographs surround a sunny table at Soprano’s.",
+      "focalPoint": [0.47, 0.46],
+      "styleReferences": [
+        "public/images/places/sopranos-640.webp",
+        "public/images/life-jobs-v1/o3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Soprano’s in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Look through the narrow Tuscan-red doorway between two red leather booths of a theatrically old-fashioned Italian restaurant. Faded sepia group photographs with indistinct faces fill dark walnut panels. On a red-checked cloth, a single plate of pasta and a tiny shaded lamp. Reflections of pink window tubing across the glass, behind it a Black cab on an upper roadway through a very bright city, one lacquered food trolley with chrome servo arms in the aisle. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-0ed75a95-676d-495f-a247-b9e1b3386020.png",
+      "masterSha256": "121730900b404baec3bfeb3c6c02fc057cfc20a9275839de7c8ac0ed5ca3bf56",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 62780,
+        "1024": 238656
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "a13-day",
+      "slot": "life.venue.a13.day",
+      "asset": "/images/life-jobs-v2/a13-day.webp",
+      "allowed": {
+        "place": "a13",
+        "hour": "day"
+      },
+      "alt": "A black jacket opens over bronze armor scales at the tailor’s sunlit cutting table.",
+      "focalPoint": [0.99, 0.29],
+      "styleReferences": [
+        "public/images/places/torrell-and-chiang-640.webp",
+        "public/images/life-jobs-v1/r1-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Torrell and Chiang’s in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. At the cutting table of a tailored armor showroom, a hand-cut black dinner jacket open on a mannequin revealing impeccably patterned matte bronze armor scales. A measuring tape and heavy brass shears lie in a slant of sunshine. Unlit optical fitting rigs, gold reels, bright white lilies and blue light tracing the edges of a long mirror. Beyond it, the tenements and immense street holos of Little Europe. No customers. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-b7eca0c2-5135-42ff-85ca-e198f80162ec.png",
+      "masterSha256": "a276bdb32fbbdd93224d910f3df1abd0f39ec68f68ff2dc35ba820f9847000c5",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 54856,
+        "1024": 213824
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "a14-day",
+      "slot": "life.venue.a14.day",
+      "asset": "/images/life-jobs-v2/a14-day.webp",
+      "allowed": {
+        "place": "a14",
+        "hour": "day"
+      },
+      "alt": "Sun catches a plaster saint and the service bell among old pharmacy bottles.",
+      "focalPoint": [0.43, 0.22],
+      "styleReferences": [
+        "public/images/places/sacred-heart-pharmacy-640.webp",
+        "public/images/life-jobs-v1/f7-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Sacred Heart Pharmacy in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Quiet pharmacy. Make the little battered plaster saint holding a mortar and pestle the central focus, with a single tiny artificial blue lens beneath its old gold halo. Backlit by a tall shop window framing an ancient church spire between layers of maglev track. Stained brass service bell, amber glass vials behind wire, pale curtain closed across the inner room. Shafts of amber and violet. No patient, doctor or surgery visible. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-54c507f4-91b9-48a2-bf53-93a2d2a75334.png",
+      "masterSha256": "918b1a2f29c831007248ffe7c38fe1f333acf1b5daacf80f60eb204a4a3349cd",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 62830,
+        "1024": 231430
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "a2-day",
+      "slot": "life.venue.a2.day",
+      "asset": "/images/life-jobs-v2/a2-day.webp",
+      "allowed": {
+        "place": "a2",
+        "hour": "day"
+      },
+      "alt": "Daylight catches the old grinder and chilled bottles at Chopper’s.",
+      "focalPoint": [0.15, 0.065],
+      "styleReferences": [
+        "public/images/places/choppers-640.webp",
+        "public/images/life-jobs-v1/o3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Chopper’s in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. A former butcher shop converted into a dive. Look along the edge of a curved chilled glass case packed with bottles of colored sodas and beer beneath a rail of empty hooks. An enormous old cast iron meat grinder with a red flywheel, idled on a chopping block, is prominent in the middle. Resplendent copper afternoon shines through pink vinyl strips onto red stools, steel tiles, digital coolant readouts and puddles of melting ice. A visible multi-level alley outside. No meat or blood. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event. Final revision. In the upper left replace the entire cursive neon sign and underline with ONE simple pictogram of a single butcher's cleaver in glowing red neon tube, handle angled upwards to the right, broad empty blade lower left. Completely remove the writing, no letters, no words, no labels, no graphic overlay, just a simple tilted red neon cleaver outline throwing red light on the dark tiled wall. Keep everything else exactly the same. Preserve vibrant colors, composition, sun, oil painting detail, hook rail, grinder, old bottles, crimson stools, blue sky beyond the door, and full-bleed 3:2 landscape framing.",
+      "master": "exec-cab981a2-eda3-4acf-9640-14bc8a2eccc0.png",
+      "masterSha256": "3df9ecfb73bff014fa48540dbec9d7454e7e0389b589a7c60a8ce01bf9176c8f",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 66764,
+        "1024": 244908
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "a4-day",
+      "slot": "life.venue.a4.day",
+      "asset": "/images/life-jobs-v2/a4-day.webp",
+      "allowed": {
+        "place": "a4",
+        "hour": "day"
+      },
+      "alt": "Sunlight crosses a courtyard of stacked sleeping cubes in a converted brick building.",
+      "focalPoint": [0.54, 0.41],
+      "styleReferences": [
+        "public/images/places/cube-a-rama-640.webp",
+        "public/images/life-jobs-v1/u5-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Cube-A-Rama in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Seen from the common walkway, an entire red brick factory courtyard stacked to the eaves with brushed-steel capsule rooms, each with rounded black doors, tiny status lights and some personal trinkets. Amber sun cuts through sawtooth glazing onto the open gallery. A resident carrying laundry turns the far corner, a planter spilling vines over a transparent data line. Big roof vents and a spectacular background of crossed rail viaducts above old church roofs. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-ad984e5e-a6f0-4fda-813e-db5d7fc31dfb.png",
+      "masterSha256": "f352a47ad6cc25d0b1d541cc1dc28a679877989029266ba35aa113f50148ce05",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 71494,
+        "1024": 247522
+      },
+      "quality": {
+        "512": 83,
+        "1024": 83
+      }
+    },
+    {
+      "id": "a5-day",
+      "slot": "life.venue.a5.day",
+      "asset": "/images/life-jobs-v2/a5-day.webp",
+      "allowed": {
+        "place": "a5",
+        "hour": "day"
+      },
+      "alt": "Pink balconies overlook bright arcade cabinets and the harbor at Danger Gal housing.",
+      "focalPoint": [0.64, 0.4],
+      "styleReferences": [
+        "public/images/places/danger-gal-housing-facility-640.webp",
+        "public/images/life-jobs-v1/f7-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Danger Gal Housing Facility in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Inside an art deco waterfront clubhouse and apartment atrium. Hit the lens with joy and speed. Looking from arcade floor toward a wall of open balconies in vivid magenta, chartreuse beanbags and pink glass-block columns around an open central stair. Winged neon heart on a balcony, a little snack robot on wheels and two empty hulking arcade cabinets with colorful abstract displays. The harbor and corporate clock tower across the water blaze in hot summer light. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-0f3e6651-0cd8-4832-a2cb-1f171dc5ed08.png",
+      "masterSha256": "5c499de6ccd5e8b7c1c0de86296d65c1e49e0a3b59545bb3362a00b3baf69b7d",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 69328,
+        "1024": 234282
+      },
+      "quality": {
+        "512": 81,
+        "1024": 81
+      }
+    },
+    {
+      "id": "a6-day",
+      "slot": "life.venue.a6.day",
+      "asset": "/images/life-jobs-v2/a6-day.webp",
+      "allowed": {
+        "place": "a6",
+        "hour": "day"
+      },
+      "alt": "A pink clock crowns the art deco detective agency above a busy walkway.",
+      "focalPoint": [0.53, 0.02],
+      "styleReferences": [
+        "public/images/places/danger-gal-offices-640.webp",
+        "public/images/life-wave-six-v1/e4-guangbo-tower-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Danger Gal Offices in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Strictly horizontal wide landscape. Across a busy raised pedestrian bridge, the thirteen-story art deco detective agency with the unmistakable pink-glass clock and descending gold flutes dominating the middle of the composition, catching rose light against the hard blue sky. Bright pink robotic bear sentries on the parapets. A compact magenta rotorcraft stands on a cantilevered landing pad. Dark brick foreground fire escapes, canal below, huge towers behind. Avoid readable faces on banners. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-d9e28b3f-8571-405f-9707-5b52ff5085d5.png",
+      "masterSha256": "e2b23370144fba91f6c15c82124d09f19b97621acd8195ed06e69317a4d16f59",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 71230,
+        "1024": 230620
+      },
+      "quality": {
+        "512": 85,
+        "1024": 85
+      }
+    },
+    {
+      "id": "a7-day",
+      "slot": "life.venue.a7.day",
+      "asset": "/images/life-jobs-v2/a7-day.webp",
+      "allowed": {
+        "place": "a7",
+        "hour": "day"
+      },
+      "alt": "Shamrock glass casts green light over the booths and brass taps at Fiddler’s Green.",
+      "focalPoint": [0.67, 0.31],
+      "styleReferences": [
+        "public/images/places/fiddlers-green-640.webp",
+        "public/images/life-jobs-v1/f7-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Fiddler’s Green in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. From a slightly high angle, the upstairs rail and open bar of a memorial-filled Irish pub. One huge stained-glass shamrock pours emerald and honey patterns across an empty quilted green booth, dark scuffed wood and the gold rims of two glasses. A brass beer engine with visible pneumatic lines, analog keepsakes and mechanical hooks for prosthetic arms. Through a high side window see brick-and-concrete megablocks and a hovering traffic pod. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-793a6de9-3837-4fba-8563-c808762d1b09.png",
+      "masterSha256": "5fc565399179aabaf21aef0e482b8af0aceecd6b26a9d6cd264da91405744f0c",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 66840,
+        "1024": 248234
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "a8-day",
+      "slot": "life.venue.a8.day",
+      "asset": "/images/life-jobs-v2/a8-day.webp",
+      "allowed": {
+        "place": "a8",
+        "hour": "day"
+      },
+      "alt": "Light from the high windows falls across green felt and a brass cue rest at Greta’s.",
+      "focalPoint": [0.44, 0.57],
+      "styleReferences": [
+        "public/images/places/gretas-640.webp",
+        "public/images/life-jobs-v1/x5-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Greta’s in little europe, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Pool hall. As low as the edge of a billiards table, felt stretching out diagonally under an emerald lamp. Just a few colored balls, the dark foot of a bronze mechanical bridge for a cue. A distant adult woman with a shaved sidecut in silhouette lining up a shot at the next table. Glowing violet jukebox and a washed-green full-height mural from the original pub. Hard sun from the clerestory carves triangles into the haze around the wrought iron balcony. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-fc5d4f6b-02d2-4c6d-9818-1d5084b16d38.png",
+      "masterSha256": "28e58cd9543e0080dbd72df1850a10dc73b5bf7b0f4724cd0348e4baf0a0229a",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 58574,
+        "1024": 218548
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "b1-day",
+      "slot": "life.venue.b1.day",
+      "asset": "/images/life-jobs-v2/b1-day.webp",
+      "allowed": {
+        "place": "b1",
+        "hour": "day"
+      },
+      "alt": "A slit of daylight crosses frosted glass and steel drawers at the Afterlife’s empty bar.",
+      "focalPoint": [0.32, 0.49],
+      "styleReferences": [
+        "public/images/places/the-afterlife-640.webp",
+        "public/images/life-jobs-v1/l3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of The Afterlife in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. The interior of an independent old morgue-turned-bar, vacant in the off-hours after cleanup. Use as motifs an empty frosted green glass bottle cooler and a wall of closed stainless drawers beneath a catwalk. A sliver of afternoon white light through overhead service grates crosses the cold metal bar, low red hanging lamps still on in the big shadowed room, dirty yellow air filters with cyan cooling hoses, three freshly washed glasses drying in a little rack. No bodies, people or figures. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-f6909b92-8d5a-44a7-b7a3-0bdb7df9cffa.png",
+      "masterSha256": "36eb9cd1896506979372262e4637f4f9ad24ff8e21fe3e22372b674adcb1fca7",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 55406,
+        "1024": 194234
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "b10-day",
+      "slot": "life.venue.b10.day",
+      "asset": "/images/life-jobs-v2/b10-day.webp",
+      "allowed": {
+        "place": "b10",
+        "hour": "day"
+      },
+      "alt": "Water spills from a chrome sphere by the spa pool overlooking the marina.",
+      "focalPoint": [0.99, 0.04],
+      "styleReferences": [
+        "public/images/places/night-city-bubbles-640.webp",
+        "public/images/life-jobs-v1/r1-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Night City Bubbles in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. An empty high-floor spa, shot beside the rim of a circular pool with little bubbles and floating white flowers. A perfectly polished orblike chrome fountain curves down in a thin sheet of water. Through the smoked window the midday bay glitters between towers and two suspended digital light sculptures. Folded towels and a floating tray of limes, rippling caustics cast onto a chiseled basalt wall. No people of any kind, no bodies or figures. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-14dc8b02-40ee-43cc-b715-cbdf039d5bf9.png",
+      "masterSha256": "87637613514db77b46653ec9404390f7e72874258a8f0d4491afcce56de5e567",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 64438,
+        "1024": 226916
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "b11-day",
+      "slot": "life.venue.b11.day",
+      "asset": "/images/life-jobs-v2/b11-day.webp",
+      "allowed": {
+        "place": "b11",
+        "hour": "day"
+      },
+      "alt": "A red and white armored ambulance waits at the open dispatch bay.",
+      "focalPoint": [0.5, 0.62],
+      "styleReferences": [
+        "public/images/places/reo-meatwagon-offices-640.webp",
+        "public/images/life-jobs-v1/m4-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of REO Meatwagon Offices in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. At the edge of a busy fortified ambulance depot. A squat armored ambulance in chipped bone-white with vermilion slashes and heavy matte black guard bars is parked halfway in the open bay, lights off. A corner of the illuminated service bay frames an empty folded gurney, one crew member refilling a cabinet far inside. Work lights against bright midday sun, a giant screen with abstract electrocardiogram sweep high on the wall. No patients or emergency. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-cc09171a-f300-40f7-ab83-7502fa8620ea.png",
+      "masterSha256": "37237d47a7e0a33e2886769f1051b41f4786d4bf1b0329e1117152ca5a5c483b",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 72870,
+        "1024": 233018
+      },
+      "quality": {
+        "512": 85,
+        "1024": 83
+      }
+    },
+    {
+      "id": "b12-day",
+      "slot": "life.venue.b12.day",
+      "asset": "/images/life-jobs-v2/b12-day.webp",
+      "allowed": {
+        "place": "b12",
+        "hour": "day"
+      },
+      "alt": "Sunlight filters into the atrium between TravlStay’s stacked rooms and a food stall.",
+      "focalPoint": [0.45, 0.5],
+      "styleReferences": [
+        "public/images/places/travlstay-citycenter-640.webp",
+        "public/images/life-jobs-v1/l3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of TravlStay CityCenter in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. At floor level in the dusty atrium of a rough cube hotel on the edge of the blasted district. Buckled modular bunks stack three high beyond a busy makeshift food kiosk with a faded orange canopy. Narrow external metal flight to the gallery, translucent strips over doorways dyed teal and purple, tiny payment locks, debris. Smog-filtered harsh yellow daylight skims the walls through a blown out skylight. Skyline spires and satellite dishes beyond. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-34ee2e1e-73e3-4bac-8c78-0a1aa03f7646.png",
+      "masterSha256": "6d915e3eb4c91883fe4b436a0900e45640f117e90a2b5765f2ad6ff4f17693e2",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 67358,
+        "1024": 235938
+      },
+      "quality": {
+        "512": 85,
+        "1024": 85
+      }
+    },
+    {
+      "id": "b13-day",
+      "slot": "life.venue.b13.day",
+      "asset": "/images/life-jobs-v2/b13-day.webp",
+      "allowed": {
+        "place": "b13",
+        "hour": "day"
+      },
+      "alt": "The curved Ziggurat tower hangs above planted terraces and the sunlit marina.",
+      "focalPoint": [0.54, 0.36],
+      "styleReferences": [
+        "public/images/places/ziggurat-offices-640.webp",
+        "public/images/life-jobs-v1/s2-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Ziggurat Offices in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Across the marina from just above the waterline. The immense curved silver-blue server tower overhangs its planted terraced underside like the prow of a ship sailing into the city. Match its dark wedge end and inset triangular gallery. Low sun sparks off thousands of windows and an airborne ferry crosses the distant haze. Push an orange comms buoy with fiber-optic cables into the near left, cool turquoise water chopped by wakes. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-49664748-f7e8-4121-9c24-45e7a3b53893.png",
+      "masterSha256": "f0d0d869e9f857509fff5abd59fa46c0dc2ed4f98d75e977843805d078dffb5d",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 68318,
+        "1024": 242434
+      },
+      "quality": {
+        "512": 83,
+        "1024": 83
+      }
+    },
+    {
+      "id": "b14-day",
+      "slot": "life.venue.b14.day",
+      "asset": "/images/life-jobs-v2/b14-day.webp",
+      "allowed": {
+        "place": "b14",
+        "hour": "day"
+      },
+      "alt": "Daylight shines past a ship’s bell, coils of rope and the crowded counter at Ruggels Way Surplus.",
+      "focalPoint": [0.64, 0.21],
+      "styleReferences": [
+        "public/images/places/ruggels-way-surplus-640.webp",
+        "public/images/life-jobs-v1/s2-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Ruggels Way Surplus in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. A brass ship’s bell gleams above a worn chart counter under a rust-red lifebuoy. Glimpse the waterfront straight through this ramshackle surplus store, coiled line and marine transponders, clusters of brass shackles, retro orange rescue gear tinged by blue electric lights from a sonar console. A scuffed industrial tether drone perched in the open window. Sailboats and colossal cargo bridges in a bright marine wind. No people. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-510903f6-7f12-455a-b67e-ce8724e3f7af.png",
+      "masterSha256": "a4e9f387830fda03350ce7412d235e50e45267e94f362d530fb31b61aa9daa39",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 63288,
+        "1024": 222948
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "b2-day",
+      "slot": "life.venue.b2.day",
+      "asset": "/images/life-jobs-v2/b2-day.webp",
+      "allowed": {
+        "place": "b2",
+        "hour": "day"
+      },
+      "alt": "Steam rises from bowls beneath the glowing horns and blue tank at Buffalo’s.",
+      "focalPoint": [0.57, 0.33],
+      "styleReferences": [
+        "public/images/places/buffalos-640.webp",
+        "public/images/life-jobs-v1/o3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Buffalo’s in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Frame from the busy grill and look toward the monumental curving red neon buffalo horns above a wall of battered turquoise tiles. A bright round blue tank with a little mechanical bull model suspended in it above the bar. Steam off big bowls of spiced food on the counter, metal chopsticks, blue flame burner and sun-striped stools. A few anonymous port workers in the middle distance in reinforced coats. Hot, crowded, visible chrome, a glimpse of sunlit cargo lifts. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-58a49e7f-cf74-4541-be9c-98e9db3a4376.png",
+      "masterSha256": "add440a7d69677d328db8fba3ebfdc11dfdf25a570e71f0403178d1a4e8a4fce",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 72600,
+        "1024": 235364
+      },
+      "quality": {
+        "512": 85,
+        "1024": 83
+      }
+    },
+    {
+      "id": "b4-day",
+      "slot": "life.venue.b4.day",
+      "asset": "/images/life-jobs-v2/b4-day.webp",
+      "allowed": {
+        "place": "b4",
+        "hour": "day"
+      },
+      "alt": "Sunlight plays on gold cups and orchids in the empty salon beside the baths.",
+      "focalPoint": [0.46, 0.7],
+      "styleReferences": [
+        "public/images/places/garden-of-earthly-delights-640.webp",
+        "public/images/life-jobs-v1/f7-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of The Garden of Earthly Delights in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. The empty dining salon of a luxury bathhouse before guests arrive. An overhead slice of sun through gilded latticework plays across a lacquered black table set for two, a tower of improbable red fruit, tiny gold cups and vivid orchids. Vapor unfurls from the quiet jade pool behind it. Petals float against tall amber cylindrical display tanks, the discreet glow of a temperature panel, scrolling bronze motorized screens. Pure environment only, absolutely no people or figures. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-709b5131-6c69-48a1-8916-24bf786e8f00.png",
+      "masterSha256": "4740580961b5e4cc1ca9b54321804e01abf8d3fb7814fb4ef8975b678c5776e7",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 60106,
+        "1024": 209178
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "b5-day",
+      "slot": "life.venue.b5.day",
+      "asset": "/images/life-jobs-v2/b5-day.webp",
+      "allowed": {
+        "place": "b5",
+        "hour": "day"
+      },
+      "alt": "A painted face overlooks a bronze head wrapped in violet light at GraffitiX.",
+      "focalPoint": [0.4, 0.37],
+      "styleReferences": [
+        "public/images/places/graffitix-640.webp",
+        "public/images/life-jobs-v1/x5-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of GraffitiX in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Street art in an expensive two-tier industrial gallery. One stunning fragmented spray-painted face mural of an anonymous adult, streaks of turquoise and orange like rivulets through pigment. A bronze sculpted head inside a cube of glimmering violet wire in the middle of the floor. A pair of tiny patrons on a high bridge and reflected shipping cranes on the open glass wall. Graphic sunlight has sharp edges overcast with colored shadow. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-e942b5f8-4298-418c-87f7-1ce7cb4ef7e6.png",
+      "masterSha256": "3a69d6123f82d10506ab7427a5a69de730f7aa8babb253545fa057bc081936c6",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 68560,
+        "1024": 241940
+      },
+      "quality": {
+        "512": 85,
+        "1024": 85
+      }
+    },
+    {
+      "id": "b6-day",
+      "slot": "life.venue.b6.day",
+      "asset": "/images/life-jobs-v2/b6-day.webp",
+      "allowed": {
+        "place": "b6",
+        "hour": "day"
+      },
+      "alt": "Cobalt pendants and a painted moon frame a sunlit table at La Lune Blue.",
+      "focalPoint": [0.96, 0.04],
+      "styleReferences": [
+        "public/images/places/la-lune-blue-640.webp",
+        "public/images/life-jobs-v1/r1-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of La Lune Blue in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Through a delicate curtain of cobalt glass pendants to a white-clothed table by a panoramic harbor window. A luminous moon painted above an imaginary city on an ornate framed panel remains inside, distinct from real deep blue daytime sky. Crystal glasses and blue porcelain take the sun, a service drone carrying silverware far back. Huge cargo ships sliding between elevated highways in the bay. Controlled elegance of French dining. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-efcdf071-5ac2-4240-9827-aa042fc75ec6.png",
+      "masterSha256": "7ebab79412dbba0d5a7c9dd22dd4833f01d7345d0ec6e4440a0dec1fb419a6ac",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 64038,
+        "1024": 240572
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "b8-day",
+      "slot": "life.venue.b8.day",
+      "asset": "/images/life-jobs-v2/b8-day.webp",
+      "allowed": {
+        "place": "b8",
+        "hour": "day"
+      },
+      "alt": "Scarves hang from colorful sleeping cubes opposite the stadium.",
+      "focalPoint": [0.54, 0.42],
+      "styleReferences": [
+        "public/images/places/mccartney-cubes-640.webp",
+        "public/images/life-jobs-v1/u5-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of McCartney Cubes in upper marina, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Between an exposed cube-hotel walkway and the great civic stadium across a gap, looking just above a railing with brightly patterned blue and orange scarves. Closely match the mismatched stacks of painted sports colors and abstract ball symbols, mesh balconies and crowded little coolers. A daytime practice with the tiered arena open to the sun, soaring light masts and floating broadcast lenses above the shining rim. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-0af85fa9-ea0c-4243-b145-37098adeb944.png",
+      "masterSha256": "77162b27c4222faadddc07f5fda2034b2cb8698ff754d1a5274d5d882f3aa286",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 70542,
+        "1024": 249458
+      },
+      "quality": {
+        "512": 83,
+        "1024": 85
+      }
+    },
+    {
+      "id": "c2-day",
+      "slot": "life.venue.c2.day",
+      "asset": "/images/life-jobs-v2/c2-day.webp",
+      "allowed": {
+        "place": "c2",
+        "hour": "day"
+      },
+      "alt": "Fruit projections glow across the glass supermarket below the Continental Brands offices.",
+      "focalPoint": [0.41, 0.42],
+      "styleReferences": [
+        "public/images/places/continental-brands-offices-640.webp",
+        "public/images/life-jobs-v1/r1-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Continental Brands Offices in downtown, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Immense gleaming transparent corporate tower seen from across a modern tram island. Anchor it with the double-height grocery hypermarket in its base, like the glass display case in reference 1. Oversized luminous cut fruit holograms and a pyramid of orange packages, sunlight on shiny black vertical mullions, airborne delivery carriers crossing the windows, tiny shoppers on bright escalators. Sky reflected everywhere, slightly sinister abundance. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-09e54b06-6ad4-4bc8-b54d-edd3fc15f2d1.png",
+      "masterSha256": "5aba612c2869720c71445c3c6e8b9864bac71f30ea49785ceca1f3e775ba0fee",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 70908,
+        "1024": 249472
+      },
+      "quality": {
+        "512": 85,
+        "1024": 85
+      }
+    },
+    {
+      "id": "c3-day",
+      "slot": "life.venue.c3.day",
+      "asset": "/images/life-jobs-v2/c3-day.webp",
+      "allowed": {
+        "place": "c3",
+        "hour": "day"
+      },
+      "alt": "Curved windows follow the brainlike folds of the Cortex Complex in daylight.",
+      "focalPoint": [0.5, 0.46],
+      "styleReferences": [
+        "public/images/places/cortex-complex-640.webp",
+        "public/images/life-wave-six-v1/e4-guangbo-tower-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Cortex Complex in downtown, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Oblique street view of this unmistakably grotesque brain-shaped office block. Preserve the literal folded concrete convolutions around curved ribbon windows and the cleft between the two lobes above the recessed glass lobby. Hard raking sun reveals a hundred seams, dirty warm cement, smoked bronze glass, blue industrial display embedded in one lobe. An empty angular taxi on the curb and a thin line of commuters for scale. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-3b357f33-57d7-466d-92aa-87bb4c4315b7.png",
+      "masterSha256": "a48fcb16e16df971ac2ae91872310e2dd949f6efc24b6d83e89047042cc585bf",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 64968,
+        "1024": 235320
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "c4-day",
+      "slot": "life.venue.c4.day",
+      "asset": "/images/life-jobs-v2/c4-day.webp",
+      "allowed": {
+        "place": "c4",
+        "hour": "day"
+      },
+      "alt": "Violet lights and a projected blue skyline shine through the three-story glass wall at Delirium.",
+      "focalPoint": [0.52, 0.43],
+      "styleReferences": [
+        "public/images/places/delirium-640.webp",
+        "public/images/life-wave-six-v1/e4-guangbo-tower-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Delirium in downtown, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. A daytime portrait of the architecture of a three-floor gothpunk virtuality club in the off-hours, from the sidewalk between matte black steel ribs. Huge smoked-glass curtain wall reveals three receding balconies and a great violet mechanical iris projector in standby. A lacework of holographic blue cathedral spires fills an interior screen. Single black motorcycle, sharp sun and the glass reflections of floating overhead taxis. No performance, no crowd. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-eb3b69ef-3d15-4063-ac80-f9551288f432.png",
+      "masterSha256": "ae4329e7fe7e6ee4d767098d4fefe7f473fe0565bc3e3f603d7a756195ad451b",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 65738,
+        "1024": 229192
+      },
+      "quality": {
+        "512": 85,
+        "1024": 85
+      }
+    },
+    {
+      "id": "c6-day",
+      "slot": "life.venue.c6.day",
+      "asset": "/images/life-jobs-v2/c6-day.webp",
+      "allowed": {
+        "place": "c6",
+        "hour": "day"
+      },
+      "alt": "A brass lamp and leather chairs catch the sun in The Ledger’s marble bar.",
+      "focalPoint": [0.49, 0.55],
+      "styleReferences": [
+        "public/images/places/the-ledger-640.webp",
+        "public/images/life-jobs-v1/r1-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of The Ledger in downtown, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Glance along a black marble bar top under a tiny gold mushroom lamp toward two empty oxblood leather club chairs around a low table. Checkerboard marble thrown into long diagonals of pale sun by the entrance. A distant server in a waistcoat sets down a glass. Beyond the revolving door stands the bright canyon of Downtown, magnetic rail above the traffic and a monumental violet holographic fashion silhouette reflected in the gilded liquor wall. Intimate and discreet. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-7685fa7a-4b27-4047-81aa-8a847f082c87.png",
+      "masterSha256": "85e096549112167e832655dd87ec27e8bd4d24cfb63f2295acc848f738ffe9b2",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 60382,
+        "1024": 237186
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "c7-day",
+      "slot": "life.venue.c7.day",
+      "asset": "/images/life-jobs-v2/c7-day.webp",
+      "allowed": {
+        "place": "c7",
+        "hour": "day"
+      },
+      "alt": "Sunlight reaches a waiting treatment couch and articulated lamp in the Quiet Room.",
+      "focalPoint": [0.89, 0.04],
+      "styleReferences": [
+        "public/images/places/the-quiet-room-640.webp",
+        "public/images/life-jobs-v1/r1-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of The Quiet Room in downtown, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. An empty hotel-like consultation suite high over Downtown. Burgundy covers folded on a spotless treatment couch, a tray with two white gloves beside a white orchid and a gleaming automated lamp overhead with articulated ivory arms. Sunlight across dark polished wood. Skyline through a tall window, braided traffic lanes and a gold corporate aircar crossing. A closed brushed metal instrument cabinet. Discretion, no patient or treatment. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-437a154d-78b0-43d4-8541-88288ba7a915.png",
+      "masterSha256": "70ef635874bafed562ae6d3edde9c70d06eec1add49bc4269a749e881e470b63",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 52912,
+        "1024": 199028
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "d2-night",
+      "slot": "life.venue.d2.night",
+      "asset": "/images/life-jobs-v2/d2-night.webp",
+      "allowed": {
+        "place": "d2",
+        "hour": "night"
+      },
+      "alt": "Red beacons mark the skeletal broadcast tower above blue nighttime haze.",
+      "focalPoint": [0.39, 0.47],
+      "styleReferences": [
+        "public/images/places/the-n54-640.webp",
+        "public/images/life-jobs-v1/r1-night-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of The N54 in the hot zone, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. Paint a true NIGHT counterpart with local artificial illumination, richly colored darks and reflected light. There is no daylight. Preserve lively separated details in shadow. Wide horizontal cinematic landscape format. The torn-open broadcast tower rising from toxic mist at true midnight, seen level with the broken middle stories from an adjacent high rooftop, a thin truss catwalk in the lower third. A lattice of skeletal ribs studded with small ruby aviation beacons, great transmission dishes in cold silver moonlight above. One warm generator tent, faint amber city blocks far below, ruined skyline dissolving in luminous cobalt clouds. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-b0ff9db4-7b71-4c9f-86e1-a0d1dc582e89.png",
+      "masterSha256": "05bb85afbac8988dde15de6ab0bfee4725530d8880695a00e8342e4f81e80ddb",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 44932,
+        "1024": 171868
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "d3-day",
+      "slot": "life.venue.d3.day",
+      "asset": "/images/life-jobs-v2/d3-day.webp",
+      "allowed": {
+        "place": "d3",
+        "hour": "day"
+      },
+      "alt": "Work lights reach across the empty underground range and its damp access tunnel.",
+      "focalPoint": [0.39, 0.4],
+      "styleReferences": [
+        "public/images/places/toggles-temple-640.webp",
+        "public/images/life-jobs-v1/l3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Toggle’s Temple in the hot zone, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Day shift deep under the Hot Zone. Preserve the subterranean setting. No direct sky, only a thin shaft of daylight descending from a street grating at the top of an old service well. Harsh industrial white work lamps above a converted underground target range, empty paper targets, a wall of secured equipment, wet arched sewer passage, near a workbench with rows of red ear protectors and a dormant wheeled retrieval robot. A faded dolphin mural around an old column. No shooter, shooting or action. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-d0bda033-48ba-47c1-8fab-7e4bf1695717.png",
+      "masterSha256": "4b716cd7564f3c0ff1110479a5f64c59005adc4c8cc9f6bac847e46d37d62b7c",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 59726,
+        "1024": 233084
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "g10-day",
+      "slot": "life.venue.g10.day",
+      "asset": "/images/life-jobs-v2/g10-day.webp",
+      "allowed": {
+        "place": "g10",
+        "hour": "day"
+      },
+      "alt": "Black glass and gold trim frame the sunlit entrance of the twin Thurgood Towers.",
+      "focalPoint": [0.57, 0.52],
+      "styleReferences": [
+        "public/images/places/merrill-asukaga-and-finch-offices-640.webp",
+        "public/images/life-jobs-v1/r1-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Merrill, Asukaga & Finch Offices in the glen, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Looking up the broad pale steps of white twin Thurgood Towers, black-and-gold recessed spine, transparent upper walkways, immaculate gold-framed entrance. A mirror-dark executive sedan with covered wheels is parked at an angle, gleaming in the foreground. Tower shadows dapple tiny suits on the steps. A gigantic cyan holographic ribbon reflected in white stone and a silver aircar gliding through the gap. Beautifully oppressive. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-df7f3ef6-b679-4d1c-8624-ee94419bd448.png",
+      "masterSha256": "05a42b148f35b98b30d4d3dc3efd98598dc434fcd3e8c91df9a738565445fa54",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 66392,
+        "1024": 248372
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "h8-day",
+      "slot": "life.venue.h8.day",
+      "asset": "/images/life-jobs-v2/h8-day.webp",
+      "allowed": {
+        "place": "h8",
+        "hour": "day"
+      },
+      "alt": "Sunlight cuts through the steam above the copper pot and red stools at Nakamura’s Counter.",
+      "focalPoint": [0.23, 0.49],
+      "styleReferences": [
+        "public/images/places/nakamuras-counter-640.webp",
+        "public/images/life-jobs-v1/o3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Nakamura’s Counter in old japantown, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. From an empty seat, an enormous worn copper stockpot is the sun of this tiny six-stool noodle counter. A wooden ladle rests in the steam under a row of clipped unmarked paper chits. Dents in scarlet padded stools, indigo curtain and a single bowl with chopped green onions near an embedded payment pad. Through the open flap, a hard wedge of sunshine, cable nests, tiled eaves, holographic koi and elevated trains. Keep the cook off camera. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-c403e225-f493-4ef5-bbc2-80adf97c678b.png",
+      "masterSha256": "25e278956b17282eab42c76ffd576bbb3e2513e4ed1046f8bfc86c6fcd64e401",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 61186,
+        "1024": 229264
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "n5-day",
+      "slot": "life.venue.n5.day",
+      "asset": "/images/life-jobs-v2/n5-day.webp",
+      "allowed": {
+        "place": "n5",
+        "hour": "day"
+      },
+      "alt": "Daylight reaches the stair foot above the red-lit tables of an old subway station.",
+      "focalPoint": [0.36, 0.17],
+      "styleReferences": [
+        "public/images/places/red-oktober-640.webp",
+        "public/images/life-jobs-v1/l3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Red Oktober in watson development, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Look down the last flight of the old subway stairs into a vaulted themed restaurant. A wedge of intense daylight falls from behind us onto the brass railing, mosaic floor and a chrome reservation console at the foot of the steps. The windowless underground hall itself stays dark, illuminated by red cylindrical pendants and a red star over the platforms, receding tables set for lunch. Salvaged train nose against the dark far tunnel. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-38355c29-5a8b-416c-9a30-dd7e734d8037.png",
+      "masterSha256": "c21153db4f3dc70c2ff43611f3d8ab4aea5a84c82341d1c7d76f7a4c198ecb01",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 56810,
+        "1024": 232096
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "o2-day",
+      "slot": "life.venue.o2.day",
+      "asset": "/images/life-jobs-v2/o2-day.webp",
+      "allowed": {
+        "place": "o2",
+        "hour": "day"
+      },
+      "alt": "A giant projected tuna swims above the red and gold entrance to Yum Seng.",
+      "focalPoint": [0.58, 0.3],
+      "styleReferences": [
+        "public/images/places/yum-seng-640.webp",
+        "public/images/life-jobs-v1/o3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Yum Seng in kabuki, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. A colossal translucent silver holographic tuna, coral tentacles and rippling false water swirl in a curved wraparound tank ABOVE the recessed restaurant doors. Retain the gilded red wood and flanking cylinders. At late-morning street level a fish delivery cart rolls past and two tiny greeters in luminous orange flank the steps. Clouds, pagoda roofs, dense cable and high transit spine above the riot of food colors. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-e0c8c30c-9ff7-45a9-9ddd-e407d48cd44d.png",
+      "masterSha256": "1e26a682a032fc7f92e8d6c9953e2eca48c0a463181cfb3ef4c728b843d3da8c",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 70616,
+        "1024": 248450
+      },
+      "quality": {
+        "512": 83,
+        "1024": 85
+      }
+    },
+    {
+      "id": "s3-day",
+      "slot": "life.venue.s3.day",
+      "asset": "/images/life-jobs-v2/s3-day.webp",
+      "allowed": {
+        "place": "s3",
+        "hour": "day"
+      },
+      "alt": "A container truck passes under the scanning gantries at the Weighbridge.",
+      "focalPoint": [0.55, 0.42],
+      "styleReferences": [
+        "public/images/places/the-weighbridge-640.webp",
+        "public/images/life-jobs-v1/m4-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of The Weighbridge in heywood docks, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. A quayside weigh station from the driver’s height, one battered vermilion container lorry on a steel weigh plate under twin scanning arches in bright hazy sun. The same raised count house in glinting glass on the right. Above the lane a swarm of tracking lenses interlaced with yellow conduit. Stacked containers, robotic harbor cranes, freight skiffs and working docks recede into salt haze. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-554a00b0-6a44-46c2-916a-40e8a5332b3b.png",
+      "masterSha256": "59afdcdd12897f98bae1ff3d78d2ff2302e11d50e445584c01be8972a05ee10c",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 70560,
+        "1024": 235922
+      },
+      "quality": {
+        "512": 85,
+        "1024": 85
+      }
+    },
+    {
+      "id": "t6-day",
+      "slot": "life.venue.t6.day",
+      "asset": "/images/life-jobs-v2/t6-day.webp",
+      "allowed": {
+        "place": "t6",
+        "hour": "day"
+      },
+      "alt": "Sunlight catches a flight helmet and the worn banner above the North Heywood Forlorn Hope.",
+      "focalPoint": [0.61, 0.22],
+      "styleReferences": [
+        "public/images/places/forlorn-hope-bar-640.webp",
+        "public/images/life-jobs-v1/l3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of Forlorn Hope in north heywood, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. North Heywood veterans’ bar on two levels. A row of battered silver prosthesis sockets and a polished flight helmet displayed on a shelf over the bar. Shafts of golden daylight across a huge distressed military banner with a stylized winged skull in the rafters, old medals catching light beside it. A pair of anonymous regulars with heavy chrome elbows in silhouette far back beside the balcony. Side view, low and expansive. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-34b2e5a5-dd48-4685-a88d-a6265de5a927.png",
+      "masterSha256": "7ce504a7dd36f5287e5b3d6bfa274d150320660c029e8399abe8b8244d829467",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 67090,
+        "1024": 247540
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "w8-day",
+      "slot": "life.venue.w8.day",
+      "asset": "/images/life-jobs-v2/w8-day.webp",
+      "allowed": {
+        "place": "w8",
+        "hour": "day"
+      },
+      "alt": "Oranges and blenders line the sunny counter facing the empty punk stage at The Twenty.",
+      "focalPoint": [0.6, 0.56],
+      "styleReferences": [
+        "public/images/places/the-xx-640.webp",
+        "public/images/life-jobs-v1/o3-day-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Reference 1 establishes the specific architecture, props and character of The XX (The Twenty) in pacifica playground, Night City. Reference 2 is for the richness of paint surfaces, the light and colors only, never borrow its subjects. It is unambiguously DAY now. Fresh daylight must be palpable, including through the openings in any interior. Keep luminous artificial accents alive and paint new shadows with exciting color contrast. Look over the punk bar’s startlingly bright smoothie counter toward a battered unoccupied stage. Two blender jars, a heap of oranges, a lime smoothie and a scratched mic stand. Pair of crossed abstract red paint slashes on the black stage cloth, scuffed speakers with copper voice coils, exposed audio patch bays and an unplugged guitar with a chrome neck. Hard warm coastal light from a loading door backlights the fruit and catches a hazy ferris wheel outside. No alcohol. Energy and striking sense of scale, with the hand of a painter always visible. Make the future instantly unmistakable even small, with tactile machinery, retrofits and dense architectural worldbuilding. No identifiable heroes, readable letters or brand marks. Keep the location the subject and omit any plot event.",
+      "master": "exec-ec64baa4-f51e-4fcb-83a5-b779dce563ad.png",
+      "masterSha256": "ac8e0898c3e9b2eebd78846802094117e3060c9ef23aa110e51db151c4deb1ea",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 68584,
+        "1024": 240568
+      },
+      "quality": {
+        "512": 85,
+        "1024": 85
       }
     }
   ]

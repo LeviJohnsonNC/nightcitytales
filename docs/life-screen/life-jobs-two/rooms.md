@@ -1,6 +1,6 @@
 # Room illustrations
 
-[Coverage and checks](README.md) · [Generation prompts and references](catalog.json)
+[Coverage and checks](README.md) · [Generation prompts and references](catalog.json) · [Venue pairs](gallery.md)
 
 These 56 scenes complete the 256 combinations of room type, light and condition. Click a thumbnail to see its full frame. A room explicitly lit with neon stays that way when the sun comes up.
 

@@ -18,6 +18,7 @@ import art from "../../../../docs/life-screen/life-jobs/catalog.json";
 import type { CampaignEvent, Json } from "@/lib/backend";
 import { roomScene } from "../sceneMoment";
 import { plannedSceneAreas } from "../sceneArea";
+import { sceneArt as locationArt } from "../sceneArt";
 import { environmentScene } from "../sceneEnvironment";
 
 function savedView(at: string, notes: GmNotes): CampaignEvent {
@@ -214,4 +215,38 @@ it("keeps the earlier lighting and condition defaults for incomplete room descri
   expect(pilotRoomArt({ name: "Clinic", kind: "clinic", state: "filthy", things: [] })?.src).toBe(
     sceneArt("life.room.clinic.dark.filthy", "").src,
   );
+});
+
+it("pairs each new venue painting with its own atlas view at the other hour", () => {
+  const places = new Set<string>();
+  for (const { slot, asset, allowed } of second.images) {
+    if (!slot.startsWith("life.venue.")) continue;
+    const [, , key, hour] = slot.split(".");
+    const place = key!;
+    expect(allowed).toEqual({ place, hour });
+    expect(["day", "night"]).toContain(hour);
+    expect(places.has(place), place).toBe(false);
+    places.add(place);
+    const atlas = locationArt(place);
+    expect(atlas.precision, place).toBe("place");
+    expect(atlas.artwork?.src).toBeTruthy();
+    expect(environmentScene(place).artwork?.src).toBe(atlas.artwork?.src);
+    for (const [minute, clock] of [
+      [359, "night"],
+      [360, "day"],
+      [1079, "day"],
+      [1080, "night"],
+    ] as const) {
+      const expected = hour === clock ? asset : atlas.artwork?.src;
+      for (const at of [place, place + "@12,34"]) {
+        const shown = environmentScene(at, minute);
+        expect(shown.title, slot).toBe(atlas.title);
+        expect(shown.artwork?.src, slot).toBe(expected);
+        if (hour === clock) expect(shown.fallback?.artwork?.src).toBe(atlas.artwork?.src);
+      }
+      expect(environmentScene(place, minute, { ground: "rooftop" }).artwork?.src).not.toBe(
+        expected,
+      );
+    }
+  }
 });
