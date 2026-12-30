@@ -1,7 +1,14 @@
 /** The home in the game: what is saved, what is paid and what a night does, on an in-memory
  * campaign that can drop its connection between any two writes. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AS_WORN, buy, squareUp, type HomeRoom, type KeptHome } from "@/engine/homeRoom";
+import {
+  AS_WORN,
+  buy,
+  squareUp,
+  type HomeRoom,
+  type KeptHome,
+  type ReadyRequest,
+} from "@/engine/homeRoom";
 import { deathSaveEventData } from "@/engine";
 import { gunsOf } from "@/features/campaign/homeGiven";
 import { addressOf, buildingsFor, getVendor, housingText, shopStock } from "@/engine";
@@ -275,29 +282,68 @@ describe("what living there does for them", () => {
       by: "a",
       at: AT,
     });
+    return {
+      id: "meal",
+      use: "cook",
+      item: next.items.find((it) => it.good === "hotplate")!.id,
+      replaces: null,
+    } satisfies ReadyRequest;
   };
   it("gets them ready with what is there, for an hour, and keeps it", async () => {
-    await expect(getReadyAtHome(CAMPAIGN_ID, "meal")).rejects.toThrow("nothing here");
-    await cooking();
+    await expect(
+      getReadyAtHome(CAMPAIGN_ID, { id: "meal", use: "cook", item: 1, replaces: null }),
+    ).rejects.toThrow("nothing here");
+    const meal = await cooking();
     const { minute } = db.campaign;
-    const { ready, found } = await getReadyAtHome(CAMPAIGN_ID, "meal");
+    const { ready, found } = await getReadyAtHome(CAMPAIGN_ID, meal);
     expect([ready.hp, found]).toEqual([6, null]);
     expect(db.campaign.minute).toBe(minute + 60);
     const { home } = await loadLife(CAMPAIGN_ID);
     expect(home).toMatchObject({ ready: { id: "meal" }, had: false });
-    // Nobody carries a second one: the last thing they did is the one they have.
-    await getReadyAtHome(CAMPAIGN_ID, "meal");
+    await getReadyAtHome(CAMPAIGN_ID, meal);
+    expect(db.campaign.minute).toBe(minute + 60);
     expect(db.flags.filter((f) => f.flag === "home_ready")).toHaveLength(1);
+    expect(db.events.filter((e) => e.type === "life_action")).toHaveLength(1);
+  });
+  it("rechecks the clicked item and the bonus being replaced before charging", async () => {
+    Object.assign(db.campaign, {
+      housing_id: "studio_apartment",
+      home_place_key: "p4",
+      location_key: "p4",
+    });
+    const { room } = (await loadLife(CAMPAIGN_ID)).homeRoom!;
+    const at = (good: string) => room.items.find((it) => it.good === good)!.id;
+    const clean = { id: "clean", item: at("shower"), use: "shower", replaces: null } as const;
+    const meal = { id: "meal", item: at("cooker"), use: "cook", replaces: null } as const;
+    const { minute } = db.campaign;
+    await expect(getReadyAtHome(CAMPAIGN_ID, { ...clean, item: at("sink") })).rejects.toThrow(
+      "nothing here",
+    );
+    await expect(getReadyAtHome(CAMPAIGN_ID, { ...clean, id: "meal" })).rejects.toThrow(
+      "nothing here",
+    );
+    expect(db.campaign.minute).toBe(minute);
+    await getReadyAtHome(CAMPAIGN_ID, clean);
+    await expect(getReadyAtHome(CAMPAIGN_ID, meal)).rejects.toThrow("changed");
+    expect((await loadLife(CAMPAIGN_ID)).home.ready?.label).toBe("Scrubbed up");
+    expect(db.campaign.minute).toBe(minute + 60);
+    await getReadyAtHome(CAMPAIGN_ID, { ...meal, replaces: "clean" });
+    expect((await loadLife(CAMPAIGN_ID)).home.ready?.id).toBe("meal");
+    expect(db.campaign.minute).toBe(minute + 120);
+    expect(db.events.filter((e) => e.type === "life_action").map((e) => e.data)).toEqual([
+      { ready: "clean", day: 3 },
+      { ready: "meal", day: 3 },
+    ]);
   });
   it("only at home, and once for a job", async () => {
-    await cooking();
+    const meal = await cooking();
     Object.assign(db.campaign, { phase: "job", current_mission_id: "job_1" });
     db.flags.push({ flag: "home_ready", value: { id: "meal", on: "job_1" } } as never);
-    await expect(getReadyAtHome(CAMPAIGN_ID, "meal")).rejects.toThrow("head start");
+    await expect(getReadyAtHome(CAMPAIGN_ID, meal)).rejects.toThrow("head start");
     db.campaign.current_mission_id = "job_2";
-    expect((await getReadyAtHome(CAMPAIGN_ID, "meal")).ready.id).toBe("meal");
+    expect((await getReadyAtHome(CAMPAIGN_ID, meal)).ready.id).toBe("meal");
     db.campaign.location_key = homeOf(db).at === "g2" ? "l1" : "g2";
-    await expect(getReadyAtHome(CAMPAIGN_ID, "meal")).rejects.toThrow("at home");
+    await expect(getReadyAtHome(CAMPAIGN_ID, meal)).rejects.toThrow("at home");
   });
 });
 

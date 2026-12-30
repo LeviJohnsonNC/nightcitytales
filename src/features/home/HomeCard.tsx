@@ -1,10 +1,24 @@
 /** What is picked: what can be done with it, or to it. */
-import { ChevronsUp, Copy, Move, Package, Power, RotateCw } from "lucide-react";
-import { goodOf, worthOf, type Good } from "@/engine/homeRoom";
-import { colorName, USE } from "./homeWords";
+import { useId } from "react";
+import { ChevronsUp, Clock3, Copy, Move, Package, Power, RotateCw, X } from "lucide-react";
+import { formatDuration } from "@/engine";
+import {
+  goodOf,
+  offersPreparation,
+  READY_MINUTES,
+  readyAt,
+  worthOf,
+  type Good,
+  type Item,
+  type Use,
+} from "@/engine/homeRoom";
+import type { HomeDoes } from "./HomeReady";
+import { colorName, readyDoes, USE } from "./homeWords";
 import { switches, type HomeStage, type Seen, type Tinted } from "./stage/stage";
 
-export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
+type CardProps = { stage: HomeStage; seen: Seen; does: HomeDoes | undefined };
+
+export function HomeCard({ stage, seen, does }: CardProps) {
   const it = seen.home.items.find((i) => i.id === seen.picked);
   if (!it) return null;
   const good = goodOf(it.good)!;
@@ -39,12 +53,20 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
           </p>
         )}
         {about}
-        {(good.uses ?? []).map((use) => (
-          <button key={use} type="button" onClick={() => stage.use(it.id, use)}>
-            {USE[use]}
-          </button>
+        {good.uses?.map((use) => (
+          <UseItem key={use} stage={stage} seen={seen} does={does} item={it} use={use} />
         ))}
         {power}
+        {does && offersPreparation(good) && (
+          <button
+            type="button"
+            className="hm-dismiss"
+            aria-label="Close actions"
+            onClick={() => stage.pick(null)}
+          >
+            <X aria-hidden />
+          </button>
+        )}
       </div>
     );
   return (
@@ -89,6 +111,65 @@ export function HomeCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
     </div>
   );
 }
+
+function UseItem({ stage, seen, does, item, use }: CardProps & { item: Item; use: Use }) {
+  const detail = useId();
+  const choice = does && readyAt(does.choices, item, use);
+  const repeat = choice && (does?.had || does?.ready?.id === choice.ready.id);
+  const workshop = use === "build" && !stage.playMoney;
+  const ordinary = (
+    <button
+      type="button"
+      aria-describedby={repeat ? detail : undefined}
+      onClick={() => stage.use(item.id, use)}
+    >
+      {workshop ? "Workshop" : USE[use]}
+    </button>
+  );
+  if (!choice || !does) return ordinary;
+  const { ready, short } = choice;
+  if (repeat)
+    return (
+      <>
+        <p className="hm-prep" id={detail}>
+          {does.had ? "You've used your bonus on this job." : `Already prepared · ${ready.label}`}
+        </p>
+        {ordinary}
+      </>
+    );
+  return (
+    <>
+      <div className="hm-prep" id={detail}>
+        <strong>
+          {ready.label}
+          <span>
+            <Clock3 aria-hidden /> {formatDuration(READY_MINUTES)}
+          </span>
+        </strong>
+        {short ? (
+          <p className="hm-short">{short}</p>
+        ) : (
+          <>
+            <p>On a job · {readyDoes(ready)}</p>
+            {does.ready && <p className="hm-replace">Replaces {does.ready.label}.</p>}
+          </>
+        )}
+      </div>
+      <button
+        type="button"
+        className="hm-prepare"
+        aria-describedby={detail}
+        disabled={!!short || seen.locked}
+        onClick={() => stage.getReady(choice, does.ready)}
+      >
+        {ready.id === "role" ? ready.name : USE[use]}
+      </button>
+      {/* The Tech can also open fabrication without spending an hour on a job bonus. */}
+      {workshop && ordinary}
+    </>
+  );
+}
+
 /** What is on the rack, where each came from and what it has been through. */
 function Guns({ stage }: { stage: HomeStage }) {
   if (!stage.guns.length) return <p className="hm-plate">Nothing on it yet. Buy a gun.</p>;

@@ -1027,10 +1027,16 @@
   width: auto;
   padding: 7px;
 }
-.hm-card-live[data-about] {
+.hm-card-live[data-about],
+.hm-card-live:has(.hm-prep) {
   flex-wrap: wrap;
   width: min(286px, calc(100vw - 16px));
   padding: 11px 13px;
+}
+.hm-card-live:has(.hm-prep) {
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .hm-card-live[data-about] > :is(p, ul) {
   flex: 1 0 100%;
@@ -1038,6 +1044,67 @@
 .hm-card-live button {
   height: 40px;
   padding: 0 14px;
+}
+.hm-card-live:has(.hm-dismiss) > .hm-card-name,
+.hm-card-live:not([data-about]):has(.hm-dismiss) > p.hm-prep,
+.hm-card-live:not([data-about]):has(.hm-dismiss) .hm-prep strong {
+  padding-right: 34px;
+}
+.hm-card-live button.hm-dismiss {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+}
+.hm-card-live button.hm-dismiss:hover {
+  background: var(--hm-raised);
+}
+.hm-prep {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 4px;
+  margin-bottom: 4px;
+  color: var(--hm-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.hm-prep strong,
+.hm-prep strong span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hm-prep strong {
+  color: var(--hm-text);
+  font-size: 15px;
+}
+.hm-prep strong span {
+  flex: none;
+  color: var(--hm-lamp);
+  font-size: 13px;
+}
+.hm-prep svg {
+  width: 14px;
+  height: 14px;
+}
+.hm-replace {
+  color: var(--hm-lamp);
+}
+.hm-card-live button.hm-prepare {
+  flex: 1 1 auto;
+  min-height: 40px;
+  height: auto;
+  justify-content: center;
+  background: var(--hm-lamp);
+  color: #241503;
+}
+.hm-card-live button.hm-prepare:hover:not(:disabled) {
+  background: #ffd188;
 }
 .hm-bubble,
 .hm-hint {

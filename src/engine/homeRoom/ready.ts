@@ -111,15 +111,46 @@ export function readyOf(id: ReadyId, { role, rank }: Dweller): Ready | null {
   };
 }
 
+type ReadyUse = { item: number; use: Use };
+/** What the player picked, including the bonus they agreed to replace. */
+export type ReadyRequest = ReadyUse & { id: ReadyId; replaces: ReadyId | null };
+
 /** One of them, and what in the room it is done with, or what the room would need. */
 export type ReadyChoice = {
   ready: Ready;
-  how: { item: number; use: Use } | null;
+  how: ReadyUse | null;
   /** The cheapest thing that would do, for one there is nothing here for. */
   needs: { words: string; good: Good } | null;
   /** Something other than furniture is missing. */
   short: string | null;
 };
+
+/** Which use of a furnishing does this preparation? A drink from
+ * the fridge isn't coffee, and a Solo's dummy is never an ordinary bag. */
+function matchingUse(good: Good, entry: Entry, piece?: Good): Use | undefined {
+  if (piece ? good.id !== piece.id : good.given) return;
+  if (entry.goods && !entry.goods.includes(good.id)) return;
+  return good.uses?.find((use) => use === entry.use || use === entry.or);
+}
+
+/** Even a piece with just one use needs to show its time cost before the player acts. */
+export const offersPreparation = (good: Good) =>
+  good.given === "role" || THINGS.some((id) => matchingUse(good, R.things[id]));
+
+/** The menu picks the best furnishing. A player can use any qualifying
+ * one in the room, including the shower when they own a better tub. */
+export function readyAt(choices: readonly ReadyChoice[], item: Item, use: Use): ReadyChoice | null {
+  const good = goodOf(item.good)!;
+  const choice = choices.find(
+    ({ ready, how }) =>
+      how &&
+      (ready.id === "role"
+        ? how.item === item.id && how.use === use
+        : matchingUse(good, R.things[ready.id]) === use),
+  );
+  return choice ? { ...choice, how: { item: item.id, use } } : null;
+}
+
 /** Everything they could do here, their Role's first, then whatever there is something for. */
 export function readyChoices(
   home: HomeRoom,
@@ -130,21 +161,21 @@ export function readyChoices(
     const ready = readyOf(id, who);
     const e = entryOf(id, who.role);
     if (!ready || !e || (id === "role" && !piece)) return [];
-    const uses = [e.use, e.or].filter((u): u is Use => !!u);
-    const does = (good: Good) =>
-      id === "role"
-        ? good.id === piece!.id
-        : !good.given &&
-          (!e.goods || e.goods.includes(good.id)) &&
-          uses.some((u) => good.uses?.includes(u));
-    const useOf = (it: Item) => uses.find((u) => goodOf(it.good)!.uses?.includes(u))!;
-    const best = home.items
-      .filter((it) => does(goodOf(it.good)!))
-      .sort((a, b) => goodOf(b.good)!.price - goodOf(a.good)!.price)[0];
+    const match = (good: Good) => matchingUse(good, e, id === "role" ? piece : undefined);
+    let how: ReadyUse | null = null;
+    let price = -1;
+    for (const item of home.items) {
+      const good = goodOf(item.good)!;
+      const use = match(good);
+      if (use && good.price > price) {
+        how = { item: item.id, use };
+        price = good.price;
+      }
+    }
     const short = e.guns && !who.guns ? "You don't own a gun." : null;
-    if (best) return [{ ready, how: { item: best.id, use: useOf(best) }, needs: null, short }];
+    if (how) return [{ ready, how, needs: null, short }];
     const good =
-      id === "role" ? piece! : ORDERED.filter(does).reduce((a, b) => (b.price < a.price ? b : a));
+      id === "role" ? piece! : ORDERED.filter(match).reduce((a, b) => (b.price < a.price ? b : a));
     return [
       {
         ready,

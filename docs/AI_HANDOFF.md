@@ -1,3 +1,5 @@
+**Apartment actions · 2026-12-30 14:08 UTC** · Night City Tales, `codex/apartment-ready-actions` over `aec1ee0a` in `/private/tmp/nct-home-ready-01a2c732`. Reproduced a shower at 6 PM with no save while Get ready advanced to 7 PM and saved Scrubbed up. This local checkpoint unifies [preparation on arrival](home.md#reasons-to-go-home) in `engine/homeRoom/ready.ts`, `features/home` and `features/life`. 653 focused tests, typecheck, lint (14 existing warnings) and `e2e/home-ready.spec.ts` on desktop and touch Chromium passed. Also checked 36 layouts, scoped axe, direct reading and both Tech bench actions locally. Next push for review, finish full tests and build, and check CI. No hosted writes. Signed-in play and physical devices unverified.
+
 **Shop deals migration applied · 2026-12-30 13:48 UTC** · production, from main `c9bf8b69`. `20261230010000_shop_deal.sql` applied unchanged as `drizzle/migrations/0041_shop_deal.sql`; types regenerated. Live `apply_shop_deal(jsonb)` matches the source (`cdc2621f…`, 10,084 bytes): invoker, `search_path=public`, `authenticated` only (anonymous call 401; `service_role` and PUBLIC revoked). Campaign, vitals, event, inventory, flag, clock and faction counts and total cash are unchanged (109 campaigns, 109 vitals, 4,259 events, 596 inventory rows, 786 flags, 51 clocks, 8 factions, 134,200eb). Deployed SQL is byte-identical. 177 focused tests in 12 files passed (`/tmp/shop-deal-tests.log`); preview `build OK` at 13:46 UTC. Not run: `supabase/replay/shop-deal.test.sql` on a disposable database, or a signed-in hosted purchase. `APPLIED.md` remains pending because it is edit-protected; this entry records deployment. Next: publish, then verify a signed-in purchase, retry and hold before more sellers.
 
 **Character poses · 2026-12-30 07:17 UTC** · Night City Tales, `codex/cast-body-language` from `c4896d2b`. [PR #628](https://github.com/LeviJohnsonNC/nightcitytales/pull/628) · [Progress](character-poses/PROGRESS.md). [Review](character-poses/REVIEW.md). Rendering through f116f625, assets and comparisons through 597f477a, integrated with cac972d7. All 7,664 tests, types, lint (14 existing warnings), CI on 597f477a, 94 asset tests and 5,459 production file comparisons passed. Production used APFS copies after a disk error. All 58 local production browser checks passed. This documentation update completes the branch. Next, owner reviews the motion and frame timings and merges when satisfied. Physical phone and signed-in play remain unverified.
@@ -113,17 +115,7 @@
 
 # The home so far · 26 December 2026
 
-All merged, none of it played in the game by the owner yet:
-
-- #579 [who comes over](home.md#who-comes-over). Step 4, break-ins, waits for the owner’s word. Keep the surprises in pets
-  and visitors out of chat, PRs and docs.
-- #576 [a cat and a robot dog](home.md#who-else-lives-there); #574 [Humanity back at home, and one preparation before a
-  job](home.md#reasons-to-go-home).
-- #572 [trophies, Role pieces and a gun rack](home.md#what-nobody-can-buy). Never tell the owner what the trophies are for
-  ("Surprise me!"): not in chat, a PR or a doc.
-- #567 [42 pieces only the city's shops have](home.md#furniture-from-the-city). Six keeper portraits are open (prompts in
-  [art-style](art-style.md)); initials until then.
-- #564 [seven homes, moving, buying, and a first home to pick](home.md#every-home-and-moving).
-- #562 [the container in the real game](home.md#in-the-game).
+Merged through #579. [The room](home.md#in-the-game) #562, [moving](home.md#every-home-and-moving) #564, [city shops](home.md#furniture-from-the-city) #567, [Role pieces and trophies](home.md#what-nobody-can-buy) #572, [Humanity and preparations](home.md#reasons-to-go-home) #574, [pets](home.md#who-else-lives-there) #576 and [visitors](home.md#who-comes-over) #579.
+Keep the surprises in pets, visitors and trophies out of chat, PRs and docs. Break-ins wait for the owner’s word. Six keeper portraits were open at this checkpoint ([art](art-style.md)).
 
 [Earlier verification, combat art and equipment notes](https://github.com/LeviJohnsonNC/nightcitytales/blob/8a56cd227f647a1543fb3b1e3730794b1b359280/docs/AI_HANDOFF.md).

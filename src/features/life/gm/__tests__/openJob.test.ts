@@ -71,8 +71,15 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
   runWorldTick: vi.fn(async () => {}),
 }));
 
-const { commitLifeCheck, goToTheJob, liveTurn, loadLife, settleOpenJob, takeTheJob } =
-  await import("../../lifeOps");
+const {
+  commitLifeCheck,
+  getReadyAtHome,
+  goToTheJob,
+  liveTurn,
+  loadLife,
+  settleOpenJob,
+  takeTheJob,
+} = await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { commitStandoffRoll, endStandoff, standoffCheck } = await import("../standoffOps");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
@@ -187,6 +194,30 @@ const readied = (id: string) =>
   });
 const flagged = () => db.flags.find((f) => f.flag === "home_ready")!.value;
 describe("what they got ready at home", () => {
+  it("keeps a shower through an unrelated roll and spends it on the first Persuasion check", async () => {
+    Object.assign(db.campaign, {
+      housing_id: "studio_apartment",
+      home_place_key: "p4",
+      location_key: "p4",
+    });
+    const { room } = (await loadLife(CAMPAIGN_ID)).homeRoom!;
+    const item = room.items.find((it) => it.good === "shower")!.id;
+    await getReadyAtHome(CAMPAIGN_ID, { item, use: "shower", id: "clean", replaces: null });
+    await onIt();
+    goTo(file.placeKey);
+    const check = async (skill: string) => {
+      await say("I try to get through", said(trying({ skill, past: ["way"], dv: 13 })));
+      turns.push(said({ scene: "Past." }));
+      await press(2);
+      return db.events.filter((e) => e.type === "skill_check").at(-1)!.roll;
+    };
+    const bonus = { modifiers: expect.arrayContaining([{ label: "Scrubbed up", value: 2 }]) };
+    expect(await check("stealth")).not.toMatchObject(bonus);
+    expect(flagged()).toEqual({ id: "clean", on: null });
+    expect(await check("persuasion")).toMatchObject(bonus);
+    expect(flagged()).toEqual({ id: "clean", on: db.campaign.current_mission_id });
+    expect(await check("persuasion")).not.toMatchObject(bonus);
+  });
   it("is a way round one thing for somebody who read up, and is then used", async () => {
     readied("read");
     await onIt();

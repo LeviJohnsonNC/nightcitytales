@@ -210,9 +210,11 @@ export function AtHome({
       stage.tell(`Day ${up.day}, ${formatTimeOfDay(up.minute)}.${slept(night)}`);
       return lightAt(up.minute);
     };
-    stage.prepare = async ({ id }) => {
+    stage.prepare = async (_, request) => {
       if (!(await keeper.current!.flush())) throw new Error("Not saved yet. Try again.");
-      const { ready, found } = await now.current.home.getReady(id);
+      if (now.current.busy || now.current.held)
+        throw new Error("Not yet. Something is waiting on you.");
+      const { ready, found } = await now.current.home.getReady(request);
       return found ?? readyDoes(ready);
     };
     // Whatever was bought is one line in the record, once they have stopped.

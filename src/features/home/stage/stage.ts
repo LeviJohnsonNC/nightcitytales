@@ -18,6 +18,7 @@ import {
   itemBox,
   move,
   moveIn,
+  offersPreparation,
   pack,
   paint,
   paintPrice,
@@ -51,6 +52,7 @@ import {
   rolePiece,
   type Ready,
   type ReadyChoice,
+  type ReadyRequest,
   ROLE_PIECE_RANKS,
   withGiven,
   NO_PETS,
@@ -229,8 +231,9 @@ export class HomeStage {
   /** They have got to something and started on it, because they were asked to. */
   begun: (use: Use) => void = () => {};
   /** They have got ready for a job. Hands back what there is to say about it. */
-  prepare: (ready: Ready) => Promise<string> = async (r) => r.done;
-  private readying: Ready | null = null;
+  prepare: (ready: Ready, request: ReadyRequest) => Promise<string> = async (r) => r.done;
+  private readying: { ready: Ready; request: ReadyRequest } | null = null;
+  private savingReady = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -455,7 +458,7 @@ export class HomeStage {
   }
   startOver() {
     this.pick(null);
-    this.person?.stop();
+    this.getUp();
     this.become(moveIn(this.home.plan, { look: this.home.look }));
     this.tell("Bare again. Undo puts it all back.");
   }
@@ -474,7 +477,7 @@ export class HomeStage {
     });
     this.wish = this.brush = null;
     this.looked = true;
-    if (mode === "decorate") this.person?.stop();
+    if (mode === "decorate") this.getUp();
   }
   /** Not now: something else is going on, and what there is to spend may be about to change. */
   lock(locked: boolean) {
@@ -735,8 +738,8 @@ export class HomeStage {
     const it = this.home.items.find((i) => i.id === id);
     return (it && goodOf(it.good)!.uses) ?? [];
   }
-  use(id: number, use: Use, freely = false) {
-    if (!this.person) return;
+  use(id: number, use: Use, freely = false): boolean {
+    if (!this.person) return false;
     this.pick(null);
     this.readying = null;
     const from = this.person.at;
@@ -746,31 +749,33 @@ export class HomeStage {
       doing = this.guests.makeWay(this.home, from, id, use) ?? doing;
     const reason = "reason" in doing ? doing.reason : freely ? null : this.refuse(use);
     if ("reason" in doing || reason) {
-      if (freely) return;
+      if (freely) return false;
       this.noise("no");
-      return this.tell(reason!, true);
+      this.tell(reason!, true);
+      return false;
     }
     this.lastUse = id;
     this.freely = freely ? 12 + Math.random() * 14 : null;
     this.person.use(doing);
+    return true;
   }
   getUp() {
+    this.busyNow();
     this.person?.stop();
   }
   /** Go and do it, or say why they can't. It counts once they have got there and started. */
-  getReady({ ready, how }: ReadyChoice): boolean {
-    if (!how || !this.person) return false;
-    const doing = doingOf(this.home, this.person.at, how.item, how.use);
-    this.use(how.item, how.use);
-    if ("reason" in doing) return false;
-    this.readying = ready;
-    if (this.person.using?.item === how.item) this.readied();
+  getReady({ ready, how, short }: ReadyChoice, current: Ready | null): boolean {
+    if (!how || short || this.seen.locked || this.savingReady || current?.id === ready.id)
+      return false;
+    if (!this.use(how.item, how.use)) return false;
+    this.readying = { ready, request: { ...how, id: ready.id, replaces: current?.id ?? null } };
     return true;
   }
-  private readied() {
-    const ready = this.readying!;
-    this.readying = null;
-    this.prepare(ready)
+  private readied(ready: Ready, request: ReadyRequest) {
+    if (this.seen.locked || this.savingReady)
+      return this.tell("Not yet. Something is waiting on you.", true);
+    this.savingReady = true;
+    this.prepare(ready, request)
       .then((words) => {
         if (this.closed) return;
         this.noise("rank");
@@ -779,16 +784,21 @@ export class HomeStage {
       })
       .catch((e: unknown) => {
         if (!this.closed) this.tell(e instanceof Error ? e.message : "That didn't take.", true);
+      })
+      .finally(() => {
+        this.savingReady = false;
       });
   }
   private arrived(d: Doing) {
+    const pending = this.readying;
+    this.readying = null;
     this.set({ doing: d.use });
     if (d.use === "fuss") return this.company.reached(d);
     if (d.use === "talk" || d.use === "listen") return this.guests.met(d);
     this.company.using(d);
     this.guests.using(d);
-    const ready = !this.freely && !!this.readying;
-    if (ready) this.readied();
+    const ready = !this.freely && pending?.request.item === d.item && pending.request.use === d.use;
+    if (ready) this.readied(pending.ready, pending.request);
     else if (!this.freely) this.begun(d.use);
     this.switchOn(d);
     // It may be a screen they asked for, and a seat they are in.
@@ -1412,17 +1422,20 @@ export class HomeStage {
     if (!it) {
       const [x, y] = this.floorAt(p);
       const { width, depth } = planOf(this.home.plan);
-      if (x > -0.2 && y > -0.2 && x < width + 0.2 && y < depth + 0.2)
-        this.person?.goTo(this.home, { x, y });
+      if (x > -0.2 && y > -0.2 && x < width + 0.2 && y < depth + 0.2) {
+        if (this.person?.goTo(this.home, { x, y })) this.busyNow();
+      }
       return;
     }
     const uses = this.usesOf(it.id);
-    // One thing to do with it is done. Any more is a question.
-    const about = !!it.mark || !!goodOf(it.good)!.shows;
+    // Instant uses stay one tap. Show the card first for anything that can cost time.
+    const good = goodOf(it.good)!;
+    const about = !!it.mark || !!good.shows;
     if (!uses.length && switches(it) && !about) return this.flipIt(it.id);
-    if (uses.length === 1 && !switches(it)) return this.use(it.id, uses[0]!);
+    if (uses.length === 1 && !switches(it) && !offersPreparation(good))
+      return void this.use(it.id, uses[0]!);
     if (uses.length || switches(it) || about) return this.pick(picked === it.id ? null : it.id);
-    this.tell(goodOf(it.good)!.line);
+    this.tell(good.line);
   }
   key(e: KeyboardEvent, down: boolean) {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -1634,7 +1647,7 @@ export class HomeStage {
         it.id !== this.lastUse && this.usesOf(it.id).some((u) => u !== "sleep" && u !== "shower"),
     );
     const it = list[Math.floor(Math.random() * list.length)];
-    if (it) return this.use(it.id, this.usesOf(it.id)[0]!, true);
+    if (it) return void this.use(it.id, this.usesOf(it.id)[0]!, true);
     const { width, depth } = planOf(this.home.plan);
     person.goTo(this.home, {
       x: 0.6 + Math.random() * (width - 1.2),

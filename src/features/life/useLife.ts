@@ -64,7 +64,7 @@ import {
   sleepAtHome,
 } from "./lifeOps";
 import { callFriend, friendPage, warnedBy } from "./friendOps";
-import type { KeptGuests, KeptHome, KeptPets, ReadyId, Writing } from "@/engine/homeRoom";
+import type { KeptGuests, KeptHome, KeptPets, ReadyRequest, Writing } from "@/engine/homeRoom";
 import { guestsNow, keepGuests, noteVisit } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
 import { pickDoor } from "@/features/campaign/wants";
@@ -296,7 +296,7 @@ export function useLife(campaignId: string) {
     onSettled: invalidate,
   });
   const getReady = useMutation({
-    mutationFn: (id: ReadyId) => getReadyAtHome(campaignId, id),
+    mutationFn: (request: ReadyRequest) => getReadyAtHome(campaignId, request),
     onSettled: invalidate,
   });
   /** The room at home. It is saved as it is done up, too often to read the campaign back each time. */
@@ -355,7 +355,7 @@ export function useLife(campaignId: string) {
       return queryClient.getQueryData<typeof bundle>(["life", campaignId])?.homeRoom ?? null;
     },
     sleep: () => sleep.mutateAsync(),
-    getReady: (id: ReadyId) => getReady.mutateAsync(id),
+    getReady: (request: ReadyRequest) => getReady.mutateAsync(request),
   };
 
   const fixedNarration = useMutation({

@@ -2,7 +2,14 @@
  * goes by what is in the room, and each one that cannot be done says what it wants. */
 import { useEffect, useRef } from "react";
 import { Check, X } from "lucide-react";
-import { goodOf, type Humanity, type Ready, type ReadyChoice } from "@/engine/homeRoom";
+import { formatDuration } from "@/engine";
+import {
+  goodOf,
+  READY_MINUTES,
+  type Humanity,
+  type Ready,
+  type ReadyChoice,
+} from "@/engine/homeRoom";
 import type { Shelf } from "./HomeCatalog";
 import { readyDoes } from "./homeWords";
 import type { HomeStage, Seen } from "./stage/stage";
@@ -45,8 +52,8 @@ export function HomeReady({
             {had
               ? "You've had your head start on this job. The next one gets its own."
               : ready
-                ? `You're ready: ${ready.label.toLowerCase()}. It keeps until a job calls for it. Doing something else replaces it.`
-                : "Pick one thing. It takes an hour, and it helps once, on your next job."}
+                ? `You’ve got “${ready.label}” for a job. Choosing something else takes ${formatDuration(READY_MINUTES)} and replaces it.`
+                : `Pick one thing. It takes ${formatDuration(READY_MINUTES)} and helps once on a job. You can also use the furniture directly.`}
           </p>
         </div>
         <button type="button" className="hm-icon" aria-label="Close" onClick={onClose}>
@@ -61,7 +68,7 @@ export function HomeReady({
               className="hm-do"
               disabled={!c.how || !!c.short || had || seen.locked || ready?.id === c.ready.id}
               onClick={() => {
-                if (stage.getReady(c)) onClose();
+                if (stage.getReady(c, ready)) onClose();
               }}
             >
               <strong>

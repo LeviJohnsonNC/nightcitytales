@@ -2,7 +2,7 @@
  * a job. The hours and what they are worth are the engine's; what a night mends, what falls due
  * and what the morning brings all go through the same doors a night in the story does. */
 import { advanceClock, formatTimeOfDay, type GameClock } from "@/engine";
-import { READY_MINUTES, wakeAt, type Ready, type ReadyId } from "@/engine/homeRoom";
+import { READY_MINUTES, readyAt, wakeAt, type Ready, type ReadyRequest } from "@/engine/homeRoom";
 import { appendCampaignEvent, type Json } from "@/lib/backend";
 import { homeOf } from "@/features/campaign/home";
 import { couldGetReady, keepReady, nightAtHome, spendReady } from "@/features/campaign/homeReady";
@@ -42,15 +42,19 @@ export async function sleepAtHome(campaignId: string): Promise<Slept> {
  * they are on a job it was any use to: that has done its work already. */
 export async function getReadyAtHome(
   campaignId: string,
-  id: ReadyId,
+  { id, item, use, replaces }: ReadyRequest,
 ): Promise<{ ready: Ready; found: string | null }> {
   const bundle = await loadLife(campaignId);
   const { campaign, home, homeRoom, clock } = bundle;
   if (!homeRoom || !homeOf(bundle).here) throw new Error("That's something you do at home.");
   if (home.had) throw new Error("You've had your head start on this job.");
-  const choice = couldGetReady(homeRoom.room, bundle).find((c) => c.ready.id === id);
-  if (!choice?.how) throw new Error("There's nothing here to do that with.");
+  const picked = homeRoom.room.items.find((it) => it.id === item);
+  const choice = picked && readyAt(couldGetReady(homeRoom.room, bundle), picked, use);
+  if (!choice || choice.ready.id !== id) throw new Error("There's nothing here to do that with.");
   if (choice.short) throw new Error(choice.short);
+  if (home.ready?.id === id) return { ready: home.ready, found: null };
+  if ((home.ready?.id ?? null) !== replaces)
+    throw new Error("Your preparation changed. Choose again.");
   const { ready } = choice;
   await keepReady(campaignId, { id, on: null });
   const found = ready.learn ? await readUpOnJob(bundle) : null;
