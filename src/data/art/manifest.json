@@ -5336,6 +5336,126 @@
       "src": "/images/life-jobs-v1/recovered-shard.webp",
       "alt": "A sealed memory shard with copper traces cradled in a black glove",
       "focalPoint": [0.5, 0.49]
+    },
+    "life.venue.f7.day": {
+      "src": "/images/life-jobs-v1/f7-day.webp",
+      "alt": "Tomatoes grow beside a gnarled tree in a courtyard beneath the university towers",
+      "focalPoint": [0.4, 0.42]
+    },
+    "life.venue.f7.night": {
+      "src": "/images/life-jobs-v1/f7-night.webp",
+      "alt": "Pink grow lamps shine through tomato leaves in the university garden",
+      "focalPoint": [0.4, 0.42]
+    },
+    "life.venue.h5.day": {
+      "src": "/images/life-jobs-v1/h5-day.webp",
+      "alt": "An orange water tank beside the stairs of a container block under a hospital tower",
+      "focalPoint": [0.57, 0.38]
+    },
+    "life.venue.h5.night": {
+      "src": "/images/life-jobs-v1/h5-night.webp",
+      "alt": "The stairwell glows beneath the hospital lights overlooking the Precipice",
+      "focalPoint": [0.57, 0.38]
+    },
+    "life.venue.i1.day": {
+      "src": "/images/life-jobs-v1/i1-day.webp",
+      "alt": "A stone angel beside a makeshift bunk between headstones at the Boneyard",
+      "focalPoint": [0.2, 0.44]
+    },
+    "life.venue.i1.night": {
+      "src": "/images/life-jobs-v1/i1-night.webp",
+      "alt": "Lamplight catches the stone angel and patched tents above the lights of the cemetery settlement",
+      "focalPoint": [0.2, 0.44]
+    },
+    "life.venue.i10.day": {
+      "src": "/images/life-jobs-v1/i10-day.webp",
+      "alt": "A red roller door and a folding table with cases on a narrow loading dock",
+      "focalPoint": [0.67, 0.42]
+    },
+    "life.venue.i10.night": {
+      "src": "/images/life-jobs-v1/i10-night.webp",
+      "alt": "A neon dragon and white floodlight split the loading dock into red and silver",
+      "focalPoint": [0.67, 0.42]
+    },
+    "life.venue.i8.day": {
+      "src": "/images/life-jobs-v1/i8-day.webp",
+      "alt": "A student’s electric bike and books on a bench between cargo dorms and a high-tech campus",
+      "focalPoint": [0.72, 0.55]
+    },
+    "life.venue.i8.night": {
+      "src": "/images/life-jobs-v1/i8-night.webp",
+      "alt": "Cold stair lights pick out a bike and bench below the lit windows of container dorms",
+      "focalPoint": [0.72, 0.55]
+    },
+    "life.venue.i9.day": {
+      "src": "/images/life-jobs-v1/i9-day.webp",
+      "alt": "Steam rolls from food carts up the sunlit stone steps of a boarded chapel",
+      "focalPoint": [0.34, 0.34]
+    },
+    "life.venue.i9.night": {
+      "src": "/images/life-jobs-v1/i9-night.webp",
+      "alt": "Glowing stained glass and the flames from street kitchens light the chapel steps",
+      "focalPoint": [0.34, 0.34]
+    },
+    "life.venue.j3.day": {
+      "src": "/images/life-jobs-v1/j3-day.webp",
+      "alt": "Laundry strung between dockside homes frames a yellow gantry and a freighter",
+      "focalPoint": [0.49, 0.38]
+    },
+    "life.venue.j3.night": {
+      "src": "/images/life-jobs-v1/j3-night.webp",
+      "alt": "Amber and pink light filters between the harbor homes under the cranes",
+      "focalPoint": [0.49, 0.38]
+    },
+    "life.venue.j4.day": {
+      "src": "/images/life-jobs-v1/j4-day.webp",
+      "alt": "Lashed planks connect floating homes to a submarine covered in communications gear",
+      "focalPoint": [0.53, 0.36]
+    },
+    "life.venue.j4.night": {
+      "src": "/images/life-jobs-v1/j4-night.webp",
+      "alt": "Boat lamps and red antenna beacons glimmer across the floating walkways of Flotsam",
+      "focalPoint": [0.53, 0.36]
+    },
+    "life.venue.k2.day": {
+      "src": "/images/life-jobs-v1/k2-day.webp",
+      "alt": "An elevated transit car exposes its running gear over a repair pit in the Yard",
+      "focalPoint": [0.55, 0.47]
+    },
+    "life.venue.k2.night": {
+      "src": "/images/life-jobs-v1/k2-night.webp",
+      "alt": "Floodlights catch the lifted transit car above a pool of yellow work light",
+      "focalPoint": [0.55, 0.47]
+    },
+    "life.venue.k3.day": {
+      "src": "/images/life-jobs-v1/k3-day.webp",
+      "alt": "Salvaged robot hands hang over parts tables with a giant scrap claw beyond",
+      "focalPoint": [0.3, 0.43]
+    },
+    "life.venue.k3.night": {
+      "src": "/images/life-jobs-v1/k3-night.webp",
+      "alt": "Bare bulbs catch the chrome on robot hands hanging in the salvage market",
+      "focalPoint": [0.3, 0.43]
+    },
+    "life.venue.k4.day": {
+      "src": "/images/life-jobs-v1/k4-day.webp",
+      "alt": "A bus bench and fire ring in the shade of a canopy stretched from a silver camper",
+      "focalPoint": [0.24, 0.42]
+    },
+    "life.venue.k4.night": {
+      "src": "/images/life-jobs-v1/k4-night.webp",
+      "alt": "A campfire and strings of warm bulbs light the camper porch beneath the viaducts",
+      "focalPoint": [0.24, 0.42]
+    },
+    "life.venue.l3.day": {
+      "src": "/images/life-jobs-v1/l3-day.webp",
+      "alt": "A stack of cargo homes rises between the broken concrete columns of a semiconductor plant",
+      "focalPoint": [0.51, 0.46]
+    },
+    "life.venue.l3.night": {
+      "src": "/images/life-jobs-v1/l3-night.webp",
+      "alt": "Warm windows trace a vertical neighborhood through the dark shell of the ruined factory",
+      "focalPoint": [0.51, 0.46]
     }
   },
   "itemArt": {

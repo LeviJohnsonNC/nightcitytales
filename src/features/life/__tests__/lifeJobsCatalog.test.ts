@@ -1,12 +1,13 @@
 import { statSync } from "node:fs";
 import { expect, it } from "vitest";
-import { gmNotesEventData, type GmNotes } from "@/engine";
+import { DISTRICTS, placeOpenGround, gmNotesEventData, type GmNotes } from "@/engine";
 import { generateJob } from "@/engine/missions/generator";
 import { sceneArt } from "@/features/chargen/art";
 import art from "../../../../docs/life-screen/life-jobs/catalog.json";
 import type { CampaignEvent, Json } from "@/lib/backend";
 import { roomScene } from "../sceneMoment";
 import { plannedSceneAreas } from "../sceneArea";
+import { environmentScene } from "../sceneEnvironment";
 
 function savedView(at: string, notes: GmNotes): CampaignEvent {
   return {
@@ -23,10 +24,10 @@ function savedView(at: string, notes: GmNotes): CampaignEvent {
 }
 
 it("ships distinct, accessible paintings with both responsive files", () => {
-  expect(art.images).toHaveLength(39);
-  expect(new Set(art.images.map((i) => i.slot)).size).toBe(39);
-  expect(new Set(art.images.map((i) => i.masterSha256)).size).toBe(39);
-  expect(new Set(art.images.map((i) => i.asset)).size).toBe(39);
+  expect(art.images).toHaveLength(63);
+  expect(new Set(art.images.map((i) => i.slot)).size).toBe(art.images.length);
+  expect(new Set(art.images.map((i) => i.masterSha256)).size).toBe(art.images.length);
+  expect(new Set(art.images.map((i) => i.asset)).size).toBe(art.images.length);
   let bytes = 0;
   for (const { slot, asset, alt, bytes: sizes, focalPoint, styleReferences } of art.images) {
     const painting = sceneArt(slot, "");
@@ -81,4 +82,47 @@ it("covers every room at all 14 generated retrieval sites, including plans revea
   }
   expect(sites.size).toBe(14);
   expect(added.size).toBe(34);
+});
+
+it("uses the actual ground and clock at each new outdoor location", () => {
+  const places = DISTRICTS.flatMap((d) => d.locations).filter((p) => placeOpenGround(p.key));
+  expect(places.length).toBe(42);
+  const newViews = new Set<string>();
+  for (const { key } of places) {
+    if (!art.images.some((i) => i.slot.startsWith("life.venue." + key + "."))) continue;
+    const open = placeOpenGround(key)!;
+    for (const [minute, clock] of [
+      [359, "night"],
+      [360, "day"],
+      [1079, "day"],
+      [1080, "night"],
+    ] as const) {
+      const hour = open.hour ?? clock;
+      const slot = `life.venue.${key}.${hour}`;
+      const image = sceneArt(slot, "");
+      expect(image.src, slot).toBeTruthy();
+      expect(environmentScene(key, minute).artwork?.src).toBe(image.src);
+      expect(environmentScene(key + "@12,34", minute, { ground: open.at }).artwork?.src).toBe(
+        image.src,
+      );
+      expect(environmentScene(key, minute, { indoors: true }).artwork?.src).not.toBe(image.src);
+      expect(
+        environmentScene(key, minute, { ground: open.at === "rooftop" ? "waterfront" : "rooftop" })
+          .artwork?.src,
+      ).not.toBe(image.src);
+      if (image.src?.includes("/life-jobs-v1/")) {
+        newViews.add(slot);
+        expect(art.images.find((i) => i.slot === slot)?.allowed).toEqual({
+          place: key,
+          ground: open.at,
+          hour,
+        });
+        expect(
+          roomScene(key, savedView(key, { where: "", view: { at: key } }), false, minute).artwork
+            ?.src,
+        ).toBe(image.src);
+      }
+    }
+  }
+  expect(newViews.size).toBe(24);
 });
