@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { cardOf } from "@/engine";
 import { HoloDie, type DieTone } from "@/features/dice/HoloDie";
 import { lifeCheckVerdict } from "./lifeCheckView";
 import { LuckStepper } from "@/features/play/LuckStepper";
@@ -143,6 +144,11 @@ export function LifeCheckCard({
             On your side: {preview.helps.map((e) => `${e.label} ${signed(e.value)}`).join(", ")}.
           </p>
         )}
+        {preview?.again && (
+          <p className="life-check-helps">
+            {cardOf("look_again").name}: if it fails, you roll again, once on this job.
+          </p>
+        )}
         {pending.woundPenalty !== 0 && (
           <p className="life-check-caution">Wounds {signed(pending.woundPenalty)} on this check.</p>
         )}
@@ -285,6 +291,11 @@ export function LifeCheckResult({
           {lifeCheckVerdict(roll)}
         </span>
       </div>
+      {roll.first !== undefined && (
+        <p className="life-check-helps">
+          {cardOf("look_again").name}: the first try came to {roll.first}. This is the second.
+        </p>
+      )}
       {!!status && <p className="life-check-status">{status}</p>}
       {outcome}
       {recovery}

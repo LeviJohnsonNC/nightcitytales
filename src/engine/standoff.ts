@@ -111,6 +111,7 @@ export function standoffAfter(fight: LifeFight, tries: readonly StandoffTry[]): 
     edge: null,
     end: null,
   };
+  let excused = !!fight.patient;
   for (const t of tries) {
     if (now.edge || now.end) break;
     now.tries.push(t);
@@ -132,7 +133,10 @@ export function standoffAfter(fight: LifeFight, tries: readonly StandoffTry[]): 
       if (t.won) now.end = { how: "ran" };
       else now.edge = "door";
     } else if (!t.won) {
-      if (!theirs?.safe) now.left -= 1;
+      if (!theirs?.safe && excused) {
+        excused = false;
+        note("They let you have that one.");
+      } else if (!theirs?.safe) now.left -= 1;
       if (now.left <= 0) now.edge = "late";
     } else if (t.idea?.end === "player_gets_away") now.end = { how: "idea", idea: t.idea };
     else if (theirs?.clean || t.margin >= data.clean.margin || now.against.length === 1)

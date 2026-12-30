@@ -4,6 +4,7 @@ import type { FighterKind, LifeFight } from "../../lifeFight";
 import { tileOf } from "../../grid";
 import type { RNG } from "../../types";
 import type { Asked } from "../fight";
+import type { CardId } from "../../climb";
 import type { FriendRole, Voice } from "..";
 import { enlist, exitsOf, startFight, theOthers, type Sheet, type Skirmish } from "..";
 
@@ -42,6 +43,7 @@ export function fightAt(
     voices,
     learned,
     kick,
+    cards,
   }: {
     sheet?: Partial<Sheet>;
     ground?: LifeFight["ground"];
@@ -56,6 +58,8 @@ export function fightAt(
     voices?: Voice[];
     learned?: { as: FriendRole; from: string };
     kick?: { from: string };
+    /** What they picked as they got better. */
+    cards?: readonly CardId[];
   } = {},
 ): Skirmish {
   const { layout, actors } = composeLifeFight({
@@ -98,6 +102,7 @@ export function fightAt(
       ...(voices && { voices }),
       ...(learned && { learned }),
       ...(kick && { kick }),
+      ...(cards && { cards }),
     },
     rng,
   );

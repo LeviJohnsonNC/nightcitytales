@@ -6,7 +6,15 @@
  * only change here when the round that did it lands, so what is on the screen is always as
  * far as the story has got (`told`). */
 import { dockLock } from "../dockWeather";
-import { centreOf, tileKey, tileOf, type CoverPiece, type Point, type Tile } from "@/engine";
+import {
+  cardOf,
+  centreOf,
+  tileKey,
+  tileOf,
+  type CoverPiece,
+  type Point,
+  type Tile,
+} from "@/engine";
 import {
   bladeOf,
   dangerAt,
@@ -74,6 +82,7 @@ const QUICK: ReadonlySet<SkirmishEvent["type"]> = new Set([
   "down",
   "stagger",
   "rush",
+  "card",
   "freed",
 ]);
 type Shot = Extract<SkirmishEvent, { type: "shot" }>;
@@ -974,6 +983,11 @@ export class Director implements Stage {
           this.sound.play("rush");
           this.pop(event.id, "+1 action", "good");
           yield 200;
+          break;
+        case "card":
+          this.sound.play("rush");
+          this.pop(event.id, cardOf(event.card).name, "good");
+          yield 260;
           break;
         case "boost":
           yield* this.boost(event.id);

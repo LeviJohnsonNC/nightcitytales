@@ -58,37 +58,40 @@
     "within_reach": {
       "name": "Within reach",
       "by": "fixer",
-      "does": "Your stash is right beside you when a fight starts."
+      "does": "You can get to your stash in the first turn of a fight."
     },
     "made_calls": {
       "name": "I made some calls",
       "by": "fixer",
-      "does": "You start every job already knowing one thing about it."
+      "does": "You start every job already knowing one thing about it.",
+      "things": 1
     },
     "still_looking": {
       "name": "Still looking",
       "by": "far",
-      "does": "Overwatch takes one more shot than you kept actions for."
+      "does": "Overwatch takes one more shot than you kept actions for.",
+      "shots": 1
     },
     "next": {
       "name": "Next",
       "by": "close",
-      "does": "Everybody you put down by hand gives you the action back."
+      "does": "Everybody you put down by hand gives you the action back.",
+      "actions": 1
     },
     "easy_throw": {
       "name": "Easy throw",
       "by": "blast",
       "does": "The first grenade you throw in a fight costs no action."
     },
-    "hold_on": {
-      "name": "Hold on",
+    "heads_up": {
+      "name": "Heads up",
       "by": "company",
-      "does": "Whoever is with you lasts a turn longer on the floor."
+      "does": "The first shot at whoever is with you misses, in every fight."
     },
     "one_more_word": {
       "name": "One more word",
       "by": "talk",
-      "does": "The first thing you say that fails, before a fight, doesn't cost you their patience."
+      "does": "The first thing you try that fails, before a fight, doesn't cost you their patience."
     },
     "look_again": {
       "name": "Look again",

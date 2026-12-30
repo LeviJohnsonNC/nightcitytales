@@ -1870,6 +1870,7 @@ function readLifeFight(value: unknown): LifeFight | null {
     ...(mate && beside.some((p) => p.id === mate) && { mate }),
     ...(story && { story }),
     ...(d["typed"] === true && { typed: true as const }),
+    ...(d["patient"] === true && { patient: true as const }),
     ...(num(d["feud"]) && { feud: num(d["feud"])! }),
   };
 }

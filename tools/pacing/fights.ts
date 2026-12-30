@@ -2,12 +2,16 @@
  * How often fights are won, by Role, Rank, Skill and gun. No model, no money.
  *
  *   bun run tools/pacing/fights.ts --roles fixer,solo --ranks 4,5,6,7 --n 200
+ *   bun run tools/pacing/fights.ts --cards none,easy_throw --plays blast --frags 2
+ *
+ * `--plays` is how they like to fight, with or without a card for it, and `--mate` brings
+ * somebody along.
  *
  * The stand-in (`sensible.ts`, `roleBot.ts`) shoots at whoever it is likeliest to hit, takes
  * cover, and uses its Role's move when it can. It plays worse than a person and does not plan, so
  * these are for comparing one with another and nothing else.
  */
-import { FEUD_NAMES, seededRng } from "../../src/engine";
+import { FEUD_NAMES, seededRng, type CardId } from "../../src/engine";
 import type { Sheet } from "../../src/engine/skirmish";
 import { fightAt } from "../../src/engine/skirmish/__tests__/anywhere";
 import { feudFight } from "../../src/engine/skirmish/__tests__/feudFights";
@@ -27,21 +31,38 @@ const GUNS: Record<string, { itemId: string; spare: Sheet["spare"] }> = {
 };
 const at = (i: number) => PLACES[i % PLACES.length]!;
 type Mine = Partial<Sheet>;
+const WITH = { friend: "smg", as: "trigger", told: true } as const;
 const FIGHTS: Record<
   string,
-  (i: number, sheet: Mine, rng: () => number) => ReturnType<typeof fightAt>
+  (
+    i: number,
+    sheet: Mine,
+    rng: () => number,
+    cards: readonly CardId[],
+    mate: boolean,
+  ) => ReturnType<typeof fightAt>
 > = {
-  "3 gangers": (i, sheet, rng) => fightAt(at(i), ["pistol", "pistol", "smg"], rng, { sheet }),
-  "4 armed": (i, sheet, rng) =>
-    fightAt(at(i), ["smg", "smg", "enforcer", "pistol"], rng, { sheet }),
-  "enemy 2": (i, sheet, rng) =>
+  "3 gangers": (i, sheet, rng, cards, mate) =>
+    fightAt(at(i), ["pistol", "pistol", "smg"], rng, { sheet, cards, ...(mate && WITH) }),
+  "4 armed": (i, sheet, rng, cards, mate) =>
+    fightAt(at(i), ["smg", "smg", "enforcer", "pistol"], rng, {
+      ...{ sheet, cards },
+      ...(mate && WITH),
+    }),
+  "enemy 2": (i, sheet, rng, cards, mate) =>
     feudFight(
-      { name: FEUD_NAMES[i % 6]!, danger: 2, n: 2, kind: "self", sheet, place: at(i) },
+      {
+        ...{ name: FEUD_NAMES[i % 6]!, danger: 2, n: 2, kind: "self", sheet, place: at(i) },
+        ...{ cards, ...(mate && { mate: "trigger" }) },
+      },
       rng,
     ),
-  "enemy 3": (i, sheet, rng) =>
+  "enemy 3": (i, sheet, rng, cards, mate) =>
     feudFight(
-      { name: FEUD_NAMES[i % 6]!, danger: 3, n: 3, kind: "self", sheet, place: at(i) },
+      {
+        ...{ name: FEUD_NAMES[i % 6]!, danger: 3, n: 3, kind: "self", sheet, place: at(i) },
+        ...{ cards, ...(mate && { mate: "trigger" }) },
+      },
       rng,
     ),
 };
@@ -51,10 +72,11 @@ for (const role of list("roles", "fixer"))
     for (const total of list("totals", "13").map(Number))
       for (const gun of list("guns", "rifle"))
         for (const own of list("cards", "none")) {
-          const cards = own === "none" ? [] : own.split("+");
+          const cards = own === "none" ? [] : (own.split("+") as CardId[]);
           const line: string[] = [];
           for (const fight of list("fights", Object.keys(FIGHTS).join(","))) {
             let won = 0;
+            let came = 0;
             for (let i = 0; i < N; i++) {
               const rng = seededRng(i * 97 + 13);
               const { itemId, spare } = GUNS[gun]!;
@@ -68,14 +90,25 @@ for (const role of list("roles", "fixer"))
                   rank,
                   spare,
                   guns: [{ id: "row", itemId, loaded: null, total }],
-                  ...(cards.length && { cards }),
-                } as Mine,
+                  grenades: { frag: Number(arg("frags", "0")) },
+                  blades: [{ itemId: arg("blade", "light_melee"), total }],
+                } satisfies Mine,
                 rng,
+                cards,
+                process.argv.includes("--mate"),
               );
-              const { state } = playedOut(start, rng, { role: true });
+              const plays = arg("plays", "") as "blast" | "far" | "close" | "";
+              const { state, events } = playedOut(start, rng, {
+                role: true,
+                ...(plays && { plays }),
+              });
               if (state.outcome === "won") won++;
+              if (events.some((e) => e.type === "card")) came++;
             }
-            line.push(`${fight} ${Math.round((won / N) * 100)}`);
+            line.push(
+              `${fight} ${Math.round((won / N) * 100)}` +
+                (cards.length ? ` (came up ${Math.round((came / N) * 100)})` : ""),
+            );
           }
           console.log([role, `rank ${rank}`, `total ${total}`, gun, own, ...line].join(" | "));
         }

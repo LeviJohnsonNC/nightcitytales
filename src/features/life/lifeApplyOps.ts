@@ -4,6 +4,7 @@
  * the new day. Split out of lifeOps.ts. No React and no TanStack Query in here.
  */
 
+import type { GmNotes } from "@/engine/ledger";
 import {
   agentCallEventData,
   readWalkOnsEventData,
@@ -145,6 +146,12 @@ function travelCard(place: NearbyPlace, kind: PlaceTag): LifeActionCard {
  * writes records which prompt and model produced the turn, and that is known at
  * the call, not in the model's answer.
  */
+/** A fight that has just broken out, for somebody who is let off the first thing that fails. */
+const asTheyAre = (notes: GmNotes, cards: LifeBundle["cards"]): GmNotes =>
+  notes.fight && cards.includes("one_more_word")
+    ? { ...notes, fight: { ...notes.fight, patient: true } }
+    : notes;
+
 export async function applyResponse(
   bundle: LifeBundle,
   response: LifeTurnResult,
@@ -257,7 +264,7 @@ export async function applyResponse(
       // Which prompt, at which version, asked which model — and who answered.
       // Built here rather than spelled out, per ledger.ts.
       ...turnProvenanceDataIfAny(response.provenance),
-      ...(notes ? gmNotesEventData(notes) : {}),
+      ...(notes ? gmNotesEventData(asTheyAre(notes, bundle.cards)) : {}),
       ...(turn.recognition ? recognitionRecord(turn.recognition) : {}),
     } as unknown as Json,
   });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seededRng } from "../../dice";
 import {
   bitesFrom,
+  CHARACTERS,
   enlist,
   gradeOf,
   nextInFight,
@@ -113,5 +114,25 @@ describe("what the next Level does", () => {
       "In a fight it counts next at Level 7.",
     );
     expect(next("library_search", 2, 7)).toBeNull();
+  });
+});
+
+/** What is measured with it is only worth reading if it plays the Role it was given. */
+describe("the stand-in", () => {
+  it.each(CHARACTERS)("uses what a %s can do", (role) => {
+    let used = 0;
+    for (let n = 0; n < 12 && !used; n++) {
+      const start = fightAt(
+        ["g6", "a13", "d1"][n % 3]!,
+        ["pistol", "smg", "pistol"],
+        seededRng(n),
+        {
+          sheet: { role, rank: 5, hp: 20 },
+        },
+      );
+      const { state } = playedOut(start, seededRng(n + 5), { role: true });
+      used += start.special - state.special;
+    }
+    expect(used).toBeGreaterThan(0);
   });
 });

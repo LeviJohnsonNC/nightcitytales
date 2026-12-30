@@ -54,6 +54,8 @@ export type RollCheckInput = {
   luckSpend?: number;
   /** What they got ready at home for the job they are on. Only for a roll the player makes. */
   ready?: Ready | null;
+  /** They can have another go at a Stealth roll that fails, and have not yet on this job. */
+  lookAgain?: boolean;
 };
 
 /** What is riding on a check besides STAT + Skill, assembled once. */
@@ -126,6 +128,9 @@ function clothesFor({ campaign, character, pending }: RollCheckInput) {
   return dressedFor(outfit, campaign.location_key ?? DEFAULT_START, pending.skillId);
 }
 
+/** What Look Again looks at. */
+const LOOK_AGAIN_SKILL = "stealth";
+
 /** What a check looks like before the die: the real total it rolls from, and the chance. */
 export type CheckPreview = {
   /** STAT + Skill + every modifier — what `result.modifier` will be once rolled. */
@@ -138,6 +143,8 @@ export type CheckPreview = {
   modifiers: { label: string; value: number }[];
   /** The ones the player brought it by being who they are: said out loud, before the die. */
   helps: { label: string; value: number }[];
+  /** It is rolled again if it fails, and the chance is the chance of either. */
+  again?: true;
 };
 
 /**
@@ -166,10 +173,20 @@ export function previewPendingCheck(input: RollCheckInput): CheckPreview | null 
 
   if (pending.opposition) {
     const theirs = pending.opposition.statValue + pending.opposition.skillLevel;
-    return { base, against: theirs, percent: opposedPercent(base, theirs), modifiers, helps };
+    return twice(input, {
+      ...{ base, against: theirs, percent: opposedPercent(base, theirs), modifiers, helps },
+    });
   }
   if (pending.dv === null) return null;
-  return { base, against: pending.dv, percent: checkPercent(base, pending.dv), modifiers, helps };
+  const percent = checkPercent(base, pending.dv);
+  return twice(input, { base, against: pending.dv, percent, modifiers, helps });
+}
+
+/** The chance of either of two, for a roll that would be made again. */
+function twice(input: RollCheckInput, seen: CheckPreview): CheckPreview {
+  if (!goesAgain(input)) return seen;
+  const miss = 1 - seen.percent / 100;
+  return { ...seen, percent: Math.round(100 * (1 - miss * miss)), again: true };
 }
 
 /** The character as the roll reads them: live stats, and the ground they stand on. */
@@ -185,7 +202,18 @@ function rollingActor(input: RollCheckInput) {
   });
 }
 
+/** Whether a roll that fails would be rolled again. */
+const goesAgain = ({ lookAgain, pending }: RollCheckInput) =>
+  !!lookAgain && pending.skillId === LOOK_AGAIN_SKILL;
+
 export function rollPendingCheck(input: RollCheckInput, rng?: RNG): CheckRoll {
+  const roll = rollOnce(input, rng);
+  if (roll.result.success || !goesAgain(input)) return roll;
+  const first = roll.kind === "opposed" ? roll.result.actor.total : roll.result.total;
+  return { ...rollOnce(input, rng), first };
+}
+
+function rollOnce(input: RollCheckInput, rng?: RNG): CheckRoll {
   const { character, pending } = input;
   const actor = rollingActor(input);
   const { luckSpent, personal, role, kit, clothes, ready } = checkSetup(input);

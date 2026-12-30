@@ -51,12 +51,14 @@ import {
   recordTruthDiscovery,
   recordLifeCheck,
   resolveTimedHook,
+  setCampaignFlag,
   setNpcDisposition,
   updateCampaignVitals,
   upsertSituations,
   type CampaignEventInsert,
   type Json,
 } from "@/lib/backend";
+import { LOOKED_AGAIN } from "@/features/campaign/climbing";
 import { spendReady } from "@/features/campaign/homeReady";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
 import {
@@ -678,6 +680,7 @@ export async function commitLifeCheck(
     const { ready } = bundle.home;
     const job = bundle.campaign.current_mission_id;
     if (roll.readied && ready && job) await spendReady(campaignId, ready, job);
+    if (roll.first !== undefined && job) await setCampaignFlag(campaignId, LOOKED_AGAIN, job);
   }
 
   if (tag && hook) {

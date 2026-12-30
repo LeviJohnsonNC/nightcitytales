@@ -42,6 +42,7 @@ import {
   type Goal,
   nextStory,
   type StoryEnd,
+  type CardId,
   type FactionId,
   type WantNow,
 } from "@/engine";
@@ -81,6 +82,7 @@ import {
   settleHomeBill,
   type LivedIn,
 } from "@/features/campaign/homeRoom";
+import { canLookAgain, cardsOf } from "@/features/campaign/climbing";
 import { petsOf, type AtHomePets } from "@/features/campaign/homePet";
 import { guestsIn, guestsNow, type AtHomeGuests } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
@@ -263,6 +265,10 @@ export type LifeBundle = {
   ties: Ties;
   /** What they have for good from whoever they were there for. */
   left: ReturnType<typeof leftBy>;
+  /** What they picked as they got better (`engine/climb.ts`). */
+  cards: CardId[];
+  /** They could have another go at one roll on this job, and have not. */
+  lookAgain: boolean;
   /** Whoever wants them dead, and what has come of it so far. */
   feud: Feud | null;
 };
@@ -304,6 +310,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     closerRows,
     jobRows,
     incomeRows,
+    cards,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
     listSituations(campaignId),
@@ -336,6 +343,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
         ])
       : [],
     lifeIncomeDay(campaignId, full.campaign.day),
+    cardsOf(campaignId),
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
@@ -587,6 +595,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     closer: closer.now,
     ties: tiesNow({ campaignId, npcs: cast.npcs, closer: closer.now, rows: closer.rows }),
     left: leftBy(settledJobs),
+    cards,
+    lookAgain: canLookAgain(cards, full),
     feud,
     want: wants.now,
     insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,

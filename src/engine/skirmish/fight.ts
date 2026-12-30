@@ -25,7 +25,9 @@ import { doPair, pairRefusal } from "./pairs";
 import { spoken } from "./banter";
 import { finishable } from "./foes";
 import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
-import { blast, costOfThrow, rangeOf, thrown } from "./grenades";
+import type { CardId } from "../climb";
+import { byCard, CARDS, holds } from "./cards";
+import { blast, costOfThrow, easily, rangeOf, thrown } from "./grenades";
 import { belts, returnRefusal, sendBack } from "./lobs";
 import { inGun, load, nextRound, refill, wastedOn } from "./rounds";
 import { groundOf, lobs, sees, seesThing, shieldFrom, SIDES, step, straight } from "./ground";
@@ -369,6 +371,8 @@ export function startFight(
     learned?: { as: FriendRole; from: string };
     /** Whose work is in their chest, if anybody's. */
     kick?: { from: string };
+    /** What they picked as they got better. */
+    cards?: readonly CardId[];
     voices?: Voice[];
   },
   rng: RNG = defaultRng,
@@ -435,6 +439,7 @@ export function startFight(
     ...(input.pair && { pair: { id: input.pair } }),
     ...(input.learned && { learned: input.learned }),
     ...(input.kick && { kick: input.kick }),
+    ...(input.cards?.length && { cards: [...input.cards] }),
     ...(input.voices?.length && { voices: input.voices }),
   });
   const after = input.after && state.fighters[input.after];
@@ -475,6 +480,12 @@ function hidden(state: Skirmish, rng: RNG): Tile {
     });
   const good = beside.filter((b) => b.cost >= you.move && b.cost <= you.move * 2);
   const from = good.length ? good : beside.filter((b) => b.cost < 99);
+  // One walk off instead of two, so that it can be opened in the first turn.
+  if (holds(state, "within_reach")) {
+    const near = beside.filter((b) => b.cost > you.move / 2 && b.cost <= you.move);
+    const close = near.length ? near : beside.filter((b) => b.cost <= you.move);
+    if (close.length) return close[rollDie(close.length, rng) - 1]!.tile;
+  }
   // Nowhere to have hidden anything is a room with nothing in it.
   return from.length ? from[rollDie(from.length, rng) - 1]!.tile : you.tile;
 }
@@ -789,7 +800,7 @@ function does(
       });
       state.tally.dealt += target.hp;
       target.hp = 0;
-      turn.settleDown(target, you, { whole: spares });
+      turn.settleDown(target, you, { whole: spares, byHand: true });
       if (spares) target.dozing = true;
       break;
     }
@@ -813,8 +824,11 @@ function does(
     case "throw": {
       const what = thrown(state, action.what)!;
       const cost = costOfThrow(state, what);
+      const easy = !cost && easily(state);
       turn.spend(cost);
-      if (!cost) state.quick = true;
+      if (easy) byCard(turn, "easy_throw");
+      else if (!cost) state.quick = true;
+      state.threw = true;
       state.grenades = { ...state.grenades, [what]: state.grenades[what]! - 1 };
       const tube = state.launcher || grenadeOf(what).flat;
       blast(turn, action.at, tube ? "tube" : "hand", what);
@@ -868,11 +882,15 @@ function does(
     case "help":
       doHelp(turn, action.targetId);
       break;
-    case "watch":
-      you.watching = Math.min(state.actions, you.loaded[you.gun]!);
+    case "watch": {
+      const more = holds(state, "still_looking") ? CARDS.still_looking.shots : 0;
+      const kept = Math.min(state.actions, you.loaded[you.gun]!);
+      you.watching = Math.min(state.actions + more, you.loaded[you.gun]!);
       state.actions = 0;
+      if (you.watching > kept) byCard(turn, "still_looking");
       turn.say({ type: "watch", id: you.id, shots: you.watching });
       break;
+    }
     case "reload": {
       const kind = action.with ?? nextRound(state)!;
       turn.spend(loadCost(state));

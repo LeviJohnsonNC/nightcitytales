@@ -29,6 +29,7 @@ import {
   type PersonId,
   type Way,
 } from "./rules";
+import { byCard, CARDS, headsUp, holds } from "./cards";
 import { barEnds, bossEnds, crown, goOffOmens, hitTheBox, lastBar, letGo, nextBar } from "./bosses";
 import { reckon } from "./goals";
 import { blast, choke } from "./grenades";
@@ -234,7 +235,8 @@ export class Turn {
       reaction = false,
       whole = false,
       spares = false,
-    }: { reaction?: boolean; whole?: boolean; spares?: boolean } = {},
+      byHand = false,
+    }: { reaction?: boolean; whole?: boolean; spares?: boolean; byHand?: boolean } = {},
   ) {
     if (target.id === "you" && this.held) {
       this.held = false;
@@ -246,7 +248,7 @@ export class Turn {
     }
     if (this.through === target) {
       this.through = null;
-      nextBar(this, target, by);
+      nextBar(this, target, by, byHand);
     }
     if (target.hp > 0 || target.down) return;
     target.down = true;
@@ -272,8 +274,14 @@ export class Turn {
       state.rushed = true;
       state.actions += SKIRMISH.rush.actions;
       this.say({ type: "rush", id: by.id });
-    }
+    } else if (by.id === "you" && target.side === "them" && !reaction && byHand) this.another();
     this.check();
+  }
+  /** One more for the next of them, past the one anybody gets. */
+  another() {
+    if (!holds(this.state, "next")) return;
+    this.state.actions += CARDS.next.actions;
+    byCard(this, "next");
   }
   /** Down is lost. Whether it is worse than that is the book's own roll, and only where the
    * people who did it meant it. */
@@ -447,8 +455,10 @@ export class Turn {
     let knocked = false;
     let worst = 0;
     let best: Impact["grade"] = "miss";
+    // Shouted at in time. Nobody hits somebody who is already on the way down.
+    const warned = shooter.side === "them" && bleeds(target) && headsUp(this, target);
     for (let i = 0; i < rounds && target.hp > 0; i++) {
-      const roll = rollDie(10, this.rng);
+      const roll = warned ? 1 : rollDie(10, this.rng);
       const graded = gradeOf(roll, now, hard);
       const grade = round.plain && graded === "critical" ? "hit" : graded;
       const raw = harmless ? 0 : rollDamage(range, grade, this.rng);
@@ -661,7 +671,7 @@ export class Turn {
       },
     });
     const { spares } = bladeOf(blade);
-    this.settleDown(target, striker, { whole: !!spares, spares: !!spares });
+    this.settleDown(target, striker, { whole: !!spares, spares: !!spares, byHand: true });
     const { coat } = this.state;
     if (coat && damage && striker.id === "you" && holdsVenom(blade) && burnable(target)) {
       if (!target.down)

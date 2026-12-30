@@ -16,10 +16,12 @@ import {
   missionOffer,
   jobFile,
   jobIdForSeed,
+  type CardId,
   type Mission,
 } from "@/engine";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
-import { rollPendingCheck } from "@/features/play/rollCheck";
+import { previewPendingCheck, rollPendingCheck } from "@/features/play/rollCheck";
+import { cardTakenEventData } from "@/engine/ledger";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
 import { NEXT_JOB_SEED_FLAG, offerThrough } from "../../hookOffer";
@@ -170,6 +172,7 @@ async function press(face: number, luck = 0) {
   const roll = rollPendingCheck({
     ...bundle,
     ready: bundle.home.ready,
+    lookAgain: bundle.lookAgain,
     pending: pending!,
     luckSpend: luck,
   } as never);
@@ -249,6 +252,81 @@ beforeEach(() => {
   turns = [];
   packets = [];
   ground = { scene: null, fight: null };
+});
+
+/** One they picked as they got better. */
+const holding = (took: CardId) =>
+  void db.events.push({
+    ...{ id: `card-${took}`, campaign_id: CAMPAIGN_ID, summary: took, beat_id: null },
+    ...{
+      seq: 0,
+      type: "card_taken",
+      data: cardTakenEventData({ rank: 5, took, left: "next" }),
+      created_at: "",
+    },
+  } as never);
+
+describe("a card they hold", () => {
+  it("has them on the job knowing one thing about it, and says how", async () => {
+    holding("made_calls");
+    await onIt();
+    expect(moves()[0]).toMatchObject({ job: { learned: ["eyes"] } });
+    expect(db.events.map((e) => e.summary)).toContainEqual(
+      `You made some calls first. ${file.parts.eyes.knack}`,
+    );
+  });
+
+  it("is one more thing, on top of what they read up on", async () => {
+    holding("made_calls");
+    readied("read");
+    await onIt();
+    expect(moves()[0]).toMatchObject({ job: { learned: ["eyes", "way"] } });
+  });
+
+  it("has a Stealth roll that fails made again, once, and the chance says so", async () => {
+    holding("look_again");
+    await onIt();
+    goTo(file.placeKey);
+    /** Their die the first time, and the second. */
+    const sneak = async (...faces: number[]) => {
+      await say("I go round the back", said(trying({ past: ["way"], skill: "stealth" })));
+      const bundle = await loadLife(CAMPAIGN_ID);
+      const [pending] = pendingChecksFrom(bundle.events, bundle.character, "none");
+      const input = { ...bundle, ready: null, lookAgain: false, pending: pending! } as never;
+      const seen = previewPendingCheck({
+        ...(input as object),
+        lookAgain: bundle.lookAgain,
+      } as never)!;
+      const roll = rollPendingCheck(
+        { ...(input as object), lookAgain: bundle.lookAgain } as never,
+        () => (faces.shift()! - 0.5) / 10,
+      );
+      turns = [said()];
+      await commitLifeCheck(bundle, pending!, roll);
+      return { seen, roll, plain: previewPendingCheck(input)! };
+    };
+    const { seen, roll, plain } = await sneak(2, 10, 5);
+    expect(seen).toMatchObject({ again: true });
+    expect(seen.percent).toBeGreaterThan(plain.percent);
+    expect(roll.first).toBeGreaterThan(0);
+    expect(roll.result.success).toBe(true);
+    expect((await loadLife(CAMPAIGN_ID)).lookAgain).toBe(false);
+    expect(db.events.filter((e) => e.type === "skill_check")).toHaveLength(1);
+  });
+
+  it("is not used up by one that works, or for anything but Stealth", async () => {
+    holding("look_again");
+    await onIt();
+    goTo(file.placeKey);
+    await say("I go round the back", said(trying({ past: ["way"], skill: "stealth" })));
+    turns = [said()];
+    await press(10);
+    expect((await loadLife(CAMPAIGN_ID)).lookAgain).toBe(true);
+    await say("I talk my way in", said(trying({ skill: "persuasion" })));
+    turns = [said()];
+    await press(2);
+    expect((await loadLife(CAMPAIGN_ID)).lookAgain).toBe(true);
+  });
 });
 
 describe("taking it", () => {

@@ -40,8 +40,13 @@ export const PLAY_WAYS = Object.keys(data.ways) as Way[];
 export type CardId = keyof typeof data.cards;
 export const CARD_IDS = Object.keys(data.cards) as CardId[];
 export const isCard = (id: unknown): id is CardId => (CARD_IDS as unknown[]).includes(id);
+/** What each of them comes to, for the one rule it bends. */
+export const CARD_DOES = data.cards;
 export type GrowthCard = { id: CardId; name: string; by: string; does: string };
-export const cardOf = (id: CardId): GrowthCard => ({ id, ...data.cards[id] });
+export const cardOf = (id: CardId): GrowthCard => {
+  const { name, by, does } = data.cards[id];
+  return { id, name, by, does };
+};
 export const waySays = (way: Way): string => data.ways[way].says;
 
 export const TOP_RANK: number = data.top;

@@ -1,3 +1,4 @@
+import type { CardId } from "../climb";
 import type { Arena } from "../battlefield";
 import type { Own } from "./mate";
 import type { CoverDamage } from "../cover";
@@ -290,6 +291,12 @@ export type Skirmish = {
   learned?: { as: FriendRole; from: string; used?: true };
   /** What a ripperdoc left in the player's chest, whose work it is, and the round it went off. */
   kick?: { from: string; used?: number };
+  /** What they picked as they got better (`cards.ts`). */
+  cards?: readonly CardId[];
+  /** They have thrown something, so the next one is an ordinary throw. */
+  threw?: true;
+  /** They have shouted at whoever is with them to get down (`heads_up`). */
+  warned?: true;
   /** Whoever has something to say while it goes on, what they have said, and when they last did. */
   voices?: Voice[];
   said?: string[];
@@ -478,6 +485,8 @@ export type SkirmishEvent =
       hurt: Hurt[];
     }
   | { type: "rush"; id: string }
+  /** Something they picked as they got better, doing what it does. */
+  | { type: "card"; id: string; card: CardId }
   | { type: "stood"; id: string }
   | { type: "kick"; id: string; from: string; hp: number }
   | { type: "trouble"; id: string; what: Trouble }

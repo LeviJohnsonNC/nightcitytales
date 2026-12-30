@@ -59,6 +59,9 @@ export type LifeFight = {
   story?: string;
   /** It was the player’s own words that started it, so they can say they never meant it. */
   typed?: true;
+  /** The player has a way of trying again (`one_more_word`), so the first thing that fails
+   * before it starts is let go. */
+  patient?: true;
   /** A friend who was not there and came because the player called them (`friend_came`). They
    * are one of `others`, and nobody asks how they feel about it tonight. */
   called?: string;

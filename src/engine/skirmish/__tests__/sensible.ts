@@ -1,10 +1,12 @@
 /** Somebody who plays a fight the way most people would: shoots at whoever they are likeliest to
  * hit, gets behind something, and goes back for whoever is on the floor. For measuring with. */
+import { tilesFor } from "../../grid";
 import type { RNG } from "../../types";
 import {
   act,
   beside,
   bleeding,
+  grenadeOf,
   gunIn,
   groundOf,
   lend,
@@ -29,9 +31,11 @@ import { roleMove } from "./roleBot";
 /** `keeps`: how far off, in metres, they like whoever is nearest to be. `told`: they do what the
  * game says beats whoever is there, which is keeping off a flamethrower and going for the tank,
  * and getting up close to a long rifle, a shield or a machine. `role`: they use the move their
- * Role has. */
+ * Role has. `plays`: they throw what they have, wait for people to come, or go at them with
+ * whatever is in their hand, whenever it is a fair thing to do. */
 export type Habits = {
   role?: boolean;
+  plays?: "blast" | "far" | "close";
   pairs?: boolean;
   saves?: boolean;
   keeps?: readonly [number, number];
@@ -116,6 +120,8 @@ export function sensible(
   }
   const own = how.role && !s.lent && roleMove(s);
   if (own) return own;
+  const mine = how.plays && !s.lent && playing(s, how.plays, how);
+  if (mine) return mine;
   if (s.learned) {
     const how = s.learned.as;
     if (how === "sawbones") {
@@ -166,6 +172,42 @@ export function sensible(
   for (const f of foes)
     if (can({ kind: "strike", targetId: f.id })) return { kind: "strike", targetId: f.id };
   return s.actions > 0 && !you.hunkered && !s.lent ? { kind: "hunker" } : { kind: "end" };
+}
+/** What somebody who plays that way would do now, if now is the time for it. */
+function playing(
+  s: Skirmish,
+  way: NonNullable<Habits["plays"]>,
+  how: Habits,
+): SkirmishAction | null {
+  const [you, foes] = [youIn(s), standing(s, "them")];
+  const can = (a: SkirmishAction) => !refusal(s, a);
+  if (way === "close") {
+    const by = foes
+      .filter((f) => can({ kind: "strike", targetId: f.id }))
+      .sort((a, b) => a.hp - b.hp)[0];
+    if (by) return { kind: "strike", targetId: by.id };
+    const near = Math.min(...foes.map((f) => metresOf(f.tile, you.tile)));
+    const to = [...reachOf(s, you, 1).values()]
+      .filter((r) => r.cost)
+      .map((r) => ({ tile: r.tile, off: Math.min(...foes.map((f) => metresOf(f.tile, r.tile))) }))
+      .sort((a, b) => a.off - b.off || worth(s, b.tile, how) - worth(s, a.tile, how))[0];
+    const move = to && ({ kind: "move", to: to.tile } as const);
+    return move && near < 16 && to.off < near && can(move) ? move : null;
+  }
+  if (way === "blast") {
+    if (!s.grenades.frag) return null;
+    const { radius } = grenadeOf("frag");
+    const caught = (at: Skirmish["door"]) =>
+      foes.filter((f) => metresOf(f.tile, at) <= radius).length;
+    const spots = tilesFor(s.arena)
+      .filter((at) => metresOf(at, you.tile) > radius && caught(at))
+      .sort((a, b) => caught(b) - caught(a));
+    const at = spots.find((to) => can({ kind: "throw", at: to, what: "frag" }));
+    return at ? { kind: "throw", at, what: "frag" } : null;
+  }
+  // Nothing worth a shot from here, and somebody is going to come.
+  const best = Math.max(0, ...foes.map((f) => shotOdds(s, you, f)?.tenths ?? 0));
+  return best < 5 && can({ kind: "watch" }) ? { kind: "watch" } : null;
 }
 /** All of it, from here to the end, with everything that happened. */
 export function playedOut(start: Skirmish, rng: RNG, habits: Habits = {}, rounds = 40) {

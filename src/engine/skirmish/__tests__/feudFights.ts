@@ -1,5 +1,6 @@
 /** The fights that whoever wants the player dead starts (`engine/feud.ts`), as the game sets them
  * up, for measuring with. */
+import type { CardId } from "../../climb";
 import { feudFighters, feudPlan, type FeudDanger, type FeudHabit, type FeudKind } from "../../feud";
 import { tileOf } from "../../grid";
 import { composeLifeFight } from "../../lifeFightScene";
@@ -25,9 +26,10 @@ export type FeudFight = {
   /** Whoever is with the player, and what they are good at. */
   mate?: FriendRole;
   place?: string;
+  cards?: readonly CardId[];
 };
 export function feudFight(from: FeudFight, rng: RNG): Skirmish {
-  const { name, danger, n, kind, habit, sheet, mate, place = "g6" } = from;
+  const { name, danger, n, kind, habit, sheet, mate, place = "g6", cards } = from;
   const foe = { key: "foe", name };
   const sent = feudFighters(foe, { n, kind, ...(habit && { habit }) }, danger)!;
   const plan = feudPlan(foe, sent.as);
@@ -57,6 +59,7 @@ export function feudFight(from: FeudFight, rng: RNG): Skirmish {
       exit: { ...exitsOf(arena), yours: true },
       // BODY, for the Death Saves.
       deadly: kind === "self" ? 6 : null,
+      ...(cards && { cards }),
       ...(plan?.goal && { goal: plan.goal }),
       ...(mate && { mate: "friend", ...(kind === "friend" && { after: "friend" }) }),
     },
