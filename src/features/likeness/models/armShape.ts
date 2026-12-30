@@ -57,13 +57,16 @@ void armBend(vec3 source, inout vec3 p, inout vec3 n, inout vec3 joints, inout f
     +swell(d,76.,53.,(1.9+1.3*bend)*(.71+.29*inner))
     +swell(d,164.,44.,1.5)-swell(d,38.,34.,bend*(.8+8.7*inner));
   float w=smoothstep(-220.,-159.,d)*(1.-smoothstep(188.,224.,d));
-  vec2 fit=swell(d,-215.,65.,7.32)+swell(d,-132.,103.,7.75)+swell(d,-43.,62.,4.06)
+  // Take the most volume out of the muscle belly. Leave enough
+  // at the insertion and elbow to connect the two halves of a lean arm.
+  vec2 fit=swell(d,-227.,56.,1.)+swell(d,-132.,89.,8.97)+swell(d,-53.,57.,2.57)
     +swell(d,81.,80.,7.56)+swell(d,159.,45.,4.32);
   float seam=smoothstep(-284.,-237.,d)*(1.-smoothstep(168.,221.,d));
-  vec2 delta=w*mass*shape-fit*seam*taper;
+  vec2 delta=w*mass*shape-fit*seam*taper
+    +seam*(swell(d,-197.,64.,2.57+3.25*taper)+swell(d,-27.,41.,2.06+2.18*inner));
   p+=dir*delta.x;
   n=normalize(n+axis*delta.y);
-  ao*=1.-w*(.092*crease.x+.083*arch(d,-183.,26.)*edge);
+  ao*=1.-w*(.092*crease.x+.046*arch(d,-179.,37.)*edge);
 }
 
 // The cuff follows the bend, while the thumb can turn all the way
@@ -106,8 +109,11 @@ void shoulder(float sideX,vec3 joints,vec3 delta,inout vec3 point,inout vec3 mat
     float taper=armTaper();
     vec3 alongArm=point-pivot;
     vec3 barrel=alongArm-axis*dot(axis,alongArm);
-    point-=top*(1.-.5*lift)*(barrel*(.028+.057*taper)+torso*vec3(side.x*.001,.002,.008)*taper);
-    N=mix(N,barrel/max(.001,length(barrel)),roll*(.12+.27*taper));
+    vec3 outward=barrel/max(.001,length(barrel));
+    float flank=abs(dot(torso[1],outward));
+    float tighten=.036+.084*taper+(.02+.06*taper)*flank;
+    point-=top*(1.-.74*lift)*(barrel*tighten+torso*vec3(side.x*.005,.001,.009)*taper);
+    N=mix(N,outward,roll*(.31+.23*taper));
   }
   if(lift>0. && curl.x>0.){
     // A raised arm needs a different curve from the dropped one.

@@ -237,11 +237,12 @@ describe("shoulder fit", () => {
     });
   }
 
-  it("keeps the elbow but drops the covered shoulder under a short sleeve", () => {
+  it("fits the opening only on bare arms and keeps the elbow under a short sleeve", () => {
     for (const special of cuts) {
       const parts = new Set<string>();
-      garment("clubber", undefined, parts, false, true, { special });
+      const { fabric } = garment("clubber", undefined, parts, false, true, { special });
       const length = MATERIALS[special][2];
+      expect(fabric[2], special).toBe(Number(length === "bare"));
       for (const [arm, side] of [
         ["bare", "L"],
         ["bionic", "R"],

@@ -325,7 +325,13 @@ export class Models {
     // The leather yoke sits on the arm joint. The work shirt reaches
     // over the sleeve and keeps most of its width on narrower shoulders.
     const overlap = outfit.cloth === "hide" ? 1 : outfit.cloth === "worker" ? 0.1 : 0.67;
-    gl.uniform2f(u("shoulderInset"), 1000 * (bind.armR.o[0] - who.rest.armR.o[0]), overlap);
+    // A bare arm shares the fitted armhole with the garment.
+    gl.uniform3f(
+      u("shoulderInset"),
+      1000 * (bind.armR.o[0] - who.rest.armR.o[0]),
+      overlap,
+      outfit.fabric[2]!,
+    );
     gl.uniform4fv(u("profileShape"), outfit.shape);
     gl.uniform4fv(u("relief"), outfit.relief);
     gl.uniform1f(u("browTone"), outfit.brow);

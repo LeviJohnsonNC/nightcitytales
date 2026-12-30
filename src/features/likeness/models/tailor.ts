@@ -11,7 +11,7 @@ uniform vec4 reg[3];
 uniform vec4 profileShape;
 uniform vec4 relief;
 uniform vec4 drape;
-uniform vec2 shoulderInset;
+uniform vec3 shoulderInset;
 uniform float missing[${BONES.length}];
 out float lost;
 
@@ -94,6 +94,10 @@ vec3 fitTo(vec3 p,float bone, inout vec3 n){
       float seam=smoothstep(93.,187.,x)*arch(z,1468.,88.)*shoulderInset.y;
       p.x-=sign(p.x)*seam*(shoulderInset.x+.86*bulk*width*x);
       p.y*=1.-seam*(.53*bulk+.063*float(woman));
+      // Bring the sides of the vest around a leaner arm. The armhole
+      // and its binding use the same fit as the root of the deltoid.
+      float opening=smoothstep(98.,162.,x)*arch(z,1415.,86.)*shoulderInset.z;
+      p.y-=(p.y+15.)*opening*(.092+.066*float(woman)-.21*bulk);
     } else if(bone>=3.&&bone<=8.){
       // Both halves of a sleeve use this same centre line, even where
       // the baker drops the last zero-weight upper arm influence.
