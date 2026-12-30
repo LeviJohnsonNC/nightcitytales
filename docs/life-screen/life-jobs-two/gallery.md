@@ -116,11 +116,55 @@ Each pair includes one new painting. Its column is marked in **New**. The other 
 | The Slammer | Day | [![A small sweeper crosses the sunlit ring at the Slammer’s waterfront bar.](../../../public/images/life-jobs-v2/i5-day-512.webp)](../../../public/images/life-jobs-v2/i5-day.webp) | [![The Slammer in the atlas](../../../public/images/places/the-slammer-640.webp)](../../../public/images/places/the-slammer.webp) |
 | Union Chapel Building | Day | [![The rose window of Union Chapel catches the sun beneath towering flyovers.](../../../public/images/life-jobs-v2/i7-day-512.webp)](../../../public/images/life-jobs-v2/i7-day.webp) | [![Union Chapel Building in the atlas](../../../public/images/places/union-chapel-building-640.webp)](../../../public/images/places/union-chapel-building.webp) |
 
+## Port of Night City
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| Dock 14 Studio Apartments | Day | [![An orange tug floats just below the exposed stairs of the Dock 14 apartments.](../../../public/images/life-jobs-v2/j2-day-512.webp)](../../../public/images/life-jobs-v2/j2-day.webp) | [![Dock 14 Studio Apartments in the atlas](../../../public/images/places/dock-14-studio-apartments-640.webp)](../../../public/images/places/dock-14-studio-apartments.webp) |
+| Medical Technologies | Day | [![Metal hands shine in the display at a dockside medical workshop.](../../../public/images/life-jobs-v2/j5-day-512.webp)](../../../public/images/life-jobs-v2/j5-day.webp) | [![Medical Technologies in the atlas](../../../public/images/places/medical-technologies-640.webp)](../../../public/images/places/medical-technologies.webp) |
+| Rusty’s Dive Shack | Day | [![Rusty’s waterfront bar sits under the tilted windows of a salvaged submarine bridge.](../../../public/images/life-jobs-v2/j6-day-512.webp)](../../../public/images/life-jobs-v2/j6-day.webp) | [![Rusty’s Dive Shack in the atlas](../../../public/images/places/rustys-dive-shack-640.webp)](../../../public/images/places/rustys-dive-shack.webp) |
+| South Night City Reclaimed Studio | Day | [![Potted peppers and steel balconies line a sunny dockside apartment block.](../../../public/images/life-jobs-v2/j7-day-512.webp)](../../../public/images/life-jobs-v2/j7-day.webp) | [![South Night City Reclaimed Studio in the atlas](../../../public/images/places/south-night-city-reclaimed-studio-640.webp)](../../../public/images/places/south-night-city-reclaimed-studio.webp) |
+
+## Reclamation Zone
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| Herschel’s Crematorium | Day | [![A bronze Buddha and a pool of stained-glass light flank the closed furnace at Herschel’s.](../../../public/images/life-jobs-v2/k1-day-512.webp)](../../../public/images/life-jobs-v2/k1-day.webp) | [![Herschel’s Crematorium in the atlas](../../../public/images/places/herschels-crematorium-640.webp)](../../../public/images/places/herschels-crematorium.webp) |
+| Bay Nine | Day | [![A metal arm on the repair bench bears the same red stripes as the tram behind it.](../../../public/images/life-jobs-v2/k5-day-512.webp)](../../../public/images/life-jobs-v2/k5-day.webp) | [![Bay Nine in the atlas](../../../public/images/places/bay-nine-640.webp)](../../../public/images/places/bay-nine.webp) |
+
+## Old Combat Zone
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| From the Ashes | Day | [![A painted firebird hangs over the cots and supplies at From the Ashes.](../../../public/images/life-jobs-v2/l1-day-512.webp)](../../../public/images/life-jobs-v2/l1-day.webp) | [![From the Ashes in the atlas](../../../public/images/places/from-the-ashes-640.webp)](../../../public/images/places/from-the-ashes.webp) |
+| Jesse James’ Kosher Deli | Day | [![Two short glasses and a towering sandwich sit in a shaft of sunlight at Jesse James’ Kosher Deli.](../../../public/images/life-jobs-v2/l2-day-512.webp)](../../../public/images/life-jobs-v2/l2-day.webp) | [![Jesse James’ Kosher Deli in the atlas](../../../public/images/places/jesse-james-kosher-deli-640.webp)](../../../public/images/places/jesse-james-kosher-deli.webp) |
+| The Quartermaster | Day | [![A helmeted toy duck and a jar of sweets guard the Quartermaster’s barred counter.](../../../public/images/life-jobs-v2/l5-day-512.webp)](../../../public/images/life-jobs-v2/l5-day.webp) | [![The Quartermaster in the atlas](../../../public/images/places/the-quartermaster-640.webp)](../../../public/images/places/the-quartermaster.webp) |
+
+## NorCal Military Base
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| Militech Corporate Operatives Housing | Day | [![A transport hovers beside the reinforced balconies of the corporate housing block.](../../../public/images/life-jobs-v2/m1-day-512.webp)](../../../public/images/life-jobs-v2/m1-day.webp) | [![Militech Corporate Operatives Housing in the atlas](../../../public/images/places/militech-corporate-operatives-housing-640.webp)](../../../public/images/places/militech-corporate-operatives-housing.webp) |
+| Militech Offices | Day | [![A low-flying transport casts its shadow across the dark face of the Militech offices.](../../../public/images/life-jobs-v2/m2-day-512.webp)](../../../public/images/life-jobs-v2/m2-day.webp) | [![Militech Offices in the atlas](../../../public/images/places/militech-offices-640.webp)](../../../public/images/places/militech-offices.webp) |
+| Pell’s Trailer | Night | [![Pell’s Trailer in the atlas](../../../public/images/places/pells-trailer-640.webp)](../../../public/images/places/pells-trailer.webp) | [![A lamp lights the awning at Pell’s Trailer as searchlights sweep the wall behind it.](../../../public/images/life-jobs-v2/m5-night-512.webp)](../../../public/images/life-jobs-v2/m5-night.webp) |
+
 ## Watson Development
 
 | Venue | New | Day | Night |
 | --- | --- | --- | --- |
+| City Police Precinct #3 | Day | [![Daylight shines under the broad concrete bridge of the third police precinct.](../../../public/images/life-jobs-v2/n1-day-512.webp)](../../../public/images/life-jobs-v2/n1-day.webp) | [![City Police Precinct #3 in the atlas](../../../public/images/places/city-police-precinct-3-640.webp)](../../../public/images/places/city-police-precinct-3.webp) |
+| Petrochem & SovOil Joint Temporary Housing Solution | Day | [![Red and blue courts mirror the two halves of a shared corporate housing block.](../../../public/images/life-jobs-v2/n3-day-512.webp)](../../../public/images/life-jobs-v2/n3-day.webp) | [![Petrochem & SovOil Joint Temporary Housing Solution in the atlas](../../../public/images/places/petrochem-sovoil-joint-housing-640.webp)](../../../public/images/places/petrochem-sovoil-joint-housing.webp) |
+| Petrochem Offices | Day | [![The black pumpjack behind the museum glass stands out beneath Petrochem’s blue pennants.](../../../public/images/life-jobs-v2/n4-day-512.webp)](../../../public/images/life-jobs-v2/n4-day.webp) | [![Petrochem Offices in the atlas](../../../public/images/places/petrochem-offices-640.webp)](../../../public/images/places/petrochem-offices.webp) |
 | Red Oktober | Day | [![Daylight reaches the stair foot above the red-lit tables of an old subway station.](../../../public/images/life-jobs-v2/n5-day-512.webp)](../../../public/images/life-jobs-v2/n5-day.webp) | [![Red Oktober in the atlas](../../../public/images/places/red-oktober-640.webp)](../../../public/images/places/red-oktober.webp) |
+| Sakura’s | Day | [![Red lanterns and indigo curtains frame a midday view from the counter at Sakura’s.](../../../public/images/life-jobs-v2/n7-day-512.webp)](../../../public/images/life-jobs-v2/n7-day.webp) | [![Sakura’s in the atlas](../../../public/images/places/sakuras-640.webp)](../../../public/images/places/sakuras.webp) |
+| Smash/Cut | Day | [![Daylight cuts beneath a circular speaker rig and bright test patterns at Smash/Cut.](../../../public/images/life-jobs-v2/n8-day-512.webp)](../../../public/images/life-jobs-v2/n8-day.webp) | [![Smash/Cut in the atlas](../../../public/images/places/smash-cut-640.webp)](../../../public/images/places/smash-cut.webp) |
+| SovOil Offices | Day | [![Shadows of iron gates stripe the approach to SovOil’s red and gold towers.](../../../public/images/life-jobs-v2/n9-day-512.webp)](../../../public/images/life-jobs-v2/n9-day.webp) | [![SovOil Offices in the atlas](../../../public/images/places/sovoil-offices-640.webp)](../../../public/images/places/sovoil-offices.webp) |
+| Trauma Team Corporate Living Center | Day | [![A red kit bag rests by the sunlit elevators and breakfast bar in staff housing.](../../../public/images/life-jobs-v2/n10-day-512.webp)](../../../public/images/life-jobs-v2/n10-day.webp) | [![Trauma Team Corporate Living Center in the atlas](../../../public/images/places/trauma-team-corporate-living-center-640.webp)](../../../public/images/places/trauma-team-corporate-living-center.webp) |
+| Trauma Team Tower | Day | [![An air ambulance hovers beside the high landing decks of Trauma Team Tower.](../../../public/images/life-jobs-v2/n11-day-512.webp)](../../../public/images/life-jobs-v2/n11-day.webp) | [![Trauma Team Tower in the atlas](../../../public/images/places/trauma-team-tower-640.webp)](../../../public/images/places/trauma-team-tower.webp) |
+| Vargtimmen | Day | [![A metal wolf watches over the tables and drinking horns in Vargtimmen.](../../../public/images/life-jobs-v2/n12-day-512.webp)](../../../public/images/life-jobs-v2/n12-day.webp) | [![Vargtimmen in the atlas](../../../public/images/places/vargtimmen-640.webp)](../../../public/images/places/vargtimmen.webp) |
+| Watson Central Cubelife | Day | [![One tangle of pink flowers breaks the grid of concrete cubes at Watson Central Cubelife.](../../../public/images/life-jobs-v2/n13-day-512.webp)](../../../public/images/life-jobs-v2/n13-day.webp) | [![Watson Central Cubelife in the atlas](../../../public/images/places/watson-central-cubelife-640.webp)](../../../public/images/places/watson-central-cubelife.webp) |
+| Hachiman Arms | Day | [![A gray cat guards the till beside the old tripod camera at Hachiman Arms.](../../../public/images/life-jobs-v2/n14-day-512.webp)](../../../public/images/life-jobs-v2/n14-day.webp) | [![Hachiman Arms in the atlas](../../../public/images/places/hachiman-arms-640.webp)](../../../public/images/places/hachiman-arms.webp) |
+| Picket Line Clinic | Day | [![A lamp shaped like a raised fist glows beside a stethoscope and a steaming pot at Picket Line Clinic.](../../../public/images/life-jobs-v2/n15-day-512.webp)](../../../public/images/life-jobs-v2/n15-day.webp) | [![Picket Line Clinic in the atlas](../../../public/images/places/picket-line-clinic-640.webp)](../../../public/images/places/picket-line-clinic.webp) |
 
 ## Kabuki
 
