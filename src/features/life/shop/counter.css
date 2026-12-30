@@ -5,6 +5,25 @@
   min-width: 0;
   --till: var(--color-accent, #6df6ff);
 }
+.counter-receipt {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-inline: 0.9rem 0;
+  font-size: 0.9rem;
+  border-left-width: 2px;
+  background: #142324;
+  position: sticky;
+  top: calc(var(--scene-top, 0px) + 5px);
+  z-index: 4;
+  box-shadow: 0 4px 15px #0506094d;
+}
+.counter-receipt p {
+  padding-block: 0.5rem;
+}
+.counter-receipt.text-danger {
+  background: #331520;
+}
 .counter-top {
   --paint: #82e6fb;
   display: grid;

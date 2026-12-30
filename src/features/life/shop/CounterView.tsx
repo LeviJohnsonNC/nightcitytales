@@ -650,12 +650,17 @@ function RangeChart({ bands }: { bands: RangeBand[] }) {
   );
 }
 
-function ReceiptCheck({ shop }: { shop: ShopController }) {
+function ReceiptCheck({ shop, onPaid }: { shop: ShopController; onPaid?: () => void }) {
   const { pending, retry, saving } = shop.payment;
   return retry && pending ? (
     <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-amber">
       {pending.what} · {pending.cost}eb unconfirmed.
-      <Button disabled={saving} onClick={retry}>
+      <Button
+        disabled={saving}
+        onClick={async () => {
+          if (await retry()) onPaid?.();
+        }}
+      >
         Check and retry same payment
       </Button>
     </div>
@@ -722,7 +727,7 @@ function ItemDetail({
             Back
           </Button>
           {shop.message?.tone === "refused" && <p role="alert">{shop.message.text}</p>}
-          <ReceiptCheck shop={shop} />
+          <ReceiptCheck shop={shop} onPaid={onBack} />
         </div>
       </section>
     );
@@ -1011,7 +1016,7 @@ function ItemDetail({
                 {shop.message.text}
               </p>
             )}
-            <ReceiptCheck shop={shop} />
+            <ReceiptCheck shop={shop} onPaid={onBack} />
           </div>
         </div>
       </div>
@@ -1122,6 +1127,7 @@ function WhereToShop({
 
 export function CounterView({
   shop,
+  delivery,
   image,
   near,
   imageOf,
@@ -1132,6 +1138,7 @@ export function CounterView({
   talk,
 }: {
   shop: ShopController;
+  delivery?: { go: () => void; minutes: number } | undefined;
   /** The painting of where this seller is, or null to draw the stand-in. */
   image: string | null;
   /** The shops nearest, for when the character is standing nowhere that sells. */
@@ -1264,17 +1271,36 @@ export function CounterView({
             </nav>
           </div>
           {shop.message && (
-            <p
-              role="status"
+            <div
               className={cn(
-                "border-l-2 px-3 py-2 text-sm",
-                shop.message.tone === "bought"
-                  ? "border-success bg-success/10"
-                  : "border-danger bg-danger/10 text-danger",
+                "counter-receipt",
+                shop.message.tone === "bought" ? "border-success" : "border-danger text-danger",
               )}
             >
-              {shop.message.text}
-            </p>
+              <p role="status" className="flex-1">
+                {shop.message.text}
+              </p>
+              {shop.message.delivery && delivery && (
+                <button
+                  type="button"
+                  disabled={travelBusy || shop.busy}
+                  onClick={delivery.go}
+                  className="min-h-11 text-success underline underline-offset-4"
+                >
+                  {delivery.minutes
+                    ? "Go home · " + formatDuration(delivery.minutes)
+                    : "Your place"}
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Dismiss receipt"
+                onClick={shop.clearMessage}
+                className="grid size-11 place-items-center"
+              >
+                <X size={15} aria-hidden />
+              </button>
+            </div>
           )}
 
           <div className="counter-dealings">

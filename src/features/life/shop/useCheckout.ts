@@ -34,11 +34,18 @@ function remember(id: string, ticket: Ticket | null) {
   }
 }
 
+function receiptMessage(q: ShopQuote, text?: string | null): ShopMessage {
+  return {
+    tone: "bought",
+    text: text ?? "Payment received.",
+    delivery: !q.hold && q.kind === "home",
+  };
+}
 async function settle(ticket: Ticket, recovering: boolean): Promise<ShopMessage> {
   const { campaignId, requestId, expected: q } = ticket;
   const receipt = async (): Promise<ShopMessage | null> => {
     const saved = await shopReceipt(campaignId, requestId);
-    return saved ? { tone: "bought", text: saved.summary ?? "Payment received." } : null;
+    return saved ? receiptMessage(q, saved.summary) : null;
   };
   if (recovering) {
     const found = await receipt();
@@ -58,6 +65,7 @@ async function settle(ticket: Ticket, recovering: boolean): Promise<ShopMessage>
     if (!out.ok) return (recovering && (await receipt())) || { tone: "refused", text: out.reason };
     return {
       tone: "bought",
+      delivery: !q.hold && q.kind === "home",
       text: q.hold
         ? `${q.hold.name} held through day ${q.hold.until}. ${q.cost}eb down.`
         : `${q.what} · ${q.cost}eb` +
@@ -91,7 +99,7 @@ export function useCheckout(
       settle(ticket, recovering),
     retry: false,
     onSuccess: async (message, { ticket }) => {
-      if (message.tone === "bought" && !ticket.expected.hold) {
+      if (message.tone === "bought" && !ticket.expected.hold && ticket.visitId === visit) {
         setPaid((ids) => [...ids, ticket.expected.vendorId]);
       }
       remember(ticket.campaignId, null);
@@ -110,10 +118,14 @@ export function useCheckout(
       active.current = false;
     },
   });
-  const retry = () => {
-    if (!pending || active.current) return;
+  const retry = async () => {
+    if (!pending || active.current) return false;
     active.current = true;
-    charge.mutate({ ticket: pending, recovering: true });
+    try {
+      return (await charge.mutateAsync({ ticket: pending, recovering: true })).tone === "bought";
+    } catch {
+      return false;
+    }
   };
   const submit = async (expected: ShopQuote) => {
     if (!campaignId || active.current || pending) return false;
@@ -141,7 +153,9 @@ export function useCheckout(
     void shopReceipt(pending.campaignId, pending.requestId)
       .then((saved) => {
         if (!saved || ignore || active.current) return;
-        setMessage({ tone: "bought", text: saved.summary ?? "Payment received." });
+        setMessage(receiptMessage(pending.expected, saved.summary));
+        if (!pending.expected.hold && pending.visitId === visit)
+          setPaid((ids) => [...ids, pending.expected.vendorId]);
         remember(pending.campaignId, null);
         setPending(null);
         void refresh();
@@ -152,7 +166,7 @@ export function useCheckout(
     return () => {
       ignore = true;
     };
-  }, [pending, refresh, setMessage]);
+  }, [pending, refresh, setMessage, visit]);
   const charged = paid.includes(vendor.id);
   return {
     charged,

@@ -35,7 +35,7 @@ import { moveIn, spaceFor } from "@/engine/homeRoom";
 import { rollHaggle } from "@/features/campaign/shopping";
 import type { StockedItem } from "@/features/campaign/shopping";
 import { CounterView } from "@/features/life/shop/CounterView";
-import { placeImage, placeThumb } from "@/features/life/shop/ShopView";
+import { placeImage, placeThumb } from "@/features/life/shop/shopViewModel";
 import type { HaggleScene, ShopController, ShopMessage } from "@/features/life/useShop";
 import type { CampaignInventoryItem } from "@/lib/backend";
 

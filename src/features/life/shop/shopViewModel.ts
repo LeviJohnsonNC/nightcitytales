@@ -9,6 +9,7 @@
  */
 import { gadgetTags, PIECES_FOR_BACK, readGadget } from "@/engine";
 import { goodOf, type Space } from "@/engine/homeRoom";
+import { PLACE_DOSSIERS } from "@/features/atlas/placeDossiers";
 import { USE } from "@/features/home/homeWords";
 import { compareLoadout } from "@/engine/skirmish/lane";
 import type { ShopController } from "../useShop";
@@ -345,4 +346,16 @@ export function featured(shelf: readonly StockedItem[]) {
     available.find((i) => i.kind === "ammunition") ??
     available[0]
   );
+}
+
+/** A place's painting, the wide cut, or null when it has none. */
+export function placeImage(placeKey: string): string | null {
+  const slug = PLACE_DOSSIERS[placeKey]?.image;
+  return slug ? `/images/places/${slug}.webp` : null;
+}
+
+/** The small cut, for thumbnails. */
+export function placeThumb(placeKey: string): string | null {
+  const slug = PLACE_DOSSIERS[placeKey]?.image;
+  return slug ? `/images/places/${slug}-640.webp` : null;
 }

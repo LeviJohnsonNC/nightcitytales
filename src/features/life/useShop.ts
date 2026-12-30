@@ -70,7 +70,7 @@ import { keeperImage } from "./shop/keeperArt";
 import { piecesFrom, spaceFor, type Space } from "@/engine/homeRoom";
 import type { LifeBundle } from "./lifeOps";
 
-export type ShopMessage = { tone: "bought" | "refused"; text: string };
+export type ShopMessage = { tone: "bought" | "refused"; text: string; delivery?: boolean };
 
 /** Who is behind the counter, for the face on the Counter and the haggle scene. */
 export type CounterKeeper = { name: string; who: string; image: string | null };

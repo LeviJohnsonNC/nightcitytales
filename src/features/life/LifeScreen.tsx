@@ -1635,6 +1635,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                   key={shopVendor ?? "shop"}
                   bundle={bundle}
                   vendorId={shopVendor}
+                  goHome={() => void goHome()}
                   talk={talkFrom(() => setShopOpen(false))}
                   onClose={() => setShopOpen(false)}
                   onTravel={life.travelTo}
