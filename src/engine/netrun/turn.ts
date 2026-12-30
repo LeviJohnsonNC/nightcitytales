@@ -35,7 +35,9 @@ export function perform(
     missed: false,
   };
   const ice = rules.hunter;
-  const start = before.moves[0]!;
+  const start = run.live
+    ? { missionId: run.live.file.missionId, day: run.live.day }
+    : before.moves[0]!;
   const noise = () => run.moves.push({ ...start, alarm: ALARM.found });
 
   function wins(move: Action | "bite") {
@@ -131,12 +133,16 @@ export function perform(
       break;
     case "open":
       run.moves.push({ ...start, past: ["way"] });
-      log.message = "Click. The stockroom door swings open.";
+      log.message = run.live
+        ? "Click. The door unlocks."
+        : "Click. The stockroom door swings open.";
       break;
     case "divert":
       run.diverted = true;
       noise();
-      log.message = "Till rings. An extra turn, but the guards heard it.";
+      log.message = run.live
+        ? "Power rerouted. Guards alerted."
+        : "Till rings. An extra turn, but the guards heard it.";
       break;
     case "pathfinder":
       run.searched = true;
@@ -180,11 +186,13 @@ export function perform(
       break;
     case "identify":
       run.moves.push({ ...start, learned: ["eyes"] });
-      log.message = "Guard routine decoded. Get it out clean.";
+      log.message = run.live ? "Guard intel saved." : "Guard routine decoded. Get it out clean.";
       break;
     case "out":
       run.exit = "safe";
-      log.message = "Jack out complete. No trace left on the reader.";
+      log.message = run.live
+        ? "Jack out complete."
+        : "Jack out complete. No trace left on the reader.";
       break;
     case "pull":
       disconnect("pulled");

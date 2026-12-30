@@ -827,3 +827,7 @@ export async function shopReceipt(campaignId: string, requestId: string) {
   if (res.error) throw new Error(res.error.message);
   return res.data;
 }
+
+export async function saveNetAction(payload: Json): Promise<number> {
+  return unwrap(await backendClient.rpc("save_net_action", { payload }));
+}

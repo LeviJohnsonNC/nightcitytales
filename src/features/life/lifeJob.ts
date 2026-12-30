@@ -17,6 +17,7 @@ import {
   missionOffer,
   nextToLearn,
   payloadOf,
+  readNetAction,
   readJobMoved,
   travelMinutes,
   type JobFile,
@@ -41,7 +42,11 @@ export type JobRun = {
   /** What was shaken on. */
   payout: number;
 };
-export type LifeJob = JobRun & { file: JobFile; moves: JobMove[] };
+export type LifeJob = JobRun & {
+  file: JobFile;
+  moves: JobMove[];
+  net?: { seq: number; trace: ReturnType<typeof readNetAction>; stale: boolean };
+};
 
 export type HeldRun = Pick<FullCampaign, "campaign" | "missions">;
 /** The little of it the route reads to choose a screen. */
@@ -64,7 +69,7 @@ export const isOpenRun = ({ campaign, missions }: Run): boolean =>
 const listOf = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
-type Row = Pick<CampaignEvent, "type" | "data">;
+type Row = Pick<CampaignEvent, "type" | "data"> & { seq?: number };
 
 /** What every job played in Life has, and the rows written since it was taken. */
 export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: Row[] }) | null {
@@ -101,8 +106,15 @@ export function openJobFrom(full: HeldRun, rows: readonly Row[]): LifeJob | null
   const file = run && jobFile(run.mission);
   if (!file) return null;
   const { since, ...rest } = run;
+  const net = since
+    .slice()
+    .reverse()
+    .find((e) => e.type === LEDGER_EVENTS.netAction);
+  const last = rows.at(-1);
+  const trace = readNetAction(net?.data);
   return {
     ...rest,
+    ...(last?.seq && { net: { seq: last.seq, trace, stale: !!net && (!trace || net !== last) } }),
     file,
     moves: since.flatMap((e) => {
       const move = e.type === LEDGER_EVENTS.jobMoved ? readJobMoved(e.data) : null;

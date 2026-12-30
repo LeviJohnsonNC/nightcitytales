@@ -10,6 +10,18 @@ from the production build in Chromium.
 
 ## Milestone 1.5 playtest
 
+**Passed, 10/10.** The owner scored all five questions 2/2 and reported no
+blocker. Opening the door led to a new area. There was time to keep pushing
+past the Hunter and the decision still felt tense. Costs were predictable.
+No single favourite or confusing move was named. The settings below were
+recommended. Actual seed, rank, pressure and device were not reported.
+
+The owner wanted darker synthwave effects. The follow-up replaces the borrowed
+combat effects with dedicated deck sounds. Listen for the accelerating pulse,
+the latch and the difference between getting bitten and breaking the Hunter.
+The Black Ice track stays the same. To rebuild the effects with NumPy and
+ffmpeg, run `python3 tools/sound/netrun.py` from the repository root.
+
 The first run scored 9/10. Clarity lost the point. Try the same three runs
 below and check whether you can explain Armor before taking damage. Watch
 the shutters and expand the feed. In the fight, try Sword followed by Zap.
@@ -39,6 +51,47 @@ even if you lost.
 Aim for at least 8/10, no zero and no blocker. Record the seed, rank, pressure
 setting, device, best moment and first confusing move. The log shows moves and
 the actual rolls. A broken exit, wrong outcome or unreadable choice blocks a merge.
+
+## Milestone 2 · One live retrieval
+
+After deploying [the NET transaction](../supabase/migrations/20261231010000_net_action.sql),
+start a Streetrat Netrunner. The first newly drawn quick job prefers a reader
+when one fits the tier and employer. Existing offers keep their seeds. Of
+the first 500 seeds, 28 generate playable retrievals and 12 have an eligible
+reader. The deterministic Life test uses retrieval 51 at c3.
+
+**Playtest in a disposable campaign.** Take the job and travel to its site.
+Look for Interface next to the job card. The physical layout must connect to
+the target room and the obstacle must be a keypad or staff-card lock.
+Approaching the reader is free. Jacking in spends an action and uses this
+job's one connection. You can still resolve the job entirely through Life.
+
+- Bring Interface Plugs, a deck and Virtuality Goggles. An implanted deck or
+  Virtuality can substitute. Only carried Sword, Worm and Armor appear.
+  Zap remains available. Interface rank comes from the character.
+- Open the door. Reload during a roll and check the log. There should be
+  one result for the move. Leave early or risk the Hunter for the guard file.
+  HP loss is real, with the trial's 1 HP failsafe. Look for the shattering
+  mask, then use Eye-Dee to learn the routine.
+- Return to Life. Check HP, the alarm and which obstacles are left, then
+  reload. Opening clears the way in. Decoding teaches a lead. Nobody has
+  sneaked past the guards, taken the goods or turned the job in for you.
+  Try the lead in your own words. Score with the same five questions above.
+
+**Save contract.** The engine replays a versioned list of inputs against the
+original job, gear, day, HP and move prefix. The mission ID determines the
+seed. The UI commits each action before showing dice. The transaction writes
+HP, any ordinary `job_moved` rows and a final `net_action` together. The request
+ID makes a lost response retryable. The job sequence rejects a stale second
+writer. The campaign view resumes an active run on load. A safe exit, forced
+disconnect or overload ends the attempt. Reloading cannot start a second one.
+The signed-out trial retains its own settings and replay controls.
+
+**Scope.** No general hacking, live combat turns, deck shop or IP changes.
+The game tracks the site. Approaching the reader includes walking up to the
+near side. The feed uses the location artwork with an animated lock overlay.
+The single-player save protocol assumes a trusted rules client as elsewhere
+in Life. Avoid playing other Life actions from a second tab.
 
 ## Boundary of this trial
 

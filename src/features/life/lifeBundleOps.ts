@@ -340,6 +340,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       ? listLatestCampaignEventsOfTypes(campaignId, [
           "mission_started",
           LEDGER_EVENTS.jobMoved,
+          LEDGER_EVENTS.netAction,
           LEDGER_EVENTS.storyMoved,
         ])
       : [],
@@ -447,6 +448,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     const { missionId: id, brokerKey: by } = (row.data ?? {}) as Record<string, unknown>;
     return typeof id === "string" ? [{ id, by: typeof by === "string" ? by : "" }] : [];
   });
+  if (!offers.length && character.character.role === "netrunner") filter.reader = true;
   const gone = dead.map((d) => d.name);
   const payer = payerIn(cast.npcs, gone);
   const work: Work = {

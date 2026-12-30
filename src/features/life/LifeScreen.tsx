@@ -75,6 +75,11 @@ import { JOB_TIERS, readGrewCloser, readWalkOnsEventData } from "@/engine";
 import { StandoffCard } from "./StandoffCard";
 import { refusedService } from "./gm/tonight";
 import { standoffCheck, standoffOwn, type Facing } from "./gm/standoffOps";
+import { netReader, netWriter } from "./netReader";
+import { actionsFor, jobAt, online, type Run } from "@/engine/netrun/afterHours";
+const LiveDeck = lazy(() =>
+  import("@/features/netrun/AfterHours").then((m) => ({ default: m.AfterHours })),
+);
 import { LifeJobCard } from "./LifeJobCard";
 import { StoryCard } from "./StoryCard";
 import { callsBy } from "./lifeStory";
@@ -866,6 +871,7 @@ export function LifeScreen(props: { campaignId: string }) {
 
 function CampaignLife({ campaignId }: { campaignId: string }) {
   const life = useLife(campaignId);
+  const [connecting, connect] = useState<Run | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [homeOpen, setHomeOpen] = useState(false);
   const switchingView = useRef(false);
@@ -1106,6 +1112,17 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   if (!bundle && life.error)
     return <p className="p-8 text-sm text-destructive">{life.error.message}</p>;
   if (!bundle) return null;
+
+  const reader = netReader(bundle);
+  const session = connecting ?? (reader && online(reader.run) ? reader.run : null);
+  if (session && bundle.job?.net && !life.held && !life.fight)
+    return (
+      <Suspense fallback={<p>Linking deck…</p>}>
+        <LiveDeck
+          live={{ initial: session, save: netWriter(bundle), cancel: () => connect(null) }}
+        />
+      </Suspense>
+    );
 
   const luckMax = luckPoolMax(statsRecord(bundle.character));
   const luckLeft = luckRemaining(bundle.vitals.luck_current, statsRecord(bundle.character));
@@ -1863,6 +1880,37 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       />
                     )}
                   {life.hook && !lucyHook && <HookCard life={life} />}
+                  {life.job && reader && !life.held && !life.fight && (
+                    <aside className="my-3 space-y-2 border border-accent/60 bg-black/70 p-4 text-sm">
+                      <h3 className="font-mono uppercase tracking-wider text-accent">
+                        Interface · {reader.run.live?.file.room}
+                      </h3>
+                      {reader.run.exit ? (
+                        <p>
+                          Link closed.{" "}
+                          {jobAt(reader.run).door ? "Door unlocked." : "Door still locked."}{" "}
+                          {jobAt(reader.run).lead} {reader.run.history.at(-1)?.message}
+                        </p>
+                      ) : (
+                        <>
+                          <p>
+                            A reader on the side facing {reader.side}. Walk up and jack in to unlock
+                            the door. Go deeper for guard intel.
+                          </p>
+                          {reader.missing.length ? (
+                            <p>Bring {reader.missing.join(", ")} to connect.</p>
+                          ) : (
+                            <Button
+                              disabled={life.busy || life.travelBusy}
+                              onClick={() => connect(reader.run)}
+                            >
+                              Approach reader · {actionsFor(reader.run.setup.rank)} actions per turn
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </aside>
+                  )}
                   {life.job && (
                     <LifeJobCard
                       job={life.job}

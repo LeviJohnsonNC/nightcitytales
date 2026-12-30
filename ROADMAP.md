@@ -2400,10 +2400,10 @@ Deferred on purpose, so that deferring them stays a decision:
 - Cyberpsychosis as something that happens to you. The threshold is read from
   the rules file and Life raises a `humanity_low` situation, but crossing it
   carries no mechanical consequence of its own yet.
-- Netrunning in a live campaign. The [After Hours trial](docs/netrun.md) at
-  `/test-netrun` tests one lock, one Hunter and one reason to stay connected.
-  The first playtest scored 9/10. Retest action clarity and dice pacing in
-  milestone 1.5 before deciding on campaign integration.
+- Broader Netrunning. [After Hours](docs/netrun.md) scored 10/10 on its second
+  playtest. [Milestone 2](docs/netrun.md#milestone-2--one-live-retrieval) adds
+  persistent readers on eligible quick retrievals. Apply the NET migration and
+  playtest a signed-in job before widening access or changing Interface IP.
 - What happens after a character death. (How a run ends is now told — see the
   obituary above — but what follows it is still undecided.)
 - General inventory consumption beyond ammunition.

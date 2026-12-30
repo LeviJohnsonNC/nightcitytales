@@ -198,11 +198,20 @@ function Street({
   );
 }
 
-export function AfterHours() {
-  const [run, setRun] = useState(() => newRun());
+type Live = {
+  initial: Run;
+  save: (before: Run, next: Run, request: string) => Promise<boolean>;
+  cancel: () => void;
+};
+export function AfterHours({ live }: { live?: Live } = {}) {
+  const [run, setRun] = useState(() => live?.initial ?? newRun());
+  const writer = useRef(live?.save);
+  const lock = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<{ retry?: () => void } | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [saved, setSaved] = useState<Run | null>(null);
-  const sound = useSound();
+  const sound = useSound(!live);
   const [pending, setPending] = useState<Run | null>(null);
   const limit = cutoff(run);
   const warning =
@@ -221,7 +230,7 @@ export function AfterHours() {
   function deliver(next: Run) {
     setPending(null);
     const record = next.history.at(-1)!;
-    if (record.hit && !next.rez) sound.play("crash");
+    if (record.hit && !next.rez) sound.play("shatter");
     else sound.cue(record);
     update(next);
   }
@@ -243,7 +252,30 @@ export function AfterHours() {
       setPanel("pull");
       return;
     }
+    if (lock.current) return;
     const next = perform(run, action);
+    if (!writer.current) return reveal(next);
+    const save = writer.current;
+    const request = crypto.randomUUID();
+    async function commit() {
+      if (lock.current) return;
+      lock.current = true;
+      setSaving(true);
+      setFailure(null);
+      setPanel(null);
+      try {
+        if (await save(run, next, request)) reveal(next);
+        else setFailure({});
+      } catch {
+        setFailure({ retry: commit });
+      } finally {
+        setSaving(false);
+        lock.current = false;
+      }
+    }
+    void commit();
+  }
+  function reveal(next: Run) {
     if (
       next.history.at(-1)!.checks.length &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -252,8 +284,28 @@ export function AfterHours() {
     else deliver(next);
   }
 
+  if (failure)
+    return (
+      <main className="netrun grid place-content-center gap-4 p-6">
+        <p role="alert">
+          {failure.retry
+            ? "Save unconfirmed. Retry the same action or reload your campaign."
+            : "Your campaign changed. Reload to see the latest turn."}
+        </p>
+        {failure.retry && (
+          <button className="nr-cta" onClick={failure.retry}>
+            Retry save
+          </button>
+        )}
+        <button className="nr-cta" onClick={() => window.location.reload()}>
+          Reload campaign
+        </button>
+      </main>
+    );
   return (
     <main
+      inert={saving}
+      aria-busy={saving}
       ref={main}
       className={
         "netrun" + (active ? " nr-online" : "") + (run.floor === "aisle" ? " nr-redzone" : "")
@@ -288,13 +340,58 @@ export function AfterHours() {
             <History />
             <span>Log</span>
           </button>
-          <button className="nr-tool" aria-label="Run settings" onClick={() => setPanel("deck")}>
-            <SlidersHorizontal />
-          </button>
+          {!live && (
+            <button className="nr-tool" aria-label="Run settings" onClick={() => setPanel("deck")}>
+              <SlidersHorizontal />
+            </button>
+          )}
         </div>
       </header>
       {active ? (
         <Network run={run} act={act} log={() => setPanel("log")} />
+      ) : live && run.live ? (
+        <section className="nr-reader">
+          <img
+            src={run.exit ? "/images/netrun/node.webp" : "/images/gear/cyberdeck-512.webp"}
+            alt=""
+          />
+          <span className="nr-mono">
+            {run.exit ? "Saved to campaign" : "Live connection"} / {run.live.file.room}
+          </span>
+          <h1>{run.exit ? "Disconnected" : "Tap the reader"}</h1>
+          <p>
+            {run.hp} HP · Interface {run.setup.rank} ·{" "}
+            {rules.loadout
+              .filter((name) => run.live?.programs.includes(name.toLowerCase()))
+              .join(" · ") || "No programs loaded"}
+          </p>
+          {run.exit ? (
+            <>
+              <p>{last?.message}</p>
+              <p>
+                {jobAt(run).door ? "Door unlocked." : "Door still locked."} {jobAt(run).mood}
+              </p>
+              {jobAt(run).lead && <p>{jobAt(run).lead}</p>}
+              <button className="nr-cta" onClick={() => window.location.reload()}>
+                Return to Life
+              </button>
+            </>
+          ) : (
+            <>
+              <p>
+                One connection. {rules.cutoff} turns. Unlock the door, then jack out or push on for
+                intel. Hunter damage comes straight off your HP. The deck cuts out at 1 HP. A forced
+                exit alerts the guards.
+              </p>
+              <button className="nr-cta" onClick={() => act("jack")}>
+                Jack in · 1 action
+              </button>
+              <button className="nr-sub" onClick={live.cancel}>
+                Step away
+              </button>
+            </>
+          )}
+        </section>
       ) : (
         <Street
           run={run}
@@ -303,7 +400,7 @@ export function AfterHours() {
           replay={() => update(newRun(run.setup))}
         />
       )}
-      {!active && (
+      {!active && !live && (
         <footer className="nr-mono">
           <span>
             <Cpu /> {rules.slots}-slot deck <i /> {rules.loadout.join(" + ")}
@@ -326,6 +423,11 @@ export function AfterHours() {
           }
         />
       )}
+      {saving && (
+        <div className="fixed top-1/2 left-1/2 z-50 -translate-x-1/2 bg-black p-3">
+          Saving link…
+        </div>
+      )}
       {pending && (
         <Showdown
           checks={pending.history.at(-1)!.checks}
@@ -336,7 +438,7 @@ export function AfterHours() {
       {panel && (
         <PanelWindow title={titles[panel]} close={() => setPanel(null)}>
           {panel === "log" && <RollLog run={run} />}
-          {panel === "help" && <Guide />}
+          {panel === "help" && <Guide run={run} />}
           {panel === "deck" && (
             <Setup
               run={run}

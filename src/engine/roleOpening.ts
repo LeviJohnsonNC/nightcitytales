@@ -57,8 +57,7 @@ export type RoleOpening = {
    * True when the Role Ability is not modelled yet.
    *
    * Saying so is better than selling it as an equal and disappointing somebody
-   * forty minutes into a campaign. There is exactly one, and it is on the
-   * roadmap by name.
+   * forty minutes into a campaign.
    */
   unbuilt: boolean;
 };
@@ -147,13 +146,12 @@ const OPENINGS: Record<string, (rank: number) => RoleOpening> = {
     headline: "Every wall in this city has something running inside it.",
     facts: [
       {
-        label: "Not built yet",
+        label: "Jack into a reader",
         detail:
-          "The NET is its own game and it is getting its own update. Everything else about a " +
-          "Netrunner works; jacking in does not, yet. Pick another Role for now.",
+          "On some retrievals, open a locked door or risk your HP for guard intel. Bring a cyberdeck, Interface Plugs and Virtuality Goggles.",
       },
     ],
-    unbuilt: true,
+    unbuilt: false,
   }),
 
   tech: (rank) => ({
