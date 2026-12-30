@@ -590,6 +590,7 @@ export function freeHands(
     let rest = relaxed[i]!;
     if (
       idleAt !== null &&
+      p.presence !== "inspection" &&
       p.injury !== "arm" &&
       p.load === 0 &&
       !p.beltRig &&

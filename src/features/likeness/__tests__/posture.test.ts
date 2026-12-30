@@ -44,6 +44,48 @@ describe("standing on the fitted skeleton", () => {
         }
       }
   });
+  it.each(CHARACTERS)(
+    "keeps %s facing the editor with both wrists clear for inspection",
+    (role) => {
+      for (const woman of [false, true])
+        for (const equipped of [false, true]) {
+          const rig = atHome(
+            {
+              ...bearing(role, undefined, "restless"),
+              presence: "inspection",
+              load: equipped ? 1 : 0,
+              beltRig: equipped,
+              toolRoll: equipped,
+              waist: 0.034,
+              front: 0.176,
+            },
+            woman,
+          );
+          // The pause button and reduced motion both start on this pose.
+          // Let the chest breathe past the usual gesture without advancing the idle.
+          for (let step = 0; step <= 100; step++) {
+            if (step) {
+              rig.quiet = false;
+              rig.update(1000 / 30);
+            }
+            if (step % 25) continue;
+            const b = rig.bones;
+            expect(rig.projection).toBeUndefined();
+            expect(rig.pocket).toBe(0);
+            expect(Math.abs(b.pelvis.o[0])).toBeGreaterThan(0.02);
+            expect(Math.abs(b.head.y[0])).toBeLessThan(0.015);
+            expect(Math.abs(b.head.y[2])).toBeLessThan(0.018);
+            for (const side of ["L", "R"] as const) {
+              const relative = sub(b[`hand${side}`].o, b.pelvis.o);
+              const width = equipped ? (side === "R" ? 0.33 : 0.303) : 0.269;
+              expect(relative[0] * (side === "R" ? 1 : -1)).toBeGreaterThan(width);
+              expect(Math.abs(relative[2])).toBeLessThan(0.052);
+              expect(b[`foot${side}`].o[2]).toBeCloseTo(0.08, 5);
+            }
+          }
+        }
+    },
+  );
   it("rests the hands above covered pockets on the actual service and evening clothes", () => {
     const uniforms = [
       [personAppearance({ key: "gio", name: "Gio Katz" }), "bartender", "LR"],

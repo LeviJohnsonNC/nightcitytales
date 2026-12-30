@@ -128,7 +128,7 @@ export class Preview {
           look.likeness?.build,
         )
       : { ...castBearing(look, manner), injury, hurt };
-    style.presence = presenceOf(look);
+    style.presence = pose === "still" ? "inspection" : presenceOf(look);
     const spec = BUILT[body]!;
     const previous = this.body;
     // Keep the exact stride, expression and spring offsets when the player
@@ -178,7 +178,9 @@ export class Preview {
       if (pose === "walk") rig.pace = 1.44;
       else if (pose !== "ready") {
         rig.as = { ...IDLE(0), head: [0, 0] };
-        if (pose === "idle") rig.idleAt = 0;
+        // Hold the fitting pose at the start of the idle. Breathing and
+        // blinking continue, but no gesture covers an implant or garment.
+        rig.idleAt = 0;
       }
       rig.settle();
       this.elapsed = 0;

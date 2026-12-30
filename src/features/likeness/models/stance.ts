@@ -12,7 +12,8 @@ import type { CastId, Look } from "@/features/skirmish/skirmishCast";
 
 /** Clothes, gestures and weight belong to the wearer. A stock character
  * and a saved face from the same source do not borrow one another's pose. */
-export type Presence = CastId | "personal" | "visitor" | "bartender" | "shopkeeper" | "evening";
+export type Presence =
+  CastId | "personal" | "visitor" | "inspection" | "bartender" | "shopkeeper" | "evening";
 export function presenceOf(look: Look): Presence {
   if (look.likeness || look.style) return "personal";
   if (look.signature) return look.signature;
@@ -64,7 +65,10 @@ function plant(
   const loose = mood === "loose",
     alert = mood === "watchful";
   const sore = p.injury === "leg";
-  const wide = 0.037 * load + (alert ? 0.018 : loose ? -0.011 : 0);
+  // Outside the mirror's walk and combat views the wearer can stand
+  // taller in heavy gear. Keep the lead knee soft without a combat crouch.
+  const inspect = p.presence === "inspection";
+  const wide = (inspect ? 0.022 : 0.037) * load + (alert ? 0.018 : loose ? -0.011 : 0);
   const reach = (loose ? 0.022 : alert ? -0.012 : 0) * Math.sign(rest.weight) + 0.033 * mark;
   const toes = mark * 0.13;
   const freeRight = rest.weight < 0;
@@ -97,7 +101,10 @@ function plant(
   row[AT.hipYaw] = -hip * 87 + mark * 4.5 + shift * 89;
   row[AT.hipRoll] = -7.5 * Math.tanh(24 * hip) * (1 - gesture);
   row[AT.hip + 2] =
-    standingHeight(poseOf(row), spec, 0.008) - 0.018 * load - 0.016 * hurt - (sore ? 0.026 : 0);
+    standingHeight(poseOf(row), spec, 0.008) -
+    (inspect ? 0.004 : 0.018) * load -
+    0.016 * hurt -
+    (sore ? 0.026 : 0);
 }
 
 /** Let the free arm hang from its own shoulder. Keep a slight bend in
@@ -217,7 +224,9 @@ export function fittedRest(
   const rise = Math.sin(t * 1.46);
   const lead = p.offset === undefined ? 0 : Math.cos(3.82 * p.offset);
   const open = Math.sign(rest.yaw) * (mood === "loose" ? 4 : mood === "watchful" ? 7 : 0);
-  row[AT.lean] = 2.85 + 0.54 * style.forward + 3.2 * load + 7 * hurt + 1.18 * lead;
+  const inspect = id === "inspection";
+  row[AT.lean] =
+    2.85 + 0.54 * style.forward + (inspect ? 1.3 : 3.2) * load + 7 * hurt + 1.18 * lead;
   plant(row, p, spec, rest, shift, gesture);
   const yaw = rest.yaw + open + Math.sign(rest.yaw) * load * 5 + 6 * lead + 2.6 * scan;
   row[AT.yaw] = yaw + turn;
@@ -226,15 +235,26 @@ export function fittedRest(
   row[AT.head] = rest.look + focus - yaw + 5 * lead + 2.3 * scan;
   row[AT.head + 1] =
     rest.nod + 1.16 * rise - 2.25 * lead + 5 * hurt + (mood === "loose" ? -1.3 : 0);
+  // In the editor the player turns the face to a known angle and can
+  // extend hardware from either forearm. Take the weight on one leg
+  // but keep a straight sight line and both hands outside the jacket.
+  if (inspect) {
+    row[AT.yaw] = rest.yaw * 0.69;
+    row[AT.roll] = -0.36 * row[AT.hipRoll]!;
+    row[AT.head] = -row[AT.yaw]!;
+    row[AT.head + 1] = -0.38 * row[AT.lean]!;
+  }
   const hip: V = [row[AT.hip]!, row[AT.hip + 1]!, row[AT.hip + 2]!];
   const chest = chestFrame(hip, row[AT.yaw]!, row[AT.lean]!, row[AT.roll]!, row[AT.hipRoll]!);
-  const drift = 0.27 * shift + 0.01 * scan + 0.024 * lead;
+  const drift = inspect
+    ? 0.023 * Math.sign(rest.weight)
+    : 0.27 * shift + 0.01 * scan + 0.024 * lead;
   freeArm(row, p, chest, spec, 1, drift);
   freeArm(row, p, chest, spec, -1, drift);
   row.set([0, 0.31, -1], AT.aim);
   row[AT.pocket] = 0;
   row[AT.cuffs] = row[AT.cuffs + 1] = 0;
-  if (p.injury === "arm") return;
+  if (inspect || p.injury === "arm") return;
 
   if (!p.injury && (p.coat || load > 0) && (p.front !== undefined || id === "visitor")) {
     inUniform(row, p, chest, 0.004 * rise, 1 - gesture);
