@@ -170,18 +170,57 @@ Each pair includes one new painting. Its column is marked in **New**. The other 
 
 | Venue | New | Day | Night |
 | --- | --- | --- | --- |
+| Nakagawa Kabuki Theater | Day | [![Pink petals drift over lion guardians and vivid banners at the Nakagawa Kabuki Theater.](../../../public/images/life-jobs-v2/o1-day-512.webp)](../../../public/images/life-jobs-v2/o1-day.webp) | [![Nakagawa Kabuki Theater in the atlas](../../../public/images/places/nakagawa-kabuki-theater-640.webp)](../../../public/images/places/nakagawa-kabuki-theater.webp) |
 | Yum Seng | Day | [![A giant projected tuna swims above the red and gold entrance to Yum Seng.](../../../public/images/life-jobs-v2/o2-day-512.webp)](../../../public/images/life-jobs-v2/o2-day.webp) | [![Yum Seng in the atlas](../../../public/images/places/yum-seng-640.webp)](../../../public/images/places/yum-seng.webp) |
+| The Ivory Needle | Day | [![Daylight falls across the ink and tattoo tools under the tiger at the Ivory Needle.](../../../public/images/life-jobs-v2/o4-day-512.webp)](../../../public/images/life-jobs-v2/o4-day.webp) | [![The Ivory Needle in the atlas](../../../public/images/places/the-ivory-needle-640.webp)](../../../public/images/places/the-ivory-needle.webp) |
+
+## New Westbrook
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| Chatelaine’s | Day | [![Slanting daylight grazes a black piano and the gilt stage at Chatelaine’s.](../../../public/images/life-jobs-v2/p2-day-512.webp)](../../../public/images/life-jobs-v2/p2-day.webp) | [![Chatelaine’s in the atlas](../../../public/images/places/chatelaines-640.webp)](../../../public/images/places/chatelaines.webp) |
+| Dilly’s | Day | [![A smiling green pickle points to Dilly’s neon heart and holds a sign reading “Practice safe sex!”](../../../public/images/life-jobs-v2/p3-day-512.webp)](../../../public/images/life-jobs-v2/p3-day.webp) | [![Dilly’s in the atlas](../../../public/images/places/dillys-640.webp)](../../../public/images/places/dillys.webp) |
+| Network 54 Offices | Day | [![A camera drone floats beside the giant 54 and curved screens above the network’s entrance.](../../../public/images/life-jobs-v2/p5-day-512.webp)](../../../public/images/life-jobs-v2/p5-day.webp) | [![Network 54 Offices in the atlas](../../../public/images/places/network-54-offices-640.webp)](../../../public/images/places/network-54-offices.webp) |
+| Network 54 Westbrook Private Acres | Day | [![A black van waits by the gate below the sunlit private conapts in Westbrook Hills.](../../../public/images/life-jobs-v2/p6-day-512.webp)](../../../public/images/life-jobs-v2/p6-day.webp) | [![Network 54 Westbrook Private Acres in the atlas](../../../public/images/places/network-54-westbrook-private-acres-640.webp)](../../../public/images/places/network-54-westbrook-private-acres.webp) |
+| Night City Firestation #1 | Day | [![Armored red engines and rescue gear stand ready in the sunlit bays of Firestation #1.](../../../public/images/life-jobs-v2/p7-day-512.webp)](../../../public/images/life-jobs-v2/p7-day.webp) | [![Night City Firestation #1 in the atlas](../../../public/images/places/night-city-firestation-1-640.webp)](../../../public/images/places/night-city-firestation-1.webp) |
+| Rocklin Augmentics Campus | Day | [![Tall chrome figures stand beside the glass skybridges at Rocklin Augmentics.](../../../public/images/life-jobs-v2/p9-day-512.webp)](../../../public/images/life-jobs-v2/p9-day.webp) | [![Rocklin Augmentics Campus in the atlas](../../../public/images/places/rocklin-augmentics-campus-640.webp)](../../../public/images/places/rocklin-augmentics-campus.webp) |
+| Rocklin Augmentics Innovation Hub | Day | [![Daylight stripes the moving walkway in Rocklin’s glass tunnel to the Innovation Hub.](../../../public/images/life-jobs-v2/p10-day-512.webp)](../../../public/images/life-jobs-v2/p10-day.webp) | [![Rocklin Augmentics Innovation Hub in the atlas](../../../public/images/places/rocklin-augmentics-innovation-hub-640.webp)](../../../public/images/places/rocklin-augmentics-innovation-hub.webp) |
+| WorldSat Offices | Day | [![Sunlight picks out the white satellite dishes above the city at WorldSat.](../../../public/images/life-jobs-v2/p11-day-512.webp)](../../../public/images/life-jobs-v2/p11-day.webp) | [![WorldSat Offices in the atlas](../../../public/images/places/worldsat-offices-640.webp)](../../../public/images/places/worldsat-offices.webp) |
+| The Studio Audience | Day | [![Chalk tallies and a bank of broadcast screens hang over the bar at The Studio Audience.](../../../public/images/life-jobs-v2/p12-day-512.webp)](../../../public/images/life-jobs-v2/p12-day.webp) | [![The Studio Audience in the atlas](../../../public/images/places/the-studio-audience-640.webp)](../../../public/images/places/the-studio-audience.webp) |
+
+## Charter Hill
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| Anjelika’s | Day | [![The ring lights and sculpted chrome arms of Anjelika’s shine in daylight.](../../../public/images/life-jobs-v2/q1-day-512.webp)](../../../public/images/life-jobs-v2/q1-day.webp) | [![Anjelika’s in the atlas](../../../public/images/places/anjelikas-640.webp)](../../../public/images/places/anjelikas.webp) |
+| Bella Mia | Day | [![A pink cascade of crystal catches daylight over the polished floor of Bella Mia.](../../../public/images/life-jobs-v2/q2-day-512.webp)](../../../public/images/life-jobs-v2/q2-day.webp) | [![Bella Mia in the atlas](../../../public/images/places/bella-mia-640.webp)](../../../public/images/places/bella-mia.webp) |
+| L’Ermitage | Day | [![Morning light passes through a glass corner suite suspended high above Charter Hill.](../../../public/images/life-jobs-v2/q3-day-512.webp)](../../../public/images/life-jobs-v2/q3-day.webp) | [![L’Ermitage in the atlas](../../../public/images/places/lermitage-640.webp)](../../../public/images/places/lermitage.webp) |
+| Ascent Outfitters | Day | [![Sunlight catches the metallic lining of an ivory coat in the window of Ascent Outfitters.](../../../public/images/life-jobs-v2/q5-day-512.webp)](../../../public/images/life-jobs-v2/q5-day.webp) | [![Ascent Outfitters in the atlas](../../../public/images/places/ascent-outfitters-640.webp)](../../../public/images/places/ascent-outfitters.webp) |
+
+## Exec Zone
+
+| Venue | New | Day | Night |
+| --- | --- | --- | --- |
+| Executive Zone Oasis | Night | [![Executive Zone Oasis in the atlas](../../../public/images/places/executive-zone-oasis-640.webp)](../../../public/images/places/executive-zone-oasis.webp) | [![Blood oranges and white lilies fill the counter at Executive Zone Oasis as aircraft pass the windows.](../../../public/images/life-jobs-v2/r2-night-512.webp)](../../../public/images/life-jobs-v2/r2-night.webp) |
+| The Davies Estate | Night | [![The Davies Estate in the atlas](../../../public/images/places/the-davies-estate-640.webp)](../../../public/images/places/the-davies-estate.webp) | [![A blue cascade and slender cypresses frame the gold-lit entrance to the Davies Estate.](../../../public/images/life-jobs-v2/r3-night-512.webp)](../../../public/images/life-jobs-v2/r3-night.webp) |
+| The Greens | Night | [![The Greens in the atlas](../../../public/images/places/the-greens-640.webp)](../../../public/images/places/the-greens.webp) | [![The illuminated fairways and ponds of the Greens look out over the bay at night.](../../../public/images/life-jobs-v2/r4-night-512.webp)](../../../public/images/life-jobs-v2/r4-night.webp) |
+| Lazarus Gatehouse | Night | [![Lazarus Gatehouse in the atlas](../../../public/images/places/lazarus-gatehouse-640.webp)](../../../public/images/places/lazarus-gatehouse.webp) | [![Red taillights shine on wet asphalt beneath the stacked security booths at Lazarus Gatehouse.](../../../public/images/life-jobs-v2/r5-night-512.webp)](../../../public/images/life-jobs-v2/r5-night.webp) |
+| The Aurelian Suite | Day | [![The marble fountain reflects sunlight across the white and gold Aurelian Suite reception.](../../../public/images/life-jobs-v2/r7-day-512.webp)](../../../public/images/life-jobs-v2/r7-day.webp) | [![The Aurelian Suite in the atlas](../../../public/images/places/the-aurelian-suite-640.webp)](../../../public/images/places/the-aurelian-suite.webp) |
 
 ## Heywood Docks
 
 | Venue | New | Day | Night |
 | --- | --- | --- | --- |
+| Greenbox Storage Units | Day | [![Green shutters and a glowing cube line the sunlit drive at Greenbox Storage Units.](../../../public/images/life-jobs-v2/s1-day-512.webp)](../../../public/images/life-jobs-v2/s1-day.webp) | [![Greenbox Storage Units in the atlas](../../../public/images/places/greenbox-storage-units-640.webp)](../../../public/images/places/greenbox-storage-units.webp) |
 | The Weighbridge | Day | [![A container truck passes under the scanning gantries at the Weighbridge.](../../../public/images/life-jobs-v2/s3-day-512.webp)](../../../public/images/life-jobs-v2/s3-day.webp) | [![The Weighbridge in the atlas](../../../public/images/places/the-weighbridge-640.webp)](../../../public/images/places/the-weighbridge.webp) |
+| Skiv's Counter | Day | [![The harbor shines through the front of Skiv’s Counter onto red stools and old nautical gear.](../../../public/images/life-jobs-v2/s4-day-512.webp)](../../../public/images/life-jobs-v2/s4-day.webp) | [![Skiv's Counter in the atlas](../../../public/images/places/skivs-counter-640.webp)](../../../public/images/places/skivs-counter.webp) |
+| Berth Nine | Day | [![A round porthole looks out on the harbor above an empty surgical bed at Berth Nine.](../../../public/images/life-jobs-v2/s5-day-512.webp)](../../../public/images/life-jobs-v2/s5-day.webp) | [![Berth Nine in the atlas](../../../public/images/places/berth-nine-640.webp)](../../../public/images/places/berth-nine.webp) |
 
 ## North Heywood
 
 | Venue | New | Day | Night |
 | --- | --- | --- | --- |
+| Acorn Towers | Day | [![Sun glints off the lifts and glass canopy between the paired blocks of Acorn Towers.](../../../public/images/life-jobs-v2/t1-day-512.webp)](../../../public/images/life-jobs-v2/t1-day.webp) | [![Acorn Towers in the atlas](../../../public/images/places/acorn-towers-640.webp)](../../../public/images/places/acorn-towers.webp) |
 | Forlorn Hope | Day | [![Sunlight catches a flight helmet and the worn banner above the North Heywood Forlorn Hope.](../../../public/images/life-jobs-v2/t6-day-512.webp)](../../../public/images/life-jobs-v2/t6-day.webp) | [![Forlorn Hope in the atlas](../../../public/images/places/forlorn-hope-bar-640.webp)](../../../public/images/places/forlorn-hope-bar.webp) |
 
 ## Pacifica Playground
