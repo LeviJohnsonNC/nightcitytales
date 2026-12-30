@@ -4,18 +4,18 @@
 import { describe, expect, it } from "vitest";
 import { FEUD_NAMES } from "../../feud";
 import { seededRng } from "../..";
-import { playedOut } from "./sensible";
+import { playedOut, type Habits } from "./sensible";
 import { feudFight, type FeudFight } from "./feudFights";
 
 const PLACES = ["g6", "a13", "d1", "g2", "x1"];
-function many(from: Omit<FeudFight, "name">, times = 24) {
+function many(from: Omit<FeudFight, "name">, times = 24, how: Habits = {}) {
   return Array.from({ length: times }, (_, i) => {
     const rng = seededRng(i * 97 + 13);
     const start = feudFight(
       { ...from, name: FEUD_NAMES[i % FEUD_NAMES.length]!, place: PLACES[i % PLACES.length]! },
       rng,
     );
-    return { start, end: playedOut(start, rng).state };
+    return { start, end: playedOut(start, rng, how).state };
   });
 }
 const won = (all: ReturnType<typeof many>) =>
@@ -54,5 +54,30 @@ describe("them coming for the player", () => {
       }, 0);
     expect(all.every(({ start }) => start.fighters["friend"]!.wanted)).toBe(true);
     expect(lost("friend")).toBeGreaterThan(lost("you"));
+  });
+  it("makes doing the same again worse than doing something else", () => {
+    const hands = { hp: 45, hpMax: 45, chrome: [], spare: { basic: 60 } };
+    const gun = (itemId: string, loaded: number) => [{ id: "row", itemId, loaded, total: 14 }];
+    const blade = { ...hands, guns: [], blades: [{ itemId: "heavy_melee", total: 14 }] };
+    const pistol = { ...hands, guns: gun("heavy_pistol", 8) };
+    const rifle = { ...hands, guns: gun("assault_rifle", 25) };
+    const near = { keeps: [0, 4] } as const;
+    const all = (sheet: FeudFight["sheet"], habit?: FeudFight["habit"], how?: Habits) =>
+      won(
+        many(
+          { danger: 2, n: 3, kind: "people", ...{ sheet }, ...(habit && { habit }) } as Omit<
+            FeudFight,
+            "name"
+          >,
+          40,
+          how,
+        ),
+      );
+    // A blade, and then a blade again when they have come ready for one.
+    const again = all(blade, "close", near);
+    expect(again).toBeLessThan(all(blade, undefined, near));
+    expect(all(pistol, "close")).toBeGreaterThan(again);
+    // Something thrown, and then standing off again with the long rifle there.
+    expect(all(pistol, "blast", near)).toBeGreaterThan(all(rifle, "blast"));
   });
 });

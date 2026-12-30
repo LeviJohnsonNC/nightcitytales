@@ -148,7 +148,7 @@ Seven, each a row in `homes` (`home-goods.json`) with a size, walls, windows, wh
 
 ## What nobody can buy
 
-- **Trophies.** 23, each for one kind of thing the campaign's record says happened, with a plate that says
+- **Trophies.** 28, each for one kind of thing the campaign's record says happened, with a plate that says
   the day, the place or the name off that record (`trophies.ts`, over `home-given.json`, `houseRule: true`). Which
   they are is a surprise: the shelf shows a shape and "Not yet", and no doc, card or test page says what for.
 - **Nothing is stored for it.** `givenTo` works out what they have earned each time Life loads, and `withGiven` puts

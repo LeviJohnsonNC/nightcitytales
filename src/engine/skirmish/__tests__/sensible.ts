@@ -9,6 +9,7 @@ import {
   groundOf,
   lend,
   mateReady,
+  metresOf,
   pairNeeds,
   pairWith,
   reachOf,
@@ -24,11 +25,35 @@ import {
   type SkirmishEvent,
 } from "..";
 
-export type Habits = { pairs?: boolean; saves?: boolean };
+/** `keeps`: how far off, in metres, they like whoever is nearest to be. `told`: they do what the
+ * game says beats whoever is there, which is keeping off a flamethrower and going for the tank,
+ * and getting up close to a long rifle, a shield or a machine. */
+export type Habits = {
+  pairs?: boolean;
+  saves?: boolean;
+  keeps?: readonly [number, number];
+  told?: boolean;
+};
+const TOLD: Record<string, readonly [number, number]> = {
+  burner: [11, 40],
+  sniper: [0, 5],
+  shield: [0, 5],
+  drone: [0, 9],
+};
 const OPEN = { none: 2.2, half: 0.9, full: 0.2 };
 
+/** How far from where they would like to be that is. */
+function amiss(s: Skirmish, tile: Skirmish["door"], { keeps, told }: Habits) {
+  const past = ([least, most]: readonly [number, number], metres: number) =>
+    Math.max(0, least - metres, metres - most) * 0.6;
+  const all = standing(s, "them").map((f) => ({ at: TOLD[f.role], off: metresOf(f.tile, tile) }));
+  return (
+    (keeps && all.length ? past(keeps, Math.min(...all.map((f) => f.off))) : 0) +
+    (told ? all.reduce((n, f) => n + (f.at ? past(f.at, f.off) : 0), 0) : 0)
+  );
+}
 /** What standing somewhere is worth: a shot at somebody from it, and how few have one back. */
-function worth(s: Skirmish, tile: Skirmish["door"]) {
+function worth(s: Skirmish, tile: Skirmish["door"], how: Habits) {
   const you = { ...youIn(s), tile };
   const ground = groundOf(s.arena, s.cover);
   const foes = standing(s, "them");
@@ -40,9 +65,13 @@ function worth(s: Skirmish, tile: Skirmish["door"]) {
   const near = Math.min(
     ...foes.map((f) => Math.hypot(f.tile.col - tile.col, f.tile.row - tile.row)),
   );
-  return shot * 0.9 - open - (shot ? 0 : near * 0.35);
+  const off = amiss(s, tile, how);
+  return shot * 0.9 - open - (shot ? 0 : near * 0.35) - off;
 }
-export function sensible(s: Skirmish, { pairs = true, saves = true }: Habits = {}): SkirmishAction {
+export function sensible(
+  s: Skirmish,
+  { pairs = true, saves = true, ...how }: Habits = {},
+): SkirmishAction {
   const can = (a: SkirmishAction) => !refusal(s, a);
   const you = youIn(s);
   const foes = standing(s, "them");
@@ -98,6 +127,24 @@ export function sensible(s: Skirmish, { pairs = true, saves = true }: Habits = {
       if (worth) return { kind: "learned", targetId: worth.id };
     }
   }
+  if (how.told)
+    for (const f of foes) {
+      const tank = { kind: "shoot", targetId: f.id, how: "tank" } as const;
+      if (can(tank)) return tank;
+    }
+  const go = (least: number): SkirmishAction | null => {
+    if (s.moved || s.actions < 1) return null;
+    const here = worth(s, you.tile, how);
+    const to = [...reachOf(s, you, 1).values()]
+      .filter((r) => r.cost)
+      .map((r) => ({ to: r.tile, score: worth(s, r.tile, how) - r.cost * 0.03 }))
+      .sort((a, b) => b.score - a.score)[0];
+    const move = to && ({ kind: "move", to: to.to } as const);
+    return move && to.score > here + least && can(move) ? move : null;
+  };
+  // Where to be comes before what to do from there.
+  const there = amiss(s, you.tile, how) > 1 && go(1);
+  if (there) return there;
   const gun = gunIn(you);
   const shots = foes
     .flatMap((f) => {
@@ -108,15 +155,8 @@ export function sensible(s: Skirmish, { pairs = true, saves = true }: Habits = {
     .sort((a, b) => b.score - a.score);
   if (shots[0] && shots[0].tenths >= (s.moved ? 2 : 5)) return shots[0].a;
   if (gun && !you.loaded[you.gun] && can({ kind: "reload" })) return { kind: "reload" };
-  if (!s.moved && s.actions > 0) {
-    const here = worth(s, you.tile);
-    const to = [...reachOf(s, you, 1).values()]
-      .filter((r) => r.cost)
-      .map((r) => ({ to: r.tile, score: worth(s, r.tile) - r.cost * 0.03 }))
-      .sort((a, b) => b.score - a.score)[0];
-    if (to && to.score > here + 0.3 && can({ kind: "move", to: to.to }))
-      return { kind: "move", to: to.to };
-  }
+  const better = go(0.3);
+  if (better) return better;
   if (shots[0]) return shots[0].a;
   for (const f of foes)
     if (can({ kind: "strike", targetId: f.id })) return { kind: "strike", targetId: f.id };

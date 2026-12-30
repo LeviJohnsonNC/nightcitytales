@@ -10,7 +10,7 @@
  * asking twice, or in two tabs, gives the same answer. House rule (`people-enemy.json`). Pure.
  */
 import data from "@/data/rules/people-enemy.json";
-import type { FighterKind, LifeFighter } from "./lifeFight";
+import { FIGHTERS_MOST, type FighterKind, type LifeFighter } from "./lifeFight";
 import { readPersonLook } from "./personLook";
 import type { FoeRole } from "./skirmish/rules";
 import type { PlanNow } from "./stories/fightPlan";
@@ -185,18 +185,20 @@ export function feudFighters(
   const self = coming.kind === "self";
   const wanted = by(D.sends, danger)[coming.kind];
   const answer = coming.habit ? (D.habits[coming.habit].who as Sent) : null;
-  // Never on their own means one more of them. Anything else takes somebody's place.
-  const plain = answer && coming.habit !== "company" ? wanted - 1 : wanted;
   const left = who.crew.filter((p) => !dead.includes(p.name));
   // Different ones each time while there are any, and then the ones who got away.
   const from = ((coming.n - 1) * 2) % Math.max(1, left.length);
-  const crew = [...left.slice(from), ...left.slice(0, from)].slice(0, Math.max(0, plain));
+  // Whoever is the answer to it comes as well as everybody else, up to as many as there is room
+  // for. Somebody worth two of them comes instead of one.
+  const plain = coming.habit && "instead" in D.habits[coming.habit] ? wanted - 1 : wanted;
+  const room = FIGHTERS_MOST - (self ? 1 : 0) - (answer ? 1 : 0);
+  const crew = [...left.slice(from), ...left.slice(0, from)].slice(0, Math.min(plain, room));
   const sent = [...crew, ...(answer ? [answer] : [])].map((p, i) =>
     one(`sent${coming.n}_${i + 1}`, p),
   );
   // With nobody left to send, they come themselves.
   const boss = self || !sent.length ? [one(foe.key, { ...who, name: foe.name })] : [];
-  return { against: [...boss, ...sent].slice(0, 4), as };
+  return { against: [...boss, ...sent], as };
 }
 /** With them there in person the fight is about not letting them walk away from it. `after` is
  * whoever it is really about, when that is a friend. */

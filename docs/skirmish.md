@@ -56,6 +56,9 @@ Winning is not always being the last one standing. A fight can have a goal (`eng
 - **Done is done:** the fight ends there, whoever is still up. Too late is never the end of it. There is
   still getting out.
 - **More of them may be on the way,** heard a round before they come in.
+- **Somebody who came in person** (`until`) is a harder Stop somebody: they stay and fight till half of it is gone or they are
+  the last one up, and then run. They take `tough` times what their sort can, more when the player isn't alone.
+- **When it is the friend they came for** (`wanted`), it is the friend they go for before the player, and the top of the screen says so.
 - **What a boss is about to do is marked on the floor** a turn ahead (`bosses.ts`). One comes down on
   where you were standing. The other runs everybody in the room off a box on their back, and gets them up
   again until somebody gets behind it.

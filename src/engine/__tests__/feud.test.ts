@@ -120,7 +120,14 @@ describe("what they learn", () => {
       const plain = feudFighters(foe, { n: 2, kind: "people" }, 2)!;
       const ready = feudFighters(foe, { n: 2, kind: "people", habit }, 2)!;
       expect(Object.keys(ready.as)).toHaveLength(1);
-      expect(ready.against.length).toBe(plain.against.length + (habit === "company" ? 1 : 0));
+      // As well as everybody else, unless they are worth two, or getting ready for the player would make it easier for them.
+      expect(ready.against.length).toBe(plain.against.length + (habit === "close" ? 0 : 1));
+      for (const kind of ["friend", "self"] as const)
+        for (const danger of [1, 2, 3] as const) {
+          const all = feudFighters(foe, { n: 2, kind, habit }, danger)!;
+          expect(all.against.length).toBeLessThanOrEqual(4);
+          expect(all.against.at(-1)!.name).toBe(ready.against.at(-1)!.name);
+        }
     }
   });
 });

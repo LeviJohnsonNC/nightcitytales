@@ -178,7 +178,7 @@ and where if it isn't for them.
 | Gets in close         | Somebody with a flamethrower                | Stay back, shoot the tank    |
 | Throws grenades       | A rifle a long way back, and nobody bunched | Move, and stay behind things |
 | Always has help       | One more, going round the back              | Watch the back               |
-| Talks or pays way out | A machine that doesn't listen               | Something heavy              |
+| Talks or pays way out | A machine that doesn't listen               | A gun                        |
 
 **The person they go for** is where they said they would be, all that day. Be there and the two fight it together. Ring them first and
 not make it, and they get away with a few days in a bed. Do neither and it's longer. Nobody named dies of the player not being
@@ -203,6 +203,11 @@ already settled it with some other way.
 - Nobody is hurt without a warning first, and nothing happens twice for two tabs or a reload.
 - Somebody who fights a different way the next time does better than somebody who doesn't, over a few hundred made-up fights.
 - A campaign started long before this opens as it was.
+
+**What the made-up fights showed.** The answer to how the player fights first came _instead_ of somebody, and that made it easier, not
+harder. It comes as well now, except the flamethrower, which is worth two. Somebody with a blade wins 99 in 100 against
+the usual people, 60 once they have come ready for blades, and all of them after switching to a pistol. Fights over a friend were won every
+time with the friend taking none of it, so now the friend is who they go for, and comes out with half of what they had.
 
 ## Kept out
 

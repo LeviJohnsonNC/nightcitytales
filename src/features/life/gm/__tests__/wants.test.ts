@@ -89,7 +89,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 const { commitLifeCheck, liveTurn, loadLife } = await import("../../lifeOps");
 const { settleAftermath } = await import("@/features/campaign/aftermath");
 const { commitMove } = await import("@/features/campaign/moving");
-const { settleLifeFight, startLifeFight } = await import("../gmFightOps");
+const { chooseFate, settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { FightKeeper } = await import("@/features/skirmish/fightOps");
 const { resume, savedFight } = await import("@/features/skirmish/fightState");
@@ -430,7 +430,7 @@ describe("blood", () => {
   });
   it("ends in a fight with them, and not in one with somebody else, or one they ran from", async () => {
     const plain = { as: "street", gender: "", color: "", hair: "", hair_color: "", by: "" };
-    const fight = async (who: string, how: object) => {
+    const fight = async (who: string, how: object, kill?: boolean) => {
       await begin("blood");
       const them = who || enemy().name;
       const out = { at: "here", light: "lamps", walls: "brick", state: "worn" };
@@ -450,12 +450,15 @@ describe("blood", () => {
       state.outcome = "won";
       await keeper.keep({ state, events: [] });
       await settleLifeFight(CAMPAIGN_ID);
+      // On the floor and breathing, they are the player's to say about.
+      if (kill !== undefined) await chooseFate(CAMPAIGN_ID, kill);
       return (await want()).at;
     };
     expect(await fight("the bouncer", {})).toBe(0);
     expect(await fight("", { gone: true })).toBe(2);
     expect(await fight("", { gaveUp: true })).toBe(3);
-    expect(await fight("", {})).toBe(3);
+    expect(await fight("", {}, true)).toBe(3);
+    expect(await fight("", {}, false)).toBe(3);
     expect(WANTED.map((g) => g.id)).toContain("w_blood");
   });
 });

@@ -7,7 +7,7 @@
     "3": ["people", "friend", "self"]
   },
   "sends": {
-    "note": "How many of their people come, by how big the grudge is. With them there in person it is that many besides.",
+    "note": "How many of their people come, by how big the grudge is. With them there in person it is that many besides, and whoever is brought because of how the player fights is one more again, up to four in all.",
     "1": {
       "people": 2,
       "friend": 3,
@@ -15,7 +15,7 @@
     },
     "2": {
       "people": 2,
-      "friend": 4,
+      "friend": 3,
       "self": 2
     },
     "3": {
@@ -41,14 +41,14 @@
     "night": 3
   },
   "habits": {
-    "note": "What the player does in a fight, off the last few of them, and what gets brought because of it. `least` is the share of it that makes it a habit. The first that holds counts. `fights` is how many are looked back at.",
+    "note": "What the player does in a fight, off the last few of them, and what gets brought because of it. `least` is the share of it that makes it a habit. The first that holds counts. `fights` is how many are looked back at. They come as well as everybody else, but for somebody worth two, who comes `instead` of one of them.",
     "fights": 5,
     "words": {
       "least": 0.5,
       "knows": "You talk your way out of things",
       "gm": "talks or pays their way out of fights",
       "brings": "They have brought a machine, and it doesn't listen.",
-      "beats": "It isn't built to last. Hit it first.",
+      "beats": "It isn't built to last. Bring a gun, and shoot it first.",
       "who": {
         "name": "The machine",
         "kind": "smg",
@@ -100,6 +100,7 @@
       "gm": "gets in close",
       "brings": "They have brought a flamethrower.",
       "beats": "Keep away from it, and shoot the tank.",
+      "instead": true,
       "who": {
         "name": "The one with the tank on their back",
         "kind": "smg",
