@@ -507,139 +507,142 @@ const AIM: Record<Hold, Stand> = {
   },
   none: { ...BRACED, right: [0.2, 0.3, 1.2], left: [-0.2, 0.35, 1.2] },
 };
-/** Down behind something, with a shoulder to it and the gun up out of the way. */
-const LOW: Record<Hold, Stand> = {
-  pistol: {
-    ...KNEELING,
-    lean: 6,
-    yaw: 0,
-    roll: -5,
-    head: [0, -4],
-    right: [0.1, 0.24, 1.05],
-    left: [0.015, 0.22, 1.0],
-    aim: [0.04, 0.24, 0.97],
-    both: 0.86,
-    rightElbow: [0.8, -0.2, -1],
-    leftElbow: [-0.8, -0.2, -1],
-  },
-  light: {
-    ...KNEELING,
-    lean: 7,
-    yaw: -6,
-    roll: -5,
-    head: [4, -4],
-    right: [0.17, 0.2, 0.97],
-    aim: [-0.1, 0.3, 0.95],
-    left: [-0.12, 0.3, 0.72],
-    rightElbow: [0.7, -0.3, -1],
-  },
-  long: {
-    ...KNEELING,
-    lean: 7,
-    yaw: -8,
-    roll: -4,
-    head: [6, -3],
-    right: [0.18, 0.15, 0.83],
-    aim: [-0.3, 0.42, 0.86],
-    both: 1,
-    rightElbow: [0.8, -0.5, -0.8],
-  },
-  slung: {
-    ...KNEELING,
-    ...RISEN,
-    lean: 12,
-    yaw: -18,
-    head: [16, 0],
-    right: [0.25, 0.02, 0.84],
-    aim: [-0.2, 0.9, 0.28],
-    both: 1,
-    rightElbow: [0.9, -1, -0.1],
-    leftElbow: [-1, 0, -0.5],
-  },
-  melee: {
-    ...KNEELING,
-    lean: 22,
-    yaw: -14,
-    head: [10, -14],
-    right: [0.3, -0.05, 0.68],
-    left: [-0.2, 0.4, 0.62],
-    aim: [0.3, -0.9, 0.3],
-  },
-  none: { ...KNEELING, lean: 12, right: [0.16, 0.3, 0.8], left: [-0.16, 0.34, 0.8] },
-};
-/** Flat against something taller than they are, listening round the corner of it. */
-const TALL: Record<Hold, Stand> = {
-  pistol: {
-    hip: [0, -0.02, 0.9],
-    lean: -5,
-    yaw: 0,
-    head: [0, 0],
-    right: [0.09, 0.24, 1.34],
-    left: [0.0, 0.22, 1.29],
-    aim: [0.03, 0.2, 0.98],
-    both: 0.86,
-    rightElbow: [0.8, -0.1, -1],
-    leftElbow: [-0.8, -0.1, -1],
-    rightFoot: [0.15, 0.08, 0.08],
-    leftFoot: [-0.14, 0.2, 0.08],
-    rightToe: [0.4, 1, 0],
-    leftToe: [-0.2, 1, 0],
-  },
-  light: {
-    hip: [0, -0.02, 0.91],
-    lean: -4,
-    yaw: -4,
-    head: [0, 0],
-    right: [0.17, 0.22, 1.24],
-    left: [-0.25, 0.04, 0.96],
-    aim: [0.0, 0.24, 0.97],
-    rightElbow: [0.8, -0.1, -1],
-    rightFoot: [0.13, 0.05, 0.08],
-    leftFoot: [-0.14, 0.2, 0.08],
-    rightToe: [0.4, 1, 0],
-    leftToe: [-0.2, 1, 0],
-  },
-  long: {
-    hip: [0, -0.02, 0.9],
-    lean: -4,
-    yaw: -4,
-    head: [0, 0],
-    right: [0.17, 0.17, 1.05],
-    aim: [-0.2, 0.28, 0.94],
-    both: 1,
-    rightElbow: [0.9, -0.3, -0.8],
-    rightFoot: [0.17, 0.05, 0.08],
-    leftFoot: [-0.16, 0.18, 0.08],
-    rightToe: [0.45, 1, 0],
-    leftToe: [-0.25, 1, 0],
-  },
-  slung: {
-    hip: [0, -0.03, 0.9],
-    lean: -3,
-    yaw: -8,
-    head: [0, 0],
-    right: [0.24, 0.02, 0.94],
-    aim: [-0.3, 0.55, 0.68],
-    both: 1,
-    rightElbow: [0.9, -1, -0.1],
-    leftElbow: [-1, 0, -0.5],
-    rightFoot: [0.2, 0.03, 0.08],
-    leftFoot: [-0.18, 0.18, 0.08],
-    rightToe: [0.45, 1, 0],
-    leftToe: [-0.25, 1, 0],
-  },
-  melee: {
-    hip: [0, -0.02, 0.87],
-    lean: 2,
-    head: [0, 0],
-    right: [0.3, 0.02, 0.98],
-    left: [-0.3, 0.12, 1.0],
-    aim: [0.12, -0.5, -0.86],
-    rightFoot: [0.17, 0.04, 0.08],
-    leftFoot: [-0.16, 0.2, 0.08],
-  },
-  none: { hip: [0, -0.02, 0.91], lean: -4 },
-};
+/** Cover changes the grip as well as the height. At a corner, turn
+ * the lead shoulder out. Below the sill, clear the forward knee and
+ * keep the muzzle off the face, even when folding over the stock. */
+function shelter(
+  mode: "low" | "tall" | "hunker",
+  kind: HeldKind | null,
+  shielded: boolean,
+  manner: Manner,
+): Stand {
+  const wall = mode === "tall";
+  const duck = mode === "hunker";
+  const hold = holdIt(kind);
+  const heavy = hold === "slung";
+  const base: Stand = wall
+    ? {
+        hip: [-0.024, -0.032, 0.896],
+        hipYaw: -12,
+        hipRoll: -3,
+        lean: -2,
+        yaw: -26,
+        roll: 3,
+        head: [37, 4],
+        rightFoot: [0.17, 0.052, 0.08],
+        leftFoot: [-0.162, 0.206, 0.08],
+        rightToe: [0.55, 1, 0],
+        leftToe: [-0.26, 1, 0],
+      }
+    : {
+        ...KNEELING,
+        rightFoot: [0.137, -0.478, 0.148],
+        hip: duck ? [0.008, -0.108, 0.508] : [0.008, -0.075, 0.535],
+        // The ammunition drum needs both feet underneath it.
+        ...(heavy && { ...RISEN, hip: [0.02, -0.104, duck ? 0.631 : 0.726] as V }),
+        hipYaw: heavy ? -9 : -3,
+        hipRoll: 1,
+        lean: duck ? 31 : 12,
+        yaw: duck ? -23 : -19,
+        roll: duck ? 5 : 2,
+        head: duck ? [16, 18] : [22, -5],
+      };
+  const mark = (low: V, tucked: V, high: V) => (wall ? high : duck ? tucked : low);
+  if (shielded)
+    return {
+      ...base,
+      right: mark([0.31, 0.27, 0.848], [0.326, 0.248, 0.765], [0.304, 0.157, 1.246]),
+      aim: [0.19, 0.43, 0.87],
+      rightElbow: [0.75, -0.49, -1],
+    };
+  if (kind === "bow")
+    return {
+      ...base,
+      right: mark([0.08, 0.32, 0.924], [0.124, 0.364, 0.821], [0.042, 0.292, 1.217]),
+      aim: [-0.71, 0.704, -0.09],
+      both: 1,
+      rightElbow: [1, -0.61, -0.78],
+      leftElbow: [0.3, 0.22, -1],
+    };
+  // Keep the same side of the firing sleeve through the change
+  // of height. Swinging between a high and a low ready drives
+  // the heel of the stock through the elbow on the way.
+  if (hold === "long" && manner !== "suit")
+    return {
+      ...base,
+      right: mark([0.076, 0.296, 0.863], [0.15, 0.342, 0.787], [0.052, 0.24, 1.168]),
+      aim: mark([-0.7, 0.54, -0.47], [-0.76, 0.44, -0.47], [-0.67, 0.29, -0.68]),
+      both: 1,
+      rightElbow: mark([0.94, -0.2, -1], [1.18, -0.28, -1], [1, -0.42, -1]),
+      leftElbow: [-0.43, -0.3, -1],
+    };
+  if (hold === "long" || hold === "light")
+    return {
+      ...base,
+      right: mark([0.077, 0.327, 0.884], [0.162, 0.367, 0.805], [0.067, 0.255, 1.22]),
+      aim: mark([-0.35, 0.77, 0.53], [-0.4, 0.83, 0.4], [-0.36, 0.42, 0.83]),
+      both: 1,
+      rightElbow: mark([2.52, 0.856, -1], [2.83, 0.91, -1], [4.13, 0.56, -1]),
+      leftElbow: [-0.43, -0.3, -1],
+    };
+  if (heavy)
+    return {
+      ...base,
+      right: mark([0.314, 0.271, 0.88], [0.378, 0.374, 0.814], [0.255, 0.17, 1.016]),
+      aim: duck ? [-0.17, 0.98, 0.12] : [-0.38, 0.9, 0.18],
+      both: 1,
+      rightElbow: mark([0.96, 0.8, -1], [0.82, 0.8, -1], [1.04, 0.71, -1]),
+      leftElbow: [-0.61, -0.08, -1],
+    };
+  if (hold === "pistol")
+    return {
+      ...base,
+      right: mark([0.046, 0.335, 0.945], [0.112, 0.363, 0.848], [0.009, 0.247, 1.275]),
+      left: mark([-0.052, 0.286, 0.913], [-0.028, 0.329, 0.798], [-0.069, 0.221, 1.246]),
+      aim: mark([-0.203, 0.931, 0.214], [-0.445, 0.877, -0.195], [-0.33, 0.54, 0.765]),
+      both: 0.82,
+      rightElbow: [0.74, -0.41, -1],
+      leftElbow: [-0.58, -0.35, -1],
+    };
+  if (kind === "club")
+    return {
+      ...base,
+      right: mark([0.221, 0.257, 0.934], [0.296, 0.345, 0.884], [0.224, 0.218, 1.267]),
+      left: mark([0.083, 0.275, 0.854], [0.157, 0.352, 0.792], [0.083, 0.227, 1.184]),
+      aim: [0.62, 0.036, 0.783],
+      rightElbow: [0.57, -0.42, -1],
+      leftElbow: [-0.68, 0.29, -1],
+    };
+  if (kind === "sword")
+    return {
+      ...base,
+      right: mark([0.113, 0.362, 0.833], [0.173, 0.389, 0.791], [0.136, 0.274, 1.198]),
+      left: mark([0.01, 0.275, 0.761], [0.075, 0.316, 0.729], [0.021, 0.225, 1.098]),
+      aim: [-0.37, 0.636, 0.686],
+      rightElbow: [0.52, -0.51, -1],
+      leftElbow: [-0.65, -0.127, -1],
+    };
+  if (kind === "claws")
+    return {
+      ...base,
+      right: mark([0.277, 0.316, 0.786], [0.318, 0.366, 0.773], [0.238, 0.183, 1.094]),
+      left: mark([-0.23, 0.449, 0.962], [-0.123, 0.5, 0.936], [-0.222, 0.319, 1.338]),
+      aim: [0.28, 0.87, -0.53],
+      rightElbow: [0.47, -0.66, -0.7],
+      leftElbow: [-0.275, -0.2, -1],
+    };
+  // A loose hand can protect the temple when ducking.
+  return {
+    ...base,
+    right: kind
+      ? mark([0.251, 0.356, 0.805], [0.278, 0.341, 0.706], [0.225, 0.207, 1.222])
+      : mark([0.108, 0.259, 1.036], [0.334, 0.252, 1.106], [0.105, 0.16, 1.345]),
+    left: mark([-0.128, 0.454, 0.954], [0.065, 0.29, 1.135], [-0.193, 0.29, 1.222]),
+    aim: [-0.145, 0.5, 0.861],
+    rightElbow: duck && !kind ? [0.092, 0.57, -1] : [0.46, -0.43, -1],
+    leftElbow: duck ? [-0.16, 0.52, -1] : [-0.57, -0.25, -1],
+  };
+}
 const STAGGER: Stand = {
   ...KNEELING,
   hip: [0, -0.1, 0.49],
@@ -691,8 +694,7 @@ export function stance(
       ...(shielded && {
         ...BEHIND_IT,
         ...(shoots &&
-          mode !== "ready" &&
-          mode !== "calm" && { right: gunhand(pose, mode === "aim") }),
+          (mode === "aim" || mode === "lowAim") && { right: gunhand(pose, mode === "aim") }),
         left: [
           -0.04,
           0.4,
@@ -719,20 +721,9 @@ export function stance(
       });
     }
     case "low":
-      return say(LOW[hold]);
     case "hunker":
-      return say({
-        ...LOW[hold],
-        hip: [0.01, -0.1, 0.47],
-        lean: 34,
-        head: [LOW[hold].head?.[0] ?? 0, 22],
-        right: [0.12, 0.26, 0.74],
-        left: [-0.1, 0.3, 0.86],
-        both: 0,
-        aim: [-0.2, 0.7, 0.5],
-      });
     case "tall":
-      return say(TALL[hold]);
+      return say(shelter(mode, kind, shielded, manner));
     case "stagger":
       return rowOf({ grab, ...STAGGER });
     case "fright":
@@ -767,7 +758,7 @@ export function stance(
       return say(
         (kind && ARMED[kind]) ??
           (shielded && shoots ? READY.shield.pistol : undefined) ??
-          READY[manner][hold] ??
+          (manner === "shield" ? undefined : READY[manner][hold]) ??
           READY.runner[hold] ??
           READY.heavy[hold] ??
           READY.ghost[hold] ??

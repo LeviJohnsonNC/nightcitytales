@@ -91,7 +91,7 @@ export function coatBones(k: Skeleton, spring: Hems, wrist: number) {
     return {
       front: [Math.max(front[0], forward / Math.max(0.065, drop) + 0.08), flare(front[1])] as const,
       back: [Math.min(back[0], 1 - 1.9 * folded), flare(back[1])] as const,
-      lift: Math.min(0.13, Math.max(0, 0.16 - drop) * 0.62) * smooth(0.29, 0.38, forward),
+      lift: Math.min(0.144, Math.max(0, 0.16 - drop) * 0.665) * smooth(0.29, 0.38, forward),
     };
   }
   const r = panels(1, spring.FR, spring.BR);

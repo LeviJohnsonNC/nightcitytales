@@ -254,6 +254,45 @@ describe("visible grips", () => {
       }
   });
 
+  it("keeps both hands with a carry through kneeling, hunkering and wall cover", () => {
+    for (const part of heldFits) {
+      const body = actor(part.slice(5) as HeldKind);
+      body.bearing = bearing("solo");
+      body.quiet = true;
+      body.mode = "ready";
+      body.settle();
+      let last = fit(body).bones;
+      for (const mode of ["low", "hunker", "low", "ready", "tall", "ready"] as const) {
+        body.mode = mode;
+        let turn = 1;
+        for (let frame = 0; frame < 42; frame++) {
+          body.update(1000 / 60);
+          const next = fit(body).bones;
+          for (const arm of ["foreL", "foreR", "handL", "handR", "grip"] as const) {
+            turn = Math.min(turn, dot(next[arm].y, last[arm].y), dot(next[arm].z, last[arm].z));
+          }
+          last = next;
+        }
+        const label = part + " " + mode;
+        expect(turn, label).toBeGreaterThan(0.81);
+        const { bones, handle, primary, brace, support } = fit(body);
+        expect(handle?.[0] ?? primary, label).toBeCloseTo(1, 2);
+        expect(handle?.[1] ?? brace + support, label).toBeCloseTo(part === "held-knife" ? 0 : 1, 2);
+        if (part === "held-rifle") expect(stockClearance(bones), label).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("lets go of a lost shield and takes the pistol in both hands", () => {
+    const body = actor("pistol", "shield");
+    body.mode = "ready";
+    body.quiet = true;
+    body.settle();
+    expect(fit(body).brace).toBe(0);
+    body.behind = false;
+    body.settle();
+    expect(fit(body).brace).toBeCloseTo(1);
+  });
   it("holds the weight in both arms on guard and leaves the knife hand free to parry", () => {
     for (const part of heldFits)
       for (const manner of ["runner", "heavy", "suit", "rusher"] as const)

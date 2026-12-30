@@ -170,7 +170,8 @@ export class Body {
         this.mode === "ready" ||
         this.mode === "aim" ||
         this.mode === "lowAim" ||
-        this.mode === "low")
+        this.mode === "low" ||
+        this.mode === "tall")
     );
   }
   get expression() {
@@ -662,7 +663,14 @@ export class Body {
     else {
       row = this.as ? rowOf(this.as) : stance(this.mode, this.manner, this.kind, this.behind);
       const guard =
-        !this.strolls && !this.behind && !this.as && (this.mode === "ready" || this.mode === "calm")
+        !this.strolls &&
+        !this.behind &&
+        !this.as &&
+        (this.mode === "ready" ||
+          this.mode === "calm" ||
+          this.mode === "low" ||
+          this.mode === "hunker" ||
+          this.mode === "tall")
           ? ribCage(row)
           : null;
       if (this.bearing) {
@@ -835,6 +843,20 @@ export class Body {
         if (arc) pose.aim = add(pose.aim, [-0.31 * arc, arc, 0]);
       }
     }
+    // Make a short arc around the firing sleeve when lifting a
+    // stock. It comes back into the shoulder at the top of the arc.
+    // Leave the marks in an authored shot or reload alone.
+    if (
+      !this.move &&
+      !this.behind &&
+      pose.sight &&
+      pose.sight < 1 &&
+      this.kind !== "bow" &&
+      holdIt(this.kind) === "long"
+    ) {
+      const swing = 4 * pose.sight * (1 - pose.sight);
+      pose.right = add(pose.right, [0, 0.078 * swing, 0]);
+    }
     if (this.strolls && !this.move && (this.pace > AMBLE || this.idleAt !== null)) {
       // The root and feet have different springs. After a long step or
       // a planted turn, yield at the knees instead of lifting a sole.
@@ -867,7 +889,10 @@ export class Body {
       !this.move &&
       !this.rag &&
       !this.behind &&
-      (this.mode === "calm" || this.mode === "fright" || this.mode === "yield")
+      (this.mode === "calm" ||
+        this.mode === "fright" ||
+        this.mode === "yield" ||
+        this.mode === "hunker")
     ) {
       const hand = (this.fingers ??= new Float32Array(8));
       if (this.mode === "calm") freeHands(this.bearing, null, this.quiet, hand);
