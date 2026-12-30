@@ -7,6 +7,7 @@ import {
   nightDocs,
   nightFixers,
   nightFlames,
+  nightFoes,
   nightFriends,
   nightLandlords,
   ownOf,
@@ -53,6 +54,7 @@ const whichOf = (name: string) => {
     ripperdoc: nightDocs,
     landlord: nightLandlords,
     old_flame: nightFlames,
+    enemy: nightFoes,
   }[role];
   return { role, kind: Math.max(0, all.indexOf(name)) };
 };

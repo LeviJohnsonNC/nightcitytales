@@ -111,7 +111,10 @@ export function EnemySection({ page }: { page: FeudPage }) {
           <p className={KICKER}>What has come of it</p>
           <ul className="space-y-1.5">
             {met.map(({ says, day }) => (
-              <li key={`${day}:${says}`} className="flex items-baseline justify-between gap-3 text-sm">
+              <li
+                key={`${day}:${says}`}
+                className="flex items-baseline justify-between gap-3 text-sm"
+              >
                 <span>{says}</span>
                 <span className="num shrink-0 text-xs text-muted-foreground">Day {day}</span>
               </li>

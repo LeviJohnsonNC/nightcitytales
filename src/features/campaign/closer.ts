@@ -7,6 +7,7 @@
  * are long gone. The Game Master never hands any of it out.
  */
 import {
+  CAME_ROUND,
   calledBy,
   everyMatter,
   cameTo,
@@ -157,16 +158,23 @@ const aboutOf = (rows: readonly CampaignEvent[], key: string): GrewCloser[] =>
     return grew?.who === key ? [grew] : [];
   });
 
-/** How far the player can get with somebody. */
-const mostWith = (npc: CampaignNpc): CloserStep | null =>
-  furthestWith(castMemberFrom(npc)?.role ?? (acquaintanceOf(npc) ? "met" : null));
+type Settled = readonly Pick<CampaignEvent, "data">[];
+/** How far the player can get with somebody. Whoever wanted them dead is on nobody's list until
+ * the night that they come round. */
+const mostWith = (npc: CampaignNpc, settledJobs: Settled): CloserStep | null =>
+  cameRound(npc, settledJobs)
+    ? CAME_ROUND
+    : furthestWith(castMemberFrom(npc)?.role ?? (acquaintanceOf(npc) ? "met" : null));
+const cameRound = (npc: CampaignNpc, settledJobs: Settled) =>
+  castMemberFrom(npc)?.role === "enemy" &&
+  nightsThere(settledJobs).some((n) => n.friend.key === keyOf(npc));
 
 /** Everybody who could come to trust the player, still alive, each of them once. */
-function friendsIn(npcs: readonly CampaignNpc[]): CampaignNpc[] {
+function friendsIn(npcs: readonly CampaignNpc[], settledJobs: Settled): CampaignNpc[] {
   const seen = new Set<string>();
   return npcs.filter((n) => {
     const key = keyOf(n);
-    if (n.status === "dead" || seen.has(key) || !mostWith(n)) return false;
+    if (n.status === "dead" || seen.has(key) || !mostWith(n, settledJobs)) return false;
     seen.add(key);
     return true;
   });
@@ -189,7 +197,7 @@ export async function besideIn(campaignId: string) {
 
 function read(
   npc: CampaignNpc,
-  on: Pick<Measured, "live">,
+  on: Pick<Measured, "live" | "settledJobs">,
   rows: readonly CampaignEvent[],
 ): Closeness {
   const key = keyOf(npc);
@@ -205,7 +213,7 @@ function read(
       (day, g) => ("step" in g && g.step === step ? (day ?? g.day) : day),
       null,
     ),
-    most: mostWith(npc)!,
+    most: mostWith(npc, on.settledJobs)!,
     met: !castMemberFrom(npc),
     had: had.filter((h, i) => had.findIndex((o) => o.moment === h.moment) === i),
     shown: about.some((g) => "shown" in g && cameTo(g.shown, step)),
@@ -250,17 +258,19 @@ export async function closerNow(
   rows: readonly CampaignEvent[],
 ): Promise<{ now: Closeness[]; rows: readonly CampaignEvent[] }> {
   let wrote = false;
-  for (const npc of friendsIn(on.npcs)) {
+  for (const npc of friendsIn(on.npcs, on.settledJobs)) {
     const was = read(npc, on, rows);
     const had = was.had.map((h) => h.moment);
     const fresh = momentsWith(npc, on, rows).filter((m) => !had.includes(m));
     for (const moment of fresh)
       await noteCloser(on.campaignId, { who: was.key, day: on.day, moment }, npc.name);
-    const step = stepFor([...had, ...fresh], was.most);
+    const step = cameRound(npc, on.settledJobs)
+      ? CAME_ROUND
+      : stepFor([...had, ...fresh], was.most);
     const up = !was.cold && furthest(was.step, step) !== was.step;
     if (up) await noteCloser(on.campaignId, { who: was.key, day: on.day, step }, npc.name);
     wrote ||= fresh.length > 0 || up;
   }
   const all = wrote ? await listCampaignEventsOfTypes(on.campaignId, [...CLOSER_EVENTS]) : rows;
-  return { now: friendsIn(on.npcs).map((npc) => read(npc, on, all)), rows: all };
+  return { now: friendsIn(on.npcs, on.settledJobs).map((npc) => read(npc, on, all)), rows: all };
 }

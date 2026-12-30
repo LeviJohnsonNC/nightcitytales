@@ -92,6 +92,8 @@ export type Fighter = {
   /** Told to give it up already, and what came of it: down, unhurt by it, and still here. */
   told?: boolean;
   gaveUp?: boolean;
+  /** Whoever they have come for, before the player and anybody else. */
+  wanted?: true;
   /** Put down by hand, and only sleeping it off. */
   dozing?: boolean;
   /** On fire, and whose doing it was. */

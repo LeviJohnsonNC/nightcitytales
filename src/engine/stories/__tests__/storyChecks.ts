@@ -171,7 +171,12 @@ export function playedAtRandom(story: Story, campaigns: number, from = 0) {
             },
             out: [...(won ? who : []), ...(down ? [theirs] : [])],
             // Whoever had to be looked after can be past looking after.
-            dead: [...(hurt && rng() < 0.4 ? [about!.guard!] : []), ...(died ? [theirs] : [])],
+            // Somebody who stood up alone to one of these can stay down.
+            dead: [
+              ...(hurt && rng() < 0.4 ? [about!.guard!] : []),
+              ...(died ? [theirs] : []),
+              ...(won && who.length === 1 && rng() < 0.3 ? who : []),
+            ],
           });
         }
         continue;

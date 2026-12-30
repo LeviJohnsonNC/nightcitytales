@@ -9,6 +9,7 @@ import {
   nightDocs,
   nightFixers,
   nightFlames,
+  nightFoes,
   nightFriends,
   nightLandlords,
   nightsWith,
@@ -44,7 +45,7 @@ const some = (night: 1 | 2, name: string, most: number): Story[] =>
 
 const EVERY = [
   ...nightFriends.flatMap((name) => ([1, 2] as const).map((n) => [name, n] as const)),
-  ...[...nightFixers, ...nightDocs, ...nightLandlords, ...nightFlames].map(
+  ...[...nightFixers, ...nightDocs, ...nightLandlords, ...nightFlames, ...nightFoes].map(
     (name) => [name, 1] as const,
   ),
 ];
@@ -56,7 +57,8 @@ describe.each(EVERY)("%s, %i", (name, night) => {
     for (const story of all) {
       namesOnlyWhatIsThere(story, known);
       isWellMade(story);
-      expect(story.brings).toBe("their_friend");
+      // Whoever wants the player dead asks them there, and comes along with nobody.
+      expect(story.brings).toBe(nightFoes.includes(name) ? undefined : "their_friend");
       expect(new Set(story.spots.map((s) => s.placeKey)).size).toBe(story.spots.length);
       expect(new Set(story.people.map((p) => p.id)).size).toBe(story.people.length);
       const firsts = story.people.map((p) => p.name.split(" ")[0]).filter((n) => n !== "The");
@@ -100,9 +102,16 @@ it("is a job like any other to the rest of the game, and nobody is paid for it",
 });
 
 it("knows whose it is, how many they have, and what they would give the player", () => {
-  const all = [nightFriends, nightFixers, nightDocs, nightLandlords, nightFlames] as const;
+  const all = [
+    nightFriends,
+    nightFixers,
+    nightDocs,
+    nightLandlords,
+    nightFlames,
+    nightFoes,
+  ] as const;
   for (const [i, role] of (
-    ["friend", "fixer", "ripperdoc", "landlord", "old_flame"] as const
+    ["friend", "fixer", "ripperdoc", "landlord", "old_flame", "enemy"] as const
   ).entries()) {
     expect(all[i]!.length).toBe(6);
     for (const name of all[i]!) {

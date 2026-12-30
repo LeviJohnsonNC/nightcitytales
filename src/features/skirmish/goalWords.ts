@@ -37,7 +37,13 @@ export type GoalLine = {
 };
 export function goalLine(state: Skirmish): GoalLine | null {
   const { goal } = state;
-  if (!goal || goal.kind === "all") return null;
+  if (!goal || goal.kind === "all") {
+    const theirs = Object.values(state.fighters).find((f) => f.wanted);
+    if (!theirs || theirs.gone) return null;
+    const { down } = theirs;
+    const more = down ? `${nameOf(theirs)} is down` : `They came for ${nameOf(theirs)}`;
+    return { says: `Keep ${nameOf(theirs)} alive`, more, urgent: !!down, missed: false };
+  }
   const left = goalRounds(state);
   const guard = goal.guard ? state.fighters[goal.guard] : undefined;
   const line = (says: string, more = "", rest: Partial<GoalLine> = {}): GoalLine => ({
@@ -71,7 +77,8 @@ export function goalLine(state: Skirmish): GoalLine | null {
     }
     case "catch": {
       const who = state.fighters[goal.who!]!;
-      if (goal.until && !who.runs) return line(`Stop ${named(who)}`, "Runs for it when it goes badly");
+      if (goal.until && !who.runs)
+        return line(`Stop ${named(who)}`, "Runs for it when it goes badly");
       const waits = Math.max(0, (who.runs ?? 0) - state.round);
       return line(
         `Stop ${named(who)}`,

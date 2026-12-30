@@ -50,6 +50,7 @@ import {
   type MadeUpRoom,
   type Standoff,
   type StandoffOver,
+  isTheirs,
 } from "@/engine";
 import {
   LEDGER_EVENTS,
@@ -127,11 +128,11 @@ export type PendingFight =
 /** Whoever wants them dead is on the floor and still breathing, and it is up to the player. Until
  * they have said, nothing about the fight is settled. */
 export function fateDue(
-  bundle: Pick<LifeBundle, "events" | "feud">,
+  bundle: Pick<LifeBundle, "events" | "feud" | "story">,
 ): { name: string; encounterId: string } | null {
   const { feud, events } = bundle;
   const pending = feud ? pendingFight(events) : null;
-  if (pending?.stage !== "settle" || pending.fight.fight.story) return null;
+  if (pending?.stage !== "settle" || !theirsToSay(bundle, pending.fight.fight)) return null;
   const recap = readBattlefieldRecap(pending.result);
   const result = recap && lifeFightResult(pending.status, recap);
   const { encounterId } = pending;
@@ -141,6 +142,10 @@ export function fateDue(
     ? { name: feud!.name, encounterId }
     : null;
 }
+/** On a job it is the job that says what becomes of anybody, unless the job is between the two
+ * of them. */
+const theirsToSay = ({ story }: Pick<LifeBundle, "story">, fight: LifeFight) =>
+  !fight.story || isTheirs(story?.story.id);
 /** They have said. The first answer is the one that counts. */
 export async function chooseFate(campaignId: string, kill: boolean): Promise<void> {
   const bundle = await loadLife(campaignId);
@@ -524,7 +529,8 @@ async function settle(
   const { feud } = bundle;
   const fought = lifeFightResult(pending.status, recap);
   // The player said what becomes of whoever wants them dead, and this is where it does.
-  const fate = feud && !fight.fight.story ? fateOf(bundle.events, pending.encounterId) : null;
+  const fate =
+    feud && theirsToSay(bundle, fight.fight) ? fateOf(bundle.events, pending.encounterId) : null;
   const foe = fate && fought.down.find((p) => p.id === feud!.key);
   if (foe && fate.kill) {
     fought.down = fought.down.filter((p) => p !== foe);
@@ -595,7 +601,8 @@ async function settle(
     after.grudge = null;
   }
   const spared = feudIs?.foe === "down" && bundle.npcs.find((n) => keyOf(n) === feud!.key);
-  if (spared && foe) await layUp(campaignId, spared, { at: fight.at, day: bundle.clock.day, saved: false });
+  if (spared && foe)
+    await layUp(campaignId, spared, { at: fight.at, day: bundle.clock.day, saved: false });
   const abandoned = await leftThere(bundle, feudIs, fight, [...result.dead, ...result.down]);
   const hurt = beds.filter((b) => !result.down.some((p) => p.id === b.id));
   const onJob = await fightOnJob(bundle, fight.at, fight.fight, {

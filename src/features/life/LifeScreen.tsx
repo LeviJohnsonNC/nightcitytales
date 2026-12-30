@@ -1270,7 +1270,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
           ? planFor(bundle.story, facing.fight.story, bundle.clock.day)?.goal?.says
           : feudPlanFor(bundle, facing.fight)?.goal?.says
       }
-      theirs={facing.fight.feud ? life.beside.find((p) => p.id === facing.fight.mate)?.name : undefined}
+      theirs={
+        facing.fight.feud ? life.beside.find((p) => p.id === facing.fight.mate)?.name : undefined
+      }
       mate={life.beside.find((p) => p.id === facing.fight.mate)?.name}
       cash={bundle.vitals.eurobucks}
       said={

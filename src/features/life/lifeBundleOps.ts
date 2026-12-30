@@ -506,6 +506,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
         : [];
     }),
     settledJobs,
+    feud,
   });
   // One of the big ones comes round once, when they are ready for it, ahead of whatever
   // else was going. The other one waits its turn.

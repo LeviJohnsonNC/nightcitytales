@@ -301,6 +301,18 @@
       "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"]
     },
     {
+      "id": "t_foes",
+      "given": "trophy",
+      "name": "Something that was meant for you",
+      "cat": "decor",
+      "price": 100,
+      "size": [0.26, 0.2, 0.3],
+      "on": "top",
+      "want": "art",
+      "line": "It's from somebody who used to want you dead. You keep it where you can see it.",
+      "colors": ["#c8453a", "#3d5fa8", "#d8a441", "#4f7f62"]
+    },
+    {
       "id": "t_key",
       "given": "trophy",
       "name": "Key to somebody else's place",

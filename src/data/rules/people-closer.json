@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "How somebody comes to trust the player, and what they do for them once they do. Not a second dial for how they feel: a moment is something that happened, counted once, and a step is how many of them there have been. Only the roles listed go all the way. Somebody met by chance goes as far as `met` says.",
+  "note": "How somebody comes to trust the player, and what they do for them once they do. `enemy` is as far as whoever wanted the player dead can come round, in one night and no other way. Not a second dial for how they feel: a moment is something that happened, counted once, and a step is how many of them there have been. Only the roles listed go all the way. Somebody met by chance goes as far as `met` says.",
   "roles": ["friend", "fixer", "ripperdoc", "landlord", "old_flame"],
   "trouble": {
     "note": "The first day somebody's own story is certain to start, by role. From then on each part of it comes on its day, whatever the dice said.",
@@ -75,6 +75,13 @@
     "note": "What somebody who trusts the player does for them, by what they are good at. Once in this many days, and each through something the game already does.",
     "every": 7,
     "roles": {
+      "enemy": {
+        "what": "come",
+        "name": "Call {name}",
+        "says": "{name} comes when it's about to turn into a fight, and stands beside you. It's going to take some getting used to.",
+        "minutes": 0,
+        "gm": "will come and stand beside the player when it is about to turn into a fight, having once been on the other side of it"
+      },
       "note": "What somebody does because of who they are to the player, whatever they are good at. `call`: `segments` off whichever gang or firm is nearest to coming for the player. `chair`: what a fight left them with put right on the spot for nothing, and with nothing to put right, no days lost the next time they have something fitted. `cover`: whoever is nearest to turning up on the player, or failing that a promise or a debt with a day on it, put off by `days`, and no one thing twice. Never the rent: a week off every week is no rent. `evening`: `humanity` back, past what nights at home can do, and never more than chrome has taken.",
       "fixer": {
         "what": "call",
@@ -138,11 +145,12 @@
     }
   },
   "met": "trust",
+  "enemy": "bleed",
   "nights": {
     "note": "When somebody asks the player along on a night of their own: days after they would bleed for the player, and days between the first and the second, however the first one went. `each` is how many somebody has, by who they are, and `apart` the days between one of these and the next, whoever asks. `passed` is what being told no does to how they feel.",
     "first": 2,
     "second": 8,
-    "each": { "friend": 2, "fixer": 1, "ripperdoc": 1, "landlord": 1, "old_flame": 1 },
+    "each": { "friend": 2, "fixer": 1, "ripperdoc": 1, "landlord": 1, "old_flame": 1, "enemy": 1 },
     "apart": 4,
     "passed": -1
   },

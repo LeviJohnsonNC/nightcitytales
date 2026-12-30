@@ -63,13 +63,8 @@ export function feudPlanFor(
   const there = feud && fight.against.some((p) => p.id === feud.key);
   const coming = feud?.comings.find((c) => c.n === fight.feud);
   if (!feud || fight.story || (!coming && !there)) return null;
-  const sent = feudFighters(
-    feud,
-    coming ?? { n: 1, kind: "self" },
-    feud.danger,
-    deadNames(bundle),
-  );
+  const sent = feudFighters(feud, coming ?? { n: 1, kind: "self" }, feud.danger, deadNames(bundle));
   if (!sent) return null;
   const here = Object.entries(sent.as).filter(([id]) => fight.against.some((p) => p.id === id));
-  return feudPlan(feud, Object.fromEntries(here));
+  return feudPlan(feud, Object.fromEntries(here), coming?.friend?.key);
 }

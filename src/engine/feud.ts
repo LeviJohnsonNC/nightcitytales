@@ -160,6 +160,12 @@ export const FEUD_NAMES = Object.keys(PEOPLE);
 /** Who somebody sends, in a line for the Game Master. Null for an enemy nobody has written. */
 export const whoTheySend = (name: string): string | null => PEOPLE[name]?.sent ?? null;
 
+/** What they themselves fight with, and what they look like doing it. */
+export const foeArms = (name: string) => {
+  const { as, kind, look } = PEOPLE[name]!;
+  return { as, kind: kind as FighterKind, look: readPersonLook(look) ?? {} };
+};
+
 /** Everybody who comes, and what each of them fights as where that is not what they carry. The
  * same ones send whoever is left: somebody who died the last time is not there this time. */
 export function feudFighters(
@@ -192,16 +198,26 @@ export function feudFighters(
   const boss = self || !sent.length ? [one(foe.key, { ...who, name: foe.name })] : [];
   return { against: [...boss, ...sent].slice(0, 4), as };
 }
-/** With them there in person the fight is about not letting them walk away from it. */
+/** With them there in person the fight is about not letting them walk away from it. `after` is
+ * whoever it is really about, when that is a friend. */
 export function feudPlan(
   foe: { key: string; name: string },
   as: Record<string, FoeRole>,
+  after?: string,
 ): PlanNow | null {
-  if (!(foe.key in as)) return Object.keys(as).length ? { as } : null;
+  if (!(foe.key in as))
+    return after || Object.keys(as).length ? { as, ...(after && { after }) } : null;
   const say = (text: string) => text.replaceAll("{name}", calledBy(foe.name));
   const { says, met, missed } = D.goal;
   return {
-    goal: { kind: "catch", who: foe.key, until: D.goal.until, says: say(says), met: say(met), missed: say(missed) },
+    goal: {
+      kind: "catch",
+      who: foe.key,
+      until: D.goal.until,
+      says: say(says),
+      met: say(met),
+      missed: say(missed),
+    },
     as,
   };
 }
@@ -285,12 +301,7 @@ export const fateSays = (name: string) =>
     string
   >;
 /** What the Game Master is told about somebody who was got at, or left there. */
-export const hurtSays = (
-  how: keyof typeof D.missed | "left",
-  friend: string,
-  days = 0,
-  bed = "",
-) =>
+export const hurtSays = (how: keyof typeof D.missed | "left", friend: string, days = 0, bed = "") =>
   (how === "left" ? D.left : D.missed[how])
     .replaceAll("{friend}", calledBy(friend))
     .replaceAll("{days}", String(days))

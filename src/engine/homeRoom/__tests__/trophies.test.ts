@@ -211,11 +211,11 @@ describe("what a life leaves on the shelf", () => {
       lost: [{ name: "Bes", day: 6 }],
       kept: [{ name: "Bes", day: 6 }],
       through: [{ name: "Kiro", state: { lastDay: 12 } as never }],
-      nights: (["friend", "fixer", "ripperdoc", "friend", "landlord", "old_flame"] as const).map(
-        (role, n) => ({
-          ...{ name: "Kiro", role, kind: n, says: "Here", day: 20 + n },
-        }),
-      ),
+      nights: (
+        ["friend", "fixer", "ripperdoc", "friend", "landlord", "old_flame", "enemy"] as const
+      ).map((role, n) => ({
+        ...{ name: "Kiro", role, kind: n, says: "Here", day: 20 + n },
+      })),
       reputation: AFTER.bobble,
       day: AFTER.calendar,
       truths: AFTER.board[0]!,

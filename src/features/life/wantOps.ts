@@ -140,7 +140,12 @@ export function wantFacts(known: Known): WantFacts {
     },
     enemy: enemy && {
       name: enemy.name,
-      ended: !row || row.status === "dead" || row.disposition >= BLOOD_PEACE || seenThrough || !!known.feudOver,
+      ended:
+        !row ||
+        row.status === "dead" ||
+        row.disposition >= BLOOD_PEACE ||
+        seenThrough ||
+        !!known.feudOver,
       ...nextSighting(known, enemy.key),
     },
     door: door && {

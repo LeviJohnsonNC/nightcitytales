@@ -36,6 +36,10 @@ export const furthestWith = (role: string | null | undefined): CloserStep | null
       ? STEPS.at(-1)!
       : null;
 
+/** Whoever wanted the player dead, once they have come round to them, which is one step, taken
+ * in one night (`engine/theirs/foeNight.ts`), and as far as it goes. */
+export const CAME_ROUND = data.enemy as CloserStep;
+
 /** The day somebody's own story is certain to have started by, or null for whoever waits on
  * the dice. */
 export const troubleFrom = (role: CastRole): number | null =>

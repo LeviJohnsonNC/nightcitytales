@@ -10,18 +10,18 @@
     "note": "How many of their people come, by how big the grudge is. With them there in person it is that many besides.",
     "1": {
       "people": 2,
-      "friend": 2,
+      "friend": 3,
       "self": 1
     },
     "2": {
       "people": 2,
-      "friend": 3,
+      "friend": 4,
       "self": 2
     },
     "3": {
       "people": 3,
-      "friend": 3,
-      "self": 2
+      "friend": 4,
+      "self": 3
     },
     "last": 2
   },

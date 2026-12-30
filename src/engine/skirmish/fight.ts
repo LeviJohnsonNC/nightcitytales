@@ -222,15 +222,12 @@ export function startSkirmish(
 }
 
 /** What a fight is to be about, before anybody knows what is standing where. */
-export type Asked = Pick<
-  Goal,
-  "kind" | "rounds" | "who" | "guard" | "says" | "box" | "until"
-> & {
+export type Asked = Pick<Goal, "kind" | "rounds" | "who" | "guard" | "says" | "box" | "until"> & {
   /** `name`: what it is they have to see to. `near`: what it looks like, best first. */
   work?: { need: number; name?: string; breaks?: boolean; near?: string[] };
 };
 /** Make it about that, if there is any way it could be. */
-function setGoal(state: Skirmish, { work, ...asked }: Asked) {
+function setGoal(state: Skirmish, { work, ...asked }: Asked, strong = 0) {
   const goal: Goal = { ...asked, now: "on" };
   if (asked.kind === "work") {
     const thing = work && workThing(state, work.near);
@@ -247,8 +244,13 @@ function setGoal(state: Skirmish, { work, ...asked }: Asked) {
   if (asked.kind === "catch") {
     if (!who || !state.exit) return;
     // Never so near it that they are gone before anybody can lift a hand.
-    if (!asked.until)
-      who.runs = 1 + Math.max(0, SKIRMISH.goals.start - headStart(state, who));
+    if (asked.until) {
+      const { goals, bosses } = SKIRMISH;
+      const tough = goals.tough[state.mate ? 1 : 0]!;
+      who.hpMax = Math.round(who.hpMax * tough * (1 + bosses.stronger * Math.max(0, strong)));
+      who.hp = who.hpMax;
+    }
+    if (!asked.until) who.runs = 1 + Math.max(0, SKIRMISH.goals.start - headStart(state, who));
   }
   if (asked.kind === "out") {
     if (!state.exit) return;
@@ -357,6 +359,8 @@ export function startFight(
     goal?: Asked;
     waves?: Wave[];
     mate?: string;
+    /** Which of `others` they have really come for. */
+    after?: string;
     /** Which of `others` would bleed for the player, and who has something to say. */
     pair?: string;
     /** What somebody showed the player how to do, and who. */
@@ -428,7 +432,10 @@ export function startFight(
     ...(input.kick && { kick: input.kick }),
     ...(input.voices?.length && { voices: input.voices }),
   });
-  if (input.goal) setGoal(state, input.goal);
+  const after = input.after && state.fighters[input.after];
+  if (after) after.wanted = true;
+  if (input.goal)
+    setGoal(state, input.goal, (self.rank ?? SKIRMISH.knows.rank) - SKIRMISH.knows.rank);
   // One more thing done before anybody can answer it, or nothing until they all have.
   if (input.jump) state.actions = input.jump === "first" ? SKIRMISH.actions + 1 : 0;
   if (self.numb) state.numb = true;

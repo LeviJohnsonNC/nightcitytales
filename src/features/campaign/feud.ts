@@ -236,10 +236,7 @@ function closestOf({ closer, npcs, day, foundAt }: FeudDay): FeudComing["friend"
 }
 
 /** The day went by and the player was somewhere else. Somebody they rang was half ready. */
-async function missed(
-  { campaignId, npcs, feud, day }: FeudDay,
-  coming: FeudComing,
-): Promise<void> {
+async function missed({ campaignId, npcs, feud, day }: FeudDay, coming: FeudComing): Promise<void> {
   const friend = coming.friend!;
   const npc = npcs.find((n) => keyOf(n) === friend.key);
   const seen = (npc?.data as { lastSeenDay?: unknown } | null)?.lastSeenDay;
@@ -257,12 +254,7 @@ async function missed(
     summary: [
       metSays(feud!.name, met),
       bed &&
-        hurtSays(
-          warned ? "warned" : "not",
-          friend.name,
-          bed.until - day,
-          describePosition(bed.at),
-        ),
+        hurtSays(warned ? "warned" : "not", friend.name, bed.until - day, describePosition(bed.at)),
     ]
       .filter(Boolean)
       .join(" "),
@@ -332,15 +324,13 @@ export function comingNow(
   const { coming } = feud.now;
   if (coming.kind === "self" && !on.up(feud.key)) return null;
   const { friend } = coming;
-  if (friend) return on.day === coming.on && on.at === friend.at && on.up(friend.key) ? coming : null;
+  if (friend)
+    return on.day === coming.on && on.at === friend.at && on.up(friend.key) ? coming : null;
   return on.day >= coming.on ? coming : null;
 }
 
 /** Whether they are on the floor in front of the player, and the player has yet to say. */
-export function fateOf(
-  rows: readonly Row[],
-  encounterId: string,
-): { kill: boolean } | null {
+export function fateOf(rows: readonly Row[], encounterId: string): { kill: boolean } | null {
   for (const r of rows) {
     const d = r.type === LEDGER_EVENTS.enemyFate ? (r.data as Record<string, unknown>) : null;
     if (d?.["fight"] === encounterId) return { kill: d["kill"] === true };
@@ -395,7 +385,8 @@ export function feudForGm(feud: Feud | null, key: string, day: number): string |
   if (key !== feud.key) return undefined;
   const been = feud.meetings.slice(-3).map((m) => metSays(name, m));
   const after = {
-    coming: "They are coming for the player and have let it be known. Nothing the player says to anybody else calls it off.",
+    coming:
+      "They are coming for the player and have let it be known. Nothing the player says to anybody else calls it off.",
     waiting: "They want the player dead and are making up their mind how.",
     night: "It has gone quiet, and they have something they want to say to the player themselves.",
     over: "",
