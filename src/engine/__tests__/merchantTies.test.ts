@@ -13,6 +13,10 @@ import {
   heldBalance,
   holdDeposit,
   holdPlacedEventData,
+  priceStock,
+  shopQuote,
+  getVendor,
+  shopStock,
   interestsFrom,
   itemRecord,
   rangeTrial,
@@ -67,6 +71,46 @@ describe("a hold", () => {
     const h = activeHold([hold(3)], 3)!;
     expect(h.until).toBe(3 + HOLD_DAYS);
     expect(heldBalance(h) + h.deposit).toBe(500);
+  });
+
+  it("keeps the agreed form and amount through a deposit and pickup, including after another haggle", () => {
+    const vendor = getVendor("gun_shop@d3");
+    const smart = shopStock({ vendor, day: 3, seed: "s" }).find((i) => i.itemId === "smart_ammo")!;
+    const state = { day: 3, cash: 1000, charged: false, inventory: [] };
+    const placed = shopQuote(
+      vendor,
+      priceStock({ ...smart, available: true }, state.cash, 5),
+      state,
+      { hold: true, form: "rocket" },
+    );
+    const saved = activeHold(
+      [{ type: "hold_placed", id: "first", data: JSON.parse(JSON.stringify(placed.hold)) }],
+      4,
+    )!;
+    expect(saved).toMatchObject({ form: "rocket", receiptId: "first" });
+    const item = priceStock({ ...smart, key: "held", left: 1, available: true }, 1000, 10, saved);
+    const pickup = shopQuote(vendor, item, state, { form: "rounds", quantity: 4 });
+    expect(pickup.got).toMatchObject({ quantity: 1, form: "rocket" });
+    expect(placed.cost + pickup.cost).toBe(saved.price);
+    expect(
+      shopQuote(
+        vendor,
+        priceStock({ ...smart, key: "held" }, 1000, 10, {
+          ...hold(3).data,
+          itemId: smart.itemId,
+          kind: "ammunition",
+        }),
+        state,
+        { form: "rounds" },
+      ).got.quantity,
+    ).toBe(10);
+  });
+
+  it("ignores a delayed cancellation from an earlier tab", () => {
+    const first = { ...hold(3), id: "a" };
+    const second = { ...hold(4), id: "b" };
+    const cancel = { type: "hold_ended", data: { holdId: "a" } };
+    expect(activeHold([first, cancel, second, cancel], 4)?.receiptId).toBe("b");
   });
 
   it("stands until its last day, a call-off or a collection, and lapses on its own", () => {

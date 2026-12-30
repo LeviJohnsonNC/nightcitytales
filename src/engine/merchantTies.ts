@@ -23,6 +23,7 @@
 import finds from "@/data/rules/counter-finds.json";
 import { goodOf } from "./homeRoom/goods";
 import placeShops from "@/data/atlas/place-shops.json";
+import type { AmmoForm } from "./ammoTypes";
 import { checkPercent } from "./checkOdds";
 import { RANGE_BAND_MAX, singleShotDV } from "./combatTables";
 import { GADGET_CAPABILITIES, readGadget } from "./gadgets";
@@ -99,6 +100,10 @@ export type Hold = {
   /** The day it was held, and the last day it is kept. */
   day: number;
   until: number;
+  /** Absent on legacy holds. Do not turn a grenade into a ten-pack. */
+  form?: AmmoForm;
+  /** Use the ledger identity when ending a hold across multiple tabs. */
+  receiptId?: string;
 };
 
 /** The deposit a hold on something at `price` costs. At least 1eb. */
@@ -119,6 +124,7 @@ export function holdPlacedEventData(input: Omit<Hold, "until"> & { until?: numbe
     deposit: whole(input.deposit),
     day: whole(input.day),
     until: whole(input.until ?? input.day + HOLD_DAYS),
+    ...(input.form && { form: input.form }),
   };
 }
 
@@ -137,6 +143,7 @@ export function readHold(raw: unknown): Hold | null {
   const until = num("until");
   if (!vendorId || !kind || !itemId || price === null || deposit === null) return null;
   if (day === null || until === null) return null;
+  const form = str("form");
   return {
     vendorId,
     vendorLabel: str("vendorLabel") ?? vendorId,
@@ -147,6 +154,8 @@ export function readHold(raw: unknown): Hold | null {
     deposit,
     day,
     until,
+    ...(kind === "ammunition" &&
+      (form === "rounds" || form === "rocket" || form === "grenade") && { form }),
   };
 }
 
@@ -156,13 +165,18 @@ export function readHold(raw: unknown): Hold | null {
  * event to have lapsed; the deposit was already paid and stays paid.
  */
 export function activeHold(
-  events: readonly { type: string; data?: unknown }[],
+  events: readonly { type: string; data?: unknown; id?: string }[],
   day: number,
 ): Hold | null {
   let hold: Hold | null = null;
   for (const event of events) {
-    if (event.type === HOLD_PLACED_EVENT) hold = readHold(event.data);
-    else if (event.type === HOLD_ENDED_EVENT) hold = null;
+    if (event.type === HOLD_PLACED_EVENT) {
+      hold = readHold(event.data);
+      if (hold && event.id) hold.receiptId = event.id;
+    } else if (event.type === HOLD_ENDED_EVENT) {
+      const id = payloadOf(event)["holdId"];
+      if (!id || id === hold?.receiptId) hold = null;
+    }
   }
   return hold && day <= hold.until ? hold : null;
 }

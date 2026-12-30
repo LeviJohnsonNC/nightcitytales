@@ -792,7 +792,7 @@ export async function olderShopRecords(campaignId: string, before: number) {
           .eq("campaign_id", campaignId)
           .lt("seq", cursor)
           .or(
-            "type.in.(panel_recovered,hold_placed,hold_ended,shop_interests),and(type.eq.purchase,data->>itemId.eq.last_stop_table)",
+            "type.in.(panel_recovered,hold_placed,hold_ended,shop_interests),and(type.eq.purchase,or(data->>itemId.in.(last_stop_table,dock),data->>kind.eq.ammunition))",
           )
           .order("seq", { ascending: false })
           .limit(400),

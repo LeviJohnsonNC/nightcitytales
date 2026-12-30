@@ -59,6 +59,8 @@ import {
   itemName,
   supplyFrom,
   RESALE_WEEKS,
+  STOCK_PERIOD_DAYS,
+  SUPPLY_WINDOW_DAYS,
   readShopSeenEventData,
   describeItemRecord,
   itemRecord,
@@ -273,13 +275,36 @@ export const KIT_HISTORY_TYPES = ["attack", "life_action"] as const;
 /** The same shelf history for a lead, a visit and checkout. Keeping this apart
  * from the kit avoids loading hundreds of attacks just to show one tip. */
 export async function loadShopEvents(campaignId: string): Promise<ShopContext["events"]> {
-  const events = await listLatestCampaignEventsOfTypes(campaignId, SHOP_EVENT_TYPES);
-  const oldest = events[0]?.seq;
-  if (events.length >= 400 && oldest) {
-    const older = await olderShopRecords(campaignId, oldest);
-    return [...older, ...events];
+  const size = 400;
+  const horizon = Math.max(SUPPLY_WINDOW_DAYS, STOCK_PERIOD_DAYS * Math.max(1, RESALE_WEEKS));
+  const pages: ShopContext["events"][] = [];
+  let before: number | null = null;
+  let newest = 0;
+  let oldestDay = Infinity;
+  let hasRevision = false;
+  // A busy stock week can exceed one page. Keep the entire live supply
+  // window and the last price-changing event, even after many shelf views.
+  for (;;) {
+    const page = await listLatestCampaignEventsOfTypes(campaignId, SHOP_EVENT_TYPES, size, before);
+    pages.push(page);
+    const oldest = page[0]?.seq;
+    if (page.length < size || !oldest) break;
+    if (before !== null && oldest >= before) throw new Error("The shop history could not be read.");
+    before = oldest;
+    for (const event of page) {
+      if (event.type !== SHOP_SEEN_EVENT && event.type !== SHOP_INTERESTS_EVENT) hasRevision = true;
+      const day = (event.data as { day?: unknown } | null)?.day;
+      if (typeof day === "number" && Number.isSafeInteger(day) && day > 0) {
+        newest = Math.max(day, newest);
+        oldestDay = Math.min(day, oldestDay);
+      }
+    }
+    if (hasRevision && newest - oldestDay >= horizon) {
+      pages.push(await olderShopRecords(campaignId, oldest));
+      break;
+    }
   }
-  return events;
+  return pages.reverse().flat();
 }
 
 export async function loadShopContext(campaignId: string): Promise<Omit<ShopContext, "places">> {
@@ -471,7 +496,12 @@ export async function callOffHold(campaignId: string, hold: Hold): Promise<void>
     campaign_id: campaignId,
     type: HOLD_ENDED_EVENT,
     summary: `Let ${hold.vendorLabel} put ${hold.name} back on the shelf. They kept the ${hold.deposit}eb.`,
-    data: { vendorId: hold.vendorId, itemId: hold.itemId, reason: "called_off" } as unknown as Json,
+    data: {
+      vendorId: hold.vendorId,
+      itemId: hold.itemId,
+      reason: "called_off",
+      ...(hold.receiptId && { holdId: hold.receiptId }),
+    } as unknown as Json,
   });
 }
 
@@ -574,9 +604,9 @@ async function checkout(
   const vendor = getVendor(input.vendorId);
   const request = input.requestId ?? crypto.randomUUID();
   const visit = input.visitId ?? request;
-  const [full, context, places] = await Promise.all([
+  const [full, events, places] = await Promise.all([
     getCampaign(campaignId),
-    loadShopContext(campaignId),
+    loadShopEvents(campaignId),
     loadPlaceStates(campaignId),
   ]);
   if (!full?.vitals) return refuse("Campaign not found.", "no_campaign");
@@ -588,8 +618,7 @@ async function checkout(
     return refuse(`You are not at ${vendor.label}.`, "not_here");
   if (
     place &&
-    (hasFlag(places[place] ?? startingState(place), "shut") ||
-      shopBarred(context.events, place, day))
+    (hasFlag(places[place] ?? startingState(place), "shut") || shopBarred(events, place, day))
   ) {
     return refuse(`${vendor.label} isn't serving you today.`, "closed");
   }
@@ -601,7 +630,7 @@ async function checkout(
     campaignId,
     day,
     eurobucks: cash,
-    context: { ...context, flags, places },
+    context: { events, flags, places },
     operatorRank: role?.info.abilityId === "operator" ? role.rank : 0,
   });
   if (holding) {
@@ -625,7 +654,7 @@ async function checkout(
   }
   if (holding && (item.layer === "staple" || item.panel))
     return refuse("That is not something they will put by.");
-  const charged = context.events.some(
+  const charged = events.some(
     (e) =>
       e.type === PURCHASE_EVENT &&
       (e.data as { visit?: string })?.visit === visit &&
@@ -656,7 +685,7 @@ async function checkout(
       home_place_key,
       cash,
       regulars: flagValue(flags, REGULARS_FLAG),
-      seq: context.events.reduce(
+      seq: events.reduce(
         (last, e) =>
           e.type === SHOP_SEEN_EVENT || e.type === SHOP_INTERESTS_EVENT
             ? last
@@ -669,7 +698,7 @@ async function checkout(
       ? {
           type: HOLD_PLACED_EVENT,
           data: deposit as unknown as Json,
-          summary: `${vendor.label} is holding ${item.name} through day ${deposit.until}. ${cost}eb down, ${heldBalance(deposit)}eb to pay.`,
+          summary: `${vendor.label} is holding ${deposit.name} through day ${deposit.until}. ${cost}eb down, ${heldBalance(deposit)}eb to pay.`,
         }
       : {
           type: PURCHASE_EVENT,
@@ -722,7 +751,12 @@ async function checkout(
       deal.events.push({
         type: HOLD_ENDED_EVENT,
         summary: `Collected ${pickup.name} from ${pickup.vendorLabel}.`,
-        data: { vendorId: vendor.id, itemId, reason: "bought" },
+        data: {
+          vendorId: vendor.id,
+          itemId,
+          reason: "bought",
+          ...(pickup.receiptId && { holdId: pickup.receiptId }),
+        },
       });
     if (quote.hot) {
       const pressure = await pressurePlan(

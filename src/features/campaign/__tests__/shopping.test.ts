@@ -93,8 +93,15 @@ vi.mock("@/lib/backend", () => ({
   }),
   listCampaignEvents: vi.fn(async () => ledgerEvents),
   // The shop reads its week back off the same ledger the purchases are written to.
-  listLatestCampaignEventsOfTypes: vi.fn(async (_c: string, types: readonly string[]) =>
-    ledger.filter((e) => types.includes(e.type)).map((e) => ({ type: e.type, data: e.data })),
+  listLatestCampaignEventsOfTypes: vi.fn(
+    async (_c: string, types: readonly string[], limit = 400, before: number | null = null) =>
+      ledger
+        .map((e, index) => ({ seq: index + 1, type: e.type, data: e.data }))
+        .filter((e) => types.includes(e.type) && (before === null || e.seq < before))
+        .slice(-limit),
+  ),
+  olderShopRecords: vi.fn(async (_c: string, before: number) =>
+    ledger.slice(0, before - 1).filter((e) => e.type === "hold_placed"),
   ),
   getCampaign: vi.fn(async () => ({
     campaign: { id: "c", day: clock.day, minute: clock.minute },
@@ -122,6 +129,8 @@ const {
   reloadWeapon,
   reloadableWeapons,
   stockedShelf,
+  loadShopEvents,
+  boughtThisWeek,
   sell,
   resoldAt,
   placeHold,
@@ -176,6 +185,31 @@ describe("the shelf as the character sees it", () => {
     const shelf = stockedShelf(shopStock({ vendor: GUNS, seed: "c", day: 1 }), 0);
     expect(shelf.length).toBeGreaterThan(0);
     expect(shelf.every((i) => !i.affordable)).toBe(true);
+  });
+});
+
+describe("busy campaigns", () => {
+  it("does not restock the last unit when its receipt moves off the newest page", async () => {
+    ledger.push({
+      type: "purchase",
+      summary: "",
+      data: { vendorId: "street@k3", day: 8, quantity: 1, itemId: "rabbit", kind: "gear" },
+    });
+    for (let i = 0; i < 420; i++)
+      ledger.push({ type: "shop_interests", summary: "", data: { needs: [] } });
+    const rows = await loadShopEvents("c");
+    expect(rows).toHaveLength(421);
+    expect(Object.values(boughtThisWeek(rows, "street@k3", 9))).toEqual([1]);
+  });
+  it("keeps sparse old history without fetching every old shop visit", async () => {
+    ledger.push({ type: "hold_placed", summary: "", data: { day: 1 } });
+    for (let i = 0; i < 500; i++)
+      ledger.push({ type: "shop_seen", summary: "", data: { day: i + 1 } });
+    ledger.push({ type: "haggle", summary: "", data: { day: 500 } });
+    const rows = await loadShopEvents("c");
+    expect(rows).toHaveLength(401);
+    expect(rows[0]!.type).toBe("hold_placed");
+    expect(rows.at(-1)?.type).toBe("haggle");
   });
 });
 

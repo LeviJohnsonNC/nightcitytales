@@ -682,8 +682,10 @@ function ItemDetail({
   const [bands, setBands] = useState<RangeBand[] | null>(null);
   // Armor-piercing comes by the ten or as one grenade, for the same money.
   const forms = item.kind === "ammunition" ? ammoForms(item.itemId) : [];
-  const [form, setForm] = useState<AmmoForm | undefined>(repeat?.form ?? forms[0]);
-  const choices = forms;
+  const [form, setForm] = useState<AmmoForm | undefined>(
+    repeat?.form ?? item.pickup?.form ?? forms[0],
+  );
+  const choices = item.pickup?.form ? [item.pickup.form] : forms;
   const card = findCard(item.itemId);
   const mark = stockMark(item);
   const stackable =
@@ -695,7 +697,7 @@ function ItemDetail({
     ...(form && { form }),
     ...(wear !== undefined && { wear }),
   });
-  const reserve = shop.payment.quote(item, { hold: true });
+  const reserve = shop.payment.quote(item, { hold: true, ...(form && { form }) });
   const total = quote.cost;
   const pay = async (deal: typeof quote) => {
     if (await shop.payment.submit(deal)) onBack();
@@ -998,9 +1000,9 @@ function ItemDetail({
                   Hold · {reserve.cost}eb down
                 </Button>
                 <p className="text-xs text-text-muted">
-                  {heldBalance(reserve.hold)}eb due through day {reserve.hold.until}.
-                  {reserve.after >= 0 && ` ${reserve.after}eb left. `}Cancel or miss it and they
-                  keep your deposit.
+                  {reserve.what} · {heldBalance(reserve.hold)}eb due through day{" "}
+                  {reserve.hold.until}.{reserve.after >= 0 && ` ${reserve.after}eb left. `}Cancel or
+                  miss it and they keep your deposit.
                 </p>
               </div>
             )}

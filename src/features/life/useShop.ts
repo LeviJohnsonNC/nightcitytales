@@ -480,7 +480,10 @@ export function useShop(
     outside: bundle?.homeRoom ? viewOver(districtOfPlace(homeOf(bundle).at)?.key) : undefined,
     boughtDog:
       context.data?.events.some(
-        (e) => e.type === "purchase" && (e.data as { itemId?: string })?.itemId === "dock",
+        (e) =>
+          e.type === "purchase" &&
+          (e.data as { vendorId?: string })?.vendorId === "home@h3" &&
+          (e.data as { itemId?: string })?.itemId === "dock",
       ) ?? false,
     haggleSetup,
     haggleOdds: haggleSetup ? opposedPercent(haggleSetup.base, haggleSetup.against) : null,

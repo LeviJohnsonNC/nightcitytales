@@ -64,13 +64,18 @@ export function shopQuote(
   const wanted =
     options.hold || !Number.isSafeInteger(options.quantity) ? 1 : Math.max(1, options.quantity!);
   const quantity = Math.min(wanted, item.left ?? wanted);
+  const got = boughtAs(kind, itemId, quantity, pickup?.form ?? options.form);
+  const what = got.form
+    ? ammoCount(itemId, got.form, got.quantity)
+    : (quantity > 1 ? quantity + "× " : "") + name;
   const hold = options.hold
     ? holdPlacedEventData({
         vendorId: vendor.id,
         vendorLabel: vendor.label,
         kind,
         itemId,
-        name,
+        name: what,
+        ...(got.form && { form: got.form }),
         price,
         deposit: holdDeposit(price),
         day,
@@ -78,10 +83,6 @@ export function shopQuote(
     : null;
   const cost = hold?.deposit ?? price * quantity;
   const saved = pickup || hold ? 0 : ((item.asking ?? price) - price) * quantity;
-  const got = boughtAs(kind, itemId, quantity, options.form);
-  const what = got.form
-    ? ammoCount(itemId, got.form, got.quantity)
-    : (quantity > 1 ? quantity + "× " : "") + name;
   const slot = slotFor(kind, itemId);
   const worn =
     kind === "armor" && !hold
