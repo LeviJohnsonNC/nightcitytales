@@ -21,7 +21,9 @@ const browser = await chromium.launch({
     "--ignore-gpu-blocklist",
   ],
 });
-const page = await browser.newPage();
+// Hold the same first frame through every costume change, including the
+// pocket contact. Keep the hands-free pose for inspecting deployed hardware.
+const page = await browser.newPage({ reducedMotion: "reduce" });
 await page.goto(`${base}/style`, { waitUntil: "networkidle" });
 const outfits = asked.length
   ? asked
@@ -48,10 +50,10 @@ for (const outfit of outfits)
           dressed({
             role: "solo",
             outfit,
-            manner: "steady",
+            manner: "loose",
             face: { ...BASE_FACE, ...face, frame },
           }),
-          "still",
+          "idle",
         );
         view.view(14, false, "neon", true);
         const picture = canvas.toDataURL("image/png");

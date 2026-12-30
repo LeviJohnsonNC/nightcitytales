@@ -72,6 +72,11 @@ follows the hair, and clothing and metal catch it differently. Shadows follow th
 jaw, hands, weapons and feet. Compare the same player at home and in a resumed
 fight on a physical phone before further camera or texture tuning.
 
+[Posture and movement](docs/character-poses/REVIEW.md) follows a weight shift from
+the boots through the hips and shoulders. Hands catch pockets and straps, come
+free for a walk and settle on furniture, instruments and weapons. Check the first
+step, an interrupted sit and the change from guard to aim in the same outfit.
+
 [Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
 gunfire. The moving board and seven homes show wear, weather and working fixtures.
 Follow a conversation at home or save a picture without the controls. The combat camera
