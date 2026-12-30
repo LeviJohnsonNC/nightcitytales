@@ -1004,7 +1004,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   useEffect(() => {
     if (!shopOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("[role=dialog]")) setShopOpen(false);
+      // Reduced motion can unmount the dialog before Escape reaches the window.
+      // Radix has already handled that key. Keep the shop open for the next one.
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=dialog]"))
+        setShopOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

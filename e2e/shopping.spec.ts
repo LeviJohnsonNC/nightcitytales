@@ -45,6 +45,25 @@ test("repeat a compatible refill in two taps from Life and recover a lost paymen
   await done();
 });
 
+test("one Escape leaves the refill, the next leaves the shop with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const done = await openLife(page, "place=d3&refill");
+  await browse(page);
+  const before = await brief(page);
+  const refill = button(page, /Refill.*20 rounds/);
+  await refill.click();
+  await expect(button(page, "Confirm refill · 20eb")).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(refill).toBeFocused();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Browse the counter")).toBeVisible();
+  expect(await brief(page)).toEqual(before);
+  await done();
+});
+
 test("follow a genuine Swap lead, ask what helps a friend, play Rabbit and leave with it", async ({
   page,
 }) => {
@@ -67,6 +86,26 @@ test("follow a genuine Swap lead, ask what helps a friend, play Rabbit and leave
   await browse(page);
   expect((await state(page)).inventory.filter((i) => i.item_id === "rabbit")).toHaveLength(1);
   await expect(page.locator(".counter-feature")).not.toContainText("Rabbit");
+  await done();
+});
+
+test("the Swap still trades after Marrow dies without putting him back behind the counter", async ({
+  page,
+}) => {
+  const done = await openLife(page, "place=g6&week=8&wallet=50&successor");
+  const tip = page.getByRole("complementary", { name: "Word around town" });
+  await expect(tip).toContainText("Rabbit");
+  await expect(tip).not.toContainText("Marrow");
+  await follow(page, /Visit The Swap/, /Still here · See Rabbit/);
+  await expect(page.locator(".counter-top")).not.toContainText("Marrow");
+  await expect(button(page, /Ask Marrow/)).toHaveCount(0);
+  await button(page, "Run it").click();
+  const bench = page.getByRole("dialog");
+  await expect(bench).toContainText(/coffee mug/);
+  await expect(bench).not.toContainText("Marrow");
+  await button(bench, /Review price/).click();
+  await expect(bench).not.toContainText("Marrow");
+  await expect(button(bench, "Buy · 50eb")).toBeEnabled();
   await done();
 });
 

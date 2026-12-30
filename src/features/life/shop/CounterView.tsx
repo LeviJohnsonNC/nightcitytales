@@ -753,7 +753,7 @@ function ItemDetail({
           <RangeLane itemId={item.itemId} shop={shop} />
         ) : (
           <>
-            <TestBench rabbit={item.itemId === "rabbit"} />
+            <TestBench rabbit={item.itemId === "rabbit"} named={!!shop.keeper} />
             <p className="text-sm text-cool">{fights || printed}</p>
           </>
         )}
@@ -809,7 +809,7 @@ function ItemDetail({
               )}
               <p className="text-base text-text">
                 {item.panel
-                  ? "Steve will build the table from this panel. You keep the transit number under glass."
+                  ? "The Shed will build the table from this panel. You keep the transit number under glass."
                   : piece.line}
               </p>
               {piece.does && (

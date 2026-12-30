@@ -3,7 +3,7 @@ import { RotateCcw } from "lucide-react";
 
 /** A little practical demonstration on the seller's bench. Only the drawing
  * moves. All of the rules below it are the same ones in the item card. */
-export function TestBench({ rabbit }: { rabbit: boolean }) {
+export function TestBench({ rabbit, named }: { rabbit: boolean; named: boolean }) {
   const [run, restart] = useState(0);
   const fill = useId();
   return (
@@ -15,8 +15,8 @@ export function TestBench({ rabbit }: { rabbit: boolean }) {
         role="img"
         aria-label={
           rabbit
-            ? "The battery clicks in. Rabbit races along the counter and hits Marrow’s mug."
-            : "Toggle spreads the feet and braces the panel. It shields either side."
+            ? "The battery clicks in. Rabbit races along the counter and hits a coffee mug."
+            : "The feet unfold and brace the panel. It shields either side."
         }
       >
         <defs>
@@ -120,9 +120,13 @@ export function TestBench({ rabbit }: { rabbit: boolean }) {
         <RotateCcw size={15} aria-hidden /> Replay
       </button>
       <p>
-        {rabbit
-          ? "Marrow clips in the battery. The crawler bolts straight into his mug. “That’s the third one.”"
-          : "Toggle sets it between you and the targets. He walks round to your side. “Now look who’s covered.”"}
+        {!named
+          ? rabbit
+            ? "A battery clicks into place. Rabbit races down the counter. A coffee mug never stood a chance."
+            : "The panel locks upright between you and the targets. It works just as well from the other side."
+          : rabbit
+            ? "Marrow clips in the battery. The crawler bolts straight into his mug. “That’s the third one.”"
+            : "Toggle sets it between you and the targets. He walks round to your side. “Now look who’s covered.”"}
       </p>
     </div>
   );

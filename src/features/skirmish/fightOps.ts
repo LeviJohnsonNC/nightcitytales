@@ -44,7 +44,7 @@ export async function recoverPanels(campaignId: string, panels: Salvage[]) {
       campaign_id: campaignId,
       id: first.encounterId,
       type: RECOVERED_EVENT,
-      summary: `Recovered ${panels.length === 1 ? "a Last Stop panel" : panels.length + " Last Stop panels"} from ${first.place} on day ${first.day}. Steve can make a table.`,
+      summary: `Recovered ${panels.length === 1 ? "a Last Stop panel" : panels.length + " Last Stop panels"} from ${first.place} on day ${first.day}. Steve’s Shed can make it into a table.`,
       data: { panels },
     });
   } catch (error) {

@@ -91,7 +91,7 @@ export function stockMark(item: StockedItem): StockMark | null {
     case "special":
       return { text: "One in the shop", title: "Only here, while it lasts.", tone: "theirs" };
     case "fixture":
-      return { text: "Steve’s own", title: "Steve keeps one until you take it home.", tone: "in" };
+      return { text: "On the floor", title: "Regular stock at the Shed.", tone: "in" };
     case "ordinary":
       return null;
     case "line":

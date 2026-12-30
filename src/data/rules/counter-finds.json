@@ -15,7 +15,7 @@
       "need": "pin",
       "name": "Rabbit",
       "cost": 50,
-      "description": "Marrow's wind-up decoy runs straight into a gunner's sights. Spend one action to break the pin on you or one companion you can see. Nobody moves. One use."
+      "description": "The wind-up decoy runs straight into a gunner's sights. Spend one action to break the pin on you or one companion you can see. Nobody moves. One use."
     },
     {
       "id": "last_stop",

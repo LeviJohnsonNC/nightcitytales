@@ -13,7 +13,7 @@ export type DetailMode = "review" | "demo" | "refill";
 export type Inspect = (item: StockedItem, trigger: HTMLElement, mode?: DetailMode) => void;
 
 function greeting(shop: ShopController, item?: StockedItem) {
-  if (shop.vendor.keeper && !shop.keeper) return shop.vendor.line;
+  if (shop.vendor.keeper && !shop.keeper) return "Someone else is minding the counter today.";
   if (item?.pickup) return "Right where I put it. Still got the tag on.";
   switch (shop.vendor.id) {
     case "home@h3":
@@ -52,7 +52,7 @@ function tag(item: StockedItem, shop: ShopController) {
 
 function shortLine(item: StockedItem) {
   if (item.panel)
-    return `Your panel from ${item.panel.place}, day ${item.panel.day}. Steve welds the legs on.`;
+    return `Your panel from ${item.panel.place}, day ${item.panel.day}. The Shed welds the legs on.`;
   if (item.pickup) return `${item.pickup.deposit}eb paid. Pick up by day ${item.pickup.until}.`;
   switch (item.itemId) {
     case "rabbit":
@@ -87,6 +87,7 @@ export function CounterStory({
   item: StockedItem;
   onOpen: Inspect;
 }) {
+  if (!shop.keeper) return null;
   const other = (id: string) =>
     shop.shelf.find((i) => i.available && i.itemId === id && id !== item.itemId);
   const alternative =
@@ -97,7 +98,7 @@ export function CounterStory({
     rabbit:
       "“Gunner’s got your friend pinned? Wind her up. For one second every eye in the room’s on her.” Marrow sets his mug well out of reach.",
     last_stop:
-      "“Look close. Next stop used to be my apartment.” Toggle puts his thumb on a cream dot. “If it holds, take it to Steve.”",
+      "“Look close. Next stop used to be my apartment.” Toggle puts his thumb on a cream dot. “If it holds, take it to the Shed.”",
     cab_light:
       "“My last fare was a tabby. Never paid.” He flips the switch under the lip. “You can run it yourself, too.”",
     dock: "Steve whistles through his teeth. Two metal ears spring up. “I tried a doorbell first. He liked the whistle better.”",
@@ -273,13 +274,15 @@ export function CounterTop({
 
 export function ShopScene({ shop }: { shop: ShopController }) {
   const v = shop.vendor;
-  return v.scene.length ? (
+  const scene =
+    v.keeper && !shop.keeper ? v.scene.filter((line) => !line.includes(v.keeper!.name)) : v.scene;
+  return scene.length ? (
     <details className="counter-setting">
       <summary>
         Look around {v.label}
         {shop.knowsYou ? " · They know you" : ""}
       </summary>
-      {v.scene.map((line) => (
+      {scene.map((line) => (
         <p key={line}>{line}</p>
       ))}
       {shop.keeper && <p>{shop.keeper.who}</p>}

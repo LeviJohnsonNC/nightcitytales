@@ -262,7 +262,7 @@ export function Aftermath({
             {panels.length === 1
               ? "Your Last Stop panel held."
               : panels.length + " Last Stop panels held."}{" "}
-            Steve at the Shed can turn {panels.length === 1 ? "it" : "each one"} into a table for{" "}
+            Steve’s Shed can turn {panels.length === 1 ? "it" : "each one"} into a table for{" "}
             {goodOf("last_stop_table")!.price}eb.
           </p>
         )}

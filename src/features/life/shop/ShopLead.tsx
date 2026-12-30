@@ -5,15 +5,18 @@ import { EVENT_WINDOW } from "@/lib/backend";
 import { DEFAULT_START } from "@/engine";
 import type { TravelModeRule } from "@/engine/geography";
 import type { TripRequest } from "@/engine/mapTravel";
+import { keeperOf } from "@/features/campaign/theDead";
 import { standingAt } from "@/features/campaign/favours";
 import { loadShopEvents, SHOP_EVENT_TYPES } from "@/features/campaign/shopping";
 import { checkLead, shopLead, type Lead } from "@/features/campaign/shopLead";
 import { liveRoleAbility } from "@/features/play/roleAbilityModel";
 import type { LifeBundle } from "../lifeBundleOps";
 
-function tip({ item }: Lead) {
-  if (item.panel) return `Steve can put legs on your panel from ${item.panel.place}.`;
+function tip({ item, vendor }: Lead, dead: LifeBundle["dead"]) {
+  const name = keeperOf(vendor, dead)?.name;
+  if (item.panel) return `${name ?? "They"} can put legs on your panel from ${item.panel.place}.`;
   if (item.forYou) return `You asked around. They’ve got ${item.name}.`;
+  if (!name) return `On the counter this week. ${item.name}.`;
   switch (item.itemId) {
     case "rabbit":
       return "Marrow says he’s got a wind-up way out of a pin.";
@@ -101,7 +104,8 @@ export function ShopLead({
       className="border-l-2 border-accent/70 pl-3 text-sm leading-relaxed"
     >
       <p>
-        <strong>{vendor.label}</strong> · {tip(offer)} <span className="num">{item.price}eb</span>
+        <strong>{vendor.label}</strong> · {tip(offer, bundle.dead)}{" "}
+        <span className="num">{item.price}eb</span>
       </p>
       <div className="flex flex-wrap items-center gap-x-3">
         <button

@@ -2611,7 +2611,7 @@
       "size": [0.75, 2.25, 1.25],
       "on": "floor",
       "want": "fun",
-      "line": "The good half. Steve wants to know you'll look after it.",
+      "line": "The good half. Somebody at the Shed wants to know you'll look after it.",
       "colors": ["#b3262e", "#1b1d22", "#2f8f86", "#e0a32e"],
       "uses": ["ride"],
       "sit": [[0, 0.35, 0.78]]
@@ -3119,7 +3119,7 @@
       "price": 50,
       "size": [1.08, 0.62, 0.57],
       "on": "floor",
-      "line": "Steve cut the feet off your barricade, kept the transit number and welded on four little legs.",
+      "line": "Your barricade, cut down at the Shed. Four welded legs and a transit number under glass.",
       "colors": ["#327b7d", "#bb6434", "#263044"],
       "holds": 0.57
     },
@@ -3131,7 +3131,7 @@
       "price": 1000,
       "size": [0.75, 0.75, 0.2],
       "on": "floor",
-      "line": "Built from a sedan, two door hinges and a brain Steve won't talk about. It wags.",
+      "line": "Built from a sedan, two door hinges and a brain nobody at the Shed will talk about. It wags.",
       "colors": ["#b3262e", "#2f8f86", "#e0a32e", "#23272f"],
       "glow": ["#35e0ff", "#5dff9b", "#ffb02e", "#ff3d7f"],
       "light": {

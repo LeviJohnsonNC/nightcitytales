@@ -44,6 +44,10 @@ if (!saved) {
   db.campaign.known_places = ["g6", "p4"];
   db.inventory.push(item("heavy_pistol", "weapon", "weapon"));
   if (args.has("armor")) db.inventory.push(item("leathers", "armor", "body", true));
+  if (args.has("successor"))
+    void live.setCampaignFlag(id, "the_dead", [
+      { id: "street@k3", name: "Marrow", at: "k3", known: true, day: 8 },
+    ]);
   if (args.has("regular"))
     void live.setCampaignFlag(id, "vendor_regulars", ["gun_shop@d3", "home@h3", "street@k3"]);
   if (args.has("furniture"))
