@@ -156,6 +156,22 @@ const talkedDown = (rows: readonly ClimbRow[], tries: readonly Tried[]): number 
     return !!last?.won && last.move !== "run" && last.move !== "strike";
   }).length;
 
+/** How many things somebody found out for themselves on a job, off the job's own rows. */
+export function foundOut(job: readonly ClimbRow[], missionId: string | null): number {
+  const story = storyOf(missionId);
+  // The first row of a job is what they set out knowing, which somebody else found out.
+  const [, ...moves] = job.filter((r) => r.type === LEDGER_EVENTS.jobMoved);
+  const did = new Set(
+    job.flatMap((r) =>
+      r.type === LEDGER_EVENTS.storyMoved ? (readStoryMoved(r.data)?.did ?? []) : [],
+    ),
+  );
+  return (
+    new Set(moves.flatMap((r) => readJobMoved(r.data)?.learned ?? [])).size +
+    (story?.steps.filter((s) => did.has(s.id) && s.roll && s.note).length ?? 0)
+  );
+}
+
 /** Everything that happened since the last points were given, one of each kind at most. */
 export function whatCounted(input: {
   rows: readonly ClimbRow[];
@@ -189,16 +205,7 @@ export function whatCounted(input: {
     .some((c) => c.how === "kept" && word.has(c.id));
   const settled = job.find((r) => r.type === LEDGER_EVENTS.jobSettled);
   const story = storyOf(missionOf(settled));
-  // The first row of a job is what they set out knowing, which somebody else found out.
-  const [, ...moves] = job.filter((r) => r.type === LEDGER_EVENTS.jobMoved);
-  const found =
-    rows.some((r) => r.type === "truth_found") ||
-    moves.some((r) => readJobMoved(r.data)?.learned?.length) ||
-    job
-      .flatMap((r) =>
-        r.type === LEDGER_EVENTS.storyMoved ? (readStoryMoved(r.data)?.did ?? []) : [],
-      )
-      .some((id) => story?.steps.some((s) => s.id === id && s.roll && s.note));
+  const found = rows.some((r) => r.type === "truth_found") || foundOut(job, missionOf(settled)) > 0;
   // Something nobody had written down, tried on a story and rolled.
   const own = new Set<string | undefined>(
     rows.flatMap((r) =>

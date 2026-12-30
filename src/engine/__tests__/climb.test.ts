@@ -277,7 +277,10 @@ describe("the deal", () => {
 });
 
 describe("everybody else's", () => {
-  const ROLES = ["fixer", "solo", "netrunner", "tech", "medtech"];
+  const ROLES = [
+    ...["fixer", "solo", "netrunner", "tech", "medtech"],
+    ...["rockerboy", "media", "lawman", "exec", "nomad"],
+  ];
   const ALL = [award(50), raise(5), award(50), raise(6), award(50), award(10), raise(7)];
   /** Everything somebody holds by Rank 7, taking the first of each pair or the second. */
   const climbed = (
@@ -312,7 +315,7 @@ describe("everybody else's", () => {
     }
     for (const way of waysAsMade("fixer", null))
       expect(CARD_IDS.filter((id) => cardOf(id).by === way)).toHaveLength(2);
-    expect(dealsTo("nomad")).toBe(false);
+    expect(dealsTo("nobody")).toBe(false);
   });
   it("comes one after another for somebody who got there before there were any", () => {
     for (const roleId of ROLES) {

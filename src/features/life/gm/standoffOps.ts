@@ -400,7 +400,11 @@ export async function endStandoff(
       if (input.move === "pay") {
         const price = payOff(fight, standoff.against, cash)!;
         if (!price.can) throw new Error(`They want ${price.ask}eb. You have ${cash}eb.`);
-        await settleStandoff(bundle, facing, { how: "pay", paid: price.ask });
+        await settleStandoff(bundle, facing, {
+          how: "pay",
+          paid: price.ask,
+          ...(price.free && { company: true as const }),
+        });
       } else await settleStandoff(bundle, facing, { how: input.move });
     }
   }

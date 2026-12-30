@@ -581,6 +581,13 @@ async function settle(
       ? gunsLeft(fight.fight, [...result.dead, ...result.down])
       : 0;
   const parts = guns * CARD_DOES.for_parts.each;
+  // What is gone out of their pockets was put back as the fight closed (`usedUp`).
+  const restocked =
+    bundle.cards.includes("in_the_trunk") &&
+    events.some((e) => {
+      const hit = e.type === LEDGER_EVENTS.attack ? readAttackEventData(e.data) : null;
+      return !!hit?.playerAttack && hit.attackStyle !== "melee";
+    });
   const after = fightAftermath({
     fight: fight.fight,
     result,
@@ -591,6 +598,9 @@ async function settle(
     day: bundle.clock.day,
     response: districtProfile(resolvePosition(fight.at)?.districtKey ?? "")?.response,
   });
+  // A Lawman writes it up as nothing, unless it was their own they were fighting.
+  const filed =
+    bundle.cards.includes("paperwork") && !fight.fight.against.some((f) => f.kind === "cop");
   // Whoever went down for the player and lived is in a bed for some days, on their feet at the
   // end of it or not. That is the end of this job for them too.
   const got = savedIn(result, events);
@@ -635,7 +645,10 @@ async function settle(
       wokeAt: describePosition(wokeAt),
       outside,
       room: whatTheRoomDid(events),
-      police: after.police,
+      police:
+        filed && after.police
+          ? "Somebody called it in, and the player had a word with whoever answered. Nobody is coming, and the police have it down as nothing."
+          : after.police,
       injury: hurtIn(events) ? bundle.injury : null,
     }),
     ...(sewn ? [`The player stitched themselves up: ${sewn} HP back.`] : []),
@@ -688,12 +701,26 @@ async function settle(
       data: { card: "for_parts", day: bundle.clock.day, amount: parts },
     });
   }
+  if (restocked)
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      type: "life_action",
+      summary: "There was more of all of it in the trunk. You are not a round short.",
+      data: { card: "in_the_trunk", day: bundle.clock.day },
+    });
   for (const { who, by } of after.marks.warmer) {
     const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === who);
     if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));
   }
   if (after.bodies) await addToTally(campaignId, { bodies: after.bodies });
-  await cityNotices(bundle, after.reports, bundle.clock.day);
+  await cityNotices(bundle, after.reports, bundle.clock.day, filed);
+  if (filed && after.police)
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      type: "life_action",
+      summary: "You did the paperwork yourself. As far as the police know, there was no fight.",
+      data: { card: "paperwork", day: bundle.clock.day },
+    });
   const broker = bundle.hook?.offer.brokerKey;
   if (after.deaths.some((d) => d.id === broker))
     await passOnHook(bundle, "The person offering it is dead.");
@@ -791,6 +818,13 @@ export async function settleStandoff(
   });
   if (after.cash)
     await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks - after.cash });
+  if (over.how === "pay" && over.company)
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      type: "life_action",
+      summary: `You put ${over.paid}eb down as a business lunch.`,
+      data: { card: "expenses", day: clock.day, amount: over.paid },
+    });
   for (const { who, by } of after.marks.warmer) {
     const npc = bundle.npcs.find((n) => keyOf(n) === who);
     if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));

@@ -4,6 +4,7 @@
  * holds them to it, reads how it ended and says what losing costs. The figures are
  * life-fight.json, a house rule from end to end. Pure. Where everybody stands is
  * `lifeFightScene.ts`, which nothing the ledger reads may import. */
+import climb from "@/data/rules/climb.json";
 import data from "@/data/rules/life-fight.json";
 import type { CombatGoal } from "./combatGoal";
 import type { FightGround } from "./outdoors";
@@ -63,6 +64,11 @@ export type LifeFight = {
   patient?: true;
   /** One of them leaves once a Solo has told them how it ends, even unconvinced (`count_them_off`). */
   counted?: true;
+  /** Anybody there who knows the player and has nothing against them is with them
+   * (`with_the_band`). */
+  band?: true;
+  /** The company pays, if anybody is paid off (`expenses`). */
+  expenses?: true;
   /** A friend who was not there and came because the player called them (`friend_came`). They
    * are one of `others`, and nobody asks how they feel about it tonight. */
   called?: string;
@@ -101,7 +107,11 @@ export function stepsIn(
   const warm =
     fight.others.find((p) => p.id === fight.called) ??
     fight.others
-      .filter((p) => (feelings[p.id] ?? 0) >= disposition)
+      .filter((p) =>
+        fight.band
+          ? feelings[p.id]! >= climb.cards.with_the_band.least
+          : (feelings[p.id] ?? 0) >= disposition,
+      )
       .sort((a, b) => feelings[b.id]! - feelings[a.id]!)[0];
   return warm ? { ...warm, kind: (armed(fight) ? gun : unarmed) as FighterKind } : null;
 }

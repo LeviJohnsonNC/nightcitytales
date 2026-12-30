@@ -1,8 +1,8 @@
 # Leveling up, all the way up
 
 A plan, written 2026-12-30 at the owner's request and revised the same day after a critical review. **Part 1 is built** and waits for
-the owner to play it ([what came of it](#part-1-as-built)). So is [the first half of part 2](#part-2-the-first-half-as-built). The
-rest of part 2 and part 3 are not. The tables of what is wrong are from before, at
+the owner to play it ([what came of it](#part-1-as-built)). So is part 2, in [two](#part-2-the-first-half-as-built)
+[halves](#part-2-the-second-half-as-built). Part 3 is not. The tables of what is wrong are from before, at
 `c4b4b8f5`.
 
 ## What it is for
@@ -197,7 +197,7 @@ other five. For each Role, one card changes the move and one works outside a fig
 ### Part 2, the first half, as built
 
 Built 2026-12-30, before the owner had played part 1, on their word. Solo, Netrunner, Tech and Medtech have their two cards, and each way
-to play has a second one. The Rockerboy, Media, Lawman, Exec and Nomad are next, and until then their Ranks wait and none are lost.
+to play has a second one. The other five Roles came [after it](#part-2-the-second-half-as-built).
 
 | Card                  | Whose      | What it does                                                                    |
 | --------------------- | ---------- | ------------------------------------------------------------------------------- |
@@ -248,6 +248,48 @@ have all three. To get there, what somebody does now counts before how they said
 thing while there is another.
 
 **Not checked:** the signed-in game, a phone, how any of it feels, and most of the way-to-play cards on the board with the eye.
+
+### Part 2, the second half, as built
+
+Built 2026-12-30, on the owner's word. Every Role now has its two cards.
+
+| Card                  | Whose     | What it does                                                                                |
+| --------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| **Front row**         | Rockerboy | Anybody within 3 metres of the wall of noise loses their next turn                          |
+| **With the band**     | Rockerboy | Anybody they know with nothing against them comes on a job for free, and steps into a fight |
+| **On camera**         | Media     | While they are live, anybody under half their HP runs for the way out, paid to stay or not  |
+| **Exclusive**         | Media     | When a job is over, 50eb for everything they found out on it                                |
+| **Round the back**    | Lawman    | Backup comes in right behind them, and not by the street door                               |
+| **Paperwork**         | Lawman    | No fight brings the police down on them, unless it was the police they fought               |
+| **Notice period**     | Exec      | Whoever is bought out takes one shot at the nearest of the others on the way out            |
+| **On expenses**       | Exec      | Once on every job, the company pays when they pay somebody off before a fight               |
+| **Get in**            | Nomad     | In the way of the car, or right beside it, they get in, and get out where it stops          |
+| **More in the trunk** | Nomad     | When a fight is over, every round fired and every grenade thrown is back in their pockets   |
+
+No new buttons, no migration, and the narrator's prompt is as it was.
+
+**With one**, won out of 100 without and with it, at Rank 5 and STAT + Skill 13, 100 fights each:
+
+| Card           | How    | Three gangers | Four armed | An enemy, second time | An enemy, third time | Comes up |
+| -------------- | ------ | ------------- | ---------- | --------------------- | -------------------- | -------- |
+| Front row      | Rifle  | 93, 93        | 6, 2       | 72, 76                | 47, 41               | 10 in 10 |
+|                | Pistol | 98, 100       | 16, 25     | 88, 88                | 60, 68               |          |
+| On camera      | Rifle  | 92, 94        | 0, 3       | 59, 68                | 19, 20               | 4 to 8   |
+|                | Pistol | 98, 99        | 6, **18**  | 69, **82**            | 37, 33               |          |
+| Round the back | Rifle  | 100, 100      | 58, 51     | 93, 97                | 70, 70               | 10 in 10 |
+|                | Pistol | 100, 100      | 67, 66     | 98, 100               | 82, 88               |          |
+| Notice period  | Rifle  | 95, 98        | 62, 69     | 99, 100               | 80, 89               | 8 to 10  |
+|                | Pistol | 100, 99       | 88, 95     | 100, 100              | 96, 97               |          |
+| Get in         | Rifle  | 100, 100      | 62, 64     | 99, 99                | 91, 87               | 4 in 10  |
+|                | Pistol | 100, 100      | 75, 73     | 99, 100               | 97, 92               |          |
+
+- **Three were cut down to get there.** The noise reached 6 metres, the officers stood next to them, and whoever was paid took their
+  best shot at anybody. Those won well over 10 in 100 more against four armed people.
+- **On camera is 2 and 3 over the line** twice, with a pistol. A Media wins the fewest fights of these five by a long way.
+- **How often the five outside a fight come up is not measured.** On expenses needs a job, a standoff and people who take money, and
+  never works on somebody who means to kill. Exclusive needs something found out, so a job done with a gun alone sells nothing.
+
+**Not checked:** the signed-in game, a phone, and how any of it feels.
 
 ### Part 3: the top, and past it
 

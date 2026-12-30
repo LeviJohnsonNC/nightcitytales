@@ -6,7 +6,7 @@ import { rollDie } from "../dice";
 import { centreOf, tileKey, tileOf, tilesFor, type Tile } from "../grid";
 import type { RNG } from "../types";
 import { planFor, WRECKS } from "./foes";
-import { isOut } from "./nerve";
+import { filmed, isOut } from "./nerve";
 import { groundOf } from "./ground";
 import { burnable, dangersOf, firesIn, metal } from "./dangers";
 import { beside, gradeOf, metresOf, rollDamage, shotOdds, soak, strikeOdds } from "./odds";
@@ -29,7 +29,7 @@ import {
   type PersonId,
   type Way,
 } from "./rules";
-import { byCard, CARDS, headsUp, holds } from "./cards";
+import { byCard, CARDS, firstTime, headsUp, holds } from "./cards";
 import { barEnds, bossEnds, crown, goOffOmens, hitTheBox, lastBar, letGo, nextBar } from "./bosses";
 import { reckon } from "./goals";
 import { blast, choke } from "./grenades";
@@ -890,6 +890,7 @@ export class Turn {
   }
   /** Out, as fast as they can, past whoever is waiting for them to move. */
   flee(who: Fighter, path: Tile[]) {
+    if (filmed(this.state, who)) firstTime(this, "on_camera", who.id);
     who.broken = !who.runs;
     who.watching = 0;
     this.rattle(who);

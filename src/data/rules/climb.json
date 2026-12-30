@@ -145,6 +145,60 @@
       "does": "Walk away from a fight, and you get back half of what it took out of you.",
       "share": 0.5
     },
+    "front_row": {
+      "name": "Front row",
+      "by": "rockerboy",
+      "does": "Anybody within 3 metres of your wall of noise loses their next turn.",
+      "metres": 3
+    },
+    "with_the_band": {
+      "name": "With the band",
+      "by": "rockerboy",
+      "does": "Anybody you know who has nothing against you will come on a job for free, and step into a fight beside you.",
+      "least": 0
+    },
+    "on_camera": {
+      "name": "On camera",
+      "by": "media",
+      "does": "While you are live, anybody badly hurt runs for the way out.",
+      "share": 0.5
+    },
+    "exclusive": {
+      "name": "Exclusive",
+      "by": "media",
+      "does": "When a job is over you sell the story, for 50eb for everything you found out on it.",
+      "each": 50
+    },
+    "round_the_back": {
+      "name": "Round the back",
+      "by": "lawman",
+      "does": "Your backup comes in right behind them, and not by the street door."
+    },
+    "paperwork": {
+      "name": "Paperwork",
+      "by": "lawman",
+      "does": "No fight of yours brings the police down on you, unless it was the police you fought."
+    },
+    "notice_period": {
+      "name": "Notice period",
+      "by": "exec",
+      "does": "Whoever you buy out takes one shot at one of the others on the way out."
+    },
+    "expenses": {
+      "name": "On expenses",
+      "by": "exec",
+      "does": "Once on every job, the company pays when you pay somebody off before a fight."
+    },
+    "get_in": {
+      "name": "Get in",
+      "by": "nomad",
+      "does": "Be in the way of your car or right beside it, and you get in, and get out where it stops."
+    },
+    "in_the_trunk": {
+      "name": "More in the trunk",
+      "by": "nomad",
+      "does": "When a fight is over, every round you fired and every grenade you threw is back in your pockets."
+    },
     "heads_down": {
       "name": "Heads down",
       "by": "far",

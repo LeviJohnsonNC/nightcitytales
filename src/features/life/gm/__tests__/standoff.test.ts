@@ -3,7 +3,15 @@
  * is scripted; everything between is the shipping code. */
 import { cardTakenEventData } from "@/engine/ledger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { centreOf, lifeFightExit } from "@/engine";
+import {
+  centreOf,
+  generateJob,
+  jobFile,
+  OPEN_BEAT,
+  lifeFightExit,
+  stepsIn,
+  type CardId,
+} from "@/engine";
 import { SKIRMISH } from "@/engine/skirmish";
 import { readLifeFightMarks } from "@/engine/ledger";
 import type { Ground } from "../../__tests__/fightHarness";
@@ -78,11 +86,12 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 }));
 
 const { liveTurn, loadLife } = await import("../../lifeOps");
-const { pendingFight, startLifeFight } = await import("../gmFightOps");
+const { feelingsOf, pendingFight, startLifeFight } = await import("../gmFightOps");
 const { commitStandoffRoll, endStandoff, readStandoffIdea, standoffCheck, standoffOwn } =
   await import("../standoffOps");
 const { rollPendingCheck, previewPendingCheck } = await import("@/features/play/rollCheck");
 const { pendingChecksFrom } = await import("@/features/play/checkPrompt");
+const { moveWords } = await import("../../standoffWords");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { resume, savedFight } = await import("@/features/skirmish/fightState");
 
@@ -260,6 +269,72 @@ describe("getting out of a fight on a roll", () => {
     const live = (await loadLiveEncounter())!;
     // What they hold goes into the fight with them, and is kept with it.
     expect(resume(live, savedFight(live)!).cards).toEqual(["one_more_word"]);
+  });
+
+  const holding = (took: CardId) =>
+    db.events.push({
+      ...{ id: `card-${took}`, campaign_id: CAMPAIGN_ID, summary: "", beat_id: null, seq: 0 },
+      ...{ type: "card_taken", data: cardTakenEventData({ rank: 5, took, left: "next" }) },
+      created_at: "",
+    } as never);
+  it("is on the company once a job, and never off one", async () => {
+    holding("expenses");
+    await stop();
+    expect((await facing()).now.fight.expenses).toBeUndefined();
+
+    // The first seed whose job is one played in Life.
+    const mission = Array.from({ length: 3000 }, (_, seed) => generateJob(seed + 1)).find((m) =>
+      jobFile(m),
+    )!;
+    const onJob = () => {
+      db.campaign.phase = "job";
+      db.campaign.current_mission_id = mission.id;
+      db.missions = [
+        {
+          ...{ mission_id: db.campaign.current_mission_id, status: "active" },
+          ...{ current_beat_id: OPEN_BEAT, completed_beats: [] },
+        } as never,
+      ];
+      db.events.push({
+        ...{ id: `start-${db.events.length}`, campaign_id: CAMPAIGN_ID, summary: "" },
+        ...{ beat_id: null, seq: db.events.length + 1, type: "mission_started" },
+        ...{
+          data: { missionId: db.campaign.current_mission_id, brokerKey: "wakako", payout: 500 },
+        },
+        created_at: "",
+      } as never);
+    };
+    db = freshDb({ location: "g2", eurobucks: 0 });
+    ground = { scene: null, fight: null };
+    holding("expenses");
+    onJob();
+    await stop();
+    const { bundle, now } = await facing();
+    expect(now.fight.expenses).toBe(true);
+    expect(moveWords("pay", { ...now, job: bundle.job }, 0, "")).toMatchObject({
+      can: true,
+      says: expect.stringContaining("the company pays"),
+    });
+    turns = [said({ scene: "They count it." })];
+    await end("pay");
+    expect(db.vitals.eurobucks).toBe(0);
+    expect(told()).toContain("on expenses");
+    await stop();
+    expect((await facing()).now.fight.expenses).toBeUndefined();
+  });
+
+  it("has anybody they know on the side of a Rockerboy, liked much or not", async () => {
+    for (const has of [false, true]) {
+      db = freshDb({ location: "g2", eurobucks: 200 });
+      ground = { scene: null, fight: null };
+      const [gio] = db.npcs;
+      db.npcs = [{ ...gio!, npc_id: "gio", name: "Gio", disposition: 0, status: "alive" }];
+      if (has) holding("with_the_band");
+      await stop();
+      const { bundle, now } = await facing();
+      const friend = stepsIn(now.fight, feelingsOf(bundle.npcs, bundle.clock.day));
+      expect(friend?.id ?? null).toBe(has ? "gio" : null);
+    }
   });
 
   it("loses one of them to a Solo who counts them off, whether it worked or not", async () => {

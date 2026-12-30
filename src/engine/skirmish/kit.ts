@@ -267,11 +267,56 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       if (!action.at) return "Pick where it stops.";
       if (upstairs(state)) return "Not up here.";
       return ridePath(state, action.at)
-        ? ridePath(state, action.at)!.some((t) => tileKey(t) === tileKey(you.tile))
+        ? inItsWay(state, action.at) && !getsOut(state, action.at)
           ? "You're standing in the way."
           : null
         : "It can't get there.";
   }
+}
+/** Whether the player is standing where it comes through. */
+export const inItsWay = (state: Skirmish, at: Tile): boolean =>
+  !!ridePath(state, at)?.some((t) => tileKey(t) === tileKey(youIn(state).tile));
+/** Whether it goes right by them, near enough to get in. */
+export const inReach = (state: Skirmish, at: Tile): boolean =>
+  !!ridePath(state, at)?.some(
+    (t) => tileKey(t) === tileKey(youIn(state).tile) || beside(t, youIn(state).tile),
+  );
+/** Where somebody who got into it gets out: right beside where it stops, on the side the fewest
+ * of them have a clear shot at. Nobody else can. */
+export function getsOut(state: Skirmish, at: Tile): Tile | null {
+  if (!holds(state, "get_in")) return null;
+  const ground = groundOf(state.arena, state.cover);
+  const crossed = new Set(ridePath(state, at)?.map(tileKey));
+  const taken = new Set(
+    state.order.flatMap((id) => {
+      const f = state.fighters[id]!;
+      return f.down || f.id === "you" ? [] : [tileKey(f.tile)];
+    }),
+  );
+  const { width, height } = state.arena.extent;
+  // The two squares it is left standing on are between the player and whoever is past them.
+  const car = [at, { col: at.col + 1, row: at.row }];
+  const open = (t: Tile) =>
+    standing(state, "them").filter(
+      (f) =>
+        sees(ground, t, f.tile) &&
+        shieldFrom(ground, t, f.tile).level === "none" &&
+        Math.sign(f.tile.row - at.row) !== Math.sign(at.row - t.row),
+    ).length;
+  return (
+    [-1, 1]
+      .flatMap((side) => car.map((c) => ({ col: c.col, row: c.row + side })))
+      .filter(
+        (t) =>
+          t.row >= 0 &&
+          t.row < height / 2 &&
+          t.col < width / 2 &&
+          !crossed.has(tileKey(t)) &&
+          !taken.has(tileKey(t)) &&
+          !ground.blocked.has(tileKey(t)),
+      )
+      .sort((a, b) => open(a) - open(b))[0] ?? null
+  );
 }
 /** Somewhere no car is getting to. */
 const upstairs = (state: Skirmish) => state.arena.environment?.outdoors?.ground === "rooftop";
@@ -376,21 +421,24 @@ export function doRole(turn: Turn, action: Role) {
       const { officers: many, officer } = ownMove(state, "lawman");
       const { hp, armor, skill } = officer;
       const been = state.order.filter((id) => state.fighters[id]!.role === "officer").length;
+      const back = !!behind(turn);
       const officers = Array.from({ length: many }, (_, i) => {
-        const at = turn.near(state.street)[0]!;
+        const at = behind(turn) ?? turn.near(state.street)[0]!;
         const one = person(i % 2 ? "reyes" : "boyd", `officer_${been + i + 1}`, at, "you");
         turn.join({ ...one, hp, hpMax: hp, armor, skill });
         return { id: one.id, at };
       });
-      turn.say({ type: "backup", id: you.id, officers });
+      if (back) byCard(turn, "round_the_back");
+      turn.say({ type: "backup", id: you.id, officers, ...(back && { back: true as const }) });
       break;
     }
     case "exec": {
       spend();
       const field = walkTo(state, foe.tile);
       const path = pathTo(field, state.door) ?? [foe.tile];
+      const earned = holds(state, "notice_period") && onTheWayOut(turn, foe);
       foe.down = foe.gone = true;
-      turn.say({ type: "paid", id: you.id, targetId: foe.id, path });
+      turn.say({ type: "paid", id: you.id, targetId: foe.id, path, ...(earned && { earned }) });
       turn.free(foe.id);
       turn.check();
       break;
@@ -410,6 +458,43 @@ export function catchesIt(state: Skirmish, foe: Fighter, how: "jam" | "blind"): 
       .filter((f) => (how === "jam" ? f.guns.length > 0 && !f.trouble : !f.dazed))
       .sort((a, b) => off(a) - off(b))[0] ?? null
   );
+}
+/** Somewhere open on the far side of whoever is furthest off, for a Lawman whose people know the
+ * way round. */
+function behind(turn: Turn): Tile | null {
+  const { state, you } = turn;
+  if (!holds(state, "round_the_back")) return null;
+  const [last] = standing(state, "them").sort(
+    (a, b) => metresOf(b.tile, you.tile) - metresOf(a.tile, you.tile),
+  );
+  if (!last) return null;
+  const far = metresOf(last.tile, you.tile);
+  const walk = walkTo(state, last.tile);
+  const clear = (t: Tile) => Math.min(...standing(state, "them").map((f) => metresOf(t, f.tile)));
+  // Not on top of anybody, where there is the room not to be.
+  return (
+    turn
+      .near(last.tile)
+      .filter((t) => metresOf(t, you.tile) > far && walk.has(tileKey(t)))
+      .sort((a, b) => Math.abs(clear(a) - BACK) - Math.abs(clear(b) - BACK))[0] ?? null
+  );
+}
+/** How many metres off they would like to be from the nearest of them. */
+const BACK = 5;
+/** One at whichever of the others is nearest to them. They have been paid. */
+function onTheWayOut(turn: Turn, foe: Fighter): boolean {
+  const { state } = turn;
+  const gun = foe.trouble ? null : gunIn(foe);
+  if (!gun || gunOf(gun).stream) return false;
+  const next = standing(state, "them")
+    .filter((f) => f !== foe)
+    .filter((f) => shotOdds(state, foe, f, { reaction: true }))
+    .sort((a, b) => metresOf(a.tile, foe.tile) - metresOf(b.tile, foe.tile))[0];
+  if (!next) return false;
+  turn.say({ type: "offer", id: turn.you.id, targetId: foe.id });
+  byCard(turn, "notice_period", foe.id);
+  turn.fire(foe, next, { reaction: true });
+  return true;
 }
 /** Whether a Solo would be doing it with what is in their other hand. */
 export const byHandNow = (state: Skirmish): boolean =>
@@ -442,6 +527,7 @@ function oneAfterAnother(turn: Turn) {
 function noise(turn: Turn) {
   const { state, you } = turn;
   const { squares, damage } = ownMove(state, "rockerboy");
+  const row = holds(state, "front_row") ? frontRow(state).map((f) => f.id) : [];
   const hit = heardBy(state).map((f) => {
     const ground = groundOf(state.arena, state.cover);
     const from = f.tile;
@@ -468,17 +554,36 @@ function noise(turn: Turn) {
     // A machine has nothing to deafen. It is thrown off all the same.
     if (flies(f)) turn.stagger(f, you.tile, false);
     else turn.trouble(f, "deaf");
+    if (!row.includes(id) || f.down) continue;
+    firstTime(turn, "front_row", id);
+    turn.stagger(f, you.tile, false);
   }
 }
+/** Whoever is near enough to a wall of noise to be put on their knees by it. */
+export const frontRow = (state: Skirmish): Fighter[] =>
+  heardBy(state).filter(
+    (f) => !flies(f) && metresOf(youIn(state).tile, f.tile) <= CARDS.front_row.metres,
+  );
 /** It comes through the wall, goes over whatever is there, and stays where it stops. */
 function ride(turn: Turn, at: Tile) {
   const { state, you } = turn;
   const path = ridePath(state, at)!;
+  const out = inReach(state, at) ? getsOut(state, at) : null;
+  const from = you.tile;
+  if (out) {
+    byCard(turn, "get_in");
+    // Off the floor for as long as it takes, so that it goes over everybody but them.
+    you.tile = out;
+    if (you.pinnedBy) turn.free(you.pinnedBy);
+  }
   const cover = path.flatMap((t) => {
     const piece = turn.piece(t);
     return (piece && turn.breakCover(piece.id, 999, you)) ?? [];
   });
-  const under = path.flatMap((t) => turn.at(t) ?? []);
+  const under = path.flatMap((t) => {
+    const f = turn.at(t);
+    return f && f.id !== "you" ? [f] : [];
+  });
   const hit = under.map((f) => {
     const damage = soak(turn.between(ownMove(state, "nomad").damage), f.armor);
     turn.hurt(f, damage, you);
@@ -490,7 +595,7 @@ function ride(turn: Turn, at: Tile) {
     f.tile = to;
     return { id: f.id, damage, hp: f.hp, to };
   });
-  turn.say({ type: "ride", id: you.id, path, hit, cover });
+  turn.say({ type: "ride", id: you.id, path, hit, cover, ...(out && { got: { from, to: out } }) });
   // What is left of it is something to hide behind.
   const piece = (i: number): CoverPiece => {
     const c = centreOf({ col: at.col + i, row: at.row });

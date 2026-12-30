@@ -1,12 +1,14 @@
 /** Who has had enough of it, and which way they go. */
 import { pathTo, tileKey, type Tile } from "../grid";
+import { isPuppet } from "./bosses";
+import { CARDS, holds } from "./cards";
 import { gunOf, SKIRMISH } from "./rules";
 import type { Fighter, Plan, Skirmish } from "./types";
-import { kindOfFoe, reachOf, standing, youIn } from "./who";
+import { flies, kindOfFoe, reachOf, standing, youIn } from "./who";
 
 /** Whether somebody has lost their stomach for it. Once it is gone it does not come back. */
 export function shaken(state: Skirmish, who: Fighter): boolean {
-  if (who.broken) return true;
+  if (who.broken || filmed(state, who)) return true;
   const nerve = kindOfFoe(who)?.nerve;
   if (!nerve || who.side !== "them" || who.turned || !state.exit) return false;
   const { unarmed, alone } = SKIRMISH.nerve;
@@ -17,6 +19,18 @@ export function shaken(state: Skirmish, who: Fighter): boolean {
   const last = others && standing(state, "them").length === 1;
   return who.hp < who.hpMax * nerve * (looking ? unarmed : 1) * (last ? alone : 1);
 }
+
+/** Badly hurt with the whole city watching, which nobody stays for: paid to or not. */
+export const filmed = (state: Skirmish, who: Fighter): boolean =>
+  state.lit > 0 &&
+  holds(state, "on_camera") &&
+  who.side === "them" &&
+  !who.turned &&
+  !who.boss &&
+  !flies(who) &&
+  !isPuppet(who) &&
+  !!state.exit &&
+  who.hp < who.hpMax * CARDS.on_camera.share;
 
 /** The nearest way out, and as far toward it as two actions of running go. */
 export function flight(state: Skirmish, who: Fighter): Plan | null {

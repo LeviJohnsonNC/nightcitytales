@@ -1873,6 +1873,8 @@ function readLifeFight(value: unknown): LifeFight | null {
     ...(d["typed"] === true && { typed: true as const }),
     ...(d["patient"] === true && { patient: true as const }),
     ...(d["counted"] === true && { counted: true as const }),
+    ...(d["band"] === true && { band: true as const }),
+    ...(d["expenses"] === true && { expenses: true as const }),
     ...(num(d["feud"]) && { feud: num(d["feud"])! }),
   };
 }

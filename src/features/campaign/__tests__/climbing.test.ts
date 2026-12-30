@@ -183,14 +183,14 @@ describe("a campaign from before", () => {
   });
 });
 
-describe("a Role with no cards yet", () => {
-  it("has the Rank, and is owed the rest", async () => {
+describe("the last five Roles", () => {
+  it("are owed the card for the Rank they have", async () => {
     Object.assign(db.character.character, { role: "nomad" });
     db.character.roleAbility = { rank: 4, ability_id: "moto" } as never;
     settle();
     expect(await load()).toMatchObject({
       climb: { rank: 5 },
-      hand: { owed: [], next: null, waiting: 1 },
+      hand: { owed: [{ rank: 5, cards: [{ id: "get_in" }, {}] }], waiting: 0 },
     });
   });
 });

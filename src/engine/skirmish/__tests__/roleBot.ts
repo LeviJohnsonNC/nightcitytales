@@ -3,9 +3,11 @@
 import { tilesFor } from "../../grid";
 import {
   beside,
+  CARDS,
   catchesIt,
   foesInView,
   heardBy,
+  inItsWay,
   metresOf,
   reachOf,
   refusal,
@@ -72,8 +74,19 @@ export function roleMove(s: Skirmish): SkirmishAction | null {
       );
       return to ? can({ kind: "move", to: to.tile }) : null;
     }
-    case "rockerboy":
+    case "rockerboy": {
+      // Up to the front of the stage first, for somebody who has a reason to be there.
+      const near = (t: { col: number; row: number }) =>
+        foes.filter((f) => metresOf(f.tile, t) <= CARDS.front_row.metres).length;
+      if (s.cards?.includes("front_row") && !s.moved && s.actions > 1) {
+        const to = most(
+          [...reachOf(s, you, 1).values()].filter((r) => r.cost),
+          (r) => near(r.tile) - r.cost * 0.01,
+        );
+        if (to && near(to.tile) > near(you.tile)) return can({ kind: "move", to: to.tile });
+      }
       return heardBy(s).length >= Math.min(2, foes.length) ? can(role()) : null;
+    }
     case "media":
       return foes.length > 1 ? can(role()) : null;
     case "lawman":
@@ -108,11 +121,27 @@ export function roleMove(s: Skirmish): SkirmishAction | null {
     case "nomad": {
       const hits = (path: { col: number; row: number }[]) =>
         foes.filter((f) => path.some((t) => t.col === f.tile.col && t.row === f.tile.row)).length;
-      const at = most(
-        tilesFor(s.arena).filter((t) => hits(ridePath(s, t) ?? []) && can(role({ at: t }))),
-        (t) => hits(ridePath(s, t)!),
+      const rows = tilesFor(s.arena).filter((t) => hits(ridePath(s, t) ?? []));
+      const best = (list: typeof rows) => most(list, (t) => hits(ridePath(s, t)!));
+      const at = best(rows.filter((t) => can(role({ at: t }))));
+      // Out of the road first, for a car that would get more of them.
+      const row = s.special
+        ? best(
+            rows.filter(
+              (t) =>
+                inItsWay(s, t) &&
+                !can(role({ at: t })) &&
+                hits(ridePath(s, t)!) > (at ? hits(ridePath(s, at)!) : 0),
+            ),
+          )
+        : undefined;
+      if (at && (!row || s.moved || s.actions < 2)) return role({ at });
+      if (!row || s.moved || s.actions < 2) return null;
+      const aside = most(
+        [...reachOf(s, you, 1).values()].filter((r) => r.cost && r.tile.row !== row.row),
+        (r) => -r.cost,
       );
-      return at ? role({ at }) : null;
+      return aside ? can({ kind: "move", to: aside.tile }) : null;
     }
   }
 }

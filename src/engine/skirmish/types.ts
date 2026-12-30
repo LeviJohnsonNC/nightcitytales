@@ -537,8 +537,10 @@ export type SkirmishEvent =
   | { type: "noise"; id: string; hit: (Hurt & { to: Tile | null })[] }
   | { type: "live"; id: string }
   | { type: "dark" }
-  | { type: "backup"; id: string; officers: { id: string; at: Tile }[] }
-  | { type: "paid"; id: string; targetId: string; path: Tile[] }
+  | { type: "backup"; id: string; officers: { id: string; at: Tile }[]; back?: true }
+  /** The money, before what they do for it. */
+  | { type: "offer"; id: string; targetId: string }
+  | { type: "paid"; id: string; targetId: string; path: Tile[]; earned?: true }
   | {
       type: "ride";
       id: string;
@@ -546,6 +548,8 @@ export type SkirmishEvent =
       path: Tile[];
       hit: (Hurt & { to: Tile })[];
       cover: Broken[];
+      /** Whoever called it got in on the way past, and out where it stopped. */
+      got?: { from: Tile; to: Tile };
     }
   // What only one of them does.
   | { type: "mark"; id: string; targetId: string }

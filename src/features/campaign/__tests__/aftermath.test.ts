@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cardTakenEventData } from "@/engine/ledger";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
 
 const settleJob = vi.fn();
 let liveEvents: CampaignEvent[] = [];
 let npcs: CampaignNpc[] = [];
+let cards: CampaignEvent[] = [];
 let flags: Array<{ flag: string; value: Json }> = [];
 
 vi.mock("@/lib/backend", () => ({
@@ -21,6 +23,7 @@ vi.mock("@/lib/backend", () => ({
     const at = liveEvents.map((e) => e.type).lastIndexOf("mission_started");
     return at === -1 ? [] : liveEvents.slice(at);
   }),
+  listCampaignEventsOfTypes: vi.fn(async () => cards),
   listCampaignFlags: vi.fn(async () => []),
   updateCampaign: vi.fn(),
   upsertCampaignPlace: vi.fn(),
@@ -72,6 +75,7 @@ beforeEach(() => {
   sequence = 0;
   liveEvents = [];
   npcs = [];
+  cards = [];
   flags = [];
   settleJob.mockReset();
   settleJob.mockResolvedValue({ eventId: "settled-1", receipt: {}, alreadySettled: false });
@@ -137,6 +141,21 @@ describe("atomic settlement preparation", () => {
         npcs: [],
         situations: [],
       }),
+    );
+  });
+
+  it("sells what a Media found out for themselves, over and above what it paid", async () => {
+    const step = (learned: string[]) =>
+      ev("job_moved", { job: { missionId: "mission-1", day: 3, learned } });
+    // What they set out knowing is not theirs to sell.
+    liveEvents = [ev("mission_started", { brokerKey: "wakako" }), step(["way"]), step(["eyes"])];
+    expect((await settleAftermath(input()))?.sold).toBeUndefined();
+    cards = [ev("card_taken", cardTakenEventData({ rank: 7, took: "exclusive", left: "next" }))];
+    const report = await settleAftermath(input());
+    expect(report?.sold).toEqual({ things: 1, eb: 50 });
+    expect(report?.payment.paid).toBe(1000);
+    expect(settleJob).toHaveBeenLastCalledWith(
+      expect.objectContaining({ payment: { agreed: 1050, paid: 1050 } }),
     );
   });
 

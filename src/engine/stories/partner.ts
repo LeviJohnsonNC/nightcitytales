@@ -1,5 +1,6 @@
 /** Somebody the player knows, who comes along on one of the big jobs. `skirmish.json`'s `crew`
  * says who would, what they ask and what they are any good at. House rule. Pure. */
+import climb from "@/data/rules/climb.json";
 import data from "@/data/rules/skirmish.json";
 import { SKIRMISH, type FriendRole } from "../skirmish/rules";
 import type { FighterKind } from "../lifeFight";
@@ -23,14 +24,15 @@ export const goodAt = ({ id, role, good }: Pick<Askable, "id" | "role" | "good">
 export const partnerDoes = (as: FriendRole): string => (C.does as Record<string, string>)[as] ?? "";
 export const partnerKind = (as: FriendRole) => (C.kinds as Record<string, FighterKind>)[as]!;
 
-/** Whoever would come, the ones who like the player best first. */
-export function wouldCome(people: readonly Askable[], pays: number): Offer[] {
+/** Whoever would come, the ones who like the player best first. `band`: anybody with nothing
+ * against them would, and for nothing (`with_the_band`). */
+export function wouldCome(people: readonly Askable[], pays: number, band = false): Offer[] {
   return people
-    .filter((p) => p.feels >= C.least)
+    .filter((p) => p.feels >= (band ? climb.cards.with_the_band.least : C.least))
     .map((p) => ({
       ...p,
       as: goodAt(p),
-      asks: p.feels >= C.free ? 0 : Math.round((pays * C.share) / 10) * 10,
+      asks: band || p.feels >= C.free ? 0 : Math.round((pays * C.share) / 10) * 10,
     }))
     .sort((a, b) => b.feels - a.feels || a.name.localeCompare(b.name))
     .slice(0, C.most);

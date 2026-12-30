@@ -61,9 +61,11 @@ export function moveWords(
       const price = payOff(fight, standoff.against, cash);
       return {
         name: "Pay them off",
-        says: price?.can
-          ? `${price.ask}eb, no roll`
-          : `They want ${price?.ask ?? 0}eb. You have ${Math.max(0, cash)}eb`,
+        says: price?.free
+          ? `${price.ask}eb, no roll, and the company pays. Once a job`
+          : price?.can
+            ? `${price.ask}eb, no roll`
+            : `They want ${price?.ask ?? 0}eb. You have ${Math.max(0, cash)}eb`,
         can: !!price?.can,
       };
     }
