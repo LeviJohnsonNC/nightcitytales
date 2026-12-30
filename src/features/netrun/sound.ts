@@ -2,25 +2,28 @@ import { useEffect, useRef, useState } from "react";
 import blackIce from "@/assets/creator/music-black-ice.m4a?url";
 import type { Action, RecordOfAction } from "@/engine/netrun/afterHours";
 
-const cues: Record<Action, string> = {
-  scan: "spool",
-  jack: "breach",
-  worm: "hack",
-  armor: "deploy",
-  backdoor: "hack",
-  control: "current",
-  open: "cash",
-  divert: "alarm",
-  pathfinder: "laser",
-  descend: "shriek",
-  sword: "blade_out",
-  slide: "rush",
-  zap: "zap-1",
-  identify: "cash",
-  out: "spool",
-  pull: "fry",
-  slip: "rush",
-};
+const cues = {
+  scan: "scan",
+  jack: "link",
+  worm: "link",
+  armor: "latch",
+  backdoor: "link",
+  control: "link",
+  open: "latch",
+  divert: "reject",
+  pathfinder: "scan",
+  descend: "hunter",
+  sword: "slice",
+  slide: "scan",
+  zap: "cut",
+  identify: "lock",
+  out: "link",
+  pull: "cut",
+  slip: "scan",
+} as const satisfies Record<Action, string>;
+
+export type Effect =
+  (typeof cues)[Action] | "roll" | "critical" | "bite" | "shatter" | "heart" | "tick";
 
 /** Start the game's own score only in the sound button gesture. Effects can
  * still play on browsers without AAC. Never wait on audio to resolve a move. */
@@ -33,10 +36,10 @@ export function useSound() {
     sound.current = null;
   }
   useEffect(() => stop, []);
-  function play(name: string) {
+  function play(name: Effect) {
     if (!sound.current) return;
     sound.current.cue?.pause();
-    const cue = new Audio("/audio/skirmish/" + name + ".mp3");
+    const cue = new Audio("/audio/netrun/" + name + ".mp3");
     sound.current.cue = cue;
     cue.volume = 0.56;
     void cue.play().catch(() => {});
@@ -49,7 +52,7 @@ export function useSound() {
       else {
         const music = new Audio();
         sound.current = { music };
-        play("deploy");
+        play("link");
         if (music.canPlayType("audio/mp4")) {
           music.src = blackIce;
           music.loop = true;
@@ -60,7 +63,7 @@ export function useSound() {
       setEnabled(!enabled);
     },
     cue(record: RecordOfAction) {
-      play(record.damage ? "claws" : record.missed ? "fry" : cues[record.action]);
+      play(record.damage ? "bite" : record.missed ? "reject" : cues[record.action]);
     },
   };
 }

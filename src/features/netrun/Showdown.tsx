@@ -1,3 +1,4 @@
+import type { Effect } from "./sound";
 import { useEffect, useRef, useState } from "react";
 import { HoloDie } from "@/features/dice/HoloDie";
 import type { NetDie, Reveal } from "@/engine/netrun/afterHours";
@@ -47,7 +48,7 @@ export function Showdown({
 }: {
   checks: Reveal[];
   finish: () => void;
-  play: (name: string) => void;
+  play: (name: Effect) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -62,18 +63,18 @@ export function Showdown({
   }, []);
   useEffect(() => {
     if (!landed) {
-      play("spool");
+      play("roll");
       const fallback = window.setTimeout(() => setSettled(2), 2500);
       return () => clearTimeout(fallback);
     }
     play(
       critical === "failure"
-        ? "fry"
+        ? "cut"
         : critical === "success"
-          ? "cash"
+          ? "critical"
           : check.playerWon
-            ? "deploy"
-            : "hit_metal-1",
+            ? "lock"
+            : "reject",
     );
     const timer = window.setTimeout(
       () => {

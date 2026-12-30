@@ -221,7 +221,7 @@ export function AfterHours() {
   function deliver(next: Run) {
     setPending(null);
     const record = next.history.at(-1)!;
-    if (record.hit && !next.rez) sound.play("crash");
+    if (record.hit && !next.rez) sound.play("shatter");
     else sound.cue(record);
     update(next);
   }

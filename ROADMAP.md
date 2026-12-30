@@ -2402,8 +2402,9 @@ Deferred on purpose, so that deferring them stays a decision:
   carries no mechanical consequence of its own yet.
 - Netrunning in a live campaign. The [After Hours trial](docs/netrun.md) at
   `/test-netrun` tests one lock, one Hunter and one reason to stay connected.
-  The first playtest scored 9/10. Retest action clarity and dice pacing in
-  milestone 1.5 before deciding on campaign integration.
+  Milestone 1.5 passed 10/10 after the first 9/10 playtest. The proposed
+  [next step](docs/netrun.md#proposed-milestone-2--one-live-retrieval) is a
+  persistent reader on eligible quick retrievals.
 - What happens after a character death. (How a run ends is now told — see the
   obituary above — but what follows it is still undecided.)
 - General inventory consumption beyond ammunition.

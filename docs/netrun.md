@@ -10,6 +10,18 @@ from the production build in Chromium.
 
 ## Milestone 1.5 playtest
 
+**Passed, 10/10.** The owner scored all five questions 2/2 and reported no
+blocker. Opening the door led to a new area. There was time to keep pushing
+past the Hunter and the decision still felt tense. Costs were predictable.
+No single favourite or confusing move was named. The settings below were
+recommended. Actual seed, rank, pressure and device were not reported.
+
+The owner wanted darker synthwave effects. The follow-up replaces the borrowed
+combat effects with dedicated deck sounds. Listen for the accelerating pulse,
+the latch and the difference between getting bitten and breaking the Hunter.
+The Black Ice track stays the same. To rebuild the effects with NumPy and
+ffmpeg, run `python3 tools/sound/netrun.py` from the repository root.
+
 The first run scored 9/10. Clarity lost the point. Try the same three runs
 below and check whether you can explain Armor before taking damage. Watch
 the shutters and expand the feed. In the fight, try Sword followed by Zap.
@@ -39,6 +51,48 @@ even if you lost.
 Aim for at least 8/10, no zero and no blocker. Record the seed, rank, pressure
 setting, device, best moment and first confusing move. The log shows moves and
 the actual rolls. A broken exit, wrong outcome or unreadable choice blocks a merge.
+
+## Proposed milestone 2 · One live retrieval
+
+On a quick retrieval, come across a staff reader beside a locked door.
+Jack in, open it and get out clean, or risk real HP for the guards' routine.
+Back in Life, the door gives way. The player still has to get past the
+guards and take the goods. The ordinary route always remains available.
+
+1. **Find an eligible door.** Mark staff-card and keypad entries in
+   `open-jobs.json` without changing array order or random draws. Carry that
+   marker through `jobFile`. Require a matching room connection on the site's
+   actual layout, the character on the near side and an unresolved way in.
+   A staffed desk or padlock must never become an electronic lock.
+   Count eligible jobs over a fixed sample before shipping. Supply a repeatable
+   eligible test save so playtesting doesn't require waiting for a random job.
+2. **Use the character's deck.** Check live Interface rank, gear, installed
+   alternatives and owned programs across all creation methods. Worm is a
+   starter choice, so leave it off the bar when absent. Surface missing gear
+   beside the reader. Keep Zap available. Verify rank progression separately
+   before changing the current creator warning or IP rules.
+3. **Reuse the trial.** Pass the live job, its moves, day, HP, deck and a
+   saved dice seed into the existing engine. Keep the tested clock, Hunter
+   and reveals. Remove replay and settings from live runs. Use the site's
+   own image and its actual room names for the feed and return to Life.
+4. **Save each action before revealing it.** Use a versioned campaign receipt,
+   recording the next state and dice cursor with HP and any `job_moved`
+   changes in one transaction. Reject stale turns and replay duplicate
+   requests safely. Resume on reload, block simultaneous Life actions and
+   recover failed saves without rerolling. Check the live injury and defeat
+   flow before enabling damage. The trial's nonlethal cutoff is provisional.
+5. **Show what carried over.** Opening clears `way`. A decoded file teaches
+   the `eyes` lead. Only a separate successful bypass clears `eyes`. Route
+   noise through existing alarm rules. Show a short return receipt and give
+   Life's GM only established facts. No auto-loot or auto-settlement.
+
+**Completion test.** Play a clean exit and a deep run from the same starting
+save. Reload mid-roll and after exit. Compare the Life card, HP, alarm, guard
+lead and physical access against the ledger. Repeat with a dropped response,
+two tabs, a forced disconnect and low HP. Verify one charge per move, no
+leaked lead, no stranded player and an ordinary route for ineligible characters.
+Recheck desktop and touch, muted and reduced-motion play, and the five scores
+above. Require at least 8/10, no zero and no blocker.
 
 ## Boundary of this trial
 
