@@ -6,13 +6,16 @@ import {
   TOP_RANK,
   attackEventData,
   cardOf,
+  cardsTaken,
   climbOf,
   countLines,
+  dealsTo,
   handOf,
   isDue,
   ipAwardedEventData,
   markOf,
   pointsFor,
+  seededRng,
   waysAsMade,
   waysOf,
   whatCounted,
@@ -270,6 +273,106 @@ describe("the deal", () => {
     expect(taken).toEqual(["within_reach"]);
     expect(owed).toHaveLength(1);
     expect(owed[0]!.cards.map((c) => c.id)).not.toContain("still_looking");
+  });
+});
+
+describe("everybody else's", () => {
+  const ROLES = ["fixer", "solo", "netrunner", "tech", "medtech"];
+  const ALL = [award(50), raise(5), award(50), raise(6), award(50), award(10), raise(7)];
+  /** Everything somebody holds by Rank 7, taking the first of each pair or the second. */
+  const climbed = (
+    roleId: string,
+    did: (rank: number) => ClimbRow[],
+    pick: (n: number) => 0 | 1,
+    way: string | null = null,
+  ) => {
+    const rows: ClimbRow[] = [];
+    const to: Record<number, number> = { 5: 20, 6: 60, 7: 80 };
+    const dealt: string[][] = [];
+    for (const rank of [4, 5, 6, 7]) {
+      if (rank > 4) rows.push(...did(rank), award(to[rank]!), raise(rank));
+      const { owed, waiting } = handOf({ roleId, way, climb: climbOf(rank, rows), rows });
+      expect(waiting).toBe(0);
+      for (const { rank: at, cards } of owed) {
+        dealt.push(cards.map((c) => c.because));
+        const took = pick(at);
+        const [one, two] = [cards[took].id, cards[took ? 0 : 1].id];
+        rows.push(row("card_taken", cardTakenEventData({ rank: at, took: one, left: two })));
+      }
+    }
+    return {
+      dealt,
+      took: cardsTaken(rows),
+    };
+  };
+  it("has two of their own for each Role that is dealt any, and two for every way to play", () => {
+    for (const role of ROLES) {
+      expect(dealsTo(role)).toBe(true);
+      expect(CARD_IDS.filter((id) => cardOf(id).by === role)).toHaveLength(2);
+    }
+    for (const way of waysAsMade("fixer", null))
+      expect(CARD_IDS.filter((id) => cardOf(id).by === way)).toHaveLength(2);
+    expect(dealsTo("nomad")).toBe(false);
+  });
+  it("comes one after another for somebody who got there before there were any", () => {
+    for (const roleId of ROLES) {
+      const { owed } = handOf({ roleId, way: null, climb: climbOf(7, ALL), rows: ALL });
+      expect(owed.map((d) => d.rank)).toEqual([5, 6, 7]);
+      expect(owed.map((d) => d.cards.filter((c) => c.because === "role").length)).toEqual([
+        1, 0, 1,
+      ]);
+    }
+  });
+  it("is never two cards for the same thing, while there is anything else", () => {
+    const talk = () => Array.from({ length: 4 }, () => check("persuasion"));
+    for (const roleId of ROLES)
+      for (const one of [0, 1] as const)
+        for (const { id } of presetsFor(roleId))
+          for (const pair of climbed(roleId, talk, () => one, id).dealt)
+            expect(new Set(pair).size).toBe(2);
+  });
+  it("hardly ever leaves two of the same Role who play differently with the same three", () => {
+    // What each of them does with their evenings, and which card goes with it.
+    const nights: Record<string, () => ClimbRow[]> = {
+      far: () => [fight(true), fight(true), shot("Assault rifle"), shot("Heavy pistol")],
+      close: () => [fight(true), fight(true), shot("Heavy melee weapon", true), shot("Shotgun")],
+      blast: () => [fight(true), fight(true), shot("Frag grenade"), shot("Frag grenade")],
+      company: () => [fight(true, pal()), fight(true, pal()), fight(true, pal())],
+      talk: () => [check("persuasion"), check("conversation"), check("trading")],
+      unseen: () => [check("stealth"), check("stealth"), check("stealth")],
+    };
+    const ways = Object.keys(nights);
+    const rng = seededRng(12);
+    const some = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!;
+    let shared = 0;
+    let all = 0;
+    let pairs = 0;
+    for (let i = 0; i < 3000; i++) {
+      const roleId = some(ROLES);
+      const [a, b] = [some(ways), some(ways)];
+      if (a === b) continue;
+      // Their Role's own or the one for how they play, as they please, and at 6 what they do most.
+      const plays = (way: string) => {
+        const { took, dealt } = climbed(
+          roleId,
+          () => nights[way]!(),
+          (rank) => (rank === 6 || rng() < 0.5 ? 0 : 1),
+          some(presetsFor(roleId)).id,
+        );
+        expect(dealt).toHaveLength(3);
+        return took;
+      };
+      const [one, two] = [plays(a), plays(b)];
+      expect(new Set(one).size).toBe(3);
+      pairs++;
+      const same = one.filter((c) => two.includes(c)).length;
+      if (same > 2) all++;
+      if (same > 1) shared++;
+    }
+    expect(pairs).toBeGreaterThan(2000);
+    expect(all / pairs).toBeLessThan(0.01);
+    // Two who both take their Role's own cards have those two in common, and nothing else.
+    expect(shared / pairs).toBeLessThan(0.2);
   });
 });
 

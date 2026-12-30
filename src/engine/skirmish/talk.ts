@@ -1,6 +1,7 @@
 /** Telling somebody it is over. `skirmish.json`'s `talk` says what makes them believe it. */
 import { rollDie } from "../dice";
 import { isPuppet } from "./bosses";
+import { byCard, holds } from "./cards";
 import { groundOf, sees } from "./ground";
 import { metresOf } from "./odds";
 import { SKIRMISH } from "./rules";
@@ -19,7 +20,9 @@ export const listens = (state: Skirmish, foe: Fighter): boolean =>
   !flies(foe) &&
   !foe.boss &&
   !isPuppet(foe) &&
-  (foe.trouble === "dropped" || (standing(state, "them").length === 1 && !moreComing(state)));
+  (beaten(state, foe) || (holds(state, "hear_me_out") && foe.hp < foe.hpMax / 2));
+const beaten = (state: Skirmish, foe: Fighter) =>
+  foe.trouble === "dropped" || (standing(state, "them").length === 1 && !moreComing(state));
 
 /** The chance they put it down, and what it is made of. */
 export function talkOdds(state: Skirmish, foe: Fighter, luck = 0): Odds {
@@ -64,6 +67,7 @@ export function talkRefusal(state: Skirmish, id: string): string | null {
 export function talkDown(turn: Turn, foe: Fighter, luck = 0) {
   const { state, you } = turn;
   const odds = talkOdds(state, foe, luck);
+  if (!beaten(state, foe)) byCard(turn, "hear_me_out");
   const roll = rollDie(10, turn.rng);
   const won = roll >= odds.need;
   foe.told = true;

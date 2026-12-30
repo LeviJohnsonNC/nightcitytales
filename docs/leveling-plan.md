@@ -1,7 +1,8 @@
 # Leveling up, all the way up
 
 A plan, written 2026-12-30 at the owner's request and revised the same day after a critical review. **Part 1 is built** and waits for
-the owner to play it ([what came of it](#part-1-as-built)). Parts 2 and 3 are not. The tables of what is wrong are from before, at
+the owner to play it ([what came of it](#part-1-as-built)). So is [the first half of part 2](#part-2-the-first-half-as-built). The
+rest of part 2 and part 3 are not. The tables of what is wrong are from before, at
 `c4b4b8f5`.
 
 ## What it is for
@@ -192,6 +193,61 @@ other five. For each Role, one card changes the move and one works outside a fig
 - Every check from part 1 holds for every Role, and nobody is owed a card they can't get.
 - The two cards of a Role make it play differently: they need another place to stand, or something else in the bag.
 - Two characters of one Role who play differently have at most one card in common by Rank 7, over a few thousand made-up ones.
+
+### Part 2, the first half, as built
+
+Built 2026-12-30, before the owner had played part 1, on their word. Solo, Netrunner, Tech and Medtech have their two cards, and each way
+to play has a second one. The Rockerboy, Media, Lawman, Exec and Nomad are next, and until then their Ranks wait and none are lost.
+
+| Card                  | Whose      | What it does                                                                    |
+| --------------------- | ---------- | ------------------------------------------------------------------------------- |
+| **One after another** | Solo       | With your gun away, clearing the room is going from one to the next, by hand    |
+| **Count them off**    | Solo       | When you tell them how it ends, one of them leaves, whether it works or not     |
+| **It spreads**        | Netrunner  | The first gun jammed in a fight, or eyes killed, whoever is close gets it too   |
+| **Wipe the tape**     | Netrunner  | The first thing to go wrong on every job, nobody noticed, and you can try again |
+| **Loud, ugly thing**  | Tech       | The turn the turret goes down, whoever is nearest to it shoots at it, not you   |
+| **For parts**         | Tech       | Win a fight, and every gun left on the floor is worth 40eb                      |
+| **From over here**    | Medtech    | Nearly half a dose, from 8 metres off                                           |
+| **Stitches**          | Medtech    | Walk away from a fight, and get back half of what it took                       |
+| **Heads down**        | Far off    | Shoot somebody down, and the nearest of the others doesn't dare to move         |
+| **In the way**        | Up close   | Shots that miss you hit whoever you are up close with                           |
+| **Stand clear**       | Blowing up | Nothing you throw touches you, or anybody on your side                          |
+| **Your turn**         | Not alone  | Once a turn, put somebody down and whoever is with you shoots the next          |
+| **Hear me out**       | Talking    | In a fight, anybody badly hurt will listen, not only the last one standing      |
+| **Who was that**      | Not seen   | The first shot from hiding in a fight doesn't give you away                     |
+
+No new buttons. A Role's button says what the card has made of it.
+
+**Without a card nothing moved.** The same 640 fights as a Fixer, Rockerboy, Lawman and Nomad came out the same as before, to the last one.
+
+**With one**, won out of 100 without and with it, at Rank 5 and STAT + Skill 13, about 100 fights each (80 at Rank 7):
+
+| Card              | How            | Three gangers | Four armed | An enemy, second time | An enemy, third time | Comes up |
+| ----------------- | -------------- | ------------- | ---------- | --------------------- | -------------------- | -------- |
+| One after another | Sword          | 100, 100      | 78, 81     | 100, 100              | 90, 99               | 10 in 10 |
+| It spreads        | Rifle          | 82, 92        | 0, 0       | 84, 83                | 29, 22               | 6 to 10  |
+|                   | Shotgun        | 96, 99        | 47, **57** | 97, 96                | 87, 86               |          |
+| Loud, ugly thing  | Rifle          | 100, 100      | 66, 75     | 99, 99                | 73, **85**           | 10 in 10 |
+|                   | Pistol         | 100, 100      | 76, 83     | 99, 100               | 90, 95               |          |
+|                   | Pistol, Rank 7 | 100, 100      | 76, 85     | 99, 100               | 84, 91               |          |
+| From over here    | Pistol         | 100, 100      | 46, 55     | 99, 98                | 90, 92               | 10 in 10 |
+|                   | Pistol, Rank 7 | 100, 100      | 89, 61     | 100, 99               | 99, 89               |          |
+| Heads down        | Rifle          | 85, 85        | 25, 28     | 91, 93                | 68, 68               | 3 to 9   |
+
+- **Loud, ugly thing is 2 over the line** once, with a rifle against the hardest enemy.
+- **From over here and It spreads can lose somebody a fight** they would have won. The stand-in throws the dose, or jams a gun, whenever
+  it can, instead of keeping it. Both are choices, and a person can choose better. How often is a question for play.
+- The other five for ways to play change who wins by 5 in 100 or less. **In the way** comes up in about one fight in four, **Stand
+  clear** and **Who was that** in 1 to 4 in 10, which is the low end of the third rule. They are the first to replace if nobody wants them.
+- Nobody measured how often the four outside a fight come up. Wipe the tape needs something to go wrong on a job, Count them off a talk
+  before a fight that a Solo joins, For parts somebody with a gun, and Stitches a fight that hurt.
+
+**Two who play differently** no longer always end up different, and can't: two Solos who both take the Solo's own two cards have those in
+common. Over 3,000 made-up pairs who take their Role's card half of the time, 85 in 100 have at most one card in common and 2 in 1,000
+have all three. To get there, what somebody does now counts before how they said they work, and a deal is never two cards for the same
+thing while there is another.
+
+**Not checked:** the signed-in game, a phone, how any of it feels, and most of the way-to-play cards on the board with the eye.
 
 ### Part 3: the top, and past it
 

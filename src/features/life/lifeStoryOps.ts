@@ -36,6 +36,7 @@ import {
 } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import type { GmAnswer } from "./gm/schema";
+import { WIPED, WIPED_SAYS, wipes } from "./wiped";
 import { couldCome, onTheStory, openStoryFrom, partnerNow, type LifeStory } from "./lifeStory";
 
 type Step = Omit<StoryMove, "missionId" | "day">;
@@ -47,6 +48,7 @@ function inWords({ story, moves }: LifeStory, day: number, step: Step): string {
   const after = storyNow(story, [...moves, { missionId: story.id, day, ...step }], day);
   const { over } = after;
   if (over) return over.over;
+  if (step.wiped) return WIPED;
   const fresh = after.notes.slice(before.notes.length).map((n) => n.note);
   const hint = story.steps.find((s) => step.hinted?.includes(s.id))?.hint;
   const { crew } = step;
@@ -107,7 +109,7 @@ export async function settleStoryRoll(
   bundle: LifeBundle,
   stakes: Pick<GmStakes, "step">,
   worked: boolean,
-): Promise<{ story: LifeStory; also: string[] } | null> {
+): Promise<{ story: LifeStory; also: string[]; wiped?: true } | null> {
   const { story: run } = bundle;
   const on = onTheStory(bundle);
   if (!run || !on || !stakes.step) return null;
@@ -127,6 +129,9 @@ export async function settleStoryRoll(
   const tried = stepsHere(run.story, now, at).find((s) => s.id === stakes.step);
   if (!tried) return null;
   const { miss } = tried;
+  // What goes wrong and still gets them somewhere is not something to take back.
+  if (!worked && !miss?.gets && wipes(bundle.cards, run.moves))
+    return { story: await step(bundle, run, { wiped: true }), also: [WIPED_SAYS], wiped: true };
   if (!worked)
     return {
       story: await step(bundle, run, {

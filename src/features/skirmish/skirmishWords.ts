@@ -47,6 +47,16 @@ const CARD_SAYS: Partial<Record<CardId, (whom: string) => string>> = {
   easy_throw: () => "that one cost you nothing.",
   slip_away: () => "that cost you nothing.",
   heads_up: (whom) => `${whom} is down before the shot gets there.`,
+  one_after_another: () => "you go round the room by hand.",
+  it_spreads: (whom) => `${whom} gets it too.`,
+  ugly_thing: () => "whoever is nearest to it has to deal with it first.",
+  from_over_here: (whom) => `you don't have to be anywhere near ${whom}.`,
+  heads_down: (whom) => `${whom} saw that, and isn't moving.`,
+  in_the_way: (whom) => `${whom} was standing where that went.`,
+  stand_clear: () => "you knew exactly how far off to be.",
+  your_turn: (whom) => `${whom} takes the next one.`,
+  hear_me_out: (whom) => `${whom} is in no state to argue.`,
+  who_was_that: () => "none of them saw where it came from.",
 };
 /** People nobody has a name for are counted: strangers never get a line each. */
 function crowd(e: Extract<SkirmishEvent, { type: "scatter" }>, after: Skirmish): string[] {
@@ -90,7 +100,13 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         const beyond = (e.through ?? []).map((h) => `${whom(h.id)} for ${h.damage}`);
         return [
           `${who(e.id)} ${verb} with the ${inWords(gunOf(e.gun).name)}. (${e.odds.tenths * 10}%: ${dice(e.impacts)})`,
-          ...(beyond.length ? [`It goes on through, and hits ${beyond.join(", ")}.`] : []),
+          ...(beyond.length
+            ? [
+                e.stray
+                  ? `It hits ${beyond.join(", ")} instead.`
+                  : `It goes on through, and hits ${beyond.join(", ")}.`,
+              ]
+            : []),
         ];
       }
       case "strike":
@@ -269,7 +285,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "immune":
         return [SPARED[e.to]];
       case "dose":
-        return [`You give ${whom(e.targetId)} all of it, for ${e.damage}.`];
+        return [`You give ${whom(e.targetId)} ${e.far ? "part" : "all"} of it, for ${e.damage}.`];
       case "noise":
         return [`The noise hits ${e.hit.map((h) => `${whom(h.id)} for ${h.damage}`).join(", ")}.`];
       case "live":

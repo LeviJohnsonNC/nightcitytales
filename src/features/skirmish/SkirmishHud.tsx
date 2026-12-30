@@ -1087,12 +1087,12 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
                 disabled={!can}
                 onClick={() => choose(how)}
               >
-                <span>{roleWay(how).name}</span>
+                <span>{roleWay(how, state).name}</span>
                 {(gear.left ?? 0) > 1 && <small>Takes {usesOf(how, state.rank)}</small>}
               </button>
             );
           })}
-          {at.how && <p>{roleWay(at.how, state.rank).does}</p>}
+          {at.how && <p>{roleWay(at.how, state).does}</p>}
         </div>
       )}
       {arms.length > 1 && (

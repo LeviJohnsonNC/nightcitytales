@@ -10,7 +10,9 @@ import {
   counted,
   besideNow,
   ALARM,
+  CARD_DOES,
   FIGHT_MINUTES,
+  gunsLeft,
   aimGoal,
   cameTo,
   savedIn,
@@ -516,6 +518,12 @@ export async function settlePeople(
   ]);
 }
 
+/** What they had left when the first thing hit them, or nothing when nothing did. */
+const lostIn = (events: LifeBundle["events"]): number =>
+  events
+    .flatMap((e) => (e.type === LEDGER_EVENTS.attack ? (readAttackEventData(e.data) ?? []) : []))
+    .find((a) => a.playerTarget && a.hpBefore !== null && a.damage)?.hpBefore ?? 0;
+
 async function settle(
   bundle: LifeBundle,
   pending: Extract<PendingFight, { stage: "settle" }>,
@@ -564,7 +572,15 @@ async function settle(
         ? nearestWithTag(fight.at, loss.to, { limit: 1 })[0]?.key
         : undefined;
   const wokeAt = to ?? fight.at;
-  const hp = loss ? Math.max(1, vitals.hp_current) : vitals.hp_current;
+  // Half of what the fight took goes back in, for a Medtech who sees to it on the way out.
+  const took = loss || !bundle.cards.includes("stitches") ? 0 : lostIn(events) - vitals.hp_current;
+  const sewn = Math.max(0, Math.ceil(took * CARD_DOES.stitches.share));
+  const hp = loss ? Math.max(1, vitals.hp_current) : vitals.hp_current + sewn;
+  const guns =
+    result.ending === "won" && bundle.cards.includes("for_parts")
+      ? gunsLeft(fight.fight, [...result.dead, ...result.down])
+      : 0;
+  const parts = guns * CARD_DOES.for_parts.each;
   const after = fightAftermath({
     fight: fight.fight,
     result,
@@ -622,6 +638,12 @@ async function settle(
       police: after.police,
       injury: hurtIn(events) ? bundle.injury : null,
     }),
+    ...(sewn ? [`The player stitched themselves up: ${sewn} HP back.`] : []),
+    ...(parts
+      ? [
+          `The player stripped ${guns === 1 ? "the gun" : `the ${guns} guns`} left on the floor for parts, worth ${parts}eb, and has the money.`,
+        ]
+      : []),
     ...beds.map(
       ({ name, bed }) =>
         `${name} went down for the player and will live. They are being taken to ${describePosition(bed.at)}, and are there until day ${bed.until}.`,
@@ -657,6 +679,15 @@ async function settle(
   });
   if (loss?.cash)
     await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks - loss.cash });
+  if (parts) {
+    await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks + parts });
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      type: "life_action",
+      summary: `Stripped ${guns === 1 ? "a gun" : `${guns} guns`} for parts: ${parts}eb.`,
+      data: { card: "for_parts", day: bundle.clock.day, amount: parts },
+    });
+  }
   for (const { who, by } of after.marks.warmer) {
     const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === who);
     if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));

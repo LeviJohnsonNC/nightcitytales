@@ -1656,6 +1656,8 @@ export class Director implements Stage {
       this.effects?.chips(stop, 0xffc36b, 9, true);
       this.sound.play("ricochet", this.pan(e.targetId), 0.7);
     }
+    // And whoever the player is up close with has just got in the way of it.
+    if (e.stray && index === e.impacts.length - 1) goesThrough(this, e, { x: dx, y: dy });
     // Nobody stands still for that.
     if (!index)
       target.body.kick({ hip: [0.5, -0.4, -1.8], lean: [170], head: [90, 240], roll: [120] });

@@ -21,6 +21,7 @@ import {
   shieldFrom,
   shotOdds,
   sees,
+  talkOdds,
   standing,
   youIn,
   type MateAction,
@@ -37,7 +38,7 @@ import { roleMove } from "./roleBot";
  * whatever is in their hand, whenever it is a fair thing to do. */
 export type Habits = {
   role?: boolean;
-  plays?: "blast" | "far" | "close" | "unseen";
+  plays?: "blast" | "far" | "close" | "unseen" | "talk";
   pairs?: boolean;
   saves?: boolean;
   keeps?: readonly [number, number];
@@ -183,7 +184,21 @@ function playing(
 ): SkirmishAction | null {
   const [you, foes] = [youIn(s), standing(s, "them")];
   const can = (a: SkirmishAction) => !refusal(s, a);
+  if (way === "talk") {
+    const by = foes
+      .filter((f) => can({ kind: "talk", targetId: f.id }) && talkOdds(s, f).tenths >= 5)
+      .sort((a, b) => b.hp - a.hp)[0];
+    return by ? { kind: "talk", targetId: by.id } : null;
+  }
   if (way === "close") {
+    // By hand from the start, for whoever clears a room that way.
+    if (
+      s.cards?.includes("one_after_another") &&
+      s.special &&
+      you.gun >= 0 &&
+      can({ kind: "swap" })
+    )
+      return { kind: "swap" };
     const by = foes
       .filter((f) => can({ kind: "strike", targetId: f.id }))
       .sort((a, b) => a.hp - b.hp)[0];
@@ -210,7 +225,9 @@ function playing(
     const caught = (at: Skirmish["door"]) =>
       foes.filter((f) => metresOf(f.tile, at) <= radius).length;
     const spots = tilesFor(s.arena)
-      .filter((at) => metresOf(at, you.tile) > radius && caught(at))
+      .filter(
+        (at) => (metresOf(at, you.tile) > radius || s.cards?.includes("stand_clear")) && caught(at),
+      )
       .sort((a, b) => caught(b) - caught(a));
     const at = spots.find((to) => can({ kind: "throw", at: to, what: "frag" }));
     return at ? { kind: "throw", at, what: "frag" } : null;

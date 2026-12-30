@@ -1,13 +1,27 @@
 /** One card, the same picture and name wherever it turns up. */
 import {
+  Bandage,
   Bomb,
+  Bug,
+  ChevronsDown,
+  CircleSlash,
   Crosshair,
+  Eraser,
   EyeOff,
+  Ghost,
+  HeartHandshake,
+  ListChecks,
   Megaphone,
   MessageCircle,
   PackageOpen,
   PhoneCall,
+  Shield,
+  Siren,
   Sword,
+  Swords,
+  Syringe,
+  Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { CardId, GrowthCard } from "@/engine";
@@ -22,6 +36,20 @@ const PICTURE: Record<CardId, { icon: LucideIcon; hue: number }> = {
   heads_up: { icon: Megaphone, hue: 335 },
   one_more_word: { icon: MessageCircle, hue: 275 },
   slip_away: { icon: EyeOff, hue: 165 },
+  one_after_another: { icon: Swords, hue: 2 },
+  count_them_off: { icon: ListChecks, hue: 48 },
+  it_spreads: { icon: Bug, hue: 130 },
+  wipe_the_tape: { icon: Eraser, hue: 200 },
+  ugly_thing: { icon: Siren, hue: 18 },
+  for_parts: { icon: Wrench, hue: 42 },
+  from_over_here: { icon: Syringe, hue: 105 },
+  stitches: { icon: Bandage, hue: 345 },
+  heads_down: { icon: ChevronsDown, hue: 210 },
+  in_the_way: { icon: Shield, hue: 30 },
+  stand_clear: { icon: CircleSlash, hue: 60 },
+  your_turn: { icon: Users, hue: 315 },
+  hear_me_out: { icon: HeartHandshake, hue: 285 },
+  who_was_that: { icon: Ghost, hue: 180 },
 };
 const hueOf = (id: CardId) => ({ "--card-hue": PICTURE[id].hue }) as React.CSSProperties;
 

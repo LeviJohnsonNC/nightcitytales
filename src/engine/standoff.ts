@@ -135,6 +135,8 @@ export function standoffAfter(fight: LifeFight, tries: readonly StandoffTry[]): 
       else now.edge = "door";
     } else if (!t.won) {
       if (!theirs?.safe) now.left -= 1;
+      if (fight.counted && t.move === "role" && t.role === "solo" && now.against.length > 1)
+        now.gone.unshift(now.against.pop()!);
       if (now.left <= 0) now.edge = "late";
     } else if (t.idea?.end === "player_gets_away") now.end = { how: "idea", idea: t.idea };
     else if (theirs?.clean || t.margin >= data.clean.margin || now.against.length === 1)

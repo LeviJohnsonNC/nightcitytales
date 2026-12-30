@@ -25,3 +25,10 @@ export function headsUp(turn: Turn, who: Fighter): boolean {
 /** What slipping out of sight takes. */
 export const costOfHiding = (state: Pick<Skirmish, "cards">): number =>
   holds(state, "slip_away") ? 0 : 1;
+/** Said the first time a card does something in a fight, and not every time after that. */
+export function firstTime(turn: Turn, card: CardId, id = "you"): void {
+  const { state } = turn;
+  if (state.done?.includes(card)) return;
+  state.done = [...(state.done ?? []), card];
+  byCard(turn, card, id);
+}

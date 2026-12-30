@@ -674,7 +674,7 @@ export async function settleGmCheck(
       });
     }
   }
-  const noticed = worked ? null : noticedWhenItFails(pending.skillId);
+  const noticed = worked || onJob?.wiped ? null : noticedWhenItFails(pending.skillId);
   if (noticed) await cityNotices(live, [{ observation: noticed, factionId: null }], live.clock.day);
 
   const { before, player, sofar, paid } = aroundCheck(events, pending.eventId);

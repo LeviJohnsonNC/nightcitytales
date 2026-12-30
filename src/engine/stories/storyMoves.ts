@@ -28,6 +28,8 @@ export type StoryMove = {
   /** Down or run off, and out of this for good. */
   out?: string[];
   ended?: string;
+  /** Something went wrong and nobody noticed, which only happens once a job (`wipe_the_tape`). */
+  wiped?: true;
 };
 
 const LISTS = ["did", "missed", "sets", "seen", "met", "hinted", "dead", "out"] as const;
@@ -68,5 +70,6 @@ export function readStoryMove(value: unknown): StoryMove | null {
       ...(crew["gone"] === true && { gone: true as const }),
     };
   if (typeof ended === "string" && ended) move.ended = ended;
+  if (v["wiped"] === true) move.wiped = true;
   return move;
 }
