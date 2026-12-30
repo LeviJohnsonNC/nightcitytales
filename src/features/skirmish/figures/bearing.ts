@@ -565,7 +565,13 @@ const signs: Record<CharacterId, readonly number[]> = {
   fixer: [0.69, 0.34, 0.1, 0.06, 0.41, 0.48, 0.4, 0.38],
   nomad: [0.73, 0.78, 0.69, 0.51, 0.61, 0.56, 0.49, 0.44],
 };
-export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out: Float32Array) {
+export function freeHands(
+  p: Bearing,
+  idleAt: number | null,
+  quiet: boolean,
+  out: Float32Array,
+  pocket = 0,
+) {
   const { t, cycle, arrived, gesture } = idleBeat(p, idleAt, quiet);
   for (let i = 0; i < 8; i++) {
     let extend = signs[p.role][i]!;
@@ -599,6 +605,12 @@ export function freeHands(p: Bearing, idleAt: number | null, quiet: boolean, out
         !p.injury
       )
         rest = atBuckle[i - 4]!;
+    }
+    // Let the last two fingers sit flush on the cloth as the thumb
+    // catches the belt. The spring carries them back into a walk.
+    if (pocket && p.injury !== "arm") {
+      const contact = Math.max(0, Math.min(1, pocket * (i < 4 ? 1 : -1)));
+      rest += (atBuckle[i % 4]! - rest) * contact;
     }
     if (!quiet && idleAt !== null && p.injury !== "arm") {
       const relax = Math.sin(0.97 * t) * Math.sin(1.86 * t - 0.42 * i);

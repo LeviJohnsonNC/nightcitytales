@@ -898,7 +898,13 @@ export class Body {
     const k = this.frame();
     const [right, ahead] = backBy(this.heading)(this.velocity);
     if (this.bearing && this.strolls && !this.kind && !this.move) {
-      freeHands(this.bearing, this.idleAt, this.quiet, (this.fingers ??= new Float32Array(8)));
+      freeHands(
+        this.bearing,
+        this.idleAt,
+        this.quiet,
+        (this.fingers ??= new Float32Array(8)),
+        this.pocket,
+      );
     } else if (
       this.bearing &&
       !this.kind &&

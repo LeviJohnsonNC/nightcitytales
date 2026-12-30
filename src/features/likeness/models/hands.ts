@@ -48,16 +48,16 @@ export function restingWrists(bones: Bones, pocket = 0): Bones {
     if (!belt) return free;
     const pelvis = bones.pelvis;
     const fingers = unit(
-      add(mul(pelvis.z, -1), add(mul(pelvis.x, -0.26 * side), mul(pelvis.y, 0.19))),
+      add(mul(pelvis.z, -1), add(mul(pelvis.x, -0.43 * side), mul(pelvis.y, 0.184))),
     );
-    const outward = add(mul(pelvis.x, 0.77 * side), mul(pelvis.y, 0.64));
+    const outward = add(mul(pelvis.x, 0.709 * side), mul(pelvis.y, 0.704));
     const palm = along(o, fingers, mul(cross(fingers, outward), side));
     // Match the palm twist baked into the hand mesh.
     const flat = turned(palm, o, 0, 0, (-side * 0.39) / rad);
     // Share the turn with the forearm. The hand should not fold up
     // against the cuff as a gesture starts.
     const fore = side === 1 ? bones.foreR : bones.foreL;
-    const follow = belt * smooth(0.128, 0.805, dot(flat.y, fore.y));
+    const follow = belt * smooth(0.29, 0.86, dot(flat.y, fore.y));
     return along(o, mix(free.y, flat.y, follow), mix(free.z, flat.z, follow));
   };
   return { ...bones, handR: relax(bones.handR, 1), handL: relax(bones.handL, -1) };

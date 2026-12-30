@@ -1,4 +1,4 @@
-import { add, at, WORLD, type Frame, type V } from "@/features/play/people/frames";
+import { add, at, turned, WORLD, type Frame, type V } from "@/features/play/people/frames";
 import {
   chestFrame,
   shoulderOffset,
@@ -212,7 +212,16 @@ export function fittedRest(
   if (p.coat || load || p.injury) return;
   const kit = p.beltRig || p.toolRoll;
   const width = p.waist ?? 0;
-  const [x, y, h] = hip;
+  // The belt circles the pelvis, 107 mm above the hip joint. Place
+  // the cuff above its edge. The thumb rests on the band while the
+  // fingertips follow the diagonal opening of the trouser pocket.
+  function pocket(side: 1 | -1, x: number, y: number, z: number, elbow: V) {
+    const belt = turned(WORLD, hip, row[AT.hipYaw]!, row[AT.lean]! * 0.45, row[AT.hipRoll]!);
+    const edge: V = [side * (x + 0.85 * width), y + 0.49 * width, z];
+    row[AT.pocket] = side * (1 - gesture);
+    row.set(at(belt, edge), side > 0 ? AT.right : AT.left);
+    row.set(elbow, side > 0 ? AT.rightElbow : AT.leftElbow);
+  }
   // Lapels, apron edge and camera strap on the fitted costumes.
   if (!kit && (id === "exec" || id === "media" || id === "fixer")) {
     const contact: V =
@@ -244,33 +253,20 @@ export function fittedRest(
   } else if ((p.role === "solo" || p.role === "nomad") && !p.beltRig) {
     if (id === "nomad" || (p.role === "nomad" && mood === "watchful")) return; // Leave the thigh pouch clear.
     if ((lead < -0.46 || (p.role === "solo" && mood === "loose")) && !p.toolRoll) {
-      row[AT.pocket] = gesture - 1;
-      row.set([x - 0.201, y + 0.131, h + 0.097], AT.left);
-      row.set([-0.65, -1, -0.22], AT.leftElbow);
+      pocket(-1, 0.185, 0.11, 0.136, [-0.65, -1, -0.22]);
     } else {
-      row[AT.pocket] = 1 - gesture;
-      row.set([x + 0.173 + width, y + 0.105 + 0.86 * width + drift * 0.34, h + 0.065], AT.right);
-      row.set([0.55, -1, -0.12], AT.rightElbow);
-      row.set([-0.45, -0.29, -1], AT.aim);
+      pocket(1, 0.187, 0.107, 0.119, [0.78, -1, -0.16]);
+      row.set([-0.54, -0.23, -1], AT.aim);
     }
   } else if (p.role === "tech" && !kit) {
-    // Hook the thumb at the outside corner of the belt. Let the fingers
-    // fall along the pocket seam, away from the centre of the trousers.
-    row[AT.pocket] = gesture - 1;
-    const belt = p.waist !== undefined;
-    row.set([x - 0.193 - width, y + (belt ? 0.106 : 0.153) + 0.62 * width, h + 0.071], AT.left);
-    row.set([-0.74, -1, -0.25], AT.leftElbow);
+    pocket(-1, 0.18, p.waist === undefined ? 0.147 : 0.113, 0.145, [-0.78, -1, -0.14]);
   } else if (
     (p.role === "rockerboy" || p.role === "fixer" || (p.role === "media" && p.mood === "loose")) &&
     !p.toolRoll
   ) {
-    row[AT.pocket] = gesture - 1;
-    row.set([x - 0.196 - width, y + 0.104 + 0.49 * width, h + 0.12], AT.left);
-    row.set([-0.91, -0.82, -0.04], AT.leftElbow);
+    pocket(-1, 0.192, 0.111, 0.161, [-0.89, -0.87, -0.1]);
   } else if (p.role === "medtech" && !p.beltRig) {
-    row[AT.pocket] = 1 - gesture;
-    row.set([x + 0.19 + width, y + 0.139 + 0.52 * width, h + 0.106], AT.right);
-    row.set([0.68, -0.93, -0.15], AT.rightElbow);
+    pocket(1, 0.18, 0.117, 0.132, [0.68, -0.93, -0.15]);
     row.set([-0.57, -0.72, -1], AT.aim);
   }
 }

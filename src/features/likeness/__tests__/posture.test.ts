@@ -41,6 +41,31 @@ describe("standing on the fitted skeleton", () => {
         }
       }
   });
+  it("keeps the Tech's cuff on the tilted belt while the upper body looks around", () => {
+    for (const woman of [false, true]) {
+      const rig = atHome(
+        { ...bearing("tech", undefined, "steady"), presence: "personal", waist: 0 },
+        woman,
+        false,
+      );
+      let min = 1,
+        max = -1;
+      for (let i = 0; i < 135; i++) {
+        rig.idleAt = i / 60;
+        rig.update(1000 / 60);
+        const { handL, pelvis } = rig.bones;
+        const height = dot(sub(handL.o, pelvis.o), pelvis.z);
+        if (rig.pocket < -0.99) {
+          min = Math.min(min, height);
+          max = Math.max(max, height);
+          expect(dot(sub(handL.o, pelvis.o), pelvis.x)).toBeLessThan(-0.167);
+        }
+      }
+      expect(min).toBeGreaterThan(0.126);
+      expect(max).toBeLessThan(0.163);
+      expect(max - min).toBeLessThan(0.009);
+    }
+  });
   it("keeps a resting Tech's palm at the pocket and fingers down the thigh", () => {
     for (const woman of [false, true])
       for (const waist of [-0.016, 0, 0.012, 0.034]) {

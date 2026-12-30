@@ -72,3 +72,9 @@
 - Social gestures saved at `00e35de3`. Fitted both hands to the guitar, joined its loose hardware, and anchored a strap over the shoulder. The book comes up into view, the cup tips to the mouth and the picking, stirring and pouring hands follow arcs. Tracked finger extension through the end of a gesture.
 - Inspected home renders from front, oblique and rear angles on two builds. Sampled 41,760 contact frames across eight builds at 155, 180 and 200 cm. The cup rim met the mouth target while held, with a small allowance for facial variation. Rechecked entries, loops and interrupted exits. All 1,058 focused tests passed, plus types and touched lint.
 - Next, review the whole cast in context. Verify motion, browser fixtures, the full repository gates and the merge base before marking the draft ready.
+
+## 2026-12-30 02:36 UTC
+
+- Prop work saved at `71e6a31d`. Inspected the 138-look cast across seven views and three custom builds across all three game fixtures. Follow-up work brought the belt wrist onto the rotating pelvis and aligned the relaxed fingers along the pants.
+- Repeated the 215-subject standing sweep with the updated hand anchors. Peak change was under 23° per frame at 36 Hz. All 424 targeted tests passed, plus typecheck and touched lint.
+- The deltoid still pinches when aiming, particularly side-on. Next, address this in the shared mesh, repeat the visual checks, prepare a motion review and run the full gates.
