@@ -28,7 +28,7 @@ import {
   type Sitter,
 } from "@/features/skirmish/figures/studio";
 import { figureOf, type Part } from "@/features/skirmish/skirmishCast";
-import { ACTS, IDLE, PROJECT, type Heard, type Puff } from "./acts";
+import { settling, ACTS, IDLE, PROJECT, type Heard, type Puff } from "./acts";
 import { Builder, type Mesh } from "./build";
 import { chrome, cloth, curve, enamel, lit, matt, shaded, steel } from "./models/kit";
 import { guitarShape } from "./models/having";
@@ -47,6 +47,7 @@ type Busy = {
   beat: number;
   puff: number;
   blow: number;
+  fromPose?: NonNullable<Body["as"]>;
 };
 type Bit = { what: Puff; at: V3; speed: V3; t: number; life: number; size: number };
 const COLORS = ["#ff3d7f", "#35e0ff", "#ffb02e", "#5dff9b"] as const;
@@ -450,6 +451,7 @@ export class Person {
     }
     this.next = { doing, way };
     if (busy.phase !== "out") {
+      if (this.body?.as) busy.fromPose = this.body.as;
       busy.phase = "out";
       busy.t = 0;
       this.done();
@@ -494,6 +496,19 @@ export class Person {
       }
     }
     body.update(dt * 1000);
+    if (busy && busy.phase !== "walk" && body.fingers) {
+      const fingers = ACTS[busy.doing.use].fingers;
+      if (fingers) {
+        const arriving = busy.phase !== "do";
+        const target = fingers(arriving ? 0 : busy.t);
+        const weight = arriving
+          ? busy.phase === "out"
+            ? 1 - Math.min(1, busy.t / 0.26)
+            : Math.min(1, busy.t / 0.39)
+          : 1;
+        for (let i = 0; i < 8; i++) body.fingers[i]! += (target[i]! - body.fingers[i]!) * weight;
+      }
+    }
   }
   private pivot(body: Body, angle: number) {
     body.as = pivot(IDLE(0), angle);
@@ -550,9 +565,20 @@ export class Person {
     const body = this.body!;
     const { doing } = busy;
     const act = ACTS[doing.use];
+    // Seats are placed in room metres. The skeleton is scaled when drawn.
+    const z = doing.at.z / body.size;
+    const seat =
+      doing.use === "sit" ? home.items.find((it) => it.id === doing.item)?.good : undefined;
     busy.t += dt;
     this.speed = body.pace = 0;
     const slow = doing.use === "sleep" ? 0.85 : 0.5;
+    const supported =
+      doing.use === "sit" ||
+      doing.use === "jack" ||
+      doing.use === "ride" ||
+      doing.use === "keys" ||
+      doing.use === "soak" ||
+      doing.use === "sleep";
     const face = Math.atan2(doing.face.y, doing.face.x) + (act.away ? Math.PI : 0);
     const e = (t: number) => t * t * (3 - 2 * t);
     body.brisk = 7;
@@ -564,7 +590,8 @@ export class Person {
         y: busy.from.y + (doing.at.y - busy.from.y) * e(t),
       };
       this.high = doing.at.z * e(t);
-      body.as = act.pose(0, doing.at.z);
+      const pose = act.pose(0, z, seat, body.size);
+      body.as = supported ? settling(pose, t * 1.17) : pose;
       if (t >= 1) {
         busy.phase = "do";
         busy.t = 0;
@@ -577,7 +604,7 @@ export class Person {
         x: doing.at.x + (doing.stand.x - doing.at.x) * e(t),
         y: doing.at.y + (doing.stand.y - doing.at.y) * e(t),
       };
-      body.as = IDLE(0);
+      body.as = supported && busy.fromPose ? settling(busy.fromPose, 1 - t * 1.23) : IDLE(0);
       this.high = doing.at.z * (1 - t);
       if (t >= 1) {
         this.busy = null;
@@ -591,8 +618,8 @@ export class Person {
       return;
     }
     body.face = face;
-    const pose = act.pose(busy.t, doing.at.z);
-    body.as = pose;
+    const pose = act.pose(busy.t, z, seat, body.size);
+    body.as = supported ? { ...pose, loose: true } : pose;
     if (doing.use === "punch") this.box(busy, dt, home);
     if (act.beat && busy.t >= busy.beat) {
       this.hear(act.beat.what, busy.beat ? 1 : 0.6);
@@ -842,7 +869,7 @@ export class Person {
     const hand = (name: Bone, p: V3) => spotOn(body.bones[name], p);
     if (prop === "blanket") {
       if (busy.phase === "do")
-        put(this.held([0, 0, busy.doing.at.z + 0.01], [1, 0, 0], [0, 1, 0], [0, 0, 1]));
+        put(this.held([0, 0, busy.doing.at.z / body.size + 0.01], [1, 0, 0], [0, 1, 0], [0, 0, 1]));
       return;
     }
     if (prop === "guitar") {

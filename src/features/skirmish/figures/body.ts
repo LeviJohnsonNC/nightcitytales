@@ -132,7 +132,7 @@ export class Body {
   brisk = 11;
   mode: Mode = "ready";
   /** Something else to do with themselves than any of those: sitting down, or asleep. */
-  as: Stand | null = null;
+  as: (Stand & { loose?: boolean }) | null = null;
   look: Point | null = null;
   /** Metres a second, and how far bent over, while they are running. */
   pace = 0;
@@ -533,7 +533,7 @@ export class Body {
     // Brake the downswing once on a sudden stop. Letting it coast on
     // the much softer guard spring can throw a fist past the belt.
     if (stopping) for (let i = AT.lean; i < CHANNELS; i++) this.speed[i]! *= 0.34;
-    const free = running || walking || !!this.move?.move.loose;
+    const free = running || walking || !!this.move?.move.loose || !!this.as?.loose;
     if (!free) this.stepOn(want, dt);
     const h = dt / n;
     for (let s = 0; s < n; s++)

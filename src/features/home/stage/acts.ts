@@ -2,7 +2,9 @@
  * degrees, for somebody 1.8 m tall facing along y with x to their right (`people/skeleton.ts`);
  * `z` is how high off the floor whatever they are on is, and `t` is seconds. */
 import type { Use } from "@/engine/homeRoom";
-import type { Stand } from "@/features/skirmish/figures/pose";
+import { ease, hold } from "@/features/skirmish/figures/acting";
+import { mix, type V } from "@/features/play/people/frames";
+import { mixRows, poseOf, rowOf, type Stand } from "@/features/skirmish/figures/pose";
 
 export type PropId = "guitar" | "book" | "cup" | "can" | "pan" | "blanket" | "popcorn";
 export type Puff = "steam" | "water" | "drops" | "zed" | "note" | "sweat";
@@ -12,8 +14,11 @@ export type Heard = (
     "strum" | "punch" | "stir" | "pour" | "sip" | "page" | "snore" | "button" | "splash" | "key",
   hard: number,
 ) => void;
+// Finger extension from index to pinky, right hand first.
+type Fingers = readonly [number, number, number, number, number, number, number, number];
 export type Act = {
-  pose: (t: number, z: number) => Stand;
+  fingers?: (t: number) => Fingers;
+  pose: (t: number, z: number, seat?: string, size?: number) => Stand;
   prop?: PropId;
   puff?: { what: Puff; every: number; at: readonly [number, number, number] };
   /** Heard this often, in seconds. */
@@ -99,49 +104,82 @@ const low = (t: number): Stand => ({
   rightToe: [0.15, 1, -0.5],
   leftToe: [-0.2, 1, 0],
 });
-/** On something `z` high: low things put their knees up, high ones leave their feet off the floor. */
-const seated = (t: number, z: number): Stand => {
-  const way = turns(t, 9, 3);
-  const deep = z < 0.36,
-    tall = z > 0.6;
-  const hip = z + 0.095;
-  const foot = tall ? 0.3 : 0.08;
-  const out = tall ? 0.26 : deep ? 0.5 : 0.44;
-  const base: Stand = {
-    hip: [0, -0.02, hip],
-    lean: deep ? -24 : tall ? 6 : -13,
-    yaw: wave(t, 0.07) * 4,
-    head: [wave(t, 0.06) * 16, deep ? 8 : 4],
-    right: [0.2, 0.3, hip + 0.14],
-    left: [-0.2, 0.3, hip + 0.14],
-    rightElbow: [0.9, -0.5, -0.3],
-    leftElbow: [-0.9, -0.5, -0.3],
-    rightFoot: [0.14, out, foot],
-    leftFoot: [-0.14, out + 0.03, foot],
-    rightToe: [0.25, 1, 0],
-    leftToe: [-0.25, 1, 0],
-    rightKnee: [0.2, 0.6, 1],
-    leftKnee: [-0.2, 0.6, 1],
+/** Match the change in height to the trip to the seat or bed. The
+ * torso gets ahead of the hips, then straightens as they come up.
+ * The feet travel with the furniture pose, including a crossed ankle. */
+export function settling(pose: Stand, fraction: number) {
+  const t = ease(fraction);
+  const target = poseOf(mixRows(rowOf(STANDING), rowOf(pose), t));
+  target.lean = (target.lean ?? 0) + 12 * 4 * t * (1 - t);
+  return { ...target, loose: true };
+}
+
+/** Sit on the cushion. Lean into the conversation, open one shoulder
+ * as the weight goes back, then rest an ankle on the other knee. */
+const seated = (t: number, z: number, seat?: string, size = 1): Stand => {
+  const chair = seat === "barber" || seat === "gamer" || seat === "r_exec";
+  const high = seat === "stool" || z * size > 0.6;
+  const deep = z * size < 0.36;
+  const stool = high || seat === "crate" || seat === "folding";
+  const cycle = t % 27;
+  const lounge = seat === "lounger";
+  const sitBack = lounge ? 1 : hold(cycle, 8, 26.6, 1.45);
+  const cross = deep || chair || stool || lounge ? 0 : hold(cycle, 17.1, 25.6, 1.13);
+  const lift = 4 * cross * (1 - cross);
+  const sway = wave(t, 0.071);
+  const hip = z + (lounge ? 0.135 : 0.098);
+  // The high back and the teddy's snout leave little room to recline.
+  const recline = seat === "teddy" ? 8 : stool ? -1 : lounge ? -22 : deep ? -13 : -9;
+  const lean = 21 + (recline - 21) * sitBack + 1.1 * sway;
+  const knee = high ? -0.095 : Math.max(-0.043, 0.445 - z);
+  const atDesk = seat === "r_exec";
+  const foot: V = lounge
+    ? [0.107, 0.84, 0.47 / size]
+    : high
+      ? [0.136, 0.093, 0.341 / size]
+      : seat === "barber"
+        ? [0.115, 0.52, 0.205 / size]
+        : [0.209, (deep ? 0.47 : 0.331) + 0.082 * sitBack, 0.08];
+  const over: V = [-0.117, 0.38 + 0.237 * lift, hip + 0.089 + lift * 0.165];
+  const near: V = [0.095, 0.485, hip + 0.098 + knee * 0.69];
+  const far: V = [0.215, 0.297, hip + 0.1 + 0.83 * knee];
+  return {
+    hip: [0.014 * (1 - 2 * sitBack), seat === "teddy" ? 0.098 : 0.047 - 0.042 * sitBack, hip],
+    hipYaw: -6 + 8 * sitBack,
+    yaw: 7 - 16 * sitBack + 2.1 * sway,
+    lean,
+    roll: 3.1 - 6.3 * sitBack,
+    head: [-5 + 13 * sitBack + wave(t, 0.063) * 9, 1.7 - lean * 0.34 + wave(t, 0.15) * 1.7],
+    right: lounge
+      ? [0.403, 0.1, 0.61 / size]
+      : atDesk
+        ? [0.23, 0.402, 0.825 / size]
+        : mix(mix(near, far, sitBack), [0.262, 0.254, hip + 0.188 + 0.074 * lift], cross),
+    left: lounge
+      ? [-0.394, 0.116, 0.629 / size]
+      : atDesk
+        ? [-0.19, 0.419, 0.826 / size]
+        : mix(
+            [-0.106, 0.425, hip + 0.114 + 0.66 * knee],
+            [-0.193, 0.304, hip + 0.113 + 0.81 * knee + 0.066 * cross + 0.092 * lift],
+            sitBack,
+          ),
+    aim: [-0.52 + 0.365 * sitBack, 0.65, -0.69 + 0.17 * sitBack],
+    rightElbow: [0.77, -0.6, -1],
+    leftElbow: [-0.92, -0.47, -1 + 0.63 * sitBack],
+    rightFoot: mix(foot, over, cross),
+    leftFoot: lounge
+      ? [-0.131, 0.805, 0.46 / size]
+      : high
+        ? [-0.19, 0.313, 0.255 / size]
+        : seat === "barber"
+          ? [-0.104, 0.53, 0.205 / size]
+          : [-0.176, deep ? 0.624 : 0.535 - 0.102 * cross, 0.08],
+    rightToe: mix([0.38, 1, lounge ? 0.76 : 0], [-0.9, 0.32, 0.51], cross),
+    leftToe: [-0.23, 1, lounge ? 1 : 0],
+    rightKnee: [0.45 + 0.63 * cross, 0.63, 1 - 0.77 * cross],
+    leftKnee: [-0.24, 0.57, 1],
   };
-  if (way === 1 && !tall)
-    // An arm along the back of it.
-    return {
-      ...base,
-      left: [-0.5, -0.12, hip + 0.52],
-      leftElbow: [-0.6, -0.3, -1],
-      yaw: -8,
-      lean: -16,
-    };
-  if (way === 2 && !tall && !deep)
-    // One foot up on the other knee.
-    return {
-      ...base,
-      rightFoot: [-0.05, 0.36, hip + 0.12],
-      rightKnee: [1, 0.5, 0.35],
-      rightToe: [-0.7, 0.8, 0.2],
-      lean: -18,
-    };
-  return base;
 };
 const lying = (t: number, z: number): Stand => {
   const breath = wave(t, 0.2) * 0.012;
@@ -214,47 +252,60 @@ const DANCES: readonly ((b: number) => Stand)[] = [
 export const BEAT = 2;
 
 /** Back against the end of it, with their arms along the sides. */
-const soaking = (t: number, z: number): Stand => {
+const soaking = (t: number, z: number, _seat?: string, size = 1): Stand => {
   const breath = wave(t, 0.16) * 0.012;
-  const wash = turns(t, 7, 3) === 2;
+  const wash = hold(t % 21, 13.8, 20.91, 0.84);
   return {
-    hip: [0, 0.02, z + 0.11],
+    hip: [0, -0.126, z + 0.121],
     lean: -44,
     yaw: 0,
     head: [wave(t, 0.05) * 14, 20 + breath * 100],
-    right: wash ? [0.02, 0.3 + wave(t, 0.7) * 0.05, z + 0.52] : [0.36, -0.12, z + 0.62],
-    left: [-0.36, -0.12, z + 0.62],
-    rightElbow: wash ? [1, 0, 0] : [1, -0.4, 0.2],
-    leftElbow: [-1, -0.4, 0.2],
-    rightFoot: [0.1, 0.62, z + 0.1],
-    leftFoot: [-0.1, 0.6, z + 0.12],
-    rightToe: [0.3, 0.4, 1],
-    leftToe: [-0.3, 0.4, 1],
+    right: mix(
+      [0.325 / size, -0.133, 0.686 / size],
+      [0.115, 0.215 + wave(t, 0.7) * 0.036, z + 0.462],
+      wash,
+    ),
+    left: [-0.331 / size, -0.104, 0.688 / size],
+    rightElbow: [0.64, -0.3, 0.059 - 0.49 * wash],
+    leftElbow: [-0.64, -0.29, 0.05],
+    rightFoot: [0.07, 0.369 / size, z + 0.251],
+    leftFoot: [-0.073, 0.341 / size, z + 0.238],
+    rightToe: [0.09, 0.31, 1],
+    leftToe: [-0.09, 0.31, 1],
     rightKnee: [0.3, 0.2, 1],
     leftKnee: [-0.3, 0.2, 1],
   };
 };
 /** Astride it: sat up with a hand on the pole, or down over the bars. */
-const astride = (t: number, z: number): Stand => {
-  const bike = z < 0.9;
+const astride = (t: number, z: number, _seat?: string, size = 1): Stand => {
+  // Use the height in the room. A short rider still sits on the bike.
+  const bike = z * size < 0.9;
   const hip = z + 0.09;
-  const bob = bike ? wave(t, 7) * 0.003 : wave(t, 0.55) * 0.035;
+  const bob = bike ? wave(t, 7) * 0.003 : wave(t, 0.55) * 0.026;
+  const salute = bike ? 0 : hold(t % 18, 6, 11.9, 0.86);
+  // The bars slope back towards the rider. The hands stay with
+  // the grips even as the shoulders roll and the chin turns.
+  const bar = (s: number): V => [(s * 0.309) / size, 0.585 / size - 0.059, 1.024 / size + 0.053];
+  const pole = 0.17 / size;
   return {
-    hip: [0, 0, hip + bob],
-    lean: bike ? 24 + wave(t, 0.2) * 5 : 1 + wave(t, 0.55) * 4,
-    roll: bike ? wave(t, 0.17) * 7 : 0,
-    yaw: 0,
-    head: [bike ? wave(t, 0.11) * 10 : wave(t, 0.08) * 26, bike ? 14 : 5],
-    right: bike ? [0.27, 0.56, 1.03] : [0.05, 0.3, hip + 0.5],
+    hip: [0, bike ? 0.034 : -0.071, hip + bob],
+    lean: bike ? 28 + wave(t, 0.2) * 3 : -2 + wave(t, 0.55) * 2,
+    roll: bike ? wave(t, 0.17) * 6 : -4 * salute,
+    yaw: bike ? 3 : -9 * salute,
+    head: [bike ? wave(t, 0.11) * 13 : wave(t, 0.08) * 19, bike ? -5 : 5],
+    right: bike ? bar(1) : [0.076, pole - 0.031, hip + 0.445],
     left: bike
-      ? [-0.27, 0.56, 1.03]
-      : turns(t, 6, 3) === 1
-        ? [-0.42, 0.1, hip + 0.82 + wave(t, 1.4) * 0.06]
-        : [-0.04, 0.3, hip + 0.32],
-    rightElbow: [0.8, -0.4, -0.6],
-    leftElbow: [-0.8, -0.4, -0.6],
-    rightFoot: [0.24, bike ? 0 : 0.14, z - 0.52],
-    leftFoot: [-0.24, bike ? 0 : 0.14, z - 0.52],
+      ? bar(-1)
+      : mix(
+          [-0.079, pole - 0.021, hip + 0.313],
+          [-0.405, 0.218, hip + 0.753 + wave(t, 1.4) * 0.043],
+          salute,
+        ),
+    aim: bike ? [0, 0.83, -0.55] : [-0.82, 0.32, 0.37],
+    rightElbow: [0.82, -0.64, -0.41],
+    leftElbow: bike ? [-0.87, -0.7, -0.62] : [-0.95, 0.14, -0.84],
+    rightFoot: [0.246, bike ? 0.031 : 0.14, z - 0.47],
+    leftFoot: [-0.246, bike ? -0.032 : 0.14, z - 0.47],
     rightToe: [0.25, 1, 0],
     leftToe: [-0.25, 1, 0],
     rightKnee: [0.6, 1, 0.3],
@@ -305,12 +356,20 @@ export const ACTS: Record<Use, Act> = {
   jack: {
     pose: (t, z) => ({
       ...seated(0, z),
-      lean: -30,
-      head: [wave(t, 0.7) * 2, 14],
-      right: [0.3, 0.2, z + 0.27],
-      left: [-0.3, 0.2, z + 0.27],
-      rightFoot: [0.13, 0.62, 0.2],
-      leftFoot: [-0.13, 0.62, 0.2],
+      hip: [0, 0.091, z + 0.109],
+      lean: -31,
+      yaw: 2,
+      roll: -2,
+      head: [wave(t, 0.17) * 3, 15],
+      right: [0.328, 0.168, z + 0.155],
+      left: [-0.335, 0.131, z + 0.17],
+      rightElbow: [1, -0.65, -0.36],
+      leftElbow: [-1, -0.64, -0.32],
+      aim: [0, 1, -0.42],
+      rightFoot: [0.11, 0.777, 0.325],
+      leftFoot: [-0.1, 0.789, 0.309],
+      rightToe: [0.55, 1, 1],
+      leftToe: [-0.47, 1, 1],
     }),
     beat: { what: "key", every: 1.7 },
   },
@@ -319,15 +378,29 @@ export const ACTS: Record<Use, Act> = {
     puff: { what: "steam", every: 0.5, at: [0.1, 0.35, 0.72] },
     beat: { what: "splash", every: 6.5 },
   },
-  ride: { pose: astride },
+  ride: { pose: astride, fingers: () => [0.28, 0.21, 0.17, 0.2, 0.26, 0.18, 0.16, 0.2] },
   keys: {
-    pose: (t, z) => ({
+    fingers: (t) => {
+      const press = (n: number) => 0.83 - 0.23 * Math.max(0, wave(t, n < 4 ? 2 : 1, n * 0.31));
+      return [press(0), press(1), press(2), press(3), press(4), press(5), press(6), press(7)];
+    },
+    pose: (t, z, _seat, size = 1) => ({
       ...seated(0, z),
-      lean: 5 + wave(t, 0.5) * 3,
+      hip: [0, 0, z + 0.098],
+      lean: 18 + wave(t, 0.5) * 3,
       yaw: wave(t, 0.25) * 6,
-      head: [wave(t, 0.25) * 10, -8 + wave(t, 1) * 5],
-      right: [0.22 + wave(t, 0.4) * 0.12, 0.43, 0.82 + Math.max(0, wave(t, 2)) * 0.03],
-      left: [-0.22 + wave(t, 0.23) * 0.1, 0.43, 0.82 + Math.max(0, wave(t, 1)) * 0.03],
+      head: [wave(t, 0.25) * 10, 17 + wave(t, 1) * 5],
+      right: [
+        0.22 + wave(t, 0.4) * 0.12,
+        0.352 / size,
+        0.737 / size + Math.max(0, wave(t, 2)) * 0.03,
+      ],
+      left: [
+        -0.22 + wave(t, 0.23) * 0.1,
+        0.352 / size,
+        0.737 / size + Math.max(0, wave(t, 1)) * 0.03,
+      ],
+      aim: [0.04, 0.99, -0.25],
       rightElbow: [0.6, -0.8, -0.8],
       leftElbow: [-0.6, -0.8, -0.8],
     }),
@@ -441,7 +514,7 @@ export const ACTS: Record<Use, Act> = {
     }),
     ends: 13,
   },
-  sit: { pose: seated },
+  sit: { pose: seated, fingers: () => [0.74, 0.68, 0.58, 0.51, 0.72, 0.66, 0.56, 0.47] },
   sleep: {
     pose: lying,
     prop: "blanket",

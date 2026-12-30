@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { goodOf, type Use } from "@/engine/homeRoom";
+import { MAX_HEIGHT, MIN_HEIGHT } from "@/engine/likeness";
+import { at, dot, len, mul, sub, unit } from "@/features/play/people/frames";
+import { bearing } from "@/features/skirmish/figures/bearing";
+import { Body } from "@/features/skirmish/figures/body";
+import { ACTS, IDLE, settling } from "../stage/acts";
+
+function dweller(cm: number, woman: boolean) {
+  const b = new Body(
+    { x: 0, y: 0 },
+    0,
+    { woman, build: woman ? 0.94 : 1.08 },
+    "runner",
+    null,
+    cm / 180,
+  );
+  b.bearing = bearing("solo");
+  b.strolls = true;
+  b.as = IDLE(0);
+  b.settle();
+  return b;
+}
+
+describe.each([MIN_HEIGHT, MAX_HEIGHT])("home poses at %i cm", (height) => {
+  function pose(b: Body, use: Use, item: string, seconds: number) {
+    const furniture = goodOf(item)!;
+    const z = furniture.sit?.[0]?.[2] ?? furniture.lie?.[2] ?? 0;
+    return ACTS[use].pose(seconds, z / b.size, item, b.size);
+  }
+
+  it("sits at cushion height, leans in and brings a boot across the opposite knee", () => {
+    for (const woman of [false, true]) {
+      const b = dweller(height, woman);
+      const cushion = goodOf("sofa")!.sit![0]![2];
+      const sit = (t: number) => {
+        b.as = { ...pose(b, "sit", "sofa", t), loose: true };
+        b.settle();
+        const { pelvis, head, handR, handL, footR, footL } = b.bones;
+        expect(pelvis.o[2] * b.size - cushion).toBeGreaterThan(0.076);
+        expect(pelvis.o[2] * b.size - cushion).toBeLessThan(0.116);
+        expect(footL.o[2]).toBeCloseTo(0.08, 3);
+        return { head: head.o[1], span: len(sub(handR.o, handL.o)), boot: footR.o };
+      };
+      const forward = sit(1),
+        back = sit(11),
+        cross = sit(20);
+      expect(forward.head - back.head).toBeGreaterThan(0.23);
+      expect(forward.span).toBeLessThan(back.span - 0.11);
+      expect(cross.boot[0]).toBeLessThan(0);
+      expect(cross.boot[2]).toBeGreaterThan(b.bones.shinL.o[2] + 0.04);
+      b.as = pose(b, "sit", "teddy", 11);
+      b.settle();
+      expect(b.bones.head.o[1]).toBeGreaterThan(0.13);
+    }
+  });
+
+  it("keeps both wrists on the bars, fingertips over the keys and boots inside the tub", () => {
+    for (const woman of [false, true]) {
+      const b = dweller(height, woman);
+      for (const t of [0.1, 2.4, 6.4, 8.7]) {
+        b.as = pose(b, "ride", "motorbike", t);
+        b.settle();
+        for (const side of ["R", "L"] as const) {
+          const palm = mul(at(b.bones[`hand${side}`], [0, 0.066, 0]), b.size);
+          expect(len(sub(palm, [side === "R" ? 0.306 : -0.306, 0.585, 1.022]))).toBeLessThan(0.085);
+        }
+        b.as = pose(b, "keys", "piano", t);
+        b.settle();
+        for (const wrist of [b.bones.handR, b.bones.handL]) {
+          const fingers = mul(at(wrist, [0, 0.124, 0]), b.size);
+          expect(fingers[1]).toBeGreaterThan(0.38);
+          expect(fingers[1]).toBeLessThan(0.567);
+          expect(fingers[2]).toBeGreaterThan(0.64);
+          expect(fingers[2]).toBeLessThan(0.813);
+        }
+      }
+      b.as = pose(b, "soak", "tub", 0);
+      b.settle();
+      for (const foot of [b.bones.footR, b.bones.footL]) {
+        expect(at(foot, [0, 0.16, -0.08])[1] * b.size).toBeLessThan(0.59);
+        expect(foot.o[2] * b.size).toBeGreaterThan(0.304);
+      }
+    }
+  });
+  it.each([
+    ["sleep", "mattress"],
+    ["sleep", "bed"],
+    ["sit", "beanbag"],
+    ["ride", "horse"],
+    ["sit", "armchair"],
+  ] as const)("releases the %s pose on the %s without snapping upright", (use, item) => {
+    const b = dweller(height, true);
+    const held = pose(b, use, item, use === "ride" ? 8 : 20);
+    b.as = { ...held, loose: true };
+    b.settle();
+    let head = 1,
+      hand = 1,
+      hip = 0;
+    for (let i = 1; i <= 60; i++) {
+      const last = b.bones;
+      b.as = settling(held, 1 - (1.23 * i) / (use === "sleep" ? 51 : 30));
+      b.update(1000 / 60);
+      head = Math.min(head, dot(unit(b.bones.head.y), unit(last.head.y)));
+      hand = Math.min(hand, dot(b.bones.foreL.y, last.foreL.y), dot(b.bones.foreR.y, last.foreR.y));
+      hip = Math.max(hip, Math.abs(last.pelvis.o[2] - b.bones.pelvis.o[2]));
+    }
+    expect(head).toBeGreaterThan(0.982);
+    expect(hand).toBeGreaterThan(0.8);
+    expect(hip).toBeLessThan(0.05);
+    expect(b.bones.pelvis.o[2]).toBeGreaterThan(0.91);
+  });
+});

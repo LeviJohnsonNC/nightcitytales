@@ -136,14 +136,10 @@ export function skeleton(pose: Pose, spec: Proportions) {
   const chest = chestFrame(pose.hip, pose.yaw ?? 0, lean, pose.roll ?? 0, hipRoll);
   const neck = at(chest, [0, -0.012, 0.175]);
   const [turn = 0, nod = 0] = pose.head ?? [];
-  // The head stays closer to level than the back it is on.
-  const face = turned(
-    chest,
-    neck,
-    turn,
-    nod - lean * (Math.abs(lean) < 60 ? 0.62 : 0),
-    0.36 * hipRoll,
-  );
+  // The neck levels a standing gaze. Release that compensation
+  // gradually while reclining so a sleeper can rise without a snap.
+  const level = Math.max(0, Math.min(1, (82 - Math.abs(lean)) / 29));
+  const face = turned(chest, neck, turn, nod - lean * 0.62 * level, 0.36 * hipRoll);
   // A little big for the body: it is what tells people apart from across a street.
   const big = 1.09;
   const head: Frame = {
