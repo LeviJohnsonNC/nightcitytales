@@ -166,8 +166,12 @@ it("uses the actual ground and clock at all 42 authored outdoor locations", () =
   expect(newViews.size).toBe(61);
 });
 
-it("retains the first 100 paintings", () => {
+it("adds 200 distinct sources and slots to the first 100 paintings", () => {
   expect(art.images).toHaveLength(100);
+  expect(second.images).toHaveLength(200);
+  const combined = [...art.images, ...second.images];
+  expect(new Set(combined.map((image) => image.masterSha256)).size).toBe(300);
+  expect(new Set(combined.map((image) => image.slot)).size).toBe(300);
 });
 
 it("pairs every room kind, condition and light with a unique image in play", () => {
@@ -249,4 +253,30 @@ it("pairs each new venue painting with its own atlas view at the other hour", ()
       );
     }
   }
+  expect(places.size).toBe(144);
+});
+
+it("shows distinct day and night views at each address unless the venue has fixed lighting", () => {
+  const all = DISTRICTS.flatMap((district) => district.locations);
+  const sheltered: string[] = [];
+  for (const { key } of all) {
+    const row = savedView(key, { where: "", view: { at: key } });
+    const views = new Set<string>();
+    const fixed = placeOpenGround(key)?.hour;
+    if (fixed) sheltered.push(key);
+    for (const [minute, hour] of [
+      [360, "day"],
+      [1080, "night"],
+    ] as const) {
+      const scene = roomScene(key, row, false, minute);
+      const illustration = sceneArt(`life.venue.${key}.${fixed ?? hour}`, "");
+      const expected = illustration.src ?? locationArt(key).artwork?.src;
+      expect(scene.precision, key).toBe("place");
+      expect(scene.artwork?.src, key).toBeTruthy();
+      expect(scene.artwork?.src, key).toBe(expected);
+      views.add(scene.artwork!.src);
+    }
+    expect(views.size, key).toBe(fixed ? 1 : 2);
+  }
+  expect(sheltered.sort()).toEqual(["l4", "q4"]);
 });

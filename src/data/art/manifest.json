@@ -6512,15 +6512,135 @@
       "alt": "Sun glints off the lifts and glass canopy between the paired blocks of Acorn Towers.",
       "focalPoint": [0.47, 0.94]
     },
+    "life.venue.t10.day": {
+      "src": "/images/life-jobs-v2/t10-day.webp",
+      "alt": "A mirror ball scatters daylight over the roller derby track and a pair of skates at Xanadu.",
+      "focalPoint": [0.93, 0.07]
+    },
+    "life.venue.t2.day": {
+      "src": "/images/life-jobs-v2/t2-day.webp",
+      "alt": "Hot sunlight crosses the Armory’s old soldier mural, high arch and canvas-covered truck.",
+      "focalPoint": [0.74, 0.16]
+    },
+    "life.venue.t4.day": {
+      "src": "/images/life-jobs-v2/t4-day.webp",
+      "alt": "Midday shadows stripe the open walkway and courtyard of the converted motel apartments.",
+      "focalPoint": [0.34, 0.26]
+    },
+    "life.venue.t5.day": {
+      "src": "/images/life-jobs-v2/t5-day.webp",
+      "alt": "A giant cyan display of a cybernetic hand and head rises above the entrance to Dynalar.",
+      "focalPoint": [0.84, 0.17]
+    },
     "life.venue.t6.day": {
       "src": "/images/life-jobs-v2/t6-day.webp",
       "alt": "Sunlight catches a flight helmet and the worn banner above the North Heywood Forlorn Hope.",
       "focalPoint": [0.61, 0.22]
     },
+    "life.venue.t7.day": {
+      "src": "/images/life-jobs-v2/t7-day.webp",
+      "alt": "Sun and purple grow lamps light seedlings beneath the smiling cat at Nana Meow’s Nursery.",
+      "focalPoint": [0.73, 0.05]
+    },
+    "life.venue.t8.day": {
+      "src": "/images/life-jobs-v2/t8-day.webp",
+      "alt": "A mechanical cat eye and turquoise paw prints mark the former shelter’s converted clinic.",
+      "focalPoint": [0.38, 0.03]
+    },
+    "life.venue.u2.day": {
+      "src": "/images/life-jobs-v2/u2-day.webp",
+      "alt": "Colored container homes sit on the roof trusses of the Old Ironworks Building.",
+      "focalPoint": [0.44, 0.04]
+    },
+    "life.venue.u4.day": {
+      "src": "/images/life-jobs-v2/u4-day.webp",
+      "alt": "A yellow long-necked work drone stands beneath the stacked glass floors at Zhirafa Office Park.",
+      "focalPoint": [0.97, 0.81]
+    },
+    "life.venue.u6.day": {
+      "src": "/images/life-jobs-v2/u6-day.webp",
+      "alt": "Steam rises from a worker’s lunch tray and the great metal urn at the Shift Change.",
+      "focalPoint": [0.69, 0.99]
+    },
+    "life.venue.u7.day": {
+      "src": "/images/life-jobs-v2/u7-day.webp",
+      "alt": "A hard hat and a clock stand out beside the clean examination cot at the Second Shift.",
+      "focalPoint": [0.99, 0.16]
+    },
+    "life.venue.u8.day": {
+      "src": "/images/life-jobs-v2/u8-day.webp",
+      "alt": "A row of hard hats hangs over the sunlit tool counter and little fishbowl at the Tool Crib.",
+      "focalPoint": [0.05, 0.23]
+    },
+    "life.venue.v2.day": {
+      "src": "/images/life-jobs-v2/v2-day.webp",
+      "alt": "An aircraft passes above the armored gates of the second precinct in Santo Domingo.",
+      "focalPoint": [0.5, 0.05]
+    },
+    "life.venue.v4.day": {
+      "src": "/images/life-jobs-v2/v4-day.webp",
+      "alt": "A truck crosses the elevated road immediately above the apartments of Heywood Suites.",
+      "focalPoint": [0.31, 0.04]
+    },
+    "life.venue.v6.day": {
+      "src": "/images/life-jobs-v2/v6-day.webp",
+      "alt": "A heavy chrome bike catches sunlight beneath MetalStorm’s steel skull and the Pacifica Bridge.",
+      "focalPoint": [0.415, 0.415]
+    },
+    "life.venue.v7.day": {
+      "src": "/images/life-jobs-v2/v7-day.webp",
+      "alt": "A red car stands on the lift above maps and cases in Woodchipper’s Garage.",
+      "focalPoint": [0.01, 0.18]
+    },
+    "life.venue.v8.night": {
+      "src": "/images/life-jobs-v2/v8-night.webp",
+      "alt": "String lights line the awning at Lupe’s Rig. A dog sleeps on a blanket below the glowing dam.",
+      "focalPoint": [0.27, 0.24]
+    },
+    "life.venue.w1.day": {
+      "src": "/images/life-jobs-v2/w1-day.webp",
+      "alt": "Sunlight hits a yellow workshop arm and a salvaged metal hand at Bits’n’Bolts.",
+      "focalPoint": [0.74, 0.36]
+    },
+    "life.venue.w2.day": {
+      "src": "/images/life-jobs-v2/w2-day.webp",
+      "alt": "A painted cube in sunglasses grins from the wall of Cubeland by the Sea beside the rides.",
+      "focalPoint": [0.12, 0.28]
+    },
+    "life.venue.w3.day": {
+      "src": "/images/life-jobs-v2/w3-day.webp",
+      "alt": "A pink cat hologram waves over small plates on the sunlit sushi conveyor at Mister Rice Guy.",
+      "focalPoint": [0.44, 0.03]
+    },
+    "life.venue.w4.day": {
+      "src": "/images/life-jobs-v2/w4-day.webp",
+      "alt": "Sunlight falls on the round violet canopy and faded wall portrait of the Playhouse apartments.",
+      "focalPoint": [0.23, 0.32]
+    },
+    "life.venue.w6.day": {
+      "src": "/images/life-jobs-v2/w6-day.webp",
+      "alt": "Bamboo shadows play over the brass doors of Pleasant Valley Apartments below the roof garden.",
+      "focalPoint": [0.43, 0.24]
+    },
+    "life.venue.w7.day": {
+      "src": "/images/life-jobs-v2/w7-day.webp",
+      "alt": "A painted owl and skull look out over the waterfront from the windowless walls of Scenic Cubes.",
+      "focalPoint": [0.55, 0.37]
+    },
     "life.venue.w8.day": {
       "src": "/images/life-jobs-v2/w8-day.webp",
       "alt": "Oranges and blenders line the sunny counter facing the empty punk stage at The Twenty.",
       "focalPoint": [0.6, 0.56]
+    },
+    "life.venue.w9.day": {
+      "src": "/images/life-jobs-v2/w9-day.webp",
+      "alt": "An empty pink mascot head rests on a clinic chair among spangled costumes at Funhouse Mirror.",
+      "focalPoint": [0.29, 0.83]
+    },
+    "life.venue.x2.day": {
+      "src": "/images/life-jobs-v2/x2-day.webp",
+      "alt": "A huge painted skull overlooks the courtyard of Coronado Heights with Playland’s rides across the water.",
+      "focalPoint": [0.2, 0.23]
     }
   },
   "itemArt": {

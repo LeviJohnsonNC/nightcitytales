@@ -1,10 +1,26 @@
 # Life and Job art II
 
-[Generation and framing notes](catalog.json) · [First collection](../life-jobs/README.md)
+[Day and night gallery](gallery.md) · [Room gallery](rooms.md) · [Prompts, style references and focal points](catalog.json) · [First collection](../life-jobs/README.md)
 
-The starting inventory at `487101d5` includes 1,113 Life paintings. The city has 203 venues. Of these, 57 already have day and night views, two have fixed lighting below ground or under cover, and 144 depend on a single atlas painting. The engine can describe 16 kinds of room with four lighting choices and four conditions. There were paintings for 200 of those 256 combinations.
+## What players see
 
-The new set will cover the 56 missing room combinations and paint the other time of day for 144 places. The original atlas illustration stays available in the dossier. The city clock, confirmed setting, and room description decide what appears in play.
+The game now has 1,313 Life and Job paintings in the scene catalog. The 200 paintings in this set fill two gaps in the collection as it stood at `487101d5`. Each painting ships in 512 and 1024 pixel widths. Both sizes share a description and a focal point. The atlas keeps its existing artwork.
+
+| Where             | What changed                                                                                       | How to see it                                                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 144 venues        | 137 daytime and seven nighttime paintings give each of these places a second view.                 | Arrive at Chopper’s at 05:59, 06:00 and 18:00. At dawn the daylight counter appears. At dusk the bar fills up again.                            |
+| 56 reusable rooms | All 16 room types now have all four lights and all four conditions, giving 256 distinct interiors. | Compare a ruined chapel in white light, neon and lamplight. Leave the description unchanged and advance the clock. The room keeps its lighting. |
+
+The 57 venues that already had a day and night pair bring the total to **201**. The other two, the Underground and Seral Grove, have fixed lighting. The Underground stays below ground and Seral Grove stays under cover. The old daylight file for Seral Grove remains unused.
+
+## Which painting appears
+
+- [The environment selector](../../../src/features/life/sceneEnvironment.ts) starts day at 06:00 and night at 18:00. Each of the 144 additions pairs with the same venue’s atlas view. An unknown time keeps that atlas view. A confirmed rooftop, alley or other setting takes precedence over a conflicting place image.
+- [Room selection](../../../src/features/life/scenePilot.ts) honors the saved light and condition. The selector keeps the 140 existing defaults for descriptions that omit a detail. A ruined fire station, police station, hospital or clinic with no recorded light now uses its dark variant.
+- [The scene selector](../../../src/features/life/sceneMoment.ts) keeps a confirmed area or room ahead of the general venue. If a room painting is absent or fails to load, the heading still says where the player stands, and the caption and expanded picture identify the wider view.
+- The travel film and Life use [the same conversion](../../../src/features/life/sceneArt.ts) for focal points. For example, a horizontal focus of 0.15 is 15% of the available crop. [A sunrise cab trip](../../../e2e/city-map.spec.ts) exercises this on arrival.
+
+The [first collection](../life-jobs/README.md) documents the other categories, including speakers, items, named areas, travel and confirmed events. These are presentation changes. No new generation calls, gameplay rules, schema or save changes are required.
 
 ## Progress
 
@@ -18,3 +34,4 @@ The new set will cover the 56 missing room combinations and paint the other time
 - 03:25 UTC, December 30. All 7,498 tests passed on a stable set of 128 paintings. Missing or failed room images could leave the expanded venue picture labeled as the room. Reproduced the issue and fixed the caption. All 1,354 area and time cases, 81 focused tests, type checks and 16 browser fallback cases passed across Chromium and WebKit. Next review the remaining 72 venue paintings.
 - 03:43 UTC, December 30. 152 paintings complete. Checked the port, military district, Reclamation Zone, Old Combat Zone and Watson views in play. Reviewed adjustments on both browsers. Confirmed 140 existing partial room selections still match, with four previously uncovered cases now showing art. All 81 focused tests, type checking and 2,530 WebP uniqueness checks passed. Both CI jobs passed at `84d851d6`. Next finish 48 venue pairs and verify the complete collection.
 - 03:56 UTC, December 30. 176 paintings complete. Compared day and night across the first 120 pairs and restored two identifying signs from the original Dilly’s and Network 54 paintings. Repainted three dark interiors to distinguish a chapel, police station and flat, then checked their captions and framing. All 65 scene tests and the 1,881-job sample passed. Both CI jobs passed at `c661394e`. Next finish the last 24 places and verify both phases at every address.
+- 04:05 UTC, December 30. All 200 paintings are registered and reviewed. The new all-address check caught Heywood Suites still using one image before the last batch. It now passes. The selector audit found 1,312 matches and one intentional exception for Seral Grove. All 82 focused tests, type checking, 812 clock checks, 1,354 area cases and all 2,666 sample rooms passed. Next run the complete suites, browser sweeps and production verification.
