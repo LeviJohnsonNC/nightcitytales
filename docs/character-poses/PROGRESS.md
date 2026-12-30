@@ -123,3 +123,9 @@
 - Fitted unarmed rests to sleeve and strap bulk, including loaded guests. Hands on gear roll onto their contact, then ease off on a gesture or first step. Techs check the opposite sleeve, Lawmen fold an arm and Solos keep the draw hand clear. Body, pocket contact and wrist position all follow the same spring.
 - Reviewed equipped silhouettes in Chromium. Sampled ten roles, eight armor types and three builds through 202,080 resting poses and 345,600 walking poses including starts and stops. Largest wrist step at 60 Hz was 18.2° on departure and 22.6° stopping. Repeated rest cycles across all 215 variants. Largest turn at 36 Hz was 26.1°.
 - Types, touched lint and formatting passed. All 1,078 focused tests passed. Next, inspect the paired motion reel, repeat the full cast and in-game captures, and run the full checks.
+
+## 2026-12-30 04:42 UTC
+
+- Sleeve and strap contacts saved at `8f00f31e`. Repeated 966 renders of 138 identities and all nine desktop fixture runs. First movement draft rendered. The creator view showed a step at mid-thigh on some physiques. The close combat camera also showed space behind the firing hand.
+- Blended build fitting from the whole pelvis into each upper leg, with a matching change to the surface normal. Checked the old and new thigh silhouettes on eight builds. Inspected 20 outfits in standing and walking poses on Chromium and in low, hunkered and running poses on WebKit. Added both delivered mesh tiers to a regression check that the taper finishes before joint ownership changes. 372 likeness tests, types, touched lint and formatting passed.
+- Next, inspect finger contact on the held weapons, then refresh the review and full checks.

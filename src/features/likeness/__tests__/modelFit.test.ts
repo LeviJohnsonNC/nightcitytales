@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { dot, mul, sub, type V } from "@/features/play/people/frames";
+import { TROUSER_TAPER } from "../models/tailor";
 import { bind } from "../models/hands";
 import { BONES } from "@/features/play/people/bones";
 import {
@@ -50,6 +51,7 @@ function meshes(fileOf: (part: string) => string) {
         flex: view.getInt8(j + 11),
         weight: w,
         normal: [view.getInt8(j + 8), view.getInt8(j + 9), view.getInt8(j + 10)] as V,
+        first: BONES[vertices[j + 6]!],
         next: BONES[vertices[j + 7]!],
         curl: view.getUint16(j + 30, true),
         pad: view.getInt8(j + 30) / 3,
@@ -74,6 +76,26 @@ describe("garment fit", () => {
     ["close", detailFile],
     ["board", boardFile],
   ] as const) {
+    it("finishes the trouser taper before the " + name + " mesh switches to leg fitting", () => {
+      const points = meshes(tier);
+      for (const part of ["pants", "pressed", "plain", "slim"]) {
+        const rows = points(part);
+        for (const side of ["R", "L"]) {
+          const leg = "thigh" + side;
+          const knee = rows.filter((p) => p.first === leg);
+          expect(knee.length, part).toBeGreaterThan(0);
+          expect(Math.max(...knee.map((p) => p.z)), part).toBeLessThan(TROUSER_TAPER.thigh);
+          const taper = rows.filter(
+            (p) => p.next === leg && p.z > TROUSER_TAPER.thigh && p.z < TROUSER_TAPER.hip,
+          );
+          expect(taper.length, part).toBeGreaterThan(0);
+          expect(
+            taper.every((p) => p.first === "pelvis"),
+            part,
+          ).toBe(true);
+        }
+      }
+    });
     it("seats each folded cuff inside the tall uppers in the " + name + " mesh", () => {
       const points = meshes(tier);
       for (const side of ["L", "R"]) {

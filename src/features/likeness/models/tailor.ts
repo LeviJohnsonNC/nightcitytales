@@ -1,6 +1,9 @@
 import { BONES } from "@/features/play/people/bones";
 import { bind } from "./hands";
 
+/** Height in millimetres in the bind pose. */
+export const TROUSER_TAPER = { thigh: 684, hip: 892 } as const;
+
 /** The neutral mesh was fitted to REST. Sculpt before skinning so current
  * equipment, seated poses and cut limbs all use the same reference axes. */
 export const fit = `
@@ -114,5 +117,17 @@ vec3 fitTo(vec3 p,float bone, inout vec3 n){
     }
  }
  return p;
+}
+// The belt fits the whole pelvis. Each thigh tapers about its own
+// centre. Finish the change above the first knee row, before the
+// leading bone switches. The welt shares this fit with the fabric.
+vec3 trouserFit(vec3 p,float leg,inout vec3 n){
+  vec3 hip=fitTo(p,${BONES.indexOf("pelvis")}.,n);
+  vec3 offset=fitTo(p,leg,n)-hip;
+  const float span=${TROUSER_TAPER.hip - TROUSER_TAPER.thigh}.;
+  float u=clamp((${TROUSER_TAPER.hip}.-p.z)/span,0.,1.);
+  n.z+=dot(n.xy,offset.xy)*(6.*u*(1.-u)/span);
+  n=normalize(n);
+  return hip+offset*(u*u*(3.-2.*u));
 }
 `;

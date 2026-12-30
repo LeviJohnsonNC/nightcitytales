@@ -287,6 +287,9 @@ ${fingers}
       // the shoulder has the full thickness and roll of the upper arm.
       vec3 chest=fitTo(local,joints.x,n);
       local=mix(chest,fitTo(local,joints.y,n),joints.z);
+    }else if(joints.x==${BONES.indexOf("pelvis")}. &&
+      (joints.y==${BONES.indexOf("thighR")}.||joints.y==${BONES.indexOf("thighL")}.)){
+      local=trouserFit(local,joints.y,n);
     }else if(material.z==${F.neck}.){
       // Let the base of the throat follow build independently of chin
       // width. Keep a narrow clearance beneath the stand collar.
