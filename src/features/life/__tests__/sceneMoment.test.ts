@@ -350,6 +350,29 @@ describe("saved scene illustration", () => {
     });
   });
 
+  it("names the pictured venue when a saved room needs a wider view", () => {
+    const area = { id: "service", name: "the washroom and lockers" };
+    const row = narration({ where: area.name, view: { at: "a4", area } }, 2, "a4");
+    for (const minute of [615, 1200]) {
+      const view = roomScene("a4", row, false, minute);
+      expect(view.title).toBe("The washroom and lockers");
+      expect(view.viewCaption).toBe("View of Cube-A-Rama");
+      expect(view.artwork?.src).toBe(roomScene("a4", undefined, false, minute).artwork?.src);
+    }
+  });
+
+  it("identifies the venue if a precise area painting fails to load", () => {
+    const area = { id: "bar", name: "the bar" };
+    const row = narration({ where: area.name, view: { at: "a2", area } }, 2, "a2");
+    const venue = roomScene("a2", undefined, false, 615);
+    const view = roomScene("a2", row, false, 615);
+    expect(venue.viewCaption).toBe("Day view");
+    expect(view.artwork?.src).not.toBe(venue.artwork?.src);
+    expect(view.viewCaption).toBeUndefined();
+    expect(view.fallback?.artwork).toEqual(venue.artwork);
+    expect(view.fallback?.viewCaption).toBe("View of Chopper’s");
+  });
+
   it("keeps unknown venue speakers anonymous, and changes framing on later days", () => {
     const row = narration(
       { where: "bar", view: { at: "g6", speaker: { id: "gio", kind: "person" } } },
