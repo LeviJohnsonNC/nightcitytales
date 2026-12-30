@@ -64,6 +64,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   and hold the board to hurry through playback. The gauge beside sound opens
   [Graphics](docs/mobile-performance/REVIEW.md) for both combat and the apartment.
   Auto adjusts detail as you play. Performance and Quality keep your preference on this device.
+- [After Hours](docs/netrun.md) at `/test-netrun` is a standalone Netrunner trial.
+  Take the lock and leave, or risk the Hunter for a way past the guards. It needs
+  no account and makes no changes to a campaign.
 - [Character appearance](docs/character-likeness.md) carries a player's face, hair, complexion and
   build into the apartment and the moving combat board. Create a look during character creation
   or edit it from an existing character's sheet without starting another adventure.

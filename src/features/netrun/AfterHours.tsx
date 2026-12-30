@@ -1,0 +1,319 @@
+import { useRef, useState } from "react";
+import {
+  ArrowRight,
+  AudioLines,
+  Cable,
+  Check,
+  CircleHelp,
+  Cpu,
+  DoorClosed,
+  DoorOpen,
+  Eye,
+  Footprints,
+  HeartPulse,
+  History,
+  MapPin,
+  Package,
+  Radio,
+  RotateCcw,
+  ScanLine,
+  SlidersHorizontal,
+  VolumeX,
+} from "lucide-react";
+import {
+  actionsFor,
+  cutoff,
+  jobAt,
+  newRun,
+  online,
+  options,
+  rules,
+  type Action,
+  type Run,
+} from "@/engine/netrun/afterHours";
+import { perform } from "@/engine/netrun/turn";
+import { PanelWindow, CableWarning, Guide, RollLog, Setup, type Panel } from "./Deck";
+import { Network } from "./Network";
+import { Wordmark } from "./Wordmark";
+import { useSound } from "./sound";
+import { objective } from "./commands";
+import "./netrun.css";
+
+const titles = {
+  help: "Field guide",
+  log: "Run log",
+  deck: "Run settings",
+  pull: "Cut the connection?",
+};
+
+function Street({
+  run,
+  act,
+  settings,
+  replay,
+}: {
+  run: Run;
+  act: (a: Action) => void;
+  settings: () => void;
+  replay: () => void;
+}) {
+  const job = jobAt(run);
+  const scan = run.floor === "reader";
+  const end = run.exit;
+  const inside = job.inside;
+  const canSlip = options(run).includes("slip");
+  const safe = end === "safe";
+  const shot = scan || (end && !inside) ? "reception" : "service";
+  const art =
+    !scan && !end ? "/images/netrun/entry.webp" : "/images/life-jobs-v1/h4-" + shot + ".webp";
+  const limit = cutoff(run);
+  return (
+    <div className="nr-street">
+      <img className="nr-wall" src={art} alt="" />
+      {scan && (
+        <div className="nr-reticle">
+          <ScanLine />
+          <span>AP / {rules.distance} m</span>
+        </div>
+      )}
+      <div className="nr-brief">
+        <div className="nr-kicker nr-mono">
+          <MapPin />
+          Mrs. Suzuki’s Bodega
+        </div>
+        {!scan && !end && (
+          <>
+            <Wordmark />
+            <p>
+              The crate’s in the stockroom. Hack the lock from the counter. Get out clean, or dive
+              deeper for a way past the guards.
+            </p>
+          </>
+        )}
+        {scan && (
+          <>
+            <h1>
+              Stockroom
+              <br />
+              <span>reader</span>
+            </h1>
+            <p>
+              The reader hums under the counter. You’re {rules.distance} m away, inside the{" "}
+              {rules.range} m link range. Your body stays here.
+            </p>
+            <p>
+              {limit ? "Power cuts after " + limit + " turns." : "The power is steady."} You get{" "}
+              {actionsFor(run.setup.rank)} NET actions per turn. Jacking in costs one. Save one to
+              jack out.
+            </p>
+          </>
+        )}
+        {end && (
+          <>
+            <div className={"nr-outcome nr-mono " + (safe ? "nr-good" : "nr-danger")}>
+              <Radio />
+              {end === "overload"
+                ? "Failsafe tripped"
+                : end === "caught"
+                  ? "Power cut"
+                  : end === "pulled"
+                    ? "Cable pulled"
+                    : job.alarm
+                      ? "Safe disconnect"
+                      : "Clean disconnect"}
+            </div>
+            <h1>
+              {inside
+                ? "Inside."
+                : !safe
+                  ? "Link lost"
+                  : job.lead
+                    ? "Way in found"
+                    : job.door
+                      ? "Door open"
+                      : "Back outside"}
+            </h1>
+            <div className="nr-receipt">
+              <span>
+                {job.door ? <DoorOpen /> : <DoorClosed />}Door {job.door ? "open" : "locked"}
+              </span>
+              <span>
+                <Eye />
+                {inside ? "Guards bypassed" : job.alarm ? "Guards alerted" : "Guards on duty"}
+              </span>
+              <span>
+                <HeartPulse />
+                {run.hp} HP
+              </span>
+              <span>
+                <Package />
+                Crate still on site
+              </span>
+            </div>
+            <p>
+              {inside
+                ? "You’re through the door and past the guards. You still have to find the right crate. That’s where this run ends."
+                : !safe
+                  ? run.history[run.history.length - 1]!.message + " " + job.mood
+                  : canSlip
+                    ? job.lead
+                    : job.door
+                      ? "The bolt slides back. You can see the stacks, but the guards still stand between you and it."
+                      : "The door is still locked. You leave the shop as you found it."}
+            </p>
+          </>
+        )}
+        <div className="nr-start">
+          {!end ? (
+            <button className="nr-cta" onClick={() => act(scan ? "jack" : "scan")}>
+              {scan ? <Cable /> : <ScanLine />}
+              {scan ? "Jack in" : "Scan for access"}
+              <ArrowRight />
+            </button>
+          ) : (
+            <>
+              {canSlip && (
+                <button className="nr-cta" onClick={() => act("slip")}>
+                  <Footprints />
+                  Slip past guards
+                  <ArrowRight />
+                </button>
+              )}
+              <button className={canSlip ? "nr-sub" : "nr-cta"} onClick={replay}>
+                <RotateCcw />
+                Replay seed {run.setup.seed}
+              </button>
+            </>
+          )}
+        </div>
+        <button className="nr-tune nr-mono" onClick={settings}>
+          <SlidersHorizontal />
+          Rank {run.setup.rank} <i /> {limit ? limit + " turns" : "No cutoff"} <i />{" "}
+          {end ? "New run" : "Setup"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function AfterHours() {
+  const [run, setRun] = useState(() => newRun());
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [saved, setSaved] = useState<Run | null>(null);
+  const sound = useSound();
+  const main = useRef<HTMLElement>(null);
+  const last = run.history[run.history.length - 1];
+  const active = online(run);
+  function update(next: Run) {
+    setPanel(null);
+    setRun(next);
+    if (document.activeElement?.matches(":focus-visible")) {
+      requestAnimationFrame(() => {
+        const target = main.current?.querySelector<HTMLElement>(".nr-space") ?? main.current;
+        target?.focus({ preventScroll: true });
+      });
+    }
+  }
+  function act(action: Action) {
+    if (action === "pull" && panel !== "pull") {
+      setPanel("pull");
+      return;
+    }
+    const next = perform(run, action);
+    sound.cue(next.history[next.history.length - 1]!);
+    update(next);
+  }
+
+  return (
+    <main
+      ref={main}
+      className={
+        "netrun" + (active ? " nr-online" : "") + (run.floor === "aisle" ? " nr-redzone" : "")
+      }
+      tabIndex={-1}
+    >
+      <header className="nr-top">
+        <div className="nr-brand">
+          <span aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <b>Night City Tales</b>
+          <em>/</em> Netrun
+        </div>
+        <div>
+          <button
+            className="nr-tool"
+            aria-label="Sound"
+            aria-pressed={sound.enabled}
+            onClick={sound.toggle}
+          >
+            {sound.enabled ? <AudioLines /> : <VolumeX />}
+            <span>Sound {sound.enabled ? "on" : "off"}</span>
+          </button>
+          <button className="nr-tool" aria-label="Field guide" onClick={() => setPanel("help")}>
+            <CircleHelp />
+            <span>Guide</span>
+          </button>
+          <button className="nr-tool" aria-label="Run log" onClick={() => setPanel("log")}>
+            <History />
+            <span>Log</span>
+          </button>
+          <button className="nr-tool" aria-label="Run settings" onClick={() => setPanel("deck")}>
+            <SlidersHorizontal />
+          </button>
+        </div>
+      </header>
+      {active ? (
+        <Network run={run} act={act} log={() => setPanel("log")} />
+      ) : (
+        <Street
+          run={run}
+          act={act}
+          settings={() => setPanel("deck")}
+          replay={() => update(newRun(run.setup))}
+        />
+      )}
+      {!active && (
+        <footer className="nr-mono">
+          <span>
+            <Cpu /> {rules.slots}-slot deck <i /> {rules.loadout.join(" + ")}
+          </span>
+          <span>
+            <Check />
+            Practice run · No campaign saves
+          </span>
+        </footer>
+      )}
+      <div className="sr-only" role="status">
+        {last ? last.message : ""} {active && objective(run) + " · " + run.left + " actions left"}
+      </div>
+      {last && (
+        <div
+          key={run.history.length}
+          aria-hidden="true"
+          className={
+            "nr-impact nr-" + last.action + (last.damage ? " nr-damage" : last.hit ? " nr-hit" : "")
+          }
+        />
+      )}
+      {panel && (
+        <PanelWindow title={titles[panel]} close={() => setPanel(null)}>
+          {panel === "log" && <RollLog run={run} />}
+          {panel === "help" && <Guide />}
+          {panel === "deck" && (
+            <Setup
+              run={run}
+              saved={saved}
+              save={() => setSaved(structuredClone(run))}
+              restore={() => saved && update(structuredClone(saved))}
+              start={(setup) => update(newRun(setup))}
+            />
+          )}
+          {panel === "pull" && <CableWarning run={run} confirm={() => act("pull")} />}
+        </PanelWindow>
+      )}
+    </main>
+  );
+}

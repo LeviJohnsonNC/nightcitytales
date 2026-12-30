@@ -1,0 +1,39 @@
+{
+  "houseRule": true,
+  "source": "After Hours. Interface action bands from RED pp. 197–199. The site, Hunter, automatic recovery after a failed gate, relay diversion, program tuning and nonlethal cutoff are ours.",
+  "bands": [
+    { "through": 3, "actions": 2 },
+    { "through": 6, "actions": 3 },
+    { "through": 9, "actions": 4 },
+    { "through": 10, "actions": 5 }
+  ],
+  "jobSeed": 991,
+  "site": "h4",
+  "room": "reception",
+  "reader": "door_0",
+  "distance": 3,
+  "range": 6,
+  "ranks": [4, 7],
+  "defaultSeed": 42,
+  "lastSeed": 999999,
+  "hp": 16,
+  "slots": 7,
+  "loadout": ["Worm", "Armor", "Sword"],
+  "cutoff": 3,
+  "diversion": 1,
+  "password": 7,
+  "control": 6,
+  "pathfinder": 6,
+  "worm": 2,
+  "armor": 4,
+  "sword": { "attack": 2, "dice": 3 },
+  "zap": { "attack": 0, "dice": 1 },
+  "hunter": {
+    "rez": 10,
+    "speed": 5,
+    "defense": 3,
+    "perception": 4,
+    "attack": 6,
+    "dice": 2
+  }
+}
