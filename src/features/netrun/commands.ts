@@ -58,7 +58,7 @@ export function hint(run: Run, action: Action): string {
     case "worm":
       return "+" + rules.worm + " to Backdoor";
     case "armor":
-      return "Block " + rules.armor + " HP per bite";
+      return "−" + rules.armor + " HP per bite · all run";
     case "backdoor":
       return "Crack password";
     case "control":
@@ -66,16 +66,18 @@ export function hint(run: Run, action: Action): string {
     case "open":
       return "Lift the bolt";
     case "pathfinder":
-      return "Avoid ambush";
+      return "Map & skip ambush";
     case "divert":
       return "+" + rules.diversion + " turn · noisy";
     case "descend":
       return run.mapped ? "Mapped" : "Dodge bite";
     case "sword":
     case "zap":
-      return rules[action].dice + "d6 vs REZ";
+      return (
+        rules[action].dice + "d6 · " + (action === "sword" ? "once per turn" : "unlimited uses")
+      );
     case "slide":
-      return "Bypass Hunter";
+      return "Evade · once per turn";
     case "identify":
       return "Read guard file";
     case "out":
@@ -105,7 +107,7 @@ export function guidance(run: Run) {
   if (run.fault) return "The next attempt is guaranteed. It still costs an action.";
   switch (run.floor) {
     case "vault":
-      return "Backdoor gets you to the lock. Worm boosts your odds.";
+      return "Crack the seal with Backdoor. Load Armor early to soften a surprise bite.";
     case "node":
       return job.door
         ? "Jack out with the door open, or risk " +
@@ -117,7 +119,7 @@ export function guidance(run: Run) {
             : "Send the command to lift the real bolt."
           : "Seize the switch, then unlock the stockroom.";
     case "aisle":
-      return "Drain its REZ or Slide past. It bites at turn’s end if you’re still here.";
+      return "Sword recharges next turn. Zap anytime. Drain REZ or Slide away before it bites.";
     case "archive":
       return (
         job.lead ?? "The guards’ routine is encrypted. Spend an action to read it, then jack out."

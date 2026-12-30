@@ -47,6 +47,7 @@ export type DieTone = "crit" | "fumble" | "win" | "lose" | "top" | "mid" | null;
 export type DiceRollOutcome = { face: number; commit: () => void; tone?: DieTone };
 
 type Props = {
+  silent?: boolean;
   sides: number;
   /** The settled face to show at rest; null for a die not rolled yet. */
   value: number | null;
@@ -112,6 +113,7 @@ export function HoloDie({
   sides,
   value,
   roll,
+  silent = false,
   size = 44,
   disabled,
   label,
@@ -238,15 +240,17 @@ export function HoloDie({
         setRolling(false);
         setLanded(finalTone ?? "plain");
         window.setTimeout(() => setLanded(null), 900);
-        if (finalTone === "crit" || finalTone === "top") {
-          playCrit();
-          buzz([20, 40, 70]);
-        } else if (finalTone === "fumble") {
-          playFumble();
-          buzz([60, 40, 60]);
-        } else {
-          playSettle(target, mesh.sides);
-          buzz(12);
+        if (!silent) {
+          if (finalTone === "crit" || finalTone === "top") {
+            playCrit();
+            buzz([20, 40, 70]);
+          } else if (finalTone === "fumble") {
+            playFumble();
+            buzz([60, 40, 60]);
+          } else {
+            playSettle(target, mesh.sides);
+            buzz(12);
+          }
         }
         done();
         onSettled?.();
@@ -266,7 +270,7 @@ export function HoloDie({
       const hop = 0.34 * size * Math.min(1.5, energy);
       const body = bodyRef.current;
       const svg = svgRef.current;
-      playTumble(duration / 1000, energy);
+      if (!silent) playTumble(duration / 1000, energy);
       const start = performance.now();
       let finished = false;
 
@@ -315,7 +319,7 @@ export function HoloDie({
       };
       frame.current = requestAnimationFrame(step);
     },
-    [mesh, size, draw, onSettled],
+    [mesh, size, draw, onSettled, silent],
   );
 
   // An automatic roll: when this die appears with a value, or its value changes.
@@ -361,7 +365,7 @@ export function HoloDie({
   useEffect(() => {
     if (rolling || tone === shownTone) return;
     setShownTone(tone);
-    if (tone === "lose") {
+    if (!silent && tone === "lose") {
       playShatter();
       buzz(30);
     }
@@ -396,7 +400,7 @@ export function HoloDie({
       bodyRef.current.style.setProperty("--charge", held.toFixed(2));
     }
     if (now - c.lastRattle > 170 - held * 120) {
-      playRattle(held);
+      if (!silent) playRattle(held);
       c.lastRattle = now;
     }
     frame.current = requestAnimationFrame(charging);

@@ -1,3 +1,4 @@
+import { Feed, Relay, Fracture } from "./Signal";
 import {
   Activity,
   AlertTriangle,
@@ -5,14 +6,11 @@ import {
   Box,
   Cable,
   Check,
-  DoorClosed,
-  DoorOpen,
   Eye,
   FileLock2,
   HeartPulse,
   History,
   LockKeyhole,
-  Radio,
   Shield,
   Skull,
   Timer,
@@ -66,40 +64,14 @@ function RouteMap({ run }: { run: Run }) {
   );
 }
 
-function Feed({ run }: { run: Run }) {
-  const job = jobAt(run);
-  return (
-    <div className="nr-feed">
-      <div className="nr-camera" key={String(job.door)}>
-        <img
-          src={
-            job.door
-              ? "/images/life-jobs-v1/h4-service-512.webp"
-              : "/images/life-jobs-v1/h4-reception-512.webp"
-          }
-          alt=""
-        />
-        <span className="nr-mono">
-          <Radio />
-          {job.door ? "Stockroom" : "Shop feed"}
-        </span>
-      </div>
-      <p className={job.door ? "nr-good" : ""}>
-        {job.door ? <DoorOpen /> : <DoorClosed />}Door {job.door ? "open" : "locked"}
-      </p>
-      <p className={job.alarm ? "nr-danger" : ""}>
-        <Eye />
-        Guards {job.alarm ? "uneasy" : "quiet"}
-      </p>
-    </div>
-  );
-}
-
 function Vitals({ run }: { run: Run }) {
   const limit = cutoff(run);
   const actions = actionsFor(run.setup.rank);
   return (
-    <div className="nr-vitals nr-mono">
+    <div
+      className="nr-vitals nr-mono"
+      data-danger={!limit ? "off" : run.turn === limit ? "red" : run.turn > 1 ? "amber" : "normal"}
+    >
       <div>
         <HeartPulse />
         <b>{run.hp} HP</b>
@@ -107,8 +79,10 @@ function Vitals({ run }: { run: Run }) {
         {run.worm && <Worm aria-label="Worm active" />}
       </div>
       <div>
-        Turn {run.turn}
-        {limit ? " / " + limit : ""}
+        <b>
+          Turn {run.turn}
+          {limit ? " / " + limit : ""}
+        </b>
         <span className="nr-pips" role="img" aria-label={run.left + " actions left this turn"}>
           {Array.from({ length: actions }, (_, i) => (
             <i key={i} className={i < run.left ? "nr-lit" : ""} />
@@ -153,35 +127,38 @@ function Threat({ run }: { run: Run }) {
 }
 
 function Commands({ run, act }: Play) {
+  const available = options(run);
+  const moves = available.filter((a) => a !== "pull");
+  if (run.floor === "aisle" && run.sword) moves.unshift("sword");
   return (
     <div className="nr-commands">
-      {options(run)
-        .filter((a) => a !== "pull")
-        .map((a, i) => {
-          const [Icon, label] = command[a];
-          const chance = odds(run, a);
-          const exit = a === "out";
-          const primary = remaining(run) === 1 ? exit : i === 0;
-          return (
-            <button
-              key={a}
-              onClick={() => act(a)}
-              className={"nr-move" + (primary ? " nr-primary" : "") + (exit ? " nr-exit" : "")}
-            >
-              <span className="nr-move-art">
-                <Icon />
-                {chance !== null && <b>{chance}%</b>}
-              </span>
-              <span className="nr-move-copy">
-                <b>{label}</b>
-                <small>
-                  {costOf(a) === 0 && "Free · "}
-                  {hint(run, a)}
-                </small>
-              </span>
-            </button>
-          );
-        })}
+      {moves.map((a) => {
+        const [Icon, label] = command[a];
+        const chance = odds(run, a);
+        const exit = a === "out";
+        const spent = a === "sword" && run.sword;
+        const primary = remaining(run) === 1 ? exit : a === available[0];
+        return (
+          <button
+            key={a}
+            disabled={spent}
+            onClick={() => act(a)}
+            className={"nr-move" + (primary ? " nr-primary" : "") + (exit ? " nr-exit" : "")}
+          >
+            <span className="nr-move-art">
+              <Icon />
+              {!spent && chance !== null && <b>{chance}%</b>}
+            </span>
+            <span className="nr-move-copy">
+              <b>{label}</b>
+              <small>
+                {costOf(a) === 0 && "Free · "}
+                {spent ? "Recharges next turn" : hint(run, a)}
+              </small>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -198,10 +175,39 @@ export function Network({ run, act, log }: { log: () => void } & Play) {
           src={"/images/netrun/" + run.floor + ".webp"}
           alt=""
         />
-        {run.floor === "aisle" && (
-          <Hunter ready={run.left === 1} strike={last.damage ? run.history.length : 0} />
+        {(run.floor === "vault" || run.floor === "archive") && (
+          <svg
+            aria-hidden="true"
+            className={
+              "nr-scan-ring " + (run.floor === "archive" ? "nr-copy" : run.worm ? "nr-worm" : "")
+            }
+            viewBox="0 0 320 320"
+            fill="none"
+            stroke="currentColor"
+          >
+            <circle cx="160" cy="160" r="146" strokeDasharray="88 14 2 5 2 5 18 96" />
+            <circle cx="160" cy="160" r="139" strokeDasharray="2 7" strokeWidth="5" />
+            <circle cx="160" cy="160" r="131" strokeDasharray="26 180" strokeWidth="3" />
+            {Array.from({ length: 12 }, (_, i) => (
+              <path key={i} transform={"rotate(" + i * 30 + " 160 160)"} d="M154 5h12m-6 0v13" />
+            ))}
+          </svg>
         )}
+        {run.floor === "aisle" && (
+          <Hunter
+            hit={last.hit ? run.history.length : 0}
+            ready={run.left === 1}
+            strike={last.damage ? run.history.length : 0}
+          />
+        )}
+        {run.floor === "node" && <Relay run={run} />}
         <div className="nr-frame" />
+        {last.hit > 0 && (
+          <b key={run.history.length} className="nr-damage-pop">
+            −{last.hit} REZ
+          </b>
+        )}
+        {!!last.hit && !run.rez && <Fracture />}
         <RouteMap run={run} />
         <Feed run={run} />
         {run.floor === "aisle" && (
@@ -209,7 +215,17 @@ export function Network({ run, act, log }: { log: () => void } & Play) {
             <span>
               <Skull /> Black ICE <b>{run.rez} REZ</b>
             </span>
-            <progress aria-label="Hunter REZ" value={run.rez} max={rules.hunter.rez} />
+            <div
+              role="progressbar"
+              aria-label="Hunter REZ"
+              aria-valuenow={run.rez}
+              aria-valuemax={rules.hunter.rez}
+              className="nr-segments"
+            >
+              {Array.from({ length: rules.hunter.rez }, (_, i) => (
+                <i key={i} data-lit={i < run.rez} />
+              ))}
+            </div>
           </div>
         )}
         <div className="nr-caption">

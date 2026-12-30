@@ -29,6 +29,7 @@ export function perform(
     turn: run.turn,
     message: "",
     rolls: [],
+    checks: [],
     damage: 0,
     hit: 0,
     missed: false,
@@ -47,6 +48,20 @@ export function perform(
     const mine = statSkillCheck(check.base, rng, other ? { now } : { dv, now });
     const tie = other && mine.total === dv;
     const won = tie ? OPPOSED_CHECK_TIE_GOES_TO === "actor" : mine.total > dv;
+    const die = ({ base, modifier, total, critical, criticalDie }: typeof mine) => ({
+      base,
+      modifier,
+      total,
+      critical,
+      criticalDie,
+    });
+    log.checks.push({
+      move,
+      player: die(move === "bite" ? other! : mine),
+      enemy: other ? die(move === "bite" ? mine : other) : null,
+      dv,
+      playerWon: move === "bite" ? !won : won,
+    });
     const result = other
       ? tie
         ? " · tie to " + OPPOSED_CHECK_TIE_GOES_TO

@@ -51,7 +51,7 @@ function paint(ctx: CanvasRenderingContext2D, time: number, ready: boolean) {
   ctx.globalAlpha = 1;
 }
 
-export function Hunter({ ready, strike }: { ready: boolean; strike: number }) {
+export function Hunter({ ready, strike, hit }: { ready: boolean; strike: number; hit: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
@@ -80,7 +80,10 @@ export function Hunter({ ready, strike }: { ready: boolean; strike: number }) {
   return (
     <div className="nr-hunter" aria-hidden="true">
       <canvas width="1200" height="600" ref={canvas} />
-      <div className={"nr-mask" + (strike ? " nr-strike" : "")} key={strike}>
+      <div
+        className={"nr-mask" + (strike ? " nr-strike" : hit ? " nr-recoil" : "")}
+        key={strike || hit}
+      >
         <img alt="" src="/images/netrun/hunter.webp" />
         <i />
         <i />
