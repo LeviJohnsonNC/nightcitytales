@@ -171,3 +171,9 @@
 - Pushed the equipment assertions at `a7fd1b43`. Verified browsing, filtering, apartment actions, side-by-side and wipe, chapter jumps, half speed and phone sizes in Chromium and WebKit. The local gallery uses MP4 or WebM depending on the browser. The silent video decodes through all 1,669 frames.
 - Main advanced through #629 and #630 to `cac972d7`. Preserved both handoff entries and verified the merged director still has the new cover and pin events as well as the pose branch’s weapon exchange. Stopped the superseded browser rerun so the combined code can be checked together.
 - Next, verify the integrated tree including the new apartment and combat code, production build, review notes and final GitHub checks.
+
+## 2026-12-30 06:05 UTC
+
+- Main integration `270bcacb` pushed, conflict cleared. Its 7,648 tests, types, formatting, lint (14 unrelated warnings) and production build passed. Checked 5,459 public files against the output. The local production test host returned the whole movie for a byte range. Rechecking late fixer playback with correct partial responses. One short layout check also needs review.
+- Added a reproduction of cancelling a sit or sleep during the approach. It jumped 59 cm on the crate or 139 cm on the mattress. The same clock now runs back along the unfinished movement and accepts a new destination, including in reduced motion. The 32 activity tests, lint, types and formatting passed. Switched from a partial sit to a partial sleep and back to sitting and standing in the live apartment. Largest return step was 34 mm across Chromium desktop and WebKit phone layout.
+- Next, finish the repeat exports of the small wardrobe and combat pictures, verify the final builds and browser suites and put the comparison in the PR. Offline review stays local.

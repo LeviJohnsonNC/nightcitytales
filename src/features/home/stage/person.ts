@@ -32,7 +32,7 @@ import { unit, type V3 } from "./view";
 const PACE = 1.5;
 /** How fast they get going, and pull up, in metres a second every second. */
 const PICK_UP = 5;
-type Phase = "walk" | "in" | "do" | "out";
+type Phase = "walk" | "in" | "back" | "do" | "out";
 type Busy = {
   doing: Doing;
   phase: Phase;
@@ -272,7 +272,6 @@ export class Person {
   /** The bag, swinging on its chain: how far over, and how fast. */
   private readonly swing = { x: 0, y: 0, vx: 0, vy: 0 };
   private bag: number | null = null;
-  private high = 0;
   /** Told each time a foot comes down, and when there is something to hear. */
   hear: Heard = () => {};
   footstep: () => void = () => {};
@@ -451,13 +450,17 @@ export class Person {
       return;
     }
     this.next = { doing, way };
-    if (busy.phase !== "out") {
+    if (busy.phase === "in") {
+      // Reverse the unfinished reach or sit from the current point. Starting
+      // the usual exit here would snap the person all the way onto the seat.
+      busy.phase = "back";
+    } else if (busy.phase === "do") {
       if (this.body?.as) busy.fromPose = this.body.as;
-      busy.release = busy.phase === "do" ? busy.t : 0;
+      busy.release = busy.t;
       busy.phase = "out";
       busy.t = 0;
-      this.done();
-    }
+    } else return; // Already leaving. Only the next destination changed.
+    this.done();
   }
 
   update(ms: number, home: HomeRoom) {
@@ -471,7 +474,6 @@ export class Person {
     body.sleeping = busy?.phase === "do" && busy.doing.use === "sleep";
     if (busy && busy.phase !== "walk") this.act(busy, dt, home);
     else {
-      this.high += (0 - this.high) * Math.min(1, dt * 9);
       if (this.way.length) this.walk(dt);
       else if (busy) {
         // There.
@@ -566,7 +568,7 @@ export class Person {
     const z = doing.at.z / body.size;
     const seat =
       doing.use === "sit" ? home.items.find((it) => it.id === doing.item)?.good : undefined;
-    busy.t += dt;
+    busy.t = busy.phase === "back" ? Math.max(0, busy.t - dt) : busy.t + dt;
     this.speed = body.pace = 0;
     const slow = doing.use === "sleep" ? 0.85 : 0.5;
     const supported =
@@ -579,17 +581,18 @@ export class Person {
     const face = Math.atan2(doing.face.y, doing.face.x) + (act.away ? Math.PI : 0);
     const e = (t: number) => t * t * (3 - 2 * t);
     body.brisk = 7;
-    if (busy.phase === "in") {
+    if (busy.phase === "in" || busy.phase === "back") {
       const t = Math.min(1, busy.t / slow);
-      body.face = face;
+      if (busy.phase === "in") body.face = face;
       body.at = {
         x: busy.from.x + (doing.at.x - busy.from.x) * e(t),
         y: busy.from.y + (doing.at.y - busy.from.y) * e(t),
       };
-      this.high = doing.at.z * e(t);
       const pose = act.pose(0, z, seat, body.size);
       body.as = settling(pose, t * 1.17, supported);
-      if (t >= 1) {
+      if (busy.phase === "back") {
+        if (t === 0) this.resume(body, home);
+      } else if (t >= 1) {
         busy.phase = "do";
         busy.t = 0;
       }
@@ -602,16 +605,7 @@ export class Person {
         y: doing.at.y + (doing.stand.y - doing.at.y) * e(t),
       };
       body.as = busy.fromPose ? settling(busy.fromPose, 1 - t * 1.23, supported) : IDLE(0);
-      this.high = doing.at.z * (1 - t);
-      if (t >= 1) {
-        this.busy = null;
-        const { next } = this;
-        this.next = null;
-        if (next?.doing) {
-          const way = wayTo(home, body.at, next.doing.stand, true) ?? next.way;
-          this.start({ ...next.doing, way });
-        } else this.way = next?.way.slice(1) ?? [];
-      }
+      if (t >= 1) this.resume(body, home);
       return;
     }
     body.face = face;
@@ -627,6 +621,15 @@ export class Person {
       this.puff(act.puff.what, act.puff.at, doing.use === "sleep" ? doing.at.z : 0);
     }
     if (act.ends && busy.t > act.ends) this.leave(null, []);
+  }
+  private resume(body: Body, home: HomeRoom) {
+    this.busy = null;
+    const { next } = this;
+    this.next = null;
+    if (next?.doing) {
+      const way = wayTo(home, body.at, next.doing.stand, true) ?? next.way;
+      this.start({ ...next.doing, way });
+    } else this.way = next?.way.slice(1) ?? [];
   }
   private box(busy: Busy, dt: number, home: HomeRoom) {
     const body = this.body!;
@@ -932,7 +935,7 @@ export class Person {
     this.way = [];
     this.arrival = null;
     this.bits = [];
-    this.high = this.speed = this.idle = 0;
+    this.speed = this.idle = 0;
   }
 }
 /** Whether somebody could be told to do anything with it at all. */
