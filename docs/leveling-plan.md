@@ -55,8 +55,8 @@ Those numbers are 80 fights each, played by a simple stand-in that uses the move
 | 6    | 80                   | 3               | 20          | Your move grows. A card.                                       |
 | 7    | 160                  | 5               | 32          | A card.                                                        |
 | 8    | 260                  | 8               | 46          | Your move grows. A card.                                       |
-| 9    | 390                  | 12              | 62          | A card.                                                        |
-| 10   | 550                  | 17              | 80          | Your move at its best, twice a fight or more for some. A card. |
+| 9    | 380                  | 12              | 62          | A card.                                                        |
+| 10   | 500                  | 15              | 80          | Your move at its best, twice a fight or more for some. A card. |
 
 The jobs come from the awards the pacing simulator assumes, 20 to 50 a job. With Skill raises beside them there is something new after
 about nine of the first seventeen jobs, and usually no more than three jobs apart. Real players will differ.

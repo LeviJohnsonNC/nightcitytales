@@ -777,11 +777,12 @@ export function complicate(tale: Tale, d: Deal, tie: TaleTie | undefined): Tale 
 }
 
 /** The work nobody else will take: somebody who can't be bought, somebody they pay extra for,
- * and another of those on the way. */
+ * and two more of those on the way. */
 function hardest(tale: Tale, d: Deal): Tale {
   const { who, round, warned } = data.hard;
   const here = d.pick(who);
   const late = d.pick(who.filter((w) => w !== here));
+  const last = d.pick(who.filter((w) => w !== here && w !== late));
   const [lead, second] = tale.crew.ids as [string, string];
   return {
     ...tale,
@@ -799,9 +800,12 @@ function hardest(tale: Tale, d: Deal): Tale {
               as: { [second]: here.as as FoeRole, ...f.plan?.as },
               // Whoever else was coming is enough of them.
               waves: f.plan?.waves ?? [
-                { round, warned, foes: [{ role: late.as as FoeRole, name: late.late }] },
+                {
+                  ...{ round, warned },
+                  foes: [late, last].map((w) => ({ role: w.as as FoeRole, name: w.late })),
+                },
               ],
-              loyal: [lead],
+              loyal: [lead, second],
             },
           }
         : f,

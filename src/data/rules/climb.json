@@ -18,9 +18,9 @@
     "finished": "You saw the job through",
     "left": "You left the job unfinished"
   },
-  "ranks": { "5": 20, "6": 80, "7": 160, "8": 260, "9": 390, "10": 550 },
+  "ranks": { "5": 20, "6": 80, "7": 160, "8": 260, "9": 380, "10": 500 },
   "top": 10,
-  "past": 150,
+  "past": 120,
   "ways": {
     "far": {
       "says": "You shoot from far off",

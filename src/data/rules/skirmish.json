@@ -1387,8 +1387,8 @@
         },
         {
           "at": 10,
-          "gives": "Three of them, and the first each turn takes no action.",
-          "uses": 3,
+          "gives": "Two of them, and neither takes an action unless it is the same turn.",
+          "uses": 2,
           "part": 1
         }
       ],

@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { JOB_TIERS, ROLE_OPENING_IDS } from "@/engine";
 import {
   PLAYSTYLES,
+  cardsOver,
   median,
   playCareer,
   ranksOver,
@@ -83,7 +84,7 @@ describe("what the climb is made of", () => {
     ...over,
   });
 
-  it("never gives a crew that always works clean a name, or better work than street", () => {
+  it("never gives a crew that always works clean a name, and better work only for their Rank", () => {
     // The trade the Reputation rules state: getting away without a trace is also
     // what keeps your name out of the story. Pinned so it stays a decision.
     const { careers } = sweep({
@@ -94,7 +95,11 @@ describe("what the climb is made of", () => {
     });
     for (const c of careers) {
       expect(c.days[c.days.length - 1]!.reputation).toBe(0);
-      expect(c.first.steady).toBeNull();
+      expect(c.first.steady).not.toBeNull();
+      for (const d of c.days) {
+        const { minRank } = JOB_TIERS[d.tier]!;
+        expect(d.rank).toBeGreaterThanOrEqual(minRank);
+      }
     }
   });
 
@@ -115,6 +120,18 @@ describe("what the climb is made of", () => {
     expect(careers.every((came) => came[5] === 1)).toBe(true);
     const third = careers.filter((came) => came[7] !== undefined).length;
     expect(third / careers.length).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it("always has another card less than six jobs away, forty jobs on", () => {
+    const all: number[] = [];
+    for (let n = 0; n < 1000; n++) {
+      const cards = cardsOver(n + 1, 40);
+      expect(cards.at(-1)!).toBeGreaterThan(34);
+      const waits = cards.map((job, i) => job - (cards[i - 1] ?? 0));
+      expect(Math.max(...waits), `career ${n}: ${cards.join(", ")}`).toBeLessThanOrEqual(6);
+      all.push(...waits);
+    }
+    expect(all.filter((w) => w === 6).length / all.length).toBeLessThan(0.002);
   });
 
   it("does not let the rent catch a character who works", () => {

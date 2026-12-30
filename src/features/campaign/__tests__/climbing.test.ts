@@ -176,7 +176,7 @@ describe("a campaign from before", () => {
   it("keeps the Rank when they start over, and lets them pick again", async () => {
     db.character.roleAbility!.rank = 7;
     expect(await load()).toMatchObject({
-      climb: { rank: 7, began: 7, next: null },
+      climb: { rank: 7, began: 7, next: { rank: 8 } },
       changed: false,
     });
     expect(await owed()).toEqual([5, 6, 7]);

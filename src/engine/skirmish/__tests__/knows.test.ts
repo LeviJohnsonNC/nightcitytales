@@ -317,14 +317,15 @@ describe("talking somebody down", () => {
 });
 
 describe("Rank", () => {
-  it("is worth something new at 5, 6, 8 and 10, whatever the Role", () => {
+  it("is worth something new at 5, 6, 8 and 10, whatever the Role, and at 9 for some of them", () => {
     for (const who of CHARACTERS) {
+      const at = ranksOf(who).map((r) => r.at);
       expect(
-        ranksOf(who).map((r) => r.at),
+        at.filter((r) => r !== 9),
         who,
       ).toEqual([5, 6, 8, 10]);
-      const each = [4, 5, 6, 8, 10].map((r) => JSON.stringify(roleMoveOf(who, r)));
-      expect(new Set(each).size, who).toBe(5);
+      const each = [4, ...at].map((r) => JSON.stringify(roleMoveOf(who, r)));
+      expect(new Set(each).size, who).toBe(each.length);
       expect(JSON.stringify(roleMoveOf(who, 1)), who).toBe(each[0]);
       for (const { gives } of ranksOf(who)) expect(gives.length, who).toBeGreaterThan(8);
     }
@@ -345,8 +346,37 @@ describe("Rank", () => {
     }
     const turrets = s.order.filter((id) => s.fighters[id]!.role === "turret");
     expect(new Set(turrets).size).toBe(2);
-    const { hp } = roleMoveOf("tech", 10).turret;
-    for (const id of turrets) expect(s.fighters[id]!.hpMax).toBe(hp);
+    // The second is thrown together, and takes the whole of a turn.
+    const { turret, part } = roleMoveOf("tech", 10);
+    expect(turrets.map((id) => s.fighters[id]!.hpMax)).toEqual([
+      turret.hp,
+      Math.round(turret.hp * part),
+    ]);
+  });
+  it("buys two of them out at 9, and one of them for free at 10", () => {
+    const at = (rank: number) =>
+      fightAt("g2", ["pistol", "pistol", "smg"], seededRng(3), { sheet: { role: "exec", rank } });
+    const buy = (s: Skirmish) => {
+      const foe = standing(s, "them").find(
+        (f) => !refusal({ ...s, actions: 2 }, { kind: "role", targetId: f.id }),
+      )!;
+      return act({ ...s, actions: 2 }, { kind: "role", targetId: foe.id }, dice()).state;
+    };
+    const nine = buy(at(9));
+    expect(nine.actions).toBe(2);
+    expect(buy(nine).actions).toBe(1);
+    const ten = buy(at(10));
+    expect(ten.actions).toBe(2);
+    expect(buy(ten).actions).toBe(1);
+    expect(buy({ ...ten, round: ten.round + 1 }).actions).toBe(2);
+  });
+  it("can't buy whoever is running the hardest work there is", () => {
+    const s = fightAt("g2", ["solo", "pistol"], seededRng(3), {
+      sheet: { role: "exec", rank: 10 },
+      loyal: 1,
+    });
+    const [lead] = standing(s, "them").filter((f) => f.loyal);
+    expect(refusal(s, { kind: "role", targetId: lead!.id })).toMatch(/money/);
   });
   it("sends as many officers as it says", () => {
     for (const rank of [4, 6, 10]) {

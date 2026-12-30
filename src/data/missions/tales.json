@@ -9,9 +9,9 @@
   ],
   "complications": [1, 2, 2, 2],
   "hard": {
-    "note": "The hardest work there is: whoever leads them can't be bought, one of the others is somebody they pay extra for, and there is one more of those on the way. `as` is what they fight as. Two different ones a job.",
-    "round": 3,
-    "warned": 2,
+    "note": "The hardest work there is: one of them is somebody they pay extra for, neither that one nor whoever leads them can be bought, and there are two more like that on the way. `as` is what they fight as. Three different ones a job.",
+    "round": 2,
+    "warned": 1,
     "who": [
       {
         "as": "shield",

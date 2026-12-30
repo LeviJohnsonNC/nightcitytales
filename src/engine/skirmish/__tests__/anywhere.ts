@@ -48,7 +48,7 @@ export function fightAt(
     cards,
     foes = [],
     waves,
-    loyal = false,
+    loyal = 0,
   }: {
     sheet?: Partial<Sheet>;
     ground?: LifeFight["ground"];
@@ -69,7 +69,7 @@ export function fightAt(
     foes?: readonly (FoeRole | undefined)[];
     waves?: Wave[];
     /** No money moves whoever leads them. */
-    loyal?: boolean;
+    loyal?: number;
   } = {},
 ): Skirmish {
   const { layout, actors } = composeLifeFight({
@@ -103,7 +103,7 @@ export function fightAt(
           sp: a.profile?.sp ?? 0,
           profile: a.profile,
           ...(a.id === "friend" && as && { as }),
-          ...(loyal && a.id === "foe_0" && { loyal }),
+          ...(Number(a.id.slice(4)) < loyal && { loyal: true as const }),
           ...(foeAs(a.id) && { as: foeAs(a.id)! }),
         })),
       ),
