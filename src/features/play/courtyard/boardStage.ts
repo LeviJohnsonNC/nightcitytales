@@ -54,8 +54,9 @@ export type StageFrame = {
   cover: CoverDamage;
   /** The middle of the picture, in the board's own units, how close, and how far tipped. */
   camera: { x: number; y: number; zoom: number; roll?: number };
-  /** What everybody was just drawn on, and how many of its pixels a metre of height is. */
+  /** A fresh sheet to upload, or null while holding an idle pose or in a close-up. */
   sheet: HTMLCanvasElement | null;
+  /** How many of that particular sheet's pixels are a metre of height. */
   metre: number;
 };
 /** The light somebody stands in, as shares of red, green and blue: at the feet, at the head. */

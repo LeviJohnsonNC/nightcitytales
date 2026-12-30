@@ -564,6 +564,7 @@ export class Director implements Stage {
     this.rest(1400);
   }
   resetClock() {
+    this.troupe.forgetPicture();
     this.last = performance.now();
   }
   frame(now: number, size: Size, ratio = 1): StageFrame {
@@ -626,12 +627,29 @@ export class Director implements Stage {
     )
       this.insert = null;
     const layer = this.insert && this.layer();
+    const compact = lean && (mobile || mode === "performance");
+    // Only resting poses can run more slowly. Keep the view, reticles,
+    // actions and hit testing on the current frame, even when aiming.
+    const idle =
+      (mode === "performance" || (mobile && mode === "auto")) &&
+      !this.busy &&
+      !this.told.outcome &&
+      !this.aimAt &&
+      !this.pointed &&
+      !this.cine &&
+      !this.hurried &&
+      !this.insert &&
+      !resized &&
+      elapsed > 0 &&
+      elapsed <= 19 &&
+      this.camera.settled;
     const { people, sheet, metre } = this.troupe.picture(
       this.script.now,
       {
         zoom: (view.zoom * Math.min(size.width / 1100, size.height / 680)) as number,
         seen: this.camera.seen,
         lean,
+        idle: idle ? { at: now, plan: this.plan, x: view.x, y: view.y } : undefined,
         perMetre: this.map.pixelsPerMetre,
         inside: (at) => {
           const p = this.camera.toScreen(at);
@@ -660,7 +678,7 @@ export class Director implements Stage {
       sheet,
       metre,
       lean,
-      compact: lean && (mobile || mode === "performance"),
+      compact,
       burst: this.effects?.burst() ?? null,
       airTime: this.airTime,
       airLevel: this.airLevel,

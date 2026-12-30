@@ -289,6 +289,19 @@ export class Camera {
     if (!this.calm()) this.punch += by;
   }
   private clock = 0;
+  /** The last fraction of a degree eases asymptotically. Only allow reuse
+   * once the remaining roll is below a pixel at the edge of a phone. */
+  get settled() {
+    return (
+      !this.held &&
+      !this.glide &&
+      !this.creep &&
+      !this.punch &&
+      !this.shaking &&
+      this.kick.age === 1 &&
+      Math.abs(this.lean - this.roll) < 0.0005
+    );
+  }
   step(dt: number, hurried = false) {
     this.clock += dt;
     // Speeding through a move should not multiply the camera kick

@@ -36,7 +36,8 @@ function scene(calm = false) {
     () => calm,
   );
   let now = performance.now();
-  const tick = (ms = 1000 / 60, width = 390) => d.frame((now += ms), { width, height: 844 });
+  const tick = (ms = 1000 / 60, width = 390, ratio = 1) =>
+    d.frame((now += ms), { width, height: 844 }, ratio);
   tick();
   d.hudHeight(220);
   d.rest(0);
@@ -44,6 +45,42 @@ function scene(calm = false) {
 }
 
 describe("reading the room", () => {
+  it("holds only the matching idle sheet, never a new selection, aim, pan or shot", async () => {
+    const { state, d, rng, tick } = scene();
+    const canvas = {};
+    let paints = 0;
+    const draw = () => new Map([["you", { x: ++paints }]]);
+    const studio = { canvas, draw, scale: 0.8, tip: () => 0.4, streamDetails: () => false };
+    Reflect.set(d.troupe, "studio", studio);
+    const first = tick();
+    expect(first.sheet).toBe(canvas);
+    studio.scale = 0.7;
+    const held = tick();
+    expect(held.sheet).toBeNull();
+    expect(held.people).toBe(first.people);
+    expect(held.metre).toBe(first.metre);
+    expect(paints).toBe(1);
+    expect(tick().people["you"]?.patch?.x).toBe(2);
+    d.show(floor(state));
+    expect(tick().sheet).toBe(canvas);
+    d.resetClock();
+    expect(tick().sheet).toBe(canvas);
+    expect(tick(16, 390, 2).sheet).toBe(canvas);
+    expect(tick(16, 400, 2).sheet).toBe(canvas);
+    expect(tick(33).sheet).toBe(canvas);
+    d.aim("foe_1");
+    for (let i = 0; i < 40; i++) expect(tick().sheet).toBe(canvas);
+    d.aim(null);
+    d.camera.pan(42, 0);
+    expect(tick().sheet).toBe(canvas);
+    expect(tick().sheet).toBe(canvas);
+    const shot = act(state, { kind: "shoot", targetId: "foe_1" }, rng);
+    const story = d.play(shot.events, shot.state);
+    for (let i = 0; d.busy && i < 200; i++) expect(tick().sheet).toBe(canvas);
+    expect(d.busy).toBe(false);
+    await story;
+    expect(d.told).toEqual(shot.state);
+  });
   it("reserves the blade warning for an actual attack on you", () => {
     const { state } = scene();
     const attacks = plans(state).filter(meleeRisk);

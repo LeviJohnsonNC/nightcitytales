@@ -851,6 +851,8 @@ export class HomeStage {
   }
   private compact = false;
   private backingStore(compact: boolean) {
+    // Resizing clears the canvas. Paint it this frame even in an idle room.
+    this.wake();
     this.compact = compact;
     const { width, height } = this.size;
     this.painter?.resize(width, height, Math.min(compact ? 1.5 : 2, window.devicePixelRatio || 1));

@@ -689,7 +689,11 @@ export class Painter {
     const set = this.spots(job);
     G.bind(gl, 3, shot.shine.tex);
     // What the floor gives back is the picture as it was one round ago.
-    const known = job.round > 0 && !!this.mirror && this.mirror.width === shot.px;
+    const known =
+      job.round > 0 &&
+      !this.turning &&
+      this.mirror?.width === shot.px &&
+      this.mirror.height === shot.py;
     G.bind(gl, 4, known ? this.mirror!.tex : this.sheet);
     this.base.use({
       ...set,
