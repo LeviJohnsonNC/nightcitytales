@@ -295,6 +295,12 @@ export type Skirmish = {
   cards?: readonly CardId[];
   /** They have thrown something, so the next one is an ordinary throw. */
   threw?: true;
+  /** What a card has already done in this fight, or this turn, for the ones that count. */
+  done?: readonly CardId[];
+  /** The round everybody in sight of a turret goes for it in, and nobody else. */
+  loud?: number;
+  /** Whoever is with them has already had their go off the back of one of theirs, this turn. */
+  covered?: boolean;
   /** They have shouted at whoever is with them to get down (`heads_up`). */
   warned?: true;
   /** Whoever has something to say while it goes on, what they have said, and when they last did. */
@@ -374,6 +380,8 @@ export type SkirmishEvent =
       round?: RoundId;
       /** Whoever was behind them, and had it as well. */
       through?: Hurt[];
+      /** The last of those was not behind anybody: it missed the player, and there they were. */
+      stray?: true;
     }
   /** Fire, out of the end of something, over everybody down that way. */
   | {
@@ -525,7 +533,7 @@ export type SkirmishEvent =
   | { type: "hack"; id: string; targetId: string; how: "jam" | "blind" | "turn" }
   | { type: "deploy"; id: string; made: string; at: Tile }
   | { type: "patch"; id: string; healed: number; hp: number; with?: "hypo" | "bag" }
-  | { type: "dose"; id: string; targetId: string; damage: number; hp: number }
+  | { type: "dose"; id: string; targetId: string; damage: number; hp: number; far?: true }
   | { type: "noise"; id: string; hit: (Hurt & { to: Tile | null })[] }
   | { type: "live"; id: string }
   | { type: "dark" }

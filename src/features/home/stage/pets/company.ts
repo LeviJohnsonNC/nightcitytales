@@ -39,6 +39,8 @@ import type { Person } from "../person";
 import type { Noise, Seen } from "../stage";
 import type { V3 } from "../view";
 import { Animal } from "./animal";
+import type { Coat } from "./body";
+import { prepareCoat } from "./prepareCoat";
 
 /** Who else lives there, as it is kept: the day decides what still counts today. */
 export type Household = { kept: KeptPets; day: number; seed: string };
@@ -94,7 +96,27 @@ export class Company {
   private readonly animals = new Map<Who, Animal>();
   dot: (Spot & { t: number; side: Spot }) | null = null;
   private feedingAt: { item: number; t: number } | null = null;
-  private knock = 0;
+  private knock: number | null = null;
+  private readonly lifetime = new AbortController();
+  private warming?: Promise<void>;
+  private cat: Coat | null = null;
+
+  // There can be only one cat in a household. Adoption keeps its exact coat.
+  private warm(coat: number) {
+    return (this.warming ??= prepareCoat(coat, this.lifetime.signal).then((made) => {
+      if (!this.lifetime.signal.aborted) this.cat = made;
+    }));
+  }
+  /** Existing residents come in with the room. A later arrival never holds it up. */
+  prepare() {
+    const { cat } = this.house.kept;
+    if (cat) return this.warm(cat.coat);
+    return undefined;
+  }
+  close() {
+    this.lifetime.abort();
+    this.cat = null;
+  }
   /** Something about one of them is worth keeping. */
   kept: (kept: KeptPets) => void = () => {};
   private about() {
@@ -146,7 +168,12 @@ export class Company {
         this.host.say(LINES.pets.found);
       }, 5200);
     }
-    this.knock = 3.2;
+    const { kept, seed } = this.house;
+    this.knock = strayHere(kept, day) && !this.animals.has("stray") ? 3.2 : null;
+    if (this.knock !== null)
+      void this.warm(strayOf(seed)).catch(() => {
+        if (!this.host.closed) this.host.tell("The cat couldn't be drawn.", true);
+      });
   }
   /** In a preview no day passes and nothing can be brought home. */
   displayDock() {
@@ -215,7 +242,7 @@ export class Company {
       this.kind(pet.kind, "play");
       if (this.dot) this.throwDot(is.at, 1.7);
     };
-    is.ready();
+    is.ready(this.cat);
     return is;
   }
   private startFor(pet: Pet): Spot {
@@ -260,7 +287,10 @@ export class Company {
       this.animals.get("cat")?.eatAt(this.host.home, this.feedingAt.item);
       this.feedingAt = null;
     }
-    if (this.knock > 0 && (this.knock -= dt) <= 0) this.scratchAtDoor();
+    if (this.knock !== null && (this.knock -= dt) <= 0 && this.cat) {
+      this.knock = null;
+      this.scratchAtDoor();
+    }
   }
   draw(live: Live, now = 0) {
     let mark = 16;

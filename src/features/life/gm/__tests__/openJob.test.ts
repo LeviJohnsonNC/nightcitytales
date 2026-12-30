@@ -283,6 +283,28 @@ describe("a card they hold", () => {
   });
 });
 
+describe("a tape that was wiped", () => {
+  it("is the first thing to go wrong, noticed by nobody and tried again, and only that one", async () => {
+    holding("wipe_the_tape");
+    await onIt();
+    goTo(file.placeKey);
+    const slip = async () => {
+      await say("I try the side door", said(trying({ past: ["way"], dv: 29 })));
+      turns.push(said({ scene: "The handle does not move." }));
+      await press(1);
+    };
+    await slip();
+    expect(job()).toMatchObject({ mood: ALARM.moods[0] });
+    expect(moves().at(-1)).toMatchObject({ job: { wiped: true } });
+    expect(db.events.map((e) => e.summary)).toContainEqual(
+      expect.stringContaining("wiped the tape"),
+    );
+    await slip();
+    expect(job()).toMatchObject({ mood: ALARM.moods[1] });
+    expect(moves().filter((m) => JSON.stringify(m).includes("wiped"))).toHaveLength(1);
+  });
+});
+
 describe("taking it", () => {
   it("stays in Life, starts the clock and has the broker say what it is", async () => {
     await onIt();

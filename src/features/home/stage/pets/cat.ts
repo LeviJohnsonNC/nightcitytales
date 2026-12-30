@@ -432,10 +432,10 @@ export function catCollar(color: string): Coat {
   });
 }
 const CELL = 0.0072;
-export const catMade = (coat: number): Coat => {
+export const catMade = async (coat: number, pause?: () => Promise<void>): Promise<Coat> => {
   const c = CATS[coat]!;
   return together([
-    grown(
+    await grown(
       LUMPS,
       [
         [-0.09, -0.3, -0.012],
@@ -443,6 +443,7 @@ export const catMade = (coat: number): Coat => {
       ],
       CELL,
       c.fur,
+      pause,
     ),
     eyes(c),
     ...face(),

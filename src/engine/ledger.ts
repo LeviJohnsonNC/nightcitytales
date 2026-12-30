@@ -1798,6 +1798,7 @@ export function readJobMoved(data: unknown): JobMove | null {
     ...(past.length && { past }),
     ...(learned.length && { learned }),
     ...(alarm && { alarm }),
+    ...(d["wiped"] === true && { wiped: true as const }),
     ...(out.length && { out }),
     ...(d["taken"] === true && { taken: true as const }),
     ...(d["lost"] === true && { lost: true as const }),
@@ -1871,6 +1872,7 @@ function readLifeFight(value: unknown): LifeFight | null {
     ...(story && { story }),
     ...(d["typed"] === true && { typed: true as const }),
     ...(d["patient"] === true && { patient: true as const }),
+    ...(d["counted"] === true && { counted: true as const }),
     ...(num(d["feud"]) && { feud: num(d["feud"])! }),
   };
 }

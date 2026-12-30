@@ -3,6 +3,7 @@
 import { tilesFor } from "../../grid";
 import {
   beside,
+  catchesIt,
   foesInView,
   heardBy,
   metresOf,
@@ -33,10 +34,18 @@ export function roleMove(s: Skirmish): SkirmishAction | null {
   const toughest = (list: readonly Fighter[]) => most(list, (f) => f.hp + f.armor * 3);
   switch (s.who) {
     case "solo":
+      if (s.cards?.includes("one_after_another") && you.gun < 0)
+        return foes.filter((f) => metresOf(f.tile, you.tile) <= 7).length > 1 ? can(role()) : null;
+      // Somebody who means to do it by hand puts the gun away first.
+      if (s.cards?.includes("one_after_another") && you.blade && you.blade !== "fists") return null;
       return seen.length > 1 || foes.length === 1 ? can(role()) : null;
     case "netrunner": {
       const { uses } = roleMoveOf("netrunner", rank).turn;
       const well = seen.filter((f) => !f.trouble && !f.turned && !f.dazed);
+      // Two guns at once is worth more than one of them turning round.
+      const both = seen.find((f) => f.guns.length && !f.trouble && catchesIt(s, f, "jam"));
+      const two = both && can(role({ how: "jam", targetId: both.id }));
+      if (two) return two;
       if (s.special >= uses && foes.length > 1)
         for (const f of well) {
           const turn = can(role({ how: "turn", targetId: f.id }));
@@ -50,9 +59,18 @@ export function roleMove(s: Skirmish): SkirmishAction | null {
       return spot ? can(role({ at: spot })) : null;
     }
     case "medtech": {
-      const by = toughest(foes.filter((f) => beside(f.tile, you.tile)));
+      const by = toughest(foes.filter((f) => can(role({ how: "dose", targetId: f.id }))));
       if (you.hp < you.hpMax * 0.55) return can(role({ how: "patch" }));
-      return by ? can(role({ how: "dose", targetId: by.id })) : null;
+      if (by) return can(role({ how: "dose", targetId: by.id }));
+      // Over there and into their neck, when it is one walk away.
+      if (s.moved || s.actions < 2) return null;
+      const to = most(
+        [...reachOf(s, you, 1).values()].filter(
+          (r) => r.cost && foes.some((f) => f.hp > 12 && beside(f.tile, r.tile)),
+        ),
+        (r) => -r.cost,
+      );
+      return to ? can({ kind: "move", to: to.tile }) : null;
     }
     case "rockerboy":
       return heardBy(s).length >= Math.min(2, foes.length) ? can(role()) : null;

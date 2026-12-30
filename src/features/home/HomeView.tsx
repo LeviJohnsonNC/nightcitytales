@@ -1,4 +1,5 @@
 /** The home on the page: the room fills it, and what goes over the room stays at its edges. */
+import { SceneGraphics } from "@/components/SceneGraphics";
 import {
   useCallback,
   useEffect,
@@ -352,6 +353,7 @@ function Over({
               ) : null}
             </Broadcast>
           )}
+          <SceneGraphics className="hm-icon" />
           <button
             type="button"
             className="hm-icon"
@@ -359,6 +361,10 @@ function Over({
             aria-label={muted ? "Turn sound on" : "Turn sound off"}
             title={muted ? "Turn sound on" : "Turn sound off"}
             onClick={() => {
+              if (muted && !planning) {
+                sound.mute(false);
+                sound.unlock();
+              }
               setMuted(!muted);
               keep("combat-muted", String(!muted));
             }}

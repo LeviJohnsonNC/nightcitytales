@@ -61,7 +61,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   `/test-fight?standoff=totentanz` adds one playable confrontation at the bar before the fight.
   The [combat camera](docs/combat-cinematography.md) looks over your shoulder, follows
   a round across the room and slows down for a finishing blow. Hold Space or press
-  and hold the board to hurry through playback.
+  and hold the board to hurry through playback. The gauge beside sound opens
+  [Graphics](docs/mobile-performance/REVIEW.md) for both combat and the apartment.
+  Auto adjusts detail as you play. Performance and Quality keep your preference on this device.
 - [After Hours](docs/netrun.md) at `/test-netrun` is a standalone Netrunner trial.
   Take the lock and leave, or risk the Hunter for a way past the guards. It needs
   no account and makes no changes to a campaign.

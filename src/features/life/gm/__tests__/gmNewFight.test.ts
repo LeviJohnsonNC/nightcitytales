@@ -6,12 +6,13 @@
  * written down, picking it up again after a refresh, and what it leaves behind.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { seededRng } from "@/engine";
-import { readAttackEventData, readDeathSaveEventData } from "@/engine/ledger";
+import { seededRng, type CardId } from "@/engine";
+import { cardTakenEventData, readAttackEventData, readDeathSaveEventData } from "@/engine/ledger";
 import {
   act,
   exitsOf,
   SKIRMISH,
+  youIn,
   type Skirmish,
   type SkirmishAction,
   type SkirmishEvent,
@@ -490,6 +491,57 @@ describe("one of the new fights", () => {
     await settleLifeFight(CAMPAIGN_ID);
     expect(db.vitals).toMatchObject({ hp_current: 1, eurobucks: 350 });
     expect(String(packets.at(-1)!["happened"])).toContain("The player lost.");
+  });
+
+  /** Won, with the pistol on the floor, by somebody who took ten getting there. */
+  const wonWith = async (took: CardId) => {
+    db.events.push({
+      ...{ id: "card", campaign_id: CAMPAIGN_ID, summary: "", beat_id: null, seq: 0 },
+      ...{ type: "card_taken", data: cardTakenEventData({ rank: 5, took, left: "next" }) },
+      created_at: "",
+    } as never);
+    const fight = await begin();
+    const before = youIn(fight.state).hp;
+    await put(
+      fight,
+      (s) => {
+        for (const f of Object.values(s.fighters))
+          if (f.side === "them") Object.assign(f, { hp: 0, down: true });
+        youIn(s).hp = before - 10;
+        s.outcome = "won";
+      },
+      [
+        {
+          ...{ type: "strike", id: foes(fight.state)[0]!, targetId: "you", blade: "fists" },
+          ...{ tenths: 5 },
+          impact: { roll: 9, need: 5, grade: "hit", damage: 10, soaked: 0, hp: before - 10 },
+        } as never,
+      ],
+    );
+    turns = [said({ scene: "Quiet." })];
+    await settleLifeFight(CAMPAIGN_ID);
+    // Asked for twice, as a page that was closed halfway will.
+    await settleLifeFight(CAMPAIGN_ID);
+    return before;
+  };
+  const foes = (s: Skirmish) =>
+    Object.values(s.fighters).flatMap((f) => (f.side === "them" ? [f.id] : []));
+  it("puts back half of what it took, for a Medtech who stitches themselves up", async () => {
+    const had = db.vitals.eurobucks;
+    const before = await wonWith("stitches");
+    expect(db.vitals).toMatchObject({ hp_current: before - 5, eurobucks: had });
+    expect(String(packets.at(-1)!["happened"])).toContain("stitched themselves up");
+  });
+  it("is money for every gun left on the floor, once, for a Tech who strips them", async () => {
+    const had = db.vitals.eurobucks;
+    const before = await wonWith("for_parts");
+    // The bouncer only had their fists.
+    expect(db.vitals).toMatchObject({ hp_current: before - 10, eurobucks: had + 40 });
+    expect(
+      db.events.filter(
+        (e) => e.type === "life_action" && JSON.stringify(e.data).includes("for_parts"),
+      ),
+    ).toHaveLength(1);
   });
 
   it("says at the end what it came to, and on a job what losing meant", async () => {

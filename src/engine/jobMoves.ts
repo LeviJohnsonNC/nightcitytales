@@ -30,6 +30,8 @@ export type JobMove = {
   learned?: JobPart[];
   /** How much more the site has noticed. */
   alarm?: number;
+  /** Something went wrong and nobody noticed, which only happens once a job (`wipe_the_tape`). */
+  wiped?: true;
   /** Guards who are out of it: dead, down or run off. */
   out?: string[];
   taken?: true;

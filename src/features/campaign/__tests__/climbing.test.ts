@@ -185,8 +185,8 @@ describe("a campaign from before", () => {
 
 describe("a Role with no cards yet", () => {
   it("has the Rank, and is owed the rest", async () => {
-    Object.assign(db.character.character, { role: "netrunner" });
-    db.character.roleAbility = { rank: 4, ability_id: "interface" } as never;
+    Object.assign(db.character.character, { role: "nomad" });
+    db.character.roleAbility = { rank: 4, ability_id: "moto" } as never;
     settle();
     expect(await load()).toMatchObject({
       climb: { rank: 5 },

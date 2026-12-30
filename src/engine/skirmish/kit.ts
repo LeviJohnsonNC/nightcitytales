@@ -2,6 +2,8 @@
 import type { CoverPiece } from "../battlefield";
 import { centreOf, pathTo, tileKey, tilesFor, type Tile } from "../grid";
 import { isPuppet } from "./bosses";
+import { CARDS, firstTime, byCard, holds } from "./cards";
+import { goFor, whips } from "./fight";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
 import { beside, metresOf, shotOdds, soak } from "./odds";
 import { singe } from "./room";
@@ -206,6 +208,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
   const foe = foeAt(state, action.targetId);
   switch (state.who) {
     case "solo":
+      if (byHandNow(state)) return nextByHand(state, []) ? null : "Too far to reach any of them.";
       if (!gunIn(you)) return "Get a gun out first.";
       if (gunOf(gunIn(you)!).stream || gunOf(gunIn(you)!).does) return "Not with this.";
       if (you.loaded[you.gun]! < 1) return "Empty. Reload first.";
@@ -233,7 +236,10 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       if (action.how === "dose") {
         if (!foe) return "Pick somebody.";
         if (flies(foe)) return "There's no vein in it.";
-        return beside(you.tile, foe.tile) ? null : "You have to be beside them.";
+        if (beside(you.tile, foe.tile)) return null;
+        if (!holds(state, "from_over_here")) return "You have to be beside them.";
+        if (metresOf(you.tile, foe.tile) > CARDS.from_over_here.metres) return "Too far for that.";
+        return inView(state, foe) ? null : "You have to see them.";
       }
       return you.hp < you.hpMax ? null : "You're not hurt.";
     case "rockerboy":
@@ -294,6 +300,10 @@ export function doRole(turn: Turn, action: Role) {
   switch (state.who) {
     case "solo": {
       spend();
+      if (byHandNow(state)) {
+        oneAfterAnother(turn);
+        break;
+      }
       const all = foesInView(state)
         .map((f) => ({ f, odds: shotOdds(state, you, f) }))
         .filter((x) => x.odds)
@@ -308,7 +318,12 @@ export function doRole(turn: Turn, action: Role) {
       const how = action.how as "jam" | "blind" | "turn";
       spend(ownMove(state, "netrunner")[how].uses);
       turn.say({ type: "hack", id: you.id, targetId: foe.id, how });
+      const also = how === "turn" ? null : catchesIt(state, foe, how);
       turn.trouble(foe, how === "jam" ? "jammed" : how === "turn" ? "turned" : "blind");
+      if (also) {
+        firstTime(turn, "it_spreads", also.id);
+        turn.trouble(also, how === "jam" ? "jammed" : "blind");
+      }
       break;
     }
     case "tech": {
@@ -318,14 +333,25 @@ export function doRole(turn: Turn, action: Role) {
       const { hp, armor, skill } = ownMove(state, "tech").turret;
       turn.join({ ...turret, hp, hpMax: hp, armor, skill });
       turn.say({ type: "deploy", id: you.id, made: turret.id, at: action.at! });
+      if (holds(state, "ugly_thing")) {
+        state.loud = state.round;
+        byCard(turn, "ugly_thing", turret.id);
+      }
       break;
     }
     case "medtech":
       spend();
       if (action.how === "dose") {
-        const { damage } = ownMove(state, "medtech").dose;
+        const far = !beside(you.tile, foe.tile);
+        const { share } = CARDS.from_over_here;
+        const damage = Math.round(ownMove(state, "medtech").dose.damage * (far ? share : 1));
+        if (far) byCard(turn, "from_over_here");
         turn.hurt(foe, damage, you);
-        turn.say({ type: "dose", id: you.id, targetId: foe.id, damage, hp: foe.hp });
+        turn.say({
+          type: "dose",
+          ...{ id: you.id, targetId: foe.id, damage, hp: foe.hp },
+          ...(far && { far: true as const }),
+        });
         turn.settleDown(foe, you);
         turn.stagger(foe, you.tile, false);
       } else {
@@ -372,6 +398,44 @@ export function doRole(turn: Turn, action: Role) {
     case "nomad":
       spend();
       ride(turn, action.at!);
+  }
+}
+/** Whoever is near enough to somebody to get what is done to them as well. */
+export function catchesIt(state: Skirmish, foe: Fighter, how: "jam" | "blind"): Fighter | null {
+  if (!holds(state, "it_spreads") || state.done?.includes("it_spreads")) return null;
+  const off = (f: Fighter) => metresOf(f.tile, foe.tile);
+  return (
+    standing(state, "them")
+      .filter((f) => f !== foe && off(f) <= CARDS.it_spreads.metres)
+      .filter((f) => (how === "jam" ? f.guns.length > 0 && !f.trouble : !f.dazed))
+      .sort((a, b) => off(a) - off(b))[0] ?? null
+  );
+}
+/** Whether a Solo would be doing it with what is in their other hand. */
+export const byHandNow = (state: Skirmish): boolean =>
+  state.who === "solo" &&
+  holds(state, "one_after_another") &&
+  !gunIn(youIn(state)) &&
+  !!youIn(state).blade;
+/** Whoever is nearest of the ones they have not been to yet, if they could get there. */
+function nextByHand(state: Skirmish, been: readonly string[]): Fighter | null {
+  const you = youIn(state);
+  return (
+    standing(state, "them")
+      .filter((f) => !been.includes(f.id) && !flies(f))
+      .sort((a, b) => metresOf(a.tile, you.tile) - metresOf(b.tile, you.tile))
+      .find((f) => whips(state, you.blade!, f) || lungeTo(state, f, SKIRMISH.strike.squares)) ??
+    null
+  );
+}
+function oneAfterAnother(turn: Turn) {
+  const { state, you } = turn;
+  firstTime(turn, "one_after_another");
+  const been: string[] = [];
+  for (let f = nextByHand(state, been); f; f = nextByHand(state, been)) {
+    been.push(f.id);
+    goFor(turn, f);
+    if (you.down || you.staggered || state.outcome) return;
   }
 }
 /** Everybody near enough is shoved to where there is nothing between them and the player. */

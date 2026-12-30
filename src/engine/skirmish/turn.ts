@@ -9,7 +9,7 @@ import { planFor, WRECKS } from "./foes";
 import { isOut } from "./nerve";
 import { groundOf } from "./ground";
 import { burnable, dangersOf, firesIn, metal } from "./dangers";
-import { gradeOf, metresOf, rollDamage, shotOdds, soak, strikeOdds } from "./odds";
+import { beside, gradeOf, metresOf, rollDamage, shotOdds, soak, strikeOdds } from "./odds";
 import {
   bladeOf,
   gunOf,
@@ -276,6 +276,24 @@ export class Turn {
       this.say({ type: "rush", id: by.id });
     } else if (by.id === "you" && target.side === "them" && !reaction && byHand) this.another();
     this.check();
+    if (by.id === "you" && target.side === "them" && !reaction) this.theirGo();
+  }
+  /** Whoever is with the player sees the next of them looking the other way. Once a turn. */
+  private theirGo() {
+    const { state } = this;
+    const mate = mateIn(state);
+    if (!holds(state, "your_turn") || state.covered || state.outcome || state.lent) return;
+    if (!mate || mate.down || mate.trouble || !gunIn(mate)) return;
+    const next = standing(state, "them")
+      .flatMap((f) => {
+        const odds = shotOdds(state, mate, f, { reaction: true });
+        return odds ? [{ f, tenths: odds.tenths }] : [];
+      })
+      .sort((a, b) => b.tenths - a.tenths || a.f.hp - b.f.hp)[0];
+    if (!next) return;
+    state.covered = true;
+    byCard(this, "your_turn", mate.id);
+    this.fire(mate, next.f, { reaction: true });
   }
   /** One more for the next of them, past the one anybody gets. */
   another() {
@@ -520,12 +538,23 @@ export class Turn {
     const { reaction, volley } = as;
     const lands = best === "hit" || best === "critical";
     const beyond = gun.rails && lands ? behindThem(this.state, shooter, target) : [];
+    // Whoever is having it out with the player is standing where that went.
+    const stray =
+      target.id === "you" && !gun.does && range[1] && impacts.some((i) => i.grade === "miss")
+        ? this.inTheWay(shooter)
+        : null;
     const through = beyond.map((f) => {
       const damage = Math.max(1, Math.round(this.between(gun.damage) * gun.through!));
       this.hurt(f, damage, shooter);
       if (f.id === "you") this.state.tally.struck++;
       return { id: f.id, damage, hp: f.hp };
     });
+    if (stray) {
+      const damage = soak(this.between(range), stray.armor);
+      this.hurt(stray, damage, shooter);
+      through.push({ id: stray.id, damage, hp: stray.hp });
+      beyond.push(stray);
+    }
     const pins = as.pins || how === "pin";
     this.say({
       type: "shot",
@@ -541,7 +570,9 @@ export class Turn {
       ...(as.fitted && { fitted: true as const }),
       ...(loaded !== "basic" && { round: loaded }),
       ...(through.length && { through }),
+      ...(stray && { stray: true as const }),
     });
+    if (stray) byCard(this, "in_the_way", stray.id);
     for (const f of beyond) this.settleDown(f, shooter);
     const spares = !!gun.spares || !!round.spares;
     // A bullet, and not one that takes half of them with it.
@@ -552,6 +583,7 @@ export class Turn {
         !gun.rails &&
         !(gun.kind === "shotgun" && odds.metres <= 6));
     this.settleDown(target, shooter, { ...(reaction && { reaction }), whole, spares });
+    if (target.down && target.side === "them" && shooter.id === "you") this.cowed(target);
     if (target.down) return void (spares && !flies(target) && (target.dozing = true));
     if (how === "tank" && lands) {
       if (target.boss) return hitTheBox(this, target, best === "critical");
@@ -580,6 +612,28 @@ export class Turn {
       target.pinnedBy = shooter.id;
       this.say({ type: "pinned", id: target.id, by: shooter.id });
     }
+  }
+  /** Whoever saw that from nearest to it, and is in the same line of fire. */
+  private cowed(gone: Fighter) {
+    const { state, you } = this;
+    if (state.lent || state.outcome || !holds(state, "heads_down")) return;
+    const [next] = standing(state, "them")
+      .filter((f) => !f.pinnedBy && !flies(f) && shotOdds(state, you, f, { reaction: true }))
+      .sort((a, b) => metresOf(a.tile, gone.tile) - metresOf(b.tile, gone.tile));
+    if (!next) return;
+    next.pinnedBy = "you";
+    byCard(this, "heads_down", next.id);
+    this.say({ type: "pinned", id: next.id, by: "you" });
+  }
+  /** Whoever the player is up close with, besides the one shooting. */
+  private inTheWay(shooter: Fighter): Fighter | null {
+    const { state } = this;
+    if (state.lent || !holds(state, "in_the_way")) return null;
+    return (
+      standing(state, "them").find(
+        (f) => f !== shooter && !flies(f) && beside(f.tile, this.you.tile),
+      ) ?? null
+    );
   }
   /** What some of them do besides. */
   private effect(
@@ -975,6 +1029,7 @@ export class Turn {
     state.shots = 0;
     state.rushed = state.boosted = state.moved = false;
     if (state.quick) state.quick = false;
+    if (state.covered) state.covered = false;
     if (state.popped) state.popped = false;
     const out = state.flares?.filter((f) => f.left <= 1) ?? [];
     if (state.flares?.length)

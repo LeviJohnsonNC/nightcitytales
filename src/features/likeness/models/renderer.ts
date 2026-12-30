@@ -112,6 +112,9 @@ export class Models {
   // edit their clothing or color hundreds of times in a single preview.
   private readonly images = new Set<string>();
   private readonly packs = new Set<string>();
+  // Optional close-up files never become prerequisites for restoring a board.
+  private readonly details = new Set<string>();
+  private stream: { remaining: string[]; loading: boolean } | null = null;
   /** A dedicated context can opt into a fixed, authored lighting pass. */
   constructor(
     private readonly gl: GL,
@@ -137,16 +140,19 @@ export class Models {
         board.add(fittings?.get(file) ?? file);
       }
     const packs = new Set<string>(singleModel(mode) ? [] : board);
-    const closeUps = () => {
+    // The dedicated standoff has its own fittings and no board drawing loop.
+    // Only the ordinary combat board can stream detail as it draws.
+    const staged = mode === "board" && !fittings;
+    const closeUps = (into = packs) => {
       for (const model of models)
         for (const part of model.surfaces) {
           const file = detailFile(part);
-          packs.add(fittings?.get(file) ?? file);
+          into.add(fittings?.get(file) ?? file);
         }
       for (const part of parts)
-        if (part.startsWith("held-")) packs.add(detailFile(heldSurface(part)));
+        if (part.startsWith("held-")) into.add(detailFile(heldSurface(part)));
     };
-    if (mode !== "room") closeUps();
+    if (mode !== "room" && !staged) closeUps();
     if (machines.size) images.add("hardware");
     for (const id of machines) packs.add(id);
     const loaded = await this.fetch(images, packs);
@@ -179,11 +185,21 @@ export class Models {
       if (singleModel(mode)) {
         for (const id of board) packs.add(id);
         await this.fetch(new Set(), board);
-      } else if (mode === "room") {
+      } else if (mode === "room" || staged) {
         closeUps();
         const other = new Set(packs);
         for (const id of board) other.delete(id);
         await this.fetch(new Set(), other);
+      }
+    }
+    if (staged) {
+      const extra = new Set<string>();
+      closeUps(extra);
+      for (const id of extra) {
+        if (this.packs.has(id) || this.details.has(id)) continue;
+        this.details.add(id);
+        this.stream ??= { remaining: [], loading: false };
+        this.stream.remaining.push(id);
       }
     }
     if (singleModel(mode)) {
@@ -219,8 +235,27 @@ export class Models {
       this.warned = true;
     }
   }
+  /** Called on ordinary board frames only. Let the first shot use a whole,
+   * ready figure. Never change tiers partway through a close-up. */
+  streamDetails(): boolean {
+    const { bank, stream } = this;
+    if (!this.ready || !bank || !stream || stream.loading || this.gl.isContextLost()) return false;
+    if (!stream.remaining.length) {
+      this.stream = null;
+      return true;
+    }
+    stream.loading = true;
+    const next = new Set(stream.remaining.splice(0, 2));
+    void bank.load(new Set(), next, this.mode).then((failed) => {
+      if (this.stream !== stream) return;
+      stream.loading = false;
+      if (failed) this.warn(failed.reason);
+    });
+    return false;
+  }
   async restore() {
     this.ready = false;
+    if (this.details.size) this.stream = { remaining: [...this.details], loading: false };
     if (!this.packs.size) return false;
     const restored = await this.fetch(this.images, this.packs);
     return !!restored && !restored.failed;
@@ -230,9 +265,9 @@ export class Models {
     const model = design(look);
     for (const image of texturesFor(model)) if (!this.bank.textures.has(image)) return;
     const { detail, board } = this.bank;
-    if (close && fits(model, detail)) return detail;
+    if (close && !this.stream && fits(model, detail)) return detail;
     if (fits(model, board)) return board;
-    if (!close && fits(model, detail)) return detail;
+    if ((!close || this.stream) && fits(model, detail)) return detail;
     return;
   }
   covers(look: Look) {

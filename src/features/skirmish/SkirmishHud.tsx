@@ -182,14 +182,17 @@ function Other({ game, face }: { game: Controller; face: ReactNode }) {
 
 /** Read both faces from the original cast so lending a turn changes
  * places without recasting either of them. Chosen art takes precedence. */
-function ActorFace({ game, partner = false }: { game: Controller; partner?: boolean }) {
+function useActorFace(game: Controller, partner: boolean, chosen: ReactNode) {
   const { whole, cast } = game;
-  const actor = partner ? mateIn(whole) : youIn(whole);
+  const preset = !partner && cast === partOf;
+  const actor = chosen != null || preset ? undefined : partner ? mateIn(whole) : youIn(whole);
   const part = useMemo(
     () => (actor ? cast(actor, whole.who) : undefined),
     [actor, cast, whole.who],
   );
   const image = useFittedFace(part?.look);
+  if (chosen != null) return chosen;
+  if (preset) return <img src={faceOf(whole.who)} alt="" />;
   if (!actor) return null;
   return image ? (
     <img className="sk-own" src={image} alt="" />
@@ -201,11 +204,21 @@ export function SkirmishHud({
   game,
   face,
   mateFace,
+  ready,
 }: {
   game: Controller;
   face?: ReactNode;
   mateFace?: ReactNode;
+  ready: boolean;
 }) {
+  // Begin the two small portraits alongside the room. Starting their renderer
+  // on the first playable frame can freeze the very first tap. The board
+  // never waits for them, and a shortcut can't reach a command before ready.
+  const own = useActorFace(game, false, face);
+  const theirs = useActorFace(game, true, mateFace);
+  return ready ? <Commands game={game} own={own} theirs={theirs} /> : null;
+}
+function Commands({ game, own, theirs }: { game: Controller; own: ReactNode; theirs: ReactNode }) {
   const { state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, pick } = game;
   const told = toldAs(game);
   const { things, nextThing, items, rummage } = game;
@@ -220,14 +233,6 @@ export function SkirmishHud({
   const lob = busy ? null : underfoot(state);
   const kinds = loads(state);
   const mate = mateIn(game.told);
-  const own =
-    face ??
-    (game.cast === partOf ? (
-      <img src={faceOf(game.whole.who)} alt="" />
-    ) : (
-      <ActorFace game={game} />
-    ));
-  const theirs = mateFace ?? (mate ? <ActorFace game={game} partner /> : null);
   const work = busy ? null : workWords(state);
   const hurt = busy ? null : helpable(state, (targetId) => refuse({ kind: "help", targetId }));
   const sides = shieldsAt(groundOf(told.arena, told.cover), you.tile);
@@ -1082,12 +1087,12 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
                 disabled={!can}
                 onClick={() => choose(how)}
               >
-                <span>{roleWay(how).name}</span>
+                <span>{roleWay(how, state).name}</span>
                 {(gear.left ?? 0) > 1 && <small>Takes {usesOf(how, state.rank)}</small>}
               </button>
             );
           })}
-          {at.how && <p>{roleWay(at.how, state.rank).does}</p>}
+          {at.how && <p>{roleWay(at.how, state).does}</p>}
         </div>
       )}
       {arms.length > 1 && (

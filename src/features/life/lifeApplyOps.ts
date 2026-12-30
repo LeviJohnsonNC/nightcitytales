@@ -146,10 +146,17 @@ function travelCard(place: NearbyPlace, kind: PlaceTag): LifeActionCard {
  * writes records which prompt and model produced the turn, and that is known at
  * the call, not in the model's answer.
  */
-/** A fight that has just broken out, for somebody who gets one more try at stopping it. */
+/** A fight that has just broken out, with what their cards make of the time before it. */
 const asTheyAre = (notes: GmNotes, cards: LifeBundle["cards"]): GmNotes =>
-  notes.fight && cards.includes("one_more_word")
-    ? { ...notes, fight: { ...notes.fight, patient: true } }
+  notes.fight
+    ? {
+        ...notes,
+        fight: {
+          ...notes.fight,
+          ...(cards.includes("one_more_word") && { patient: true as const }),
+          ...(cards.includes("count_them_off") && { counted: true as const }),
+        },
+      }
     : notes;
 
 export async function applyResponse(

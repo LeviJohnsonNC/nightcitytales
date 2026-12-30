@@ -14,6 +14,11 @@ fight in the game is this one**, in Life and on jobs. [In the game](#in-the-game
 up. The older board, with its own rules, was taken out in December 2026 at the owner's word. `/test-fight`
 is still there: three places, no account, nothing saved.
 
+Open the gauge beside sound to choose [Graphics](mobile-performance/REVIEW.md).
+Auto reduces the work after a run of slow frames. Performance starts with a
+lighter board and simpler shadows. Quality keeps the full budget. The apartment
+shares this device preference. All three use the same combat results and controls.
+
 See [Physical combat](physical-combat.md) for recoil, cover impacts, sprint trails and the injured stride.
 [Combat gear](combat-gear.md) shows the new figures from both sides and how to replay the changes.
 [Reading a fight](cinematic-combat.md) covers the threat markers, phone framing and

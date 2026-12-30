@@ -46,7 +46,8 @@ import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
 import { Flight } from "./flight";
 import type { Insert } from "./closeUp";
-import { FrameBudget } from "./frameBudget";
+import { foregroundTime, FrameBudget, motionSteps } from "./frameBudget";
+import { graphicsMode, smallScreen } from "@/lib/sceneGraphics";
 import { Camera, type Size } from "./camera";
 import { byHand, going } from "./byHand";
 import { Effects, unit, type Burning, type Spot } from "./effects";
@@ -572,33 +573,24 @@ export class Director implements Stage {
     this.camera.scale = this.camera.resting * 0.8;
     this.rest(1400);
   }
+  resetClock() {
+    this.troupe.forgetPicture();
+    this.last = performance.now();
+  }
   frame(now: number, size: Size, ratio = 1): StageFrame {
     const elapsed = now - this.last;
-    const lean = this.budget.sample(elapsed, size.width < 768);
+    const mode = graphicsMode();
+    const mobile = smallScreen(size);
+    const lean = this.budget.sample(elapsed, mobile, mode);
     if (this.effects) this.effects.lean = lean;
-    const real = Math.min(60, Math.max(0, elapsed));
+    const real = foregroundTime(elapsed);
     this.last = now;
     const resized =
       size.width !== this.camera.size.width || size.height !== this.camera.size.height;
     this.camera.size = size;
     if (resized && !this.busy && !this.told.outcome && !this.camera.held) this.compose(0);
-    if (this.hurried || this.calm()) this.frozen = 0;
-    const stopped = Math.min(real, this.frozen);
-    this.frozen -= stopped;
-    const rate = this.hurried ? 4 : this.calm() ? 1 : this.pace;
-    const ms = (real - stopped) * rate;
-    this.script.step(ms);
-    // With the world slowed down, only one of them is still moving at the speed they think.
-    this.troupe.step(ms, this.fast ? 0.12 : 1, this.effects, !this.calm() && !this.hurried);
-    this.effects?.step(ms * (this.fast ? 0.55 : 1), this.hurried ? 4 * real : real);
-    // The smoke hangs in the same slow motion as the people. Ease the
-    // brighter moving lights down when attention belongs on a shot.
-    const attention = this.busy || this.aimAt || this.told.outcome;
-    this.airTime += Math.min(ms, real) * (this.fast ? 0.12 : 1);
-    this.airLevel += ((attention ? 0.39 : 1) - this.airLevel) * (1 - Math.exp(-real / 145));
-    this.hover(ms, now);
-    this.followFall(real);
-    this.camera.step(this.hurried ? real * 3 : real, this.hurried);
+    const steps = motionSteps(real);
+    for (let i = steps - 1; i >= 0; i--) this.advance(real / steps, now - i * (real / steps));
     this.lens?.step(real, size, this.camera.seen, lean, this.hurried);
     this.effects?.draw();
     const runner = this.rushing?.body;
@@ -645,12 +637,30 @@ export class Director implements Stage {
     )
       this.insert = null;
     const layer = this.insert && this.layer();
+    const compact = lean && (mobile || mode === "performance");
+    // Only resting poses can run more slowly. Keep the view, reticles,
+    // actions and hit testing on the current frame, even when aiming.
+    const idle =
+      (mode === "performance" || (mobile && mode === "auto")) &&
+      !this.busy &&
+      !this.told.outcome &&
+      !this.aimAt &&
+      !this.pointed &&
+      !this.cine &&
+      !this.hurried &&
+      !this.insert &&
+      !resized &&
+      elapsed > 0 &&
+      elapsed <= 19 &&
+      this.camera.settled;
     const { people, sheet, metre } = this.troupe.picture(
       this.script.now,
       {
         zoom: (view.zoom * Math.min(size.width / 1100, size.height / 680)) as number,
         seen: this.camera.seen,
         lean,
+        idle: idle ? { at: now, plan: this.plan, x: view.x, y: view.y } : undefined,
+        sheetBudget: compact ? "compact" : mobile && mode === "auto" ? "phone" : undefined,
         perMetre: this.map.pixelsPerMetre,
         inside: (at) => {
           const p = this.camera.toScreen(at);
@@ -679,10 +689,31 @@ export class Director implements Stage {
       sheet,
       metre,
       lean,
+      compact,
       burst: this.effects?.burst() ?? null,
       airTime: this.airTime,
       airLevel: this.airLevel,
     };
+  }
+  /** Re-evaluate hit pauses and deliberate slow motion between catch-up steps. */
+  private advance(real: number, now: number) {
+    if (this.hurried || this.calm()) this.frozen = 0;
+    const stopped = Math.min(real, this.frozen);
+    this.frozen -= stopped;
+    const rate = this.hurried ? 4 : this.calm() ? 1 : this.pace;
+    const ms = (real - stopped) * rate;
+    this.script.step(ms);
+    // With the world slowed down, only one of them is still moving at the speed they think.
+    this.troupe.step(ms, this.fast ? 0.12 : 1, this.effects, !this.calm() && !this.hurried);
+    this.effects?.step(ms * (this.fast ? 0.55 : 1), this.hurried ? 4 * real : real);
+    // The smoke hangs in the same slow motion as the people. Ease the
+    // brighter moving lights down when attention belongs on a shot.
+    const attention = this.busy || this.aimAt || this.told.outcome;
+    this.airTime += Math.min(ms, real) * (this.fast ? 0.12 : 1);
+    this.airLevel += ((attention ? 0.39 : 1) - this.airLevel) * (1 - Math.exp(-real / 145));
+    this.hover(ms, now);
+    this.followFall(real);
+    this.camera.step(this.hurried ? real * 3 : real, this.hurried);
   }
   /** The camera in the air keeps over whoever it is there for, and its light with it. */
   private hover(ms: number, now: number) {
@@ -1625,6 +1656,8 @@ export class Director implements Stage {
       this.effects?.chips(stop, 0xffc36b, 9, true);
       this.sound.play("ricochet", this.pan(e.targetId), 0.7);
     }
+    // And whoever the player is up close with has just got in the way of it.
+    if (e.stray && index === e.impacts.length - 1) goesThrough(this, e, { x: dx, y: dy });
     // Nobody stands still for that.
     if (!index)
       target.body.kick({ hip: [0.5, -0.4, -1.8], lean: [170], head: [90, 240], roll: [120] });

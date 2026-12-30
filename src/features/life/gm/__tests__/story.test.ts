@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_START, STORIES, type Story } from "@/engine";
 import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { STAYING_VIGILANT as story } from "@/engine/stories/stayingVigilant";
-import { readStoryEnd } from "@/engine/ledger";
+import { cardTakenEventData, readStoryEnd } from "@/engine/ledger";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import type { Ground } from "../../__tests__/fightHarness";
@@ -300,6 +300,28 @@ describe("playing it", () => {
     db.campaign.day += 1;
     await say("I ask her again", said());
     expect(told().rolls!.map((r) => r.id)).toContain("ume.saw");
+  });
+
+  it("takes the first failure back for somebody who wiped the tape", async () => {
+    already("trace.meet");
+    db.events.push({
+      ...{ id: "card-wipe_the_tape", campaign_id: CAMPAIGN_ID, summary: "", beat_id: null, seq: 0 },
+      ...{
+        type: "card_taken",
+        data: cardTakenEventData({ rank: 5, took: "wipe_the_tape", left: "next" }),
+      },
+      created_at: "",
+    } as never);
+    at("container");
+    await say("I sit with her and ask what she saw", trying("ume.saw"));
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({ wiped: true });
+    expect(moves().flatMap((m) => m["missed"] ?? [])).toEqual([]);
+    await say("I ask her again", said());
+    expect(told().rolls!.map((r) => r.id)).toContain("ume.saw");
+    await say("I ask her once more", trying("ume.saw"));
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({ missed: ["ume.saw"] });
   });
 
   it("gives a good idea nobody wrote down something to go on", async () => {

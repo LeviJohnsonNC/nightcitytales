@@ -115,6 +115,60 @@ export function nextSheetHeight(height: number, needed: number) {
   return tier * 2;
 }
 
+type Size = { width: number; height: number };
+export type SheetBudget = "phone" | "compact";
+
+/** Plan one upload before resizing either canvas. Small shadows interspersed
+ * with tall people can force a second mostly empty sheet's worth of pixels.
+ * Pack tall rows together on phones, without changing draw order or IDs. */
+export function fitSheet(sizes: readonly Size[], previous: Size, budget?: SheetBudget) {
+  const maxWidth = budget ? 1024 : 2048;
+  const maxHeight = budget === "compact" ? 640 : budget === "phone" ? 768 : 2048;
+  let width = Math.max(1, Math.min(previous.width, maxWidth));
+  let height = Math.max(1, Math.min(previous.height, maxHeight));
+  const order = sizes.map((_, i) => i);
+  if (budget) order.sort((a, b) => sizes[b]!.height - sizes[a]!.height);
+  const spots: (Size & { x: number; y: number })[] = [];
+  const arrange = (scale: number) => {
+    let [x, y, row, widest] = [1, 1, 0, 0];
+    for (const i of order) {
+      const patch = sizes[i]!;
+      const w = Math.ceil(patch.width * scale) + 2;
+      const h = Math.ceil(patch.height * scale) + 2;
+      widest = Math.max(widest, w + 2);
+      if (x + w > width) [x, y, row] = [1, y + row + 1, 0];
+      spots[i] = { x, y, width: w, height: h };
+      x += w + 1;
+      row = Math.max(row, h);
+    }
+    return { tall: y + row, widest };
+  };
+  // Reserve space for ordinary motion before shrinking any figure.
+  let { tall, widest } = arrange(1);
+  while (tall > height || widest > width) {
+    if (width < maxWidth && (widest > width || width <= height))
+      width = Math.min(maxWidth, width * 2);
+    else if (height < maxHeight) height = Math.min(maxHeight, nextSheetHeight(height, tall));
+    else break;
+    ({ tall, widest } = arrange(1));
+  }
+  if (tall <= height && widest <= width) return { width, height, spots, scale: 1 };
+  // Only a crowded or very close board needs this. Find the densest fit
+  // to within 1/64. The existing board scale keeps weapons and feet aligned.
+  let low = 0,
+    high = 64;
+  while (high - low > 1) {
+    const mid = (low + high) >> 1;
+    const trial = arrange(mid / 64);
+    if (trial.tall <= height && trial.widest <= width) low = mid;
+    else high = mid;
+  }
+  const scale = low / 64;
+  if (!scale) throw new Error("Could not fit figures on the board");
+  arrange(scale);
+  return { width, height, spots, scale };
+}
+
 /** The board's own way of looking: from its corner, a third of the way up. */
 const c = Math.SQRT2 / Math.sqrt(3),
   s = 1 / Math.sqrt(3);
@@ -392,6 +446,9 @@ export class Studio {
     for (const part of reserve) this.backups.add(part);
     if (request === this.fitting) select?.();
   }
+  streamDetails() {
+    return !this.closed && this.models.streamDetails();
+  }
   private async fetchPart(part: FigurePart) {
     const answer = await fetch(figureUrl(part));
     if (!answer.ok || !answer.body) throw new Error(`No figure ${part}`);
@@ -563,9 +620,9 @@ export class Studio {
     this.sit(sitter, turn(sitter.heading), this.onPatch(sitter, scale, width, height, foot), 1);
   }
   /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
-  draw(sitters: readonly Sitter[], metre: number): Map<string, Patch> {
+  draw(sitters: readonly Sitter[], metre: number, budget?: SheetBudget): Map<string, Patch> {
     const { gl } = this;
-    let { width: sheetWidth, height: sheetHeight } = this.sheet ?? this.canvas;
+    const previous = this.sheet ?? this.canvas;
     if (this.sheet) {
       // The board still has the texture it used before the cut. A close-up
       // must not permanently raise the cost of every subsequent sheet upload.
@@ -632,37 +689,17 @@ export class Studio {
       for (const foot of ["footR", "footL"] as const) see(spotOn(b[foot], [0, 0.16, 0]), 0.1);
       return { left, right, top, bottom, to };
     });
-    const room = (scale: number) => {
-      const spots: { x: number; y: number }[] = [];
-      let [x, y, row] = [1, 1, 0];
-      for (const [i, w] of wants.entries()) {
-        const [width, height] = [
-          Math.ceil((w.right - w.left) * scale * fine(i)) + 2,
-          Math.ceil((w.bottom - w.top) * scale * fine(i)) + 2,
-        ];
-        if (x + width > sheetWidth) [x, y, row] = [1, y + row + 1, 0];
-        spots.push({ x, y });
-        x += width + 1;
-        row = Math.max(row, height);
-      }
-      return { spots, tall: y + row };
-    };
-    let scale = px;
-    let fit = room(scale);
-    const widest = Math.max(0.1, ...wants.map((w) => w.right - w.left));
-    // Upload the smallest sheet that has held this fight. Plan growth
-    // before touching the backing store so a close-up allocates only once.
-    while (fit.tall > sheetHeight || widest * scale + 4 > sheetWidth) {
-      if (sheetWidth < 2048 && (widest * scale + 4 > sheetWidth || sheetWidth <= sheetHeight))
-        sheetWidth = Math.min(2048, sheetWidth * 2);
-      else if (sheetHeight < 2048) sheetHeight = nextSheetHeight(sheetHeight, fit.tall);
-      else if (scale > px * 0.25) scale *= 0.88;
-      else break;
-      fit = room(scale);
-    }
-    if (this.canvas.width !== sheetWidth) this.canvas.width = sheetWidth;
-    if (this.canvas.height !== sheetHeight) this.canvas.height = sheetHeight;
-    this.scale = scale / px;
+    const fit = fitSheet(
+      wants.map((w, i) => ({
+        width: (w.right - w.left) * px * fine(i),
+        height: (w.bottom - w.top) * px * fine(i),
+      })),
+      previous,
+      budget,
+    );
+    if (this.canvas.width !== fit.width) this.canvas.width = fit.width;
+    if (this.canvas.height !== fit.height) this.canvas.height = fit.height;
+    this.scale = fit.scale;
 
     gl.useProgram(this.program);
     gl.disable(gl.SCISSOR_TEST);
@@ -673,9 +710,8 @@ export class Studio {
     sitters.forEach((sitter, i) => {
       const w = wants[i]!,
         spot = fit.spots[i]!;
-      const near = scale * fine(i);
-      const width = Math.ceil((w.right - w.left) * near) + 2,
-        height = Math.ceil((w.bottom - w.top) * near) + 2;
+      const near = px * fit.scale * fine(i);
+      const { width, height } = spot;
       const foot = { x: -w.left * near + 1, y: -w.top * near + 1 };
       patches.set(sitter.id, {
         x: spot.x,

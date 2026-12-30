@@ -61,6 +61,8 @@ export type LifeFight = {
   typed?: true;
   /** They will hear this player out for longer before it starts (`one_more_word`). */
   patient?: true;
+  /** One of them leaves once a Solo has told them how it ends, even unconvinced (`count_them_off`). */
+  counted?: true;
   /** A friend who was not there and came because the player called them (`friend_came`). They
    * are one of `others`, and nobody asks how they feel about it tonight. */
   called?: string;
@@ -103,6 +105,15 @@ export function stepsIn(
       .sort((a, b) => feelings[b.id]! - feelings[a.id]!)[0];
   return warm ? { ...warm, kind: (armed(fight) ? gun : unarmed) as FighterKind } : null;
 }
+
+/** How many of these people had a gun on them that they have no more use for. */
+export const gunsLeft = (
+  fight: Pick<LifeFight, "against">,
+  gone: readonly { id: string }[],
+): number =>
+  fight.against.filter(
+    (f) => f.kind !== "fists" && f.kind !== "blade" && gone.some((g) => g.id === f.id),
+  ).length;
 
 /** Somebody the room has in it and nobody has met. */
 export const isExtra = (key: string | undefined): boolean => !!key?.startsWith("crowd_");

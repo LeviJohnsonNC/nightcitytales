@@ -26,7 +26,7 @@ import { spoken } from "./banter";
 import { finishable } from "./foes";
 import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
 import type { CardId } from "../climb";
-import { byCard, CARDS, costOfHiding, holds } from "./cards";
+import { byCard, CARDS, costOfHiding, firstTime, holds } from "./cards";
 import { blast, costOfThrow, easily, rangeOf, thrown } from "./grenades";
 import { belts, returnRefusal, sendBack } from "./lobs";
 import { inGun, load, nextRound, refill, wastedOn } from "./rounds";
@@ -724,7 +724,8 @@ function throwRefusal(
   if (metres > rangeOf(state, what)) return flat ? "Too far." : "Too far to throw.";
   const ground = groundOf(state.arena, state.cover);
   if (!flat) return lobs(ground, you.tile, action.at) ? null : "There's a wall in the way.";
-  if (metres <= radius) return "That close, it would take you with it.";
+  if (metres <= radius && !holds(state, "stand_clear"))
+    return "That close, it would take you with it.";
   return sees(ground, you.tile, action.at) || seesThing(ground, you.tile, action.at)
     ? null
     : "It goes in a straight line, and there isn't one.";
@@ -930,7 +931,14 @@ function does(
       turn.newRound();
       break;
   }
-  if (loud(before, action)) turn.seen(null);
+  if (loud(before, action)) {
+    const quietly =
+      action.kind === "shoot" &&
+      holds(state, "who_was_that") &&
+      !state.done?.includes("who_was_that");
+    if (state.hidden && quietly) firstTime(turn, "who_was_that");
+    else turn.seen(null);
+  }
   fallout(turn);
   if (action.kind !== "end" && action.kind !== "swap") turn.spy();
   turn.glimpse();

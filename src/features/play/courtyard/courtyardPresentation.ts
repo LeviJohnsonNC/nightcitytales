@@ -151,7 +151,7 @@ export function battlefieldActionCamera(
 
 /** The HTML controls and SVG stay in CSS pixels. Only the scenery gets a
  * denser backing store. Never allocate an unbounded phone/retina surface. */
-export function scenicPixelRatio(width: number, height: number, dpr: number) {
+export function scenicPixelRatio(width: number, height: number, dpr: number, compact = false) {
   const limit = Math.sqrt(2_100_000 / (width * height));
-  return Math.max(1, Math.min(2, Math.max(1, dpr), limit));
+  return Math.max(1, Math.min(compact ? 1.5 : 2, Math.max(1, dpr), limit));
 }

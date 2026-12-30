@@ -545,6 +545,7 @@ function* patch(d: Director, e: Of<"patch">): Beat {
   done(d);
 }
 function* dose(d: Director, e: Of<"dose">): Beat {
+  if (e.far) return yield* dart(d, e);
   const [you, target] = [d.troupe.get(e.id), d.troupe.get(e.targetId)];
   const home = { ...you.body.at };
   const way = face(you, target.body.at);
@@ -594,6 +595,45 @@ function* dose(d: Director, e: Of<"dose">): Beat {
     const back = near * (1 - t);
     you.body.at = { x: home.x + way.x * back, y: home.y + way.y * back };
   });
+  yield kills ? 60 : 260;
+}
+/** Part of one, thrown: end over end, and into the side of a neck. */
+function* dart(d: Director, e: Of<"dose">): Beat {
+  const [you, target] = [d.troupe.get(e.id), d.troupe.get(e.targetId)];
+  const way = face(you, target.body.at);
+  target.busy = true;
+  d.acting = e.id;
+  d.cinema(true);
+  d.lens?.set({ dark: 0.5 });
+  d.camera.frame([you.body.at, target.body.at], 2.1, 420, { snap: true, roll: 2.2, creep: 0.06 });
+  yield 240;
+  you.body.play(THROW);
+  yield LOB;
+  const from = d.troupe.hand(you);
+  const neck = () => target.body.spot("head", [0, 0, 0]);
+  d.sound.play("swing", d.pan(e.id), 0.7);
+  d.effects?.bolt(from, neck(), SICK, 190, 0.04);
+  yield 130;
+  const kills = e.hp <= 0;
+  d.sound.play("flesh", d.pan(e.targetId), 0.8);
+  d.sound.play("inject", d.pan(e.targetId));
+  d.effects?.blood(neck(), way, 0.3);
+  d.effects?.glow(neck(), 0.7, SICK, 420, 1);
+  d.lens?.tint(0.6, 1, 0.4, 0.25);
+  for (let i = 0; i < 3; i++) {
+    target.body.kick({
+      head: [(i % 2 ? 1 : -1) * 380, 220],
+      lean: [(i % 2 ? 1 : -1) * 180],
+      hip: [i % 2 ? 0.7 : -0.7, 0, -0.4],
+    });
+    d.effects?.drip(target.body.at);
+    yield 92;
+  }
+  d.sound.play(d.voiceOf(target, kills), d.pan(e.targetId));
+  d.tell((f) => (f[e.targetId]!.hp = e.hp));
+  d.pop(e.targetId, `${e.damage}`, "critical");
+  if (kills)
+    d.collapse(target, [way.x * 0.9, way.y * 0.9, 0], 1.6, { slack: 0.7, reach: 0.3, spin: 2 });
   yield kills ? 60 : 260;
 }
 /** Every amplifier in the building, all at once. */

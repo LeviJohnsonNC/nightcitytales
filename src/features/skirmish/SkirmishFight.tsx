@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { SceneGraphics } from "@/components/SceneGraphics";
 import { Volume2, VolumeX } from "lucide-react";
 import type { Point } from "@/engine";
 import {
@@ -72,18 +73,26 @@ export function useFightSound(covered = false) {
   }, [muted]);
   useEffect(() => () => sound.dispose(), [sound]);
   const button = (
-    <button
-      type="button"
-      className="sk-icon"
-      aria-pressed={muted}
-      aria-label={muted ? "Turn sound on" : "Turn sound off"}
-      onClick={() => {
-        setMuted(!muted);
-        keep("combat-muted", String(!muted));
-      }}
-    >
-      {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-    </button>
+    <>
+      <SceneGraphics className="sk-icon" />
+      <button
+        type="button"
+        className="sk-icon"
+        aria-pressed={muted}
+        aria-label={muted ? "Turn sound on" : "Turn sound off"}
+        onClick={() => {
+          if (muted && !covered) {
+            // iOS needs the first unlock inside the actual unmute gesture.
+            sound.mute(false);
+            sound.unlock();
+          }
+          setMuted(!muted);
+          keep("combat-muted", String(!muted));
+        }}
+      >
+        {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+      </button>
+    </>
   );
   return { sound, button };
 }
@@ -204,11 +213,9 @@ export function SkirmishFight({
       {started && !over && <Banner game={game} notice={notice} />}
       {started && ready && !over && <Boss told={told} />}
       <div ref={hud} className="sk-hud" data-shown={(started && ready && !over) || undefined}>
-        {started && ready && !over && (
-          <>
-            <TargetCard game={game} />
-            <SkirmishHud game={game} face={face} mateFace={mateFace} />
-          </>
+        {started && ready && !over && <TargetCard game={game} />}
+        {started && !failed && !over && (
+          <SkirmishHud game={game} face={face} mateFace={mateFace} ready={ready} />
         )}
       </div>
       <p className="sr-only" role="status" aria-live="polite">
