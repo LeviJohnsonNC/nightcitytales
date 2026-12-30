@@ -1,0 +1,81 @@
+/**
+ * How often fights are won, by Role, Rank, Skill and gun. No model, no money.
+ *
+ *   bun run tools/pacing/fights.ts --roles fixer,solo --ranks 4,5,6,7 --n 200
+ *
+ * The stand-in (`sensible.ts`, `roleBot.ts`) shoots at whoever it is likeliest to hit, takes
+ * cover, and uses its Role's move when it can. It plays worse than a person and does not plan, so
+ * these are for comparing one with another and nothing else.
+ */
+import { FEUD_NAMES, seededRng } from "../../src/engine";
+import type { Sheet } from "../../src/engine/skirmish";
+import { fightAt } from "../../src/engine/skirmish/__tests__/anywhere";
+import { feudFight } from "../../src/engine/skirmish/__tests__/feudFights";
+import { playedOut } from "../../src/engine/skirmish/__tests__/sensible";
+
+const arg = (name: string, or: string) => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at < 0 ? or : process.argv[at + 1]!;
+};
+const list = (name: string, or: string) => arg(name, or).split(",").filter(Boolean);
+const N = Number(arg("n", "80"));
+const PLACES = ["g6", "a13", "d1", "g2", "x1"];
+const GUNS: Record<string, { itemId: string; spare: Sheet["spare"] }> = {
+  pistol: { itemId: "heavy_pistol", spare: { basic: 60 } },
+  rifle: { itemId: "assault_rifle", spare: { basic: 60 } },
+  shotgun: { itemId: "shotgun", spare: { basic: 40 } },
+};
+const at = (i: number) => PLACES[i % PLACES.length]!;
+type Mine = Partial<Sheet>;
+const FIGHTS: Record<
+  string,
+  (i: number, sheet: Mine, rng: () => number) => ReturnType<typeof fightAt>
+> = {
+  "3 gangers": (i, sheet, rng) => fightAt(at(i), ["pistol", "pistol", "smg"], rng, { sheet }),
+  "4 armed": (i, sheet, rng) =>
+    fightAt(at(i), ["smg", "smg", "enforcer", "pistol"], rng, { sheet }),
+  "enemy 2": (i, sheet, rng) =>
+    feudFight(
+      { name: FEUD_NAMES[i % 6]!, danger: 2, n: 2, kind: "self", sheet, place: at(i) },
+      rng,
+    ),
+  "enemy 3": (i, sheet, rng) =>
+    feudFight(
+      { name: FEUD_NAMES[i % 6]!, danger: 3, n: 3, kind: "self", sheet, place: at(i) },
+      rng,
+    ),
+};
+
+for (const role of list("roles", "fixer"))
+  for (const rank of list("ranks", "4,5,6,7").map(Number))
+    for (const total of list("totals", "13").map(Number))
+      for (const gun of list("guns", "rifle"))
+        for (const own of list("cards", "none")) {
+          const cards = own === "none" ? [] : own.split("+");
+          const line: string[] = [];
+          for (const fight of list("fights", Object.keys(FIGHTS).join(","))) {
+            let won = 0;
+            for (let i = 0; i < N; i++) {
+              const rng = seededRng(i * 97 + 13);
+              const { itemId, spare } = GUNS[gun]!;
+              const start = FIGHTS[fight]!(
+                i,
+                {
+                  hp: 40,
+                  hpMax: 40,
+                  chrome: ["neural_link"],
+                  role,
+                  rank,
+                  spare,
+                  guns: [{ id: "row", itemId, loaded: null, total }],
+                  ...(cards.length && { cards }),
+                } as Mine,
+                rng,
+              );
+              const { state } = playedOut(start, rng, { role: true });
+              if (state.outcome === "won") won++;
+            }
+            line.push(`${fight} ${Math.round((won / N) * 100)}`);
+          }
+          console.log([role, `rank ${rank}`, `total ${total}`, gun, own, ...line].join(" | "));
+        }

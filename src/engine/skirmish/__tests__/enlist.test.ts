@@ -47,7 +47,7 @@ describe("a character out of the game", () => {
   it("is better for having trained, and never past what a die can carry", () => {
     const aim = (total: number) =>
       me({ guns: [{ id: "g", itemId: "heavy_pistol", loaded: 8, total }] }).guns[0]!.aim;
-    expect([4, 8, 12, 16, 20].map(aim)).toEqual([9, 10, 12, 14, 15]);
+    expect([4, 8, 12, 16, 20].map(aim)).toEqual([8, 10, 12, 14, 15]);
   });
   it("shoots and hits as well as a Solo has set themselves to", () => {
     const set = me({ awareness: { attack: 1, spot: 2, deflect: 1 } });

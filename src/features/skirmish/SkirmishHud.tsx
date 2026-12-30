@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import {
   bagged,
+  bitesFrom,
   bladeOf,
   bleeding,
   dealt,
@@ -943,7 +944,7 @@ function Aiming({ game }: { game: Controller }) {
             : odds
               ? state.lit
                 ? "Lit up, nowhere to hide"
-                : SHIELD[odds.shield]
+                : showing(odds, foe)
               : "No line to them from here"}
           {foe.staggered && " · Staggered"}
         </p>
@@ -1156,7 +1157,12 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
 const told = (state: Controller["state"], foe: Controller["state"]["fighters"][string]) =>
   `${foe.hp} HP, ${Math.round(metresOf(youIn(state).tile, foe.tile))} metres away`;
 const SHIELD = {
-  none: `In the open: critical on ${SKIRMISH.critical.openFrom} or better`,
+  none: "In the open",
   half: "Behind half cover",
   full: "Behind full cover",
 } as const;
+/** How much of them there is to hit, and what makes a bad hit of it where that is worth saying. */
+const showing = (odds: Odds, { hunkered, dodging }: { hunkered: boolean; dodging: boolean }) => {
+  const from = bitesFrom(odds, hunkered || dodging);
+  return `${SHIELD[odds.shield]}${from < 10 ? `: critical on ${from} or better` : ""}`;
+};

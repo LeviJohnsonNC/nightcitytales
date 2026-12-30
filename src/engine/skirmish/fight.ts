@@ -298,6 +298,8 @@ export type Self = {
     loaded: number;
     aim: number;
     burst?: number;
+    keen?: number;
+    keenBurst?: number;
     per: number;
     holds?: RoundId;
   }[];
@@ -383,6 +385,9 @@ export function startFight(
     holds: self.guns.map((g) => g.holds ?? takesOf(g.id)[0]!),
     aims: self.guns.map((g) => g.aim),
     bursts: self.guns.map((g) => g.burst ?? g.aim),
+    keens: self.guns.map((g) => g.keen ?? 0),
+    keenBursts: self.guns.map((g) => g.keenBurst ?? g.keen ?? 0),
+    keenHand: self.arms.find((a) => a.blade === self.blade)?.keen ?? 0,
     evade: self.evade ?? 0,
     hand: self.hand,
     blade: self.blade,
@@ -877,7 +882,7 @@ function does(
     }
     case "swap": {
       const arm = action.to && state.arms!.find((a) => a.blade === action.to)!;
-      if (arm) Object.assign(you, arm);
+      if (arm) Object.assign(you, { blade: arm.blade, hand: arm.hand, keenHand: arm.keen ?? 0 });
       else you.gun = nextGun(you);
       turn.say({ type: "swap", id: you.id, gun: gunIn(you), ...(arm && { blade: arm.blade }) });
       break;

@@ -41,6 +41,11 @@ export type Fighter = {
   hand?: number;
   /** And for each of those guns with the trigger held down. */
   bursts?: number[];
+  /** How much lower the die may land and still be a bad hit, for each gun, with the trigger
+   * held down, and by hand. Only the player's own practice does this. */
+  keens?: number[];
+  keenBursts?: number[];
+  keenHand?: number;
   /** What everybody's chance of hitting them is worse by, in tenths. */
   evade?: number;
   /** Squares one action covers. */
@@ -298,7 +303,7 @@ export type Skirmish = {
 export type Voice = { id: string; as: FriendRole; knows: string[] };
 
 /** Something to hit people with, and how good they are with it. */
-export type Arm = { blade: BladeId; hand: number };
+export type Arm = { blade: BladeId; hand: number; keen?: number };
 export type Aware = { spot: number; deflect: number; spotted?: boolean; deflected?: boolean };
 
 export type Tally = {
@@ -609,6 +614,8 @@ export type Odds = {
   coverId: string | null;
   metres: number;
   parts: { label: string; tenths: number }[];
+  /** How much lower than usual the die may land and still be a bad hit (`Fighter.keens`). */
+  keen?: number;
 };
 
 export type SkirmishAction =

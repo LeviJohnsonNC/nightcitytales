@@ -24,11 +24,14 @@ import {
   type SkirmishAction,
   type SkirmishEvent,
 } from "..";
+import { roleMove } from "./roleBot";
 
 /** `keeps`: how far off, in metres, they like whoever is nearest to be. `told`: they do what the
  * game says beats whoever is there, which is keeping off a flamethrower and going for the tank,
- * and getting up close to a long rifle, a shield or a machine. */
+ * and getting up close to a long rifle, a shield or a machine. `role`: they use the move their
+ * Role has. */
 export type Habits = {
+  role?: boolean;
   pairs?: boolean;
   saves?: boolean;
   keeps?: readonly [number, number];
@@ -111,6 +114,8 @@ export function sensible(
       if (best) return { kind: "pair", targetId: best.f.id };
     }
   }
+  const own = how.role && !s.lent && roleMove(s);
+  if (own) return own;
   if (s.learned) {
     const how = s.learned.as;
     if (how === "sawbones") {

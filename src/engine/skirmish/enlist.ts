@@ -38,12 +38,23 @@ const THIRD = K.third as Record<string, FoeRole | undefined>;
 
 const within = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
 /** STAT + Skill, pulled toward the middle the chances are worked out from. */
-const skilled = (total: number, off = 0) =>
+export const skilled = (total: number, off = 0) =>
   within(
     Math.round(K.skill.at + (total - K.skill.at) * K.skill.share) - off,
     K.skill.least,
     K.skill.most,
   );
+/** How good the player is with something in their hands. A point of STAT or Skill is worth half
+ * a tenth of a chance, and a die only has ten sides: so one point makes them surer, and the
+ * next makes the same shot likelier to be a bad one. Past the top of the scale they are all of
+ * the second kind. Nobody else has this: what a printed enemy is stays what it was. */
+export function practised(total: number): { aim: number; keen: number } {
+  const { at, share, most, leastOwn } = K.skill;
+  const aim = within(Math.round(at + (total - at) * share), leastOwn, most);
+  // The lowest total that aims as well as this one does.
+  const first = Math.ceil(at + (aim - 0.5 - at) / share);
+  return { aim, keen: Math.max(0, total - first) };
+}
 const mean = ({ damage }: { damage: readonly [number, number] }) => (damage[0] + damage[1]) / 2;
 
 /** Each strike charged to the body is applied once to the starting SP.
@@ -137,11 +148,16 @@ export function enlist(sheet: Sheet): {
       const per = magazine ? magazine / holds : 0;
       const loaded = per ? Math.ceil(Math.min(magazine!, g.loaded ?? magazine!) / per) : holds;
       const round = takesOf(id).find((r) => r === g.holds) ?? takesOf(id)[0]!;
-      const aim = skilled(g.total) + attack;
-      const burst = g.burst === undefined ? aim : skilled(g.burst) + attack;
+      const own = practised(g.total);
+      const holding = g.burst === undefined ? own : practised(g.burst);
+      const [aim, burst] = [own.aim + attack, holding.aim + attack];
+      const [keen, keenBurst] = [own.keen, holding.keen];
       const strung = !printed && !!per;
       return [
-        { row: g.id, id, per, loaded, aim, burst, dice: damageDice ?? 0, holds: round, strung },
+        {
+          ...{ row: g.id, id, per, loaded, aim, burst, keen, keenBurst },
+          ...{ dice: damageDice ?? 0, holds: round, strung },
+        },
       ];
     })
     // The best of them first, unless it has nothing in it, or only works across a table.
@@ -163,7 +179,10 @@ export function enlist(sheet: Sheet): {
   ]
     .sort((a, b) => mean(bladeOf(b.id)) - mean(bladeOf(a.id)) || b.total - a.total)
     .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i)
-    .map(({ id, total }) => ({ blade: id, hand: skilled(total) + attack }));
+    .map(({ id, total }) => {
+      const { aim, keen } = practised(total);
+      return { blade: id, hand: aim + attack, ...(keen && { keen }) };
+    });
   // What is on a bowstring is one of the arrows they brought, for as long as they have any.
   const spare = { ...sheet.spare };
   const lent = guns.map(({ strung, loaded, per, holds }) => {
@@ -197,15 +216,18 @@ export function enlist(sheet: Sheet): {
       move:
         within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most) +
         (has("skates") ? skates : 0),
-      guns: guns.map(({ id, loaded, aim, burst, per, holds }) => ({
+      guns: guns.map(({ id, loaded, aim, burst, keen, keenBurst, per, holds }) => ({
         id,
         loaded,
         aim,
         burst,
+        keen,
+        keenBurst,
         per,
         holds,
       })),
-      ...arms[0]!,
+      blade: arms[0]!.blade,
+      hand: arms[0]!.hand,
       arms,
       spare,
       chrome: fitted,

@@ -30,3 +30,4 @@ export * from "./mate";
 export * from "./pairs";
 export * from "./learned";
 export * from "./banter";
+export * from "./nextLevel";
