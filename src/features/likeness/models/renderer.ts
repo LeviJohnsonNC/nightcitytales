@@ -1,4 +1,5 @@
-import { mountFrame } from "../mounts";
+import { sighted } from "./sight";
+import { carriedPose, mountFrame } from "../mounts";
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import { BONES, type Bones } from "@/features/play/people/bones";
 import { type V, dot } from "@/features/play/people/frames";
@@ -63,6 +64,7 @@ const GRIP = BONES.indexOf("grip");
 const GRIP_MATRIX = "skin[" + GRIP + "]";
 const CLOSED = new Float32Array(8);
 const DARK = [0, 0, 0, 0] as const;
+const FIXED_DOCK = [0, 0, 0, 1] as const;
 const materials = Object.entries(sheets);
 const HARDWARE_SLOT = 7 + materials.findIndex(([name]) => name === "hardware");
 
@@ -275,11 +277,19 @@ export class Models {
             bones,
             held.part,
             who.parts.some((p) => p.part === "held-shield"),
+            who.sight,
+            who.release,
+            !!who.stow,
           )
         : undefined;
     const pose =
-      fitting?.bones ?? (fingers && !who.clenched && !held ? restingWrists(bones) : bones);
-    transforms(this.skin, bind, pose, heading);
+      fitting && held
+        ? sighted(fitting.bones, held.part, who.sight ?? 0, outfit.visor || !!outfit.headFit[2])
+        : fingers && !who.clenched && !held
+          ? restingWrists(bones, who.pocket)
+          : bones;
+    const shown = who.stow && held ? carriedPose(pose, who.stow, look.kit, outfit.rack) : pose;
+    transforms(this.skin, bind, shown, heading);
     gl.useProgram(program);
     gl.uniform1i(u("rigid"), 0);
     let bound: WebGLVertexArrayObject | undefined;
@@ -290,7 +300,9 @@ export class Models {
     gl.uniform4f(u("inflection"), down, arch, jaw, near);
     gl.uniform4fv(
       u("hand"),
-      held && fitting ? gripFingers(held.part, fitting, this.gripping) : (fingers ?? CLOSED),
+      held && fitting
+        ? gripFingers(held.part, fitting, this.gripping, fingers)
+        : (fingers ?? CLOSED),
     );
     gl.uniformMatrix2x3fv(u("handPlane"), false, handPlanes);
     gl.uniform2f(u("handle"), fitting?.handle?.[0] ?? 0, fitting?.handle?.[1] ?? 0);
@@ -314,7 +326,13 @@ export class Models {
     // The leather yoke sits on the arm joint. The work shirt reaches
     // over the sleeve and keeps most of its width on narrower shoulders.
     const overlap = outfit.cloth === "hide" ? 1 : outfit.cloth === "worker" ? 0.1 : 0.67;
-    gl.uniform2f(u("shoulderInset"), 1000 * (bind.armR.o[0] - who.rest.armR.o[0]), overlap);
+    // A bare arm shares the fitted armhole with the garment.
+    gl.uniform3f(
+      u("shoulderInset"),
+      1000 * (bind.armR.o[0] - who.rest.armR.o[0]),
+      overlap,
+      outfit.fabric[2]!,
+    );
     gl.uniform4fv(u("profileShape"), outfit.shape);
     gl.uniform4fv(u("relief"), outfit.relief);
     gl.uniform1f(u("browTone"), outfit.brow);
@@ -329,20 +347,9 @@ export class Models {
       outfit.parts.has("stand") ? 2 : raised ? 1 : 0,
       Number(outfit.highCollar),
     );
-    const [x, y, z] = bones.handR.o,
-      hip = bones.pelvis.o;
-    gl.uniform1f(
-      u("pocket"),
-      smooth(
-        0.103,
-        0.036,
-        Math.hypot(
-          x - hip[0] - 0.165 * (1 + outfit.registration[11]!),
-          y - hip[1] - 0.039,
-          z - hip[2] - 0.06,
-        ),
-      ),
-    );
+    // The same signed spring rolls the fingers and opens the welt.
+    const pocket = outfit.parts.has("apron") ? 0 : (who.pocket ?? 0);
+    gl.uniform1f(u("pocket"), Math.sign(pocket) * smooth(0.19, 0.97, Math.abs(pocket)));
     gl.uniform1f(u("alpha"), alpha);
     gl.uniform1i(u("flatPass"), falls ? 1 : 0);
     gl.uniform4fv(u("flatColor"), flat ? [...flat.color, flat.by] : DARK);
@@ -415,6 +422,8 @@ export class Models {
           const other =
             footwear && p.name.startsWith(outfit.shoes) ? 22 : skirt && p.name === "skirt" ? 23 : 0;
           if (other) gl.uniform1i(u("trouserMap"), other);
+          const hem = pocket !== 0 && p.name.startsWith("coat-") && !outfit.parts.has("belt");
+          if (hem) gl.uniform1i(u("hem"), 1);
           const offset = outfit.rack?.docks.get(p.name);
           if (offset) gl.uniform4fv(u("dock"), offset);
           if (bound !== p.vao) gl.bindVertexArray((bound = p.vao));
@@ -425,6 +434,7 @@ export class Models {
             (falls ? p.start : p.first) * p.indexSize,
           );
           if (offset) gl.uniform4fv(u("dock"), DARK);
+          if (hem) gl.uniform1i(u("hem"), 0);
           if (other) gl.uniform1i(u("trouserMap"), 16);
         }
       }
@@ -448,12 +458,17 @@ export class Models {
                 ...bones,
                 grip: mountFrame(bones, piece.mount, piece.carrier, outfit.rack, piece.part),
               }
-            : bones;
+            : shown;
         transforms(this.skin, bind, pose, heading, GRIP);
         gl.uniformMatrix4fv(u(GRIP_MATRIX), false, this.skin, GRIP * 16, 16);
         mounted = !!piece.mount;
       }
+      // The shield rides the forearm, but its rim and window must
+      // keep their shape when the sleeve underneath is tailored.
+      const shield = piece.part === "held-shield";
+      if (shield) gl.uniform4fv(u("dock"), FIXED_DOCK);
       gl.drawElements(gl.TRIANGLES, count, p.indexType, (falls ? p.start : p.first) * p.indexSize);
+      if (shield) gl.uniform4fv(u("dock"), DARK);
     }
     gl.bindVertexArray(null);
     if (

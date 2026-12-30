@@ -234,7 +234,7 @@ function lower(m: Sculpt, side: Side, fore: Bone, hand: Bone, chrome: boolean) {
       const anchor = surface(a, d, lift + edge);
       return { ...anchor, uv: [427 + Math.sin(a * 3) * 28, 227 + 68 * t] as Tex };
     };
-    m.ring("jacket", 32, 18, wrap);
+    m.ring("jacket", 32, 18, wrap, side < 0);
     // Dark turned edges and a stitched keeper follow the wrist bend
     // instead of exposing a bright slice of the sleeve atlas at the rim.
     for (const low of [false, true]) {

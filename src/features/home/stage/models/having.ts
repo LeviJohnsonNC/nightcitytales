@@ -1,6 +1,6 @@
 /** Things to do, and things to have. */
 import type { V3 } from "../view";
-import type { Builder } from "../build";
+import { Builder } from "../build";
 import { HOME_TALL } from "@/engine/homeRoom";
 import {
   black,
@@ -99,11 +99,19 @@ export const guitarShape = (b: Builder, color: string) => {
   b.at(0, 0, 0, () => {
     b.cushion(-0.02, 0, -0.17, 0.33, 0.045, 0.24, body, 3.2);
     b.cushion(0.01, 0, -0.03, 0.27, 0.044, 0.2, body, 3);
-    b.at(0.12, 0, 0.12, () => b.cushion(0, 0, 0, 0.07, 0.042, 0.13, body, 2.6), { roll: 14 });
-    b.at(-0.12, 0, 0.1, () => b.cushion(0, 0, 0, 0.07, 0.042, 0.16, body, 2.6), { roll: -10 });
-    b.box(0.02, -0.023, -0.12, 0.15, 0.004, 0.24, plastic("#f0e8d6"), 0.003);
-    for (const z of [-0.06, 0.03]) b.box(0, -0.028, z, 0.075, 0.012, 0.025, black, 0.004);
+    b.at(0.102, 0, 0.035, () => b.cushion(0, 0, 0, 0.085, 0.042, 0.185, body, 2.6), { roll: 14 });
+    b.at(-0.096, 0, 0.036, () => b.cushion(0, 0, 0, 0.084, 0.042, 0.213, body, 2.6), { roll: -10 });
+    b.box(0.02, -0.023, -0.128, 0.15, 0.004, 0.244, steel("#433743"), 0.003);
+    b.box(0.068, -0.0258, 0.051, 0.004, 0.002, 0.051, { color: "#5ee3d9", glow: 1.18 }, 0);
+    for (const x of [-0.046, 0.086])
+      for (const z of [-0.118, 0.105]) b.ball(x, -0.025, z, 0.0035, chrome);
+    for (const z of [-0.06, 0.03]) {
+      b.box(0, -0.028, z, 0.073, 0.01, 0.025, chrome, 0.003);
+      b.box(0, -0.031, z + 0.003, 0.062, 0.007, 0.019, black, 0.002);
+    }
     b.box(0, -0.028, -0.13, 0.08, 0.014, 0.02, chrome, 0.004);
+    b.ball(-0.125, -0.018, 0.216, 0.011, chrome);
+    b.ball(-0.026, 0.004, -0.169, 0.01, chrome);
     for (const [x, z] of [
       [0.085, -0.1],
       [0.1, -0.055],
@@ -113,14 +121,29 @@ export const guitarShape = (b: Builder, color: string) => {
     b.box(0, -0.024, 0.13, 0.04, 0.005, 0.5, wood("#2a1c14", "woodZ"), 0.002);
     for (let i = 0; i < 11; i++)
       b.box(0, -0.028, 0.18 + i * 0.042 * (1 - i * 0.012), 0.04, 0.002, 0.003, chrome, 0.001);
-    b.at(0, -0.006, 0.63, () => b.box(0, 0, 0, 0.066, 0.018, 0.14, body, 0.01), { tip: 10 });
-    for (let i = 0; i < 3; i++)
-      for (const s of [-1, 1]) b.ball(s * 0.043, 0.004, 0.66 + i * 0.036, 0.009, chrome);
+    b.at(
+      0,
+      -0.006,
+      0.613,
+      () => {
+        b.box(0, 0, 0, 0.066, 0.021, 0.156, body, 0.009);
+        for (let i = 0; i < 3; i++) {
+          const z = 0.04 + i * 0.04;
+          b.box(0, 0, z - 0.003, 0.089, 0.006, 0.006, chrome, 0.002);
+          for (const s of [-1, 1]) {
+            b.ball(s * 0.043, 0, z, 0.009, chrome);
+            b.ball(s * 0.018, -0.01, z, 0.006, chrome);
+          }
+        }
+      },
+      { tip: -9 },
+    );
     for (let i = 0; i < 6; i++)
       b.tube(
         [
-          [-0.015 + i * 0.006, -0.033, -0.12],
-          [-0.013 + i * 0.0052, -0.029, 0.64],
+          [-0.015 + i * 0.006, -0.038, -0.12],
+          [-0.013 + i * 0.0052, -0.029, 0.624],
+          [i < 3 ? -0.018 : 0.018, -0.011 + (i % 3) * 0.006, 0.653 + (i % 3) * 0.04],
         ],
         0.0009,
         chrome,
@@ -128,6 +151,63 @@ export const guitarShape = (b: Builder, color: string) => {
       );
   });
 };
+
+/** Two cached strips meet over the clavicle. Their length and slope
+ * change with the shoulder, while their width and trim stay fixed. */
+export function sling(back: boolean) {
+  const b = new Builder();
+  const path: [number, number][] = back
+    ? [
+        [0, 0],
+        [0.09, -0.108],
+        [0.22, -0.236],
+        [0.42, -0.284],
+        [0.65, -0.256],
+        [0.8, -0.21],
+        [0.92, -0.142],
+        [0.98, -0.081],
+        [1, 0],
+      ]
+    : [
+        [0, 0],
+        [0.09, 0.011],
+        [0.41, 0.043],
+        [0.64, 0.058],
+        [0.78, 0.059],
+        [0.88, 0.052],
+        [0.96, 0.032],
+        [1, 0],
+      ];
+  const web = cloth("#403443");
+  const edge = leather("#bb6761");
+  for (let i = 1; i < path.length; i++) {
+    const [t, y] = path[i - 1]!;
+    const [u, h] = path[i]!;
+    for (const [l, r, skin] of [
+      [-0.023, -0.021, edge],
+      [-0.021, 0.021, web],
+      [0.021, 0.023, edge],
+    ] as const) {
+      const point = (x: number, v: number, along: number): V3 => [
+        x,
+        v,
+        along * 0.32 + (back ? 0.41 * x * Math.sin(Math.PI * along) : 0),
+      ];
+      const a = point(l, y, t),
+        d = point(r, y, t),
+        c = point(r, h, u),
+        e = point(l, h, u);
+      b.card([a, e, c, d], skin);
+      b.card([d, c, e, a], skin);
+    }
+  }
+  if (!back) {
+    b.box(0, 0.055, 0.181, 0.055, 0.011, 0.032, steel("#483e49"), 0.004);
+    b.box(0, 0.061, 0.188, 0.043, 0.004, 0.018, web, 0.001);
+    b.box(0, 0.064, 0.195, 0.024, 0.001, 0.003, { color: "#68ede6", glow: 1.35 }, 0);
+  }
+  return b.done();
+}
 
 export const HAVING: Record<string, Make> = {
   radio(b, k) {

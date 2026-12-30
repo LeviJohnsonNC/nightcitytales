@@ -1,6 +1,9 @@
 import { BONES } from "@/features/play/people/bones";
 import { bind } from "./hands";
 
+/** Height in millimetres in the bind pose. */
+export const TROUSER_TAPER = { thigh: 684, hip: 892 } as const;
+
 /** The neutral mesh was fitted to REST. Sculpt before skinning so current
  * equipment, seated poses and cut limbs all use the same reference axes. */
 export const fit = `
@@ -8,7 +11,7 @@ uniform vec4 reg[3];
 uniform vec4 profileShape;
 uniform vec4 relief;
 uniform vec4 drape;
-uniform vec2 shoulderInset;
+uniform vec3 shoulderInset;
 uniform float missing[${BONES.length}];
 out float lost;
 
@@ -75,15 +78,15 @@ vec3 fitTo(vec3 p,float bone, inout vec3 n){
     float taper=1.-smoothstep(200.,305.,x);
     float body=smoothstep(140.,650.,z)*(1.-smoothstep(1440.,1560.,z));
     float width=body*taper;
-    float slim=(bulk>.10 && bulk<.15)?.16:0.;
+    float slim=(bulk>.10 && bulk<.15)?.112:0.;
     if(bone<=1.||bone>=15.){
       p.x*=1.+width*(bulk-slim*waist);
       p.y*=1.+width*(bulk-slim*.8*waist);
       if(woman){
         float curve=arch(z,1318.,76.)*arch(x,75.,64.);
-        p.x*=1.-.18*waist-.12*chest+.04*arch(z,899.,71.);
+        p.x*=1.-.124*waist-.102*chest+.04*arch(z,899.,71.);
         p.y+=smoothstep(0.,96.,p.y)*(curve*28.+chest*5.);
-        p.y*=1.-.12*waist;
+        p.y*=1.-.081*waist;
       }
       // The rest joint already moved with the wearer's frame. Bring
       // only the outside of the yoke in to meet it. Keep the lapel,
@@ -91,6 +94,10 @@ vec3 fitTo(vec3 p,float bone, inout vec3 n){
       float seam=smoothstep(93.,187.,x)*arch(z,1468.,88.)*shoulderInset.y;
       p.x-=sign(p.x)*seam*(shoulderInset.x+.86*bulk*width*x);
       p.y*=1.-seam*(.53*bulk+.063*float(woman));
+      // Bring the sides of the vest around a leaner arm. The armhole
+      // and its binding use the same fit as the root of the deltoid.
+      float opening=smoothstep(98.,162.,x)*arch(z,1415.,86.)*shoulderInset.z;
+      p.y-=(p.y+15.)*opening*(.092+.066*float(woman)-.21*bulk);
     } else if(bone>=3.&&bone<=8.){
       // Both halves of a sleeve use this same centre line, even where
       // the baker drops the last zero-weight upper arm influence.
@@ -114,5 +121,17 @@ vec3 fitTo(vec3 p,float bone, inout vec3 n){
     }
  }
  return p;
+}
+// The belt fits the whole pelvis. Each thigh tapers about its own
+// centre. Finish the change above the first knee row, before the
+// leading bone switches. The welt shares this fit with the fabric.
+vec3 trouserFit(vec3 p,float leg,inout vec3 n){
+  vec3 hip=fitTo(p,${BONES.indexOf("pelvis")}.,n);
+  vec3 offset=fitTo(p,leg,n)-hip;
+  const float span=${TROUSER_TAPER.hip - TROUSER_TAPER.thigh}.;
+  float u=clamp((${TROUSER_TAPER.hip}.-p.z)/span,0.,1.);
+  n.z+=dot(n.xy,offset.xy)*(6.*u*(1.-u)/span);
+  n=normalize(n);
+  return hip+offset*(u*u*(3.-2.*u));
 }
 `;

@@ -1,12 +1,11 @@
 import { add, sub, mul, mix, unit, cross, dot, type V } from "@/features/play/people/frames";
 import { armSpace } from "./arms";
 import { bind } from "@/features/likeness/models/hands";
-import { SHOULDER_FLEX } from "@/features/likeness/models/format";
+import { CAP_PI, CAP_ROWS, SHOULDER_FLEX, SHOULDER_TWIST } from "@/features/likeness/models/format";
 import { type Vertex, type Sculpt, section, smooth, lerp, bell } from "./mesh";
 import { socket, STATIONS } from "./armhole";
 
 type Side = 1 | -1;
-export const SHOULDER_TWIST = 0.94;
 
 // Sculpt a relaxed stance, the arm a handspan off the hip. Undo the
 // weighted rest rotation offline, including for normals. The same vertex
@@ -137,6 +136,9 @@ export function deltoid(m: Sculpt, side: Side, span: Arm, metal: boolean) {
       return {
         p,
         flex: [SHOULDER_FLEX, ...corrective(a, u, p, w, v.p)],
+        // The raised arm uses the same two bytes as finger curl.
+        // Across and around the stitched surface at both tessellations.
+        curl: [(CAP_ROWS * u) / 3, (CAP_PI * a) / (3 * Math.PI)],
         normal: normal(n, w),
         joint: ["chest", part, w],
         uv: [x, lerp(111, y, u), bx!, lerp(111, by!, u), blend!],

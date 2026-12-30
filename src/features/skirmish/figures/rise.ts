@@ -1,7 +1,7 @@
 /** From how somebody was lying to how they would be standing, one joint at a time: every part
  * turns about the one it hangs from, so that nothing comes away on the way up. */
 import type { Bone, Bones } from "@/features/play/people/bones";
-import { add, cross, dot, mul, sub, unit, type Frame, type V } from "@/features/play/people/frames";
+import { add, between, dot, mul, sub, type Frame, type V } from "@/features/play/people/frames";
 
 /** What each hangs from, and how early in getting up it moves: legs under them first, then
  * the back, and the head last. */
@@ -30,30 +30,6 @@ const FROM: readonly (readonly [Bone, Bone | null, number])[] = [
 const SPREAD = 0.62;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-/** A frame turned `t` of the way to another, the short way round. */
-export function between(a: Frame, b: Frame, t: number): Pick<Frame, "x" | "y" | "z"> {
-  // What turns `a` into `b`, as an axis and an angle.
-  const rows = [a.x, a.y, a.z] as const,
-    to = [b.x, b.y, b.z] as const;
-  const m = [0, 1, 2].map((i) =>
-    [0, 1, 2].map((j) => to.reduce((sum, v, k) => sum + v[i]! * rows[k]![j]!, 0)),
-  );
-  const cos = Math.max(-1, Math.min(1, (m[0]![0]! + m[1]![1]! + m[2]![2]! - 1) / 2));
-  const angle = Math.acos(cos) * t;
-  if (Math.abs(angle) < 1e-5) return a;
-  let axis: V = [m[2]![1]! - m[1]![2]!, m[0]![2]! - m[2]![0]!, m[1]![0]! - m[0]![1]!];
-  if (Math.hypot(...axis) < 1e-4) {
-    // Right round: about whichever way is least like the rest of it.
-    const d = [0, 1, 2].map((i) => Math.sqrt(Math.max(0, (m[i]![i]! + 1) / 2)));
-    const i = d.indexOf(Math.max(...d));
-    axis = [0, 1, 2].map((j) => (i === j ? d[i]! : m[i]![j]! / (2 * d[i]!))) as unknown as V;
-  }
-  axis = unit(axis);
-  const [c, s] = [Math.cos(angle), Math.sin(angle)];
-  const turn = (v: V): V =>
-    add(add(mul(v, c), mul(cross(axis, v), s)), mul(axis, dot(axis, v) * (1 - c)));
-  return { x: turn(a.x), y: turn(a.y), z: turn(a.z) };
-}
 const inside = (f: Frame, p: V): V => {
   const d = sub(p, f.o);
   return [dot(d, f.x), dot(d, f.y), dot(d, f.z)];

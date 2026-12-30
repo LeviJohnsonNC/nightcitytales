@@ -1,61 +1,57 @@
 import type { HeldKind } from "../../play/people/figureParts";
-import { grabOf, holdIt, type Move, type Hold } from "./moves";
+import { BEHIND_IT, holdIt, type Move, type Hold } from "./moves";
 import type { Stand } from "./pose";
 
-/** The same switch point as the attack director. Reach for the outgoing
- * weapon's mount, cross to the new grip and catch its weight. */
+/** The outgoing hand stays below the shoulder while the weapon
+ * rolls away. Catch the next one just clear of the coat. */
 const carry: Record<Hold, Stand> = {
-  none: { right: [0.25, 0.14, 1.18], aim: [0, 1, 0] },
-  pistol: { right: [0.24, 0.045, 1.02], aim: [0.12, -0.2, -1], rightElbow: [1, -1, -0.2] },
-  light: { right: [0.28, -0.06, 1.28], aim: [-0.23, 0.13, -0.92], rightElbow: [1, -0.75, 0.4] },
-  long: { right: [0.255, -0.1, 1.47], aim: [-0.42, -0.23, -0.92], rightElbow: [1, -0.45, 0.48] },
-  slung: {
-    right: [0.32, 0.025, 1.25],
-    left: [-0.06, 0.22, 1.09],
-    aim: [-0.69, 0.4, -0.66],
-    both: 1,
-  },
-  melee: { right: [-0.155, 0.04, 1.045], aim: [-0.12, -0.55, -0.83], rightElbow: [1, 0.6, -1] },
+  none: { right: [0.205, 0.27, 1.196], aim: [0.093, 0.87, 0.42] },
+  pistol: { right: [0.265, 0.098, 1.025], aim: [0.264, 0.528, -0.78] },
+  light: { right: [0.286, 0.27, 1.236], aim: [-0.264, 0.786, -0.465] },
+  long: { right: [0.316, 0.294, 1.315], aim: [-0.317, 0.912, -0.274] },
+  slung: { right: [0.306, 0.237, 1.098], aim: [-0.283, 0.934, -0.218] },
+  melee: { right: [-0.055, 0.273, 1.051], aim: [0.284, 0.751, 0.56] },
 };
 export const EXCHANGE = 135;
-export function changeHands(old: HeldKind | null, next: HeldKind | null): Move {
-  const from = holdIt(old);
-  const to = holdIt(next);
-  const draw: Record<Hold, Stand> = {
-    none: { right: [0.26, 0.31, 1.28], left: [-0.11, 0.43, 1.38], aim: [-0.15, 0.8, 0.44] },
-    pistol: { right: [0.2, 0.38, 1.26], aim: [0.06, 0.99, 0.08], both: 0.72 },
-    light: { right: [0.18, 0.29, 1.26], aim: [-0.38, 0.82, 0.15], both: 1 },
-    long: { right: [0.19, 0.23, 1.24], aim: [-0.65, 0.77, 0.24], both: 1 },
-    slung: { right: [0.26, 0.21, 1.08], aim: [-0.44, 0.91, -0.18], both: 1 },
-    melee: { right: [0.37, 0.34, 1.21], left: [-0.2, 0.1, 1.04], aim: [0.52, 0.87, 0.48] },
-  };
+export function changeHands(old: HeldKind | null, next: HeldKind | null, behind = false): Move {
+  const to = holdIt(next),
+    from = holdIt(old);
+  const brace = behind && { ...BEHIND_IT, yaw: -18, head: [18, 5] as const, lean: 9 };
   const mount = (hold: Hold): Stand => ({
-    yaw: hold === "melee" ? 22 : hold === "long" ? -25 : -12,
-    head: [hold === "melee" ? -5 : 9, 12],
-    left: [-0.18, 0.25, 1.18],
-    lean: 10,
+    yaw: hold === "melee" ? 15 : hold === "long" ? -13 : -7,
+    head: [hold === "melee" ? -11 : 9, 7],
+    roll: hold === "melee" ? -1 : 2,
+    lean: 9,
+    left:
+      hold === "slung" || hold === "long"
+        ? [-0.152, 0.373, hold === "slung" ? 1.124 : 1.243]
+        : [-0.182, 0.291, 1.243],
+    leftElbow: [-0.67, -0.29, -1],
+    rightElbow: [0.595, -0.446, -1],
     both: 0,
     ...carry[hold],
+    ...brace,
+    ...(behind && hold === "melee" && { right: [0.262, 0.224, 1.086] as const }),
   });
   return {
-    firm: 40,
+    swap: { at: EXCHANGE, to: next },
+    firm: 35,
     keys: [
-      [0, { ...mount(from), right: [0.23, 0.19, 1.185] }],
-      [68, mount(from)],
+      [0, { ...mount(from), right: [0.207, 0.289, 1.186] }],
+      [53, mount(from)],
       [EXCHANGE, mount(to)],
       [
-        189,
+        184,
         {
-          yaw: to === "melee" ? 15 : -14,
-          head: [6, 3],
-          roll: -3,
-          grab: grabOf(next),
-          right: to === "long" ? [0.34, 0.18, 1.51] : [0.16, 0.25, 1.18],
-          aim: to === "long" ? [-0.3, 0.8, 0.4] : [0, 0.8, -0.3],
-          both: 0,
+          lean: 7,
+          yaw: to === "melee" ? -6 : -12,
+          roll: 1,
+          left: [-0.11, 0.362, 1.21],
+          right: [0.183, 0.323, 1.188],
+          ...brace,
         },
       ],
-      [281, { ...draw[to], yaw: to === "melee" ? -22 : 7, head: [-6, 0], lean: 6, roll: 0 }],
+      [298, {}],
     ],
   };
 }

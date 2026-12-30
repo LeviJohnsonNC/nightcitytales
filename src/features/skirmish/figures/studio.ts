@@ -3,6 +3,7 @@
  * Its own small picture, kept off the page: each person in a patch of it, just big enough.
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
+import { panelVertex, panelFragment, type Projection } from "./projection";
 import { Models, type LightView } from "../../likeness/models/renderer";
 import { singleModel, type Mode } from "../../likeness/models/room";
 import { figureOf, type Look } from "../skirmishCast";
@@ -14,7 +15,7 @@ import { tailoringMesh } from "../../likeness/tailoring";
 import { printAtlas } from "../../likeness/prints";
 import { armorMesh } from "../../likeness/armor";
 import { design } from "../../likeness/models/design";
-import { mountFrame } from "../../likeness/mounts";
+import { carriedPose, mountFrame, type Transfer } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
 import type { Drape, HairTips } from "./drape";
@@ -63,6 +64,11 @@ export type Dressed = {
 };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
+  projection?: Projection | undefined;
+  pocket?: number;
+  sight?: number;
+  release?: number;
+  stow?: Transfer | undefined;
   fingers?: Float32Array | undefined;
   clenched?: boolean;
   drape?: Drape | undefined;
@@ -97,6 +103,17 @@ export type Sitter = {
   fine?: number | undefined;
 };
 export type Patch = StagePatch;
+
+/** A sleeve or boot can take a row a few pixels past 512 or 1024.
+ * Keep a quarter of a sheet in reserve for this motion. The board
+ * uploads the entire canvas on each frame and rebuilds its sprites
+ * on resize, so keep the number of intermediate sizes bounded. */
+export function nextSheetHeight(height: number, needed: number) {
+  if (height < 512) return Math.max(1, height * 2);
+  const tier = height < 1024 ? 512 : 1024;
+  if (height === tier && needed <= tier + tier / 8) return tier + tier / 4;
+  return tier * 2;
+}
 
 /** The board's own way of looking: from its corner, a third of the way up. */
 const c = Math.SQRT2 / Math.sqrt(3),
@@ -177,6 +194,7 @@ export class Studio {
   private readonly guest: boolean;
   private readonly gl: WebGL2RenderingContext;
   private program!: WebGLProgram;
+  private project: ReturnType<Studio["panel"]> | undefined;
   private models!: Models;
   private closed = false;
   private atlas: WebGLTexture | null = null;
@@ -236,25 +254,60 @@ export class Studio {
       for (const [part, { data }] of this.parts) this.parts.set(part, this.upload(data));
     });
   }
-  private begin() {
+  private link(vertex: string, fragment: string) {
     const { gl } = this;
-    if (this.models) void this.restoreModels();
-    else this.models = new Models(gl);
-    this.at.clear();
-    const shader = (type: number, source: string) => {
+    const program = gl.createProgram();
+    const attach = (type: number, source: string) => {
       const made = gl.createShader(type)!;
       gl.shaderSource(made, source);
       gl.compileShader(made);
       if (!gl.getShaderParameter(made, gl.COMPILE_STATUS) && !gl.isContextLost())
         throw new Error(gl.getShaderInfoLog(made) ?? "shader");
-      return made;
+      gl.attachShader(program, made);
+      gl.deleteShader(made);
     };
-    this.program = gl.createProgram();
-    gl.attachShader(this.program, shader(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(this.program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(this.program);
-    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS) && !gl.isContextLost())
-      throw new Error(gl.getProgramInfoLog(this.program) ?? "program");
+    attach(gl.VERTEX_SHADER, vertex);
+    attach(gl.FRAGMENT_SHADER, fragment);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error(gl.getProgramInfoLog(program) ?? "program");
+    return program;
+  }
+  private panel() {
+    const { gl } = this;
+    const program = this.link(panelVertex, panelFragment);
+    const at = (name: string) => gl.getUniformLocation(program, name);
+    const view = at("view"),
+      centre = at("centre"),
+      across = at("across"),
+      up = at("up"),
+      state = at("state"),
+      finder = at("finder");
+    return (panel: Projection, matrix: number[], heading: number, fade: number) => {
+      const to = turn(heading);
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(view, false, matrix);
+      gl.uniform3fv(centre, to(panel.centre));
+      gl.uniform3fv(across, to(panel.across));
+      gl.uniform3fv(up, to(panel.up));
+      gl.uniform4f(state, panel.cycle, panel.opacity * fade, ...panel.cursor);
+      gl.uniform1i(finder, Number(panel.finder));
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.useProgram(this.program);
+    };
+  }
+  private begin() {
+    const { gl } = this;
+    if (this.models) void this.restoreModels();
+    else this.models = new Models(gl);
+    this.at.clear();
+    this.program = this.link(VERTEX, FRAGMENT);
+    this.project = undefined;
     gl.useProgram(this.program);
     if (!this.guest) {
       gl.enable(gl.DEPTH_TEST);
@@ -539,7 +592,7 @@ export class Studio {
         top = Math.min(top, y - room);
         bottom = Math.max(bottom, y + room);
       };
-      const b = sitter.bones;
+      const b = carrying(sitter);
       const { only } = sitter;
       if (sitter.room) {
         for (const p of sitter.room) see(spotOn(b.pelvis, p), 0.06);
@@ -548,6 +601,8 @@ export class Studio {
       if (!only || only.includes("grip")) {
         see(spotOn(b.grip, [0, this.longest(sitter.parts), 0]), 0.06);
         see(spotOn(b.grip, [0, -0.35, 0]), 0.06);
+        if (sitter.stow?.kind === "bow")
+          for (const z of [-0.42, 0.42]) see(spotOn(b.grip, [0, 0.43, z]), 0.17);
       }
       if (only) {
         for (const name of only) if (name !== "grip") see(b[name].o, 0.24);
@@ -600,7 +655,7 @@ export class Studio {
     while (fit.tall > sheetHeight || widest * scale + 4 > sheetWidth) {
       if (sheetWidth < 2048 && (widest * scale + 4 > sheetWidth || sheetWidth <= sheetHeight))
         sheetWidth = Math.min(2048, sheetWidth * 2);
-      else if (sheetHeight < 2048) sheetHeight = Math.min(2048, sheetHeight * 2);
+      else if (sheetHeight < 2048) sheetHeight = nextSheetHeight(sheetHeight, fit.tall);
       else if (scale > px * 0.25) scale *= 0.88;
       else break;
       fit = room(scale);
@@ -703,6 +758,9 @@ export class Studio {
     gl.uniform3fv(this.where("uTo"), to);
     gl.uniform3fv(this.where("uRimWay"), [...rim(-1, 0.35, -0.35), ...rim(1, 0.3, -0.35)]);
     this.sit(sitter, turn(sitter.heading), m, fade, from);
+    if (sitter.projection && !falls && !sitter.flat && !gl.isContextLost()) {
+      (this.project ??= this.panel())(sitter.projection, m, sitter.heading, fade);
+    }
   }
   /** How much smaller than asked they had to be drawn to fit. */
   scale = 1;
@@ -743,9 +801,8 @@ export class Studio {
   ) {
     const { gl } = this;
     const placed = (f: Frame): Frame => ({ o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) });
-    const where = Object.fromEntries(
-      BONES.map((name) => [name, placed(sitter.bones[name])]),
-    ) as Bones;
+    const pose = carrying(sitter);
+    const where = Object.fromEntries(BONES.map((name) => [name, placed(pose[name])])) as Bones;
     const rest = undo(sitter.rest);
     const transform = (b: number, { o, x, y, z }: Frame) => {
       const back = rest[b]!;
@@ -964,4 +1021,11 @@ export class Studio {
     this.closed = true;
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
+}
+
+function carrying(sitter: Sitter) {
+  const look = sitter.parts[0]?.look;
+  return sitter.stow
+    ? carriedPose(sitter.bones, sitter.stow, look?.kit, look?.kit ? design(look).rack : undefined)
+    : sitter.bones;
 }

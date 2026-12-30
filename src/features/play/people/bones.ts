@@ -46,6 +46,18 @@ const HEM = 0.06;
 
 /** A limb's own frame: y down it, z the way it bends. */
 const bone = (from: V, to: V, bends: V): Frame => along(from, sub(to, from), bends);
+/** Preserve one elbow axis through a deep fold. Below a handspan
+ * of reach the forearm points back past the shoulder. Deriving its
+ * plane independently from the pole then reverses it in one frame. */
+export function elbowFrames(from: V, joint: V, end: V, out: V) {
+  const x = unit(cross(sub(end, from), out));
+  const upper = unit(sub(joint, from)),
+    lower = unit(sub(end, joint));
+  return [
+    { o: from, x, y: upper, z: cross(x, upper) },
+    { o: joint, x, y: lower, z: cross(x, lower) },
+  ] as const;
+}
 /** Carry the weapon's top through an overhead lift. Projecting world up
  * onto a nearly vertical aim and switching axes flips one side of the
  * arc. The shortest rotation from forward to aim has a stable up vector
@@ -93,8 +105,7 @@ export function bonesOf(
   };
   const arm = (side: "r" | "l") => {
     const a = k.arms[side];
-    const s = side === "r" ? 1 : -1;
-    const [upper, fore] = limb(a.from, a.elbow, a.wrist, [s * 0.3, -0.6, -0.6]);
+    const [upper, fore] = elbowFrames(a.from, a.elbow, a.wrist, a.bent);
     return { upper, fore, hand: { ...fore, o: a.wrist } };
   };
   const leg = (side: "r" | "l") => {

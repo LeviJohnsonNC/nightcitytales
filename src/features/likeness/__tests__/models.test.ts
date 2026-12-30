@@ -28,7 +28,15 @@ import { BONES } from "@/features/play/people/bones";
 import { FANS, ROTORS } from "../../skirmish/figures/thing";
 import { finishOf } from "../models/machinery";
 import { boardFile, detailFile, heldSurface, isBoardFile, isMachine } from "../models/packs";
-import { elementBlocks, FINISH, LIP_FLEX, STRIDE, readModel } from "../models/format";
+import {
+  elementBlocks,
+  FINISH,
+  LIP_FLEX,
+  SHOULDER_FLEX,
+  CAP_ROWS,
+  STRIDE,
+  readModel,
+} from "../models/format";
 
 function bytes(tier: string) {
   const buffer = gunzipSync(readFileSync("public/images/people/models/" + tier + ".bin"));
@@ -1190,6 +1198,15 @@ describe("the models packed for Studio", () => {
           // On a hair vertex these same bytes carry the direction of
           // the lock. No finger can be driven by that channel.
           if (flex < 8) throw Error("Strand attached to finger " + flex);
+        } else if (flex === (SHOULDER_FLEX & 0xff)) {
+          // The arc coordinates belong only to the sewn shoulder.
+          const arm = BONES[vertices[i + 7]!];
+          if (
+            bone !== "chest" ||
+            (arm !== "armR" && arm !== "armL") ||
+            vertices[i + 30]! > CAP_ROWS
+          )
+            throw Error("Invalid shoulder arc on " + bone);
         } else if (flex === (LIP_FLEX & 0xff)) {
           // Upper bite alignment occupies just one signed curl byte
           // on the head. Neither the hand nor a strand may use it.

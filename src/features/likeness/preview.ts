@@ -128,7 +128,7 @@ export class Preview {
           look.likeness?.build,
         )
       : { ...castBearing(look, manner), injury, hurt };
-    style.presence = presenceOf(look);
+    style.presence = pose === "still" ? "inspection" : presenceOf(look);
     const spec = BUILT[body]!;
     const previous = this.body;
     // Keep the exact stride, expression and spring offsets when the player
@@ -144,6 +144,7 @@ export class Preview {
       previous.bearing.offset === style.offset &&
       previous.bearing.mood === style.mood &&
       previous.bearing.waist === style.waist &&
+      previous.bearing.front === style.front &&
       previous.bearing.load === style.load &&
       previous.bearing.coat === style.coat &&
       previous.bearing.beltRig === style.beltRig &&
@@ -155,10 +156,10 @@ export class Preview {
     if (keep && previous) {
       const rig = previous;
       rig.bearing = style;
-      if (rig.kind !== kind && !this.paused && !rig.behind) {
+      if (rig.kind !== kind && !this.paused) {
         if (this.swap?.kind === kind) this.swap.parts = layers;
         else {
-          rig.play(changeHands(rig.kind, kind), DRAW_RATE);
+          rig.play(changeHands(rig.kind, kind, rig.behind), DRAW_RATE);
           this.swap = { left: EXCHANGE / DRAW_RATE, kind, parts: layers };
         }
         this.draw();
@@ -177,7 +178,9 @@ export class Preview {
       if (pose === "walk") rig.pace = 1.44;
       else if (pose !== "ready") {
         rig.as = { ...IDLE(0), head: [0, 0] };
-        if (pose === "idle") rig.idleAt = 0;
+        // Hold the fitting pose at the start of the idle. Breathing and
+        // blinking continue, but no gesture covers an implant or garment.
+        rig.idleAt = 0;
       }
       rig.settle();
       this.elapsed = 0;
@@ -270,10 +273,11 @@ export class Preview {
       sx = (sy * height) / width;
     const held =
       !zoom && body.kind
-        ? this.parts.find((p) => !p.mount && p.part.startsWith("held-"))
+        ? this.parts.find((p) => !p.mount && p.part === "held-" + body.kind)
         : undefined;
+    const stow = body.stow;
     const x = held
-      ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx)
+      ? previewCentre(body.bones.grip, studio.tip(held.part), heading, body.size, 1 / sx, stow)
       : 0;
     const matrix = portrait?.matrix ?? [
       -sx,
@@ -304,6 +308,11 @@ export class Preview {
         heading,
         size: body.size,
         fingers: body.fingers,
+        projection: body.projection,
+        pocket: body.pocket,
+        sight: body.sight,
+        release: body.release,
+        stow,
         clenched: body.clenched,
         drape: body.drape,
         hairTips: body.hairTips,

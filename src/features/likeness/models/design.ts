@@ -1,7 +1,7 @@
 import { castsFringe } from "./fringe";
 import { outfit, TOPPED, headOf, type HeadName } from "@/features/play/people/costumes";
 import { proportions } from "./proportions";
-import { loadout } from "./loadout";
+import { buildBulk, loadout } from "./loadout";
 import { accessories } from "./accessories";
 import { protection } from "./protection";
 import { dressSitting, fittedPiece } from "./sittings";
@@ -168,10 +168,7 @@ function cut(look: Look) {
   const line = BUILT[("body-" + wear + "-" + look.build) as FigurePart];
   const clothes = { ...PLAIN, ...look.colors };
   const fit = proportions(plate, f);
-  const bulk =
-    likeness || actor?.[2]?.build
-      ? { lean: -0.12, regular: 0, athletic: 0.12, broad: 0.19 }[f.build]
-      : (line?.build ?? 1) - 1;
+  const bulk = likeness || actor?.[2]?.build ? buildBulk[f.build] : (line?.build ?? 1) - 1;
   // A costume can specify artificial limbs on the authored cast. The
   // player's installed hardware, including an empty loadout, always wins.
   const book = stock ? outfit(look.wear, woman) : undefined;

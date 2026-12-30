@@ -31,7 +31,7 @@ import type { V } from "@/features/play/people/frames";
 import { paceOf } from "../figures/gait";
 import { barrel, eyePort, movingPart, sided } from "./implantPlayback";
 import { changeHands, EXCHANGE } from "../figures/handling";
-import { holdIt, JACK, REACH, RELOAD, SLIDE, STUMBLE, SWAP } from "../figures/moves";
+import { holdIt, JACK, REACH, RELOAD, SLIDE, STUMBLE } from "../figures/moves";
 import { Flying } from "../figures/flying";
 import { heldBy, kindOf, nameOf, partOf, type Casting } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
@@ -2110,7 +2110,7 @@ export class Director implements Stage {
     const { body } = this.troupe.get(id);
     this.sound.play("cloth", this.pan(id));
     const next = heldBy(after.fighters[id]!);
-    body.play(id === "you" && !body.behind ? changeHands(body.kind, next) : SWAP);
+    body.play(changeHands(body.kind, next, body.behind));
     yield EXCHANGE;
     body.kind = next;
     const { gun, blade } = after.fighters[id]!;

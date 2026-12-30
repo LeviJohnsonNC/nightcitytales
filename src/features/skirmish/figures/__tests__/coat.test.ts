@@ -46,7 +46,7 @@ it.each(["body-duster-m", "body-duster-w"] as const)(
     for (const kind of ["heavyPistol", "rifle", "sword"] as const) {
       const body = new Body({ x: 0, y: 0 }, 0, BUILT[part]!, CAST.nomad.manner, kind);
       body.bearing = { ...bearing("nomad"), coat: true, load: 0.11 };
-      for (const mode of ["ready", "low"] as const) {
+      for (const mode of ["ready", "low", "hunker", "lowAim", "tall"] as const) {
         body.mode = mode;
         body.settle();
         body.update(800);

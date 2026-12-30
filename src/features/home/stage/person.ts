@@ -2,7 +2,7 @@ import { presenceOf } from "@/features/likeness/models/stance";
 import { shadowPlane, soleContact } from "./shadows";
 import { skyOf } from "./lamps";
 import { AMBLE, ball, heel } from "@/features/skirmish/figures/stroll";
-import { pocket, pivot } from "@/features/likeness/models/stance";
+import { pivot } from "@/features/likeness/models/stance";
 import { clothing } from "@/features/likeness/dress";
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
 import {
@@ -15,41 +15,43 @@ import {
   type Spot,
 } from "@/engine/homeRoom";
 import { BUILT } from "@/features/play/people/figureParts";
-import type { Bone } from "@/features/play/people/bones";
+import { grasp, fretting, strap } from "./grasp";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
 import { castBearing } from "@/features/skirmish/figures/castBearing";
 import { Body, SQUARE, turnBy, wrap } from "@/features/skirmish/figures/body";
 import { HOOK, KICK, PUNCH, UPPERCUT } from "@/features/skirmish/figures/moves";
-import {
-  Studio,
-  spotOn,
-  type Dressed,
-  type Rgb,
-  type Sitter,
-} from "@/features/skirmish/figures/studio";
+import { Studio, type Dressed, type Rgb, type Sitter } from "@/features/skirmish/figures/studio";
 import { figureOf, type Part } from "@/features/skirmish/skirmishCast";
-import { ACTS, IDLE, PROJECT, type Heard, type Puff } from "./acts";
+import { settling, ACTS, IDLE, PROJECT, type Heard, type Puff } from "./acts";
 import { Builder, type Mesh } from "./build";
 import { chrome, cloth, curve, enamel, lit, matt, shaded, steel } from "./models/kit";
-import { guitarShape } from "./models/having";
+import { guitarShape, sling } from "./models/having";
 import type { Live } from "./painter";
 import { unit, type V3 } from "./view";
 
 const PACE = 1.5;
 /** How fast they get going, and pull up, in metres a second every second. */
 const PICK_UP = 5;
-type Phase = "walk" | "in" | "do" | "out";
+type Phase = "walk" | "in" | "back" | "do" | "out";
 type Busy = {
   doing: Doing;
   phase: Phase;
   t: number;
+  release?: number;
   from: Spot & { z: number };
   beat: number;
   puff: number;
   blow: number;
+  fromPose?: NonNullable<Body["as"]>;
 };
 type Bit = { what: Puff; at: V3; speed: V3; t: number; life: number; size: number };
 const COLORS = ["#ff3d7f", "#35e0ff", "#ffb02e", "#5dff9b"] as const;
+
+function graspWeight(busy: Busy) {
+  if (busy.phase === "do") return 1;
+  if (busy.phase === "walk") return 0;
+  return busy.phase === "out" ? 1 - Math.min(1, busy.t / 0.26) : Math.min(1, busy.t / 0.39);
+}
 
 /** Things in their hands, and things in the air. */
 const PROPS: Record<string, () => Mesh> = {
@@ -266,12 +268,10 @@ export class Person {
   /** Metres a second, now. */
   private speed = 0;
   private idle = 0;
-  private pocket = false;
   private bits: Bit[] = [];
   /** The bag, swinging on its chain: how far over, and how fast. */
   private readonly swing = { x: 0, y: 0, vx: 0, vy: 0 };
   private bag: number | null = null;
-  private high = 0;
   /** Told each time a foot comes down, and when there is something to hear. */
   hear: Heard = () => {};
   footstep: () => void = () => {};
@@ -296,7 +296,6 @@ export class Person {
       "room",
     );
     if (request !== this.fitting) return false;
-    this.pocket = look.signature === "solo" && !look.likeness;
     const pose = look.style
       ? bearing(
           look.style.role,
@@ -326,8 +325,8 @@ export class Person {
     next.strolls = true;
     next.bearing = pose;
     next.quiet = this.still;
-    next.idleAt = this.pocket ? null : 0;
-    next.as = this.pocket ? pocket(0) : IDLE(0);
+    next.idleAt = 0;
+    next.as = IDLE(0);
     next.settle();
     this.body = next;
     this.parts = layers;
@@ -405,7 +404,7 @@ export class Person {
       phase: "walk",
       t: 0,
       from: { ...doing.stand, z: 0 },
-      beat: 0,
+      beat: ACTS[doing.use].beat?.first ?? 0,
       puff: 0,
       blow: 0,
     };
@@ -451,11 +450,17 @@ export class Person {
       return;
     }
     this.next = { doing, way };
-    if (busy.phase !== "out") {
+    if (busy.phase === "in") {
+      // Reverse the unfinished reach or sit from the current point. Starting
+      // the usual exit here would snap the person all the way onto the seat.
+      busy.phase = "back";
+    } else if (busy.phase === "do") {
+      if (this.body?.as) busy.fromPose = this.body.as;
+      busy.release = busy.t;
       busy.phase = "out";
       busy.t = 0;
-      this.done();
-    }
+    } else return; // Already leaving. Only the next destination changed.
+    this.done();
   }
 
   update(ms: number, home: HomeRoom) {
@@ -469,7 +474,6 @@ export class Person {
     body.sleeping = busy?.phase === "do" && busy.doing.use === "sleep";
     if (busy && busy.phase !== "walk") this.act(busy, dt, home);
     else {
-      this.high += (0 - this.high) * Math.min(1, dt * 9);
       if (this.way.length) this.walk(dt);
       else if (busy) {
         // There.
@@ -489,7 +493,6 @@ export class Person {
         }
         const turn = wrap(body.face - body.heading);
         if (!this.still && Math.abs(turn) > 0.09) this.pivot(body, turn);
-        else if (this.pocket) body.as = pocket(this.still ? 0 : this.idle);
         else {
           body.idleAt = this.idle;
           body.as = IDLE(0);
@@ -497,6 +500,14 @@ export class Person {
       }
     }
     body.update(dt * 1000);
+    if (busy && busy.phase !== "walk" && body.fingers) {
+      const fingers = ACTS[busy.doing.use].fingers;
+      if (fingers) {
+        const target = fingers(busy.release ?? (busy.phase === "do" ? busy.t : 0));
+        const weight = graspWeight(busy);
+        for (let i = 0; i < 8; i++) body.fingers[i]! += (target[i]! - body.fingers[i]!) * weight;
+      }
+    }
   }
   private pivot(body: Body, angle: number) {
     body.as = pivot(IDLE(0), angle);
@@ -553,22 +564,35 @@ export class Person {
     const body = this.body!;
     const { doing } = busy;
     const act = ACTS[doing.use];
-    busy.t += dt;
+    // Seats are placed in room metres. The skeleton is scaled when drawn.
+    const z = doing.at.z / body.size;
+    const seat =
+      doing.use === "sit" ? home.items.find((it) => it.id === doing.item)?.good : undefined;
+    busy.t = busy.phase === "back" ? Math.max(0, busy.t - dt) : busy.t + dt;
     this.speed = body.pace = 0;
     const slow = doing.use === "sleep" ? 0.85 : 0.5;
+    const supported =
+      doing.use === "sit" ||
+      doing.use === "jack" ||
+      doing.use === "ride" ||
+      doing.use === "keys" ||
+      doing.use === "soak" ||
+      doing.use === "sleep";
     const face = Math.atan2(doing.face.y, doing.face.x) + (act.away ? Math.PI : 0);
     const e = (t: number) => t * t * (3 - 2 * t);
     body.brisk = 7;
-    if (busy.phase === "in") {
+    if (busy.phase === "in" || busy.phase === "back") {
       const t = Math.min(1, busy.t / slow);
-      body.face = face;
+      if (busy.phase === "in") body.face = face;
       body.at = {
         x: busy.from.x + (doing.at.x - busy.from.x) * e(t),
         y: busy.from.y + (doing.at.y - busy.from.y) * e(t),
       };
-      this.high = doing.at.z * e(t);
-      body.as = act.pose(0, doing.at.z);
-      if (t >= 1) {
+      const pose = act.pose(0, z, seat, body.size);
+      body.as = settling(pose, t * 1.17, supported);
+      if (busy.phase === "back") {
+        if (t === 0) this.resume(body, home);
+      } else if (t >= 1) {
         busy.phase = "do";
         busy.t = 0;
       }
@@ -580,22 +604,13 @@ export class Person {
         x: doing.at.x + (doing.stand.x - doing.at.x) * e(t),
         y: doing.at.y + (doing.stand.y - doing.at.y) * e(t),
       };
-      body.as = IDLE(0);
-      this.high = doing.at.z * (1 - t);
-      if (t >= 1) {
-        this.busy = null;
-        const { next } = this;
-        this.next = null;
-        if (next?.doing) {
-          const way = wayTo(home, body.at, next.doing.stand, true) ?? next.way;
-          this.start({ ...next.doing, way });
-        } else this.way = next?.way.slice(1) ?? [];
-      }
+      body.as = busy.fromPose ? settling(busy.fromPose, 1 - t * 1.23, supported) : IDLE(0);
+      if (t >= 1) this.resume(body, home);
       return;
     }
     body.face = face;
-    const pose = act.pose(busy.t, doing.at.z);
-    body.as = pose;
+    const pose = act.pose(busy.t, z, seat, body.size);
+    body.as = supported || doing.use === "dance" ? { ...pose, loose: true } : pose;
     if (doing.use === "punch") this.box(busy, dt, home);
     if (act.beat && busy.t >= busy.beat) {
       this.hear(act.beat.what, busy.beat ? 1 : 0.6);
@@ -606,6 +621,15 @@ export class Person {
       this.puff(act.puff.what, act.puff.at, doing.use === "sleep" ? doing.at.z : 0);
     }
     if (act.ends && busy.t > act.ends) this.leave(null, []);
+  }
+  private resume(body: Body, home: HomeRoom) {
+    this.busy = null;
+    const { next } = this;
+    this.next = null;
+    if (next?.doing) {
+      const way = wayTo(home, body.at, next.doing.stand, true) ?? next.way;
+      this.start({ ...next.doing, way });
+    } else this.way = next?.way.slice(1) ?? [];
   }
   private box(busy: Busy, dt: number, home: HomeRoom) {
     const body = this.body!;
@@ -750,11 +774,15 @@ export class Person {
     const sitter: Sitter = {
       id: "you",
       fingers: body.fingers,
+      projection: body.projection,
+      pocket: body.pocket,
+      sight: body.sight,
       drape: body.drape,
       hairTips: body.hairTips,
       expression: body.expression,
       parts: this.parts,
-      bones: body.bones,
+      bones:
+        this.busy?.doing.use === "play" ? fretting(body.bones, graspWeight(this.busy)) : body.bones,
       rest: body.rest,
       heading: body.heading,
       size: body.size,
@@ -839,37 +867,22 @@ export class Person {
     const { prop } = ACTS[busy.doing.use];
     if (!prop) return;
     const put = (matrix: Float32Array) => live.mesh(`prop/${prop}`, PROPS[prop]!, matrix);
-    const hand = (name: Bone, p: V3) => spotOn(body.bones[name], p);
     if (prop === "blanket") {
       if (busy.phase === "do")
-        put(this.held([0, 0, busy.doing.at.z + 0.01], [1, 0, 0], [0, 1, 0], [0, 0, 1]));
+        put(this.held([0, 0, busy.doing.at.z / body.size + 0.01], [1, 0, 0], [0, 1, 0], [0, 0, 1]));
       return;
     }
-    if (prop === "guitar") {
-      const neck = unit([-0.91, 0.04, 0.41]);
-      const y: V3 = [0, -1, 0];
-      const c = body.bones.chest;
-      return put(
-        this.held([c.o[0] + 0.1, c.o[1] + 0.2, c.o[2] - 0.34], unit([-0.41, 0, -0.91]), y, neck),
-      );
-    }
-    if (prop === "book") {
-      const [r, l] = [hand("handR", [0, 0.07, 0]), hand("handL", [0, 0.07, 0])];
-      return put(
-        this.held(
-          [(r[0] + l[0]) / 2, (r[1] + l[1]) / 2, (r[2] + l[2]) / 2 + 0.01],
-          [1, 0, 0],
-          unit([0, 0.8, 0.6]),
-          unit([0, -0.6, 0.8]),
-        ),
-      );
-    }
-    if (prop === "popcorn")
-      return put(this.held(hand("handL", [0, 0.07, 0.05]), [1, 0, 0], [0, 1, 0], [0, 0, 1]));
-    const o = hand("handR", [0, 0.075, 0.02]);
-    const tip = prop === "cup" ? body.bones.head.z[1] * -0.6 : prop === "can" ? 0.5 : 0;
-    const z = unit([0, tip, 1]);
-    put(this.held(o, [1, 0, 0], unit([0, 1, -tip]), z));
+    const held = grasp(prop, body.bones, body.size);
+    put(this.held(held.o, held.x, held.y, held.z));
+    if (prop === "guitar")
+      for (const back of [false, true]) {
+        const { o, x, y, z } = strap(body.bones.chest, held, body.size, back);
+        live.mesh(
+          back ? "prop/sling-back" : "prop/sling-front",
+          () => sling(back),
+          this.held(o, x, y, z),
+        );
+      }
   }
   private drawBits(live: Live, now: number) {
     const { view } = live;
@@ -922,7 +935,7 @@ export class Person {
     this.way = [];
     this.arrival = null;
     this.bits = [];
-    this.high = this.speed = this.idle = 0;
+    this.speed = this.idle = 0;
   }
 }
 /** Whether somebody could be told to do anything with it at all. */

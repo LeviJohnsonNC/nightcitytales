@@ -547,7 +547,10 @@ export class Troupe {
             actor.captured && this.told().fighters[actor.id]?.turned ? actor.captured : look.colors,
         },
       ];
-    const kind: HeldKind | null = actor.empty || actor.body.dropped ? null : actor.body.kind;
+    // A throw stows and redraws a physical weapon on the actor's
+    // clock. A long flight can outlast the return to guard.
+    const retract = actor.empty && actor.body.kind === "claws";
+    const kind: HeldKind | null = retract || actor.body.dropped ? null : actor.body.kind;
     let worn = this.wears.get(actor.part);
     if (!worn) this.wears.set(actor.part, (worn = new Map()));
     const struck = look.kit?.ablates ? this.told().tally.struck : 0;
@@ -743,6 +746,9 @@ export class Troupe {
           fine: 0.34,
           drape: body.drape,
           hairTips: body.hairTips,
+          sight: body.sight,
+          release: body.release,
+          stow: body.stow,
           fingers: body.fingers,
           clenched: body.clenched,
           ...dark,
@@ -764,6 +770,9 @@ export class Troupe {
         drape: body.drape,
         hairTips: body.hairTips,
         expression: body.expression,
+        sight: body.sight,
+        release: body.release,
+        stow: body.stow,
         fingers: body.fingers,
         clenched: body.clenched,
         wounds: actor.wounds.map((w) => [...w.at, w.r] as const),

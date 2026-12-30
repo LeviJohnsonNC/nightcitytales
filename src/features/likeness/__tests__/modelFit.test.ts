@@ -1,8 +1,14 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { Body } from "@/features/skirmish/figures/body";
+import { at, dot, mul, sub, type V } from "@/features/play/people/frames";
+import { TROUSER_TAPER } from "../models/tailor";
+import { bind } from "../models/hands";
 import { BONES } from "@/features/play/people/bones";
 import {
+  CAP_PI,
+  CAP_ROWS,
   COLLAR_FLEX,
   CUFF_FLEX,
   EAR_FLEX,
@@ -45,6 +51,9 @@ function meshes(fileOf: (part: string) => string) {
         z: mm(4),
         flex: view.getInt8(j + 11),
         weight: w,
+        normal: [view.getInt8(j + 8), view.getInt8(j + 9), view.getInt8(j + 10)] as V,
+        first: BONES[vertices[j + 6]!],
+        next: BONES[vertices[j + 7]!],
         curl: view.getUint16(j + 30, true),
         pad: view.getInt8(j + 30) / 3,
         spread: view.getInt8(j + 31) / 3,
@@ -68,6 +77,81 @@ describe("garment fit", () => {
     ["close", detailFile],
     ["board", boardFile],
   ] as const) {
+    it(
+      "holds the " + name + " shield above the floor in cover and through an injured stride",
+      () => {
+        const shield = meshes(tier)("held-shield");
+        expect(shield.every((p) => p.bone === "foreL")).toBe(true);
+        // Transform the delivered edges, including the lower corners,
+        // through the live forearm with the same bind pose as the renderer.
+        const f = bind.foreL;
+        const edges = shield
+          .filter((p) => p.finish === FINISH.frame)
+          .map(({ x, y, z }): V => {
+            const offset = sub([x / 1000, y / 1000, z / 1000], f.o);
+            return [dot(offset, f.x), dot(offset, f.y), dot(offset, f.z)];
+          });
+        expect(edges.length).toBeGreaterThan(0);
+        for (const spec of [
+          { woman: true, build: 1 },
+          { woman: false, build: 1.2 },
+        ]) {
+          const rig = new Body({ x: 0, y: 0 }, 0, spec, "runner", "heavyPistol");
+          rig.behind = true;
+          const clearance = () => {
+            const { foreL, handL, head } = rig.bones;
+            expect(handL.o[1] - head.o[1]).toBeGreaterThan(0.145);
+            let floor = Infinity;
+            for (const v of edges) floor = Math.min(floor, at(foreL, v)[2]);
+            expect(floor).toBeGreaterThan(0);
+          };
+          for (const mode of ["ready", "low", "hunker", "tall", "ready"] as const) {
+            rig.mode = mode;
+            rig.settle();
+            clearance();
+          }
+          rig.pace = 5.5;
+          rig.lame = true;
+          rig.crouched = 1;
+          for (let i = 0; i < 78; i++) {
+            rig.at = { x: 0, y: ((i + 1) * rig.pace) / 60 };
+            rig.update(1000 / 60);
+            clearance();
+          }
+        }
+      },
+    );
+    it("keeps the " + name + " skirt, trim and waistband on the shared two-leg drape", () => {
+      const skirt = meshes(tier)("skirt");
+      // The shader blends this pair into the pelvis by the waist. Trim
+      // authored as a single leg would peel off on the first long stride.
+      expect(skirt.every((p) => p.first === "thighL" && p.next === "thighR")).toBe(true);
+      for (const ring of [skirt.filter((p) => p.z > 1020), skirt.filter((p) => p.z < 750)]) {
+        expect(ring.some((p) => p.weight < 12)).toBe(true);
+        expect(ring.some((p) => p.weight > 243)).toBe(true);
+        expect(ring.some((p) => Math.abs(p.weight - 128) < 12)).toBe(true);
+      }
+    });
+    it("finishes the trouser taper before the " + name + " mesh switches to leg fitting", () => {
+      const points = meshes(tier);
+      for (const part of ["pants", "pressed", "plain", "slim"]) {
+        const rows = points(part);
+        for (const side of ["R", "L"]) {
+          const leg = "thigh" + side;
+          const knee = rows.filter((p) => p.first === leg);
+          expect(knee.length, part).toBeGreaterThan(0);
+          expect(Math.max(...knee.map((p) => p.z)), part).toBeLessThan(TROUSER_TAPER.thigh);
+          const taper = rows.filter(
+            (p) => p.next === leg && p.z > TROUSER_TAPER.thigh && p.z < TROUSER_TAPER.hip,
+          );
+          expect(taper.length, part).toBeGreaterThan(0);
+          expect(
+            taper.every((p) => p.first === "pelvis"),
+            part,
+          ).toBe(true);
+        }
+      }
+    });
     it("seats each folded cuff inside the tall uppers in the " + name + " mesh", () => {
       const points = meshes(tier);
       for (const side of ["L", "R"]) {
@@ -121,7 +205,13 @@ describe("garment fit", () => {
       const slits = points("slim").filter((p) => p.finish === FINISH.zipper);
       expect(slits.length).toBeGreaterThan(0);
       expect(slits.every((p) => p.flex === 9)).toBe(true);
-      expect(slits.some((p) => p.flexY > 12)).toBe(true);
+      // The pocket-facing edge can move out on either hip, including
+      // the left one used by a resting Tech or Rockerboy.
+      for (const side of [-1, 1]) {
+        const edge = slits.filter((p) => p.x * side > 0);
+        expect(edge.some((p) => p.flexY * side > 12)).toBe(true);
+        expect(edge.every((p) => p.flexY * side >= 0)).toBe(true);
+      }
     });
   }
 });
@@ -164,6 +254,16 @@ describe("shoulder fit", () => {
               cap.every((p) => !p.bone || displacement(p) === 0),
               label,
             ).toBe(true);
+            // Every row and radial station on the arc must survive
+            // quantization. Losing either byte twists a raised shoulder.
+            const rings = new Set(cap.map((p) => p.pad * 3));
+            expect(Math.min(...rings)).toBe(0);
+            expect(Math.max(...rings)).toBe(CAP_ROWS);
+            expect(rings.size).toBe(tier === detailFile ? 19 : 8);
+            const angles = new Set(cap.map((p) => p.spread * 3));
+            expect(angles.size).toBe(stations);
+            expect(Math.min(...angles)).toBe(-CAP_PI);
+            expect(cap.length).toBe(rings.size * angles.size);
             const seams = fixed(cap);
             for (const [cut, cloth] of garments)
               expect(shared(seams, cloth), cut + " " + label).toBe(stations);
@@ -171,13 +271,34 @@ describe("shoulder fit", () => {
           }
       },
     );
+    it("keeps the " + name + " wristbands facing out and attached during a turn", () => {
+      const points = meshes(tier);
+      for (const side of ["L", "R"] as const) {
+        const fore = bind[side === "L" ? "foreL" : "foreR"];
+        const offset = (p: Point) => sub([p.x, p.y, p.z], mul(fore.o, 1000));
+        const along = (p: Point) => dot(offset(p), fore.y);
+        const band = points("wrist" + side).filter((p) => p.finish === FINISH.jacket);
+        expect(band.length).toBeGreaterThan(0);
+        const facing = band.map((p) => dot(p.normal, sub(offset(p), mul(fore.y, along(p)))));
+        expect(Math.min(...facing)).toBeGreaterThan(0);
+        const arm = points("bare" + side).filter((p) => along(p) > 234);
+        expect(arm.length).toBeGreaterThan(0);
+        const errors = [...band, ...arm].map((p) => {
+          const t = Math.max(0, (along(p) - 233) / 57);
+          const fraction = p.next === "hand" + side ? p.weight / 255 : 0;
+          return Math.abs(fraction - t * t * (3 - 2 * t));
+        });
+        expect(Math.max(...errors)).toBeLessThan(0.004);
+      }
+    });
   }
 
-  it("keeps the elbow but drops the covered shoulder under a short sleeve", () => {
+  it("fits the opening only on bare arms and keeps the elbow under a short sleeve", () => {
     for (const special of cuts) {
       const parts = new Set<string>();
-      garment("clubber", undefined, parts, false, true, { special });
+      const { fabric } = garment("clubber", undefined, parts, false, true, { special });
       const length = MATERIALS[special][2];
+      expect(fabric[2], special).toBe(Number(length === "bare"));
       for (const [arm, side] of [
         ["bare", "L"],
         ["bionic", "R"],

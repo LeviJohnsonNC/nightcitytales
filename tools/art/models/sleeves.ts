@@ -2,7 +2,8 @@ import { MATERIALS } from "@/features/likeness/models/wardrobe";
 import { bind } from "@/features/likeness/models/hands";
 import { mix } from "@/features/play/people/frames";
 import { armSpace } from "./arms";
-import { deltoid, SHOULDER_TWIST } from "./deltoid";
+import { deltoid } from "./deltoid";
+import { SHOULDER_TWIST } from "@/features/likeness/models/format";
 import { leather } from "./leather";
 import { shoulder as topPanel } from "./yoke";
 import { patterns, type Cut } from "./patterns";
@@ -109,12 +110,16 @@ export function sleeveCut(side: Side, cut: Cut | "bare" | "bionic") {
         : shoulder;
     const seat = mix(upper(x, d, z), [side * 132, -18, 1472], tuck * 0.79);
     const p = mix(seat, elbow(x, d - 285, z), joint);
+    // Blend the last rows with the hand at exactly the same rate
+    // as the fitted wristband, measured from the elbow at 285 mm.
     const bone =
-      turn > 0
-        ? ([arm, "chest", turn * 0.67] as const)
-        : joint === 1
-          ? fore
-          : ([arm, fore, joint] as const);
+      cut === "bare" && d > 518
+        ? ([fore, right ? "handR" : "handL", smooth(518, 575, d)] as const)
+        : turn > 0
+          ? ([arm, "chest", turn * 0.67] as const)
+          : joint === 1
+            ? fore
+            : ([arm, fore, joint] as const);
     const bend =
       cut === "bare"
         ? 0.291 * bell(d - 268 - 16 * s, 10) * smooth(0, 0.83, c) +

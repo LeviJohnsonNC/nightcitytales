@@ -1,3 +1,4 @@
+import { armShape } from "./armShape";
 import { contacts } from "./contacts";
 import { BONES } from "@/features/play/people/bones";
 import { machinery } from "./machinery";
@@ -83,6 +84,7 @@ uniform vec4 contact;
 uniform vec2 handle;
 uniform bool fist;
 uniform float pocket;
+uniform bool hem;
 uniform bool tuck;
 uniform vec4 style;
 uniform vec2 collar;
@@ -126,6 +128,7 @@ vec3 gather(vec3 p, float material){
   }
   return vec3(0.);
 }
+${armShape}
 ${contacts}
 ${lids}
 ${features}
@@ -138,6 +141,7 @@ void main() {
   vec4 uv=pixel/8.;
   lost=mix(missing[int(bones.x)],missing[int(bones.y)],joints.z);
   vec3 local=p;
+  bool skirt=joints.x==${BONES.indexOf("thighL")}.&&joints.y==${BONES.indexOf("thighR")}.;
   detailCoord=gather(p,material.z);
   if(FITTED && material.z==${F.cornea}.){
     // Extend the visible arc up under the rising lid. Keep the projected
@@ -212,7 +216,7 @@ void main() {
         float freeEnd=max(smoothstep(.022,.22,sway),1.-smoothstep(1560.,1624.,local.z));
         local.xy+=arm/span*min(68.,max(0.,outwards))*drapeOut*freeEnd;
       }
-    }else if(j==9)local+=flex.yzw*pocket;
+    }else if(j==9)local+=flex.yzw*max(0.,pocket*sign(p.x));
     else if(j==8){
       float down=closure();
       local+=flex.yzw*down;
@@ -238,12 +242,16 @@ void main() {
         float around=close*(1.-smoothstep(.47,.968,t));
         mat2x3 plane=handPlane[right?0:1];
         vec3 edge=cross(plane[0],plane[1])*(right?1.:-1.);
+        // Keep the thumb outside the slanted opening as the other
+        // fingers go in. The root still shares the palm seam.
+        float hook=max(0.,right?pocket:-pocket);
+        local+=(plane*vec2(12.,-16.)+edge*18.)*hook*close;
         if(right){
-          local+=contact.x*(plane*vec2(-29.*close-7.*around,-11.*close-27.*around)-edge*22.*around);
+          local+=contact.x*(plane*vec2(-31.*close,-6.*close-4.*around)-edge*(18.*around+7.*close));
         }else{
-          local+=contact.y*(plane*vec2(34.*close,close)+edge*20.*close);
-          float across=smoothstep(.093,.93,t);
-          local+=contact.z*(plane*vec2(-25.*across,-contact.w*across)+edge*(14.+.26*contact.w)*across);
+          local+=contact.y*(plane*vec2(31.*close,10.*close)+edge*24.*close);
+          float across=smoothstep(.427,.99,t);
+          local+=contact.z*(plane*vec2(-25.*across,-contact.w*across)+edge*(-2.+.13*contact.w)*across);
         }
       }
     }
@@ -281,6 +289,12 @@ ${fingers}
       // the shoulder has the full thickness and roll of the upper arm.
       vec3 chest=fitTo(local,joints.x,n);
       local=mix(chest,fitTo(local,joints.y,n),joints.z);
+    }else if(skirt){
+      local=fitTo(local,${BONES.indexOf("pelvis")}.,n);
+      local.xy*=1.-vec2(.062,.108)*(1.-smoothstep(702.,937.,p.z));
+    }else if(joints.x==${BONES.indexOf("pelvis")}. &&
+      (joints.y==${BONES.indexOf("thighR")}.||joints.y==${BONES.indexOf("thighL")}.)){
+      local=trouserFit(local,joints.y,n);
     }else if(material.z==${F.neck}.){
       // Let the base of the throat follow build independently of chin
       // width. Keep a narrow clearance beneath the stand collar.
@@ -289,32 +303,40 @@ ${fingers}
       local.y+=(local.y+16.)*weight*(.34*reg[2].w-.068*reg[2].z);
     }else local=fitTo(local,joints.x,n);
   }
+  if(hem && p.z<1190. && p.x*pocket>0.){
+    // Gather the hem and its hardware over the working hand. The
+    // opposite hem and the zipper down the middle stay in place.
+    float side=sign(p.x);
+    float near=smoothstep(46.,149.,abs(p.x))*smoothstep(-83.,58.,p.y);
+    float low=1.-smoothstep(987.,1165.,p.z);
+    float pull=near*low*abs(pocket);
+    local+=vec3(-side*29.,-21.,.46*max(0.,1054.-p.z))*pull;
+  }
+  bool cap=flex.x==${SHOULDER_FLEX}.;
+  bool limb=joints.x==${BONES.indexOf("armR")}.||joints.x==${BONES.indexOf("armL")}.
+          ||joints.x==${BONES.indexOf("foreR")}.||joints.x==${BONES.indexOf("foreL")}.;
+  if(!rigid && material.z==${F.skin}. && (limb||(cap && joints.z>0.)))
+    armBend(p,local,n,joints,material.y);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
+  if(skirt){
+    // Anchor the waistband to the hips. Let the front of the hem
+    // follow the leading knee and the back trail the other leg.
+    mat4 pelvis=skin[${BONES.indexOf("pelvis")}];
+    mat4 reach=skin[${BONES.indexOf("thighR")}]-skin[${BONES.indexOf("thighL")}];
+    float spread=dot((reach*vec4(0.,0.,.66,1.)).xyz,pelvis[1].xyz);
+    float lead=smoothstep(-.14,.14,spread);
+    float toward=mix(1.-lead,lead,smoothstep(-88.,88.,p.y));
+    bone+=reach*((toward-joints.z)*.41*(1.-smoothstep(30.,226.,abs(p.x))));
+    float belt=smoothstep(730.,976.,p.z);
+    bone=bone*(1.-belt)+pelvis*belt;
+  }
   vec4 world=bone*vec4(local*.001,1.);
   N=mat3(bone)*n;
-  if(flex.x==${SHOULDER_FLEX}. && joints.z>0. && joints.z<1.){
-    // Drive the corrective from the humerus in chest space. Turning
-    // the whole actor or leaning to one side must not flex the arm.
-    mat3 torso=mat3(skin[${BONES.indexOf("chest")}]);
-    mat4 arm=skin[int(joints.y)];
-    vec3 side=vec3(sign(p.x),1.,1.);
-    vec3 axis=mat3(arm)*(side*vec3(${bind.armR.y.join(",")}));
-    vec3 dir=transpose(torso)*axis;
-    float outwards=side.x*dir.x;
-    float reach=smoothstep(.12,.68,dir.y-.77*outwards)*(1.-smoothstep(.06,.44,outwards));
-    world.xyz+=torso*flex.yzw*.001*reach;
-    // Shade across the newly rounded surface, easing back into the
-    // sculpted normals at the lip of the vest and the biceps.
-    vec3 pivot=(arm*vec4(side*vec3(${bind.armR.o.join(",")}),1.)).xyz;
-    vec3 radial=world.xyz-pivot;
-    radial-=axis*max(0.,dot(radial,axis));
-    float roll=smoothstep(.0,.22,joints.z)*(1.-smoothstep(.54,1.,joints.z));
-    // A high elbow also stretches the front crease, even if the
-    // hand stays on its own side. Only soften the moving skin here.
-    float raised=roll*max(reach,smoothstep(.32,.664,dir.y));
-    N=mix(N,radial/max(.001,length(radial)),.89*raised);
-    if(material.z==${F.skin}.)material.y=mix(material.y,1.,.56*raised);
+  if(limb && joints.z>0. && joints.z<1. &&
+    (joints.y==${BONES.indexOf("handR")}.||joints.y==${BONES.indexOf("handL")}.)){
+    cuff(joints,local,n,world.xyz,N);
   }
+  if(cap && joints.z>0. && joints.z<1.)shoulder(p.x,joints,flex.yzw,world.xyz,material);
   if(collar.y>.5 && material.z==${F.neck}.){
     // The lining cuts off light from below while the head can still
     // turn inside it. Measure the recess in the garment's frame.

@@ -99,13 +99,16 @@ describe("stance and handoff for the fitted cast", () => {
     ["tech", "l"],
     ["media", "r"],
     ["fixer", "r"],
-  ] as const)("keeps %s's wrist on the turned jacket until the role gesture", (id, side) => {
+  ] as const)("keeps %s's wrist on the moving garment until the role gesture", (id, side) => {
     const person = fitted(id);
     const local = (t: number) => {
       const pose = poseOf(idle(person, t));
-      const { chest, arms } = skeleton({ ...pose, give: 1 }, { woman: true });
-      const wrist = sub(arms[side].wrist, chest.o);
-      return [dot(wrist, chest.x), dot(wrist, chest.y), dot(wrist, chest.z)] as const;
+      const { chest, pelvis, arms } = skeleton({ ...pose, give: 1 }, { woman: true });
+      // The tool pouch rides on the apron below the belt. The camera
+      // strap and lapels turn with the upper torso.
+      const anchor = id === "tech" ? pelvis : chest;
+      const wrist = sub(arms[side].wrist, anchor.o);
+      return [dot(wrist, anchor.x), dot(wrist, anchor.y), dot(wrist, anchor.z)] as const;
     };
     const neutral = local(0);
     // Both glances turn the torso. Allow the few millimetres of vertical
@@ -151,16 +154,17 @@ describe("stance and handoff for the fitted cast", () => {
     const fitted = { ...standard, presence: "personal" as const };
     const left = (person: Bearing, t = 0) => idle(person, t).slice(AT.left, AT.left + 3);
     const rest = left(fitted);
-    // The palm resting against the buckle stays flatter than the one
-    // hanging at the thigh. Each little finger curls furthest.
+    // The free hand curls progressively. On the other side the index
+    // hooks inside the mouth of the pocket while the remaining fingers
+    // slide down the seam. The little finger turns back in at its edge.
     const fingers = hand(fitted, 0);
-    for (let i = 0; i < 4; i++) {
+    expect(fingers[4]).toBeGreaterThan(0.55);
+    for (let i = 1; i < 4; i++) {
+      expect(fingers[i]).toBeLessThan(fingers[i - 1]!);
       expect(fingers[i + 4]).toBeGreaterThan(fingers[i]!);
-      if (i > 0) {
-        expect(fingers[i]).toBeLessThan(fingers[i - 1]!);
-        expect(fingers[i + 4]).toBeLessThan(fingers[i + 3]!);
-      }
+      expect(fingers[i + 4]).toBeGreaterThan(fingers[4]! + 0.09);
     }
+    expect(fingers[7]).toBeLessThan(fingers[6]!);
     expect(rest[1]).toBeLessThan(left(base)[1]! - 0.025);
     expect(left({ ...fitted, waist: -0.016 })[1]).toBeLessThan(rest[1]!);
     expect(left({ ...fitted, waist: 0.034 })[1]).toBeGreaterThan(rest[1]!);

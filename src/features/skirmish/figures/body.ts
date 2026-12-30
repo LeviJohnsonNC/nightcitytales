@@ -26,26 +26,52 @@ import {
   type Frame,
   type V,
 } from "@/features/play/people/frames";
-import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
+import {
+  skeleton,
+  standingHeight,
+  type Bent,
+  type Skeleton,
+} from "@/features/play/people/skeleton";
 import {
   clearWaist,
   freeHands,
   atEase,
-  inStride,
   onGuard,
   expression,
   rhythm,
   type Bearing,
 } from "./bearing";
 import { FollowThrough, coatBones } from "./drape";
+import { onJacket } from "../../likeness/models/hands";
+import type { Transfer } from "../../likeness/mounts";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
-import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
-import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row, type Stand } from "./pose";
+import {
+  holdIt,
+  movingGuard,
+  oneHand,
+  stance,
+  type Hold,
+  type Manner,
+  type Mode,
+  type Move,
+} from "./moves";
+import {
+  AT,
+  CHANNELS,
+  carryGuard,
+  ribCage,
+  poseOf,
+  rowOf,
+  type Channel,
+  type Row,
+  type Stand,
+} from "./pose";
 import { CUTS, Piece, within, type Limb } from "./gore";
 import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
 import { risen } from "./rise";
 import { spotOn } from "./studio";
+import { projectionOf } from "./projection";
 
 export type Build = { woman: boolean; build: number };
 export const restOf = (spec: Build): Bones => bonesOf(skeleton(REST, spec));
@@ -69,6 +95,7 @@ for (const c of ["rightFoot", "leftFoot", "rightToe", "leftToe"] as const)
 const QUICK = new Float64Array(CHANNELS).fill(1);
 for (const [c, n, by] of [
   ["hip", 3, 0.86],
+  ["hipRoll", 1, 0.86],
   ["lean", 1, 0.86],
   ["roll", 1, 0.8],
   ["head", 2, 0.72],
@@ -92,6 +119,7 @@ const WRIST: Record<Hold, number> = {
 /** How far a back bends each way, and how low a knock sends them, in the channels' own units. */
 const SPINE: Partial<Record<number, readonly [number, number]>> = {
   [AT.hip + 2]: [0.6, 0.98],
+  [AT.hipRoll]: [-12, 12],
   [AT.lean]: [-24, 58],
   [AT.roll]: [-22, 22],
   [AT.yaw]: [-58, 58],
@@ -102,7 +130,7 @@ const SPINE: Partial<Record<number, readonly [number, number]>> = {
 type Foot = {
   at: V;
   toe: V;
-  step: { from: V; toe: V; t: number; ms: number } | null;
+  step: { from: V; toe: V; goal: V; way: V; lift: number; t: number; ms: number } | null;
 };
 type Loose = { kind: HeldKind; frame: Frame; speed: V; spin: V; down: boolean };
 
@@ -115,7 +143,7 @@ export class Body {
   brisk = 11;
   mode: Mode = "ready";
   /** Something else to do with themselves than any of those: sitting down, or asleep. */
-  as: Stand | null = null;
+  as: (Stand & { loose?: boolean }) | null = null;
   look: Point | null = null;
   /** Metres a second, and how far bent over, while they are running. */
   pace = 0;
@@ -129,6 +157,52 @@ export class Body {
   sleeping = false;
   private lived = 0;
   fingers: Float32Array | undefined;
+  get projection() {
+    if (
+      !this.bearing ||
+      this.quiet ||
+      !this.strolls ||
+      this.idleAt === null ||
+      this.pace > AMBLE ||
+      this.kind ||
+      this.sleeping ||
+      this.move ||
+      this.rag
+    )
+      return;
+    return projectionOf(this.bones, this.bearing, this.idleAt);
+  }
+  private sling: Transfer | undefined;
+  private lettingGo = 0;
+  get release() {
+    if (this.rag) return 0;
+    const clip = this.move;
+    // Open both hands before the props trade places and close as the grip lands.
+    if (clip?.move.swap) return Math.min(1, clip.t / 65, (clip.move.keys.at(-1)![0] - clip.t) / 98);
+    return Math.min(1, this.lettingGo);
+  }
+  get stow() {
+    if (!this.kind || this.kind === "claws" || this.rag || this.dropped) return;
+    const clip = this.move;
+    if (clip?.move.swap && clip.exchange) {
+      const { at, to } = clip.move.swap;
+      const returning = this.kind === to && (this.kind !== clip.exchange.from || clip.t >= at);
+      const amount = returning ? (clip.move.keys.at(-1)![0] - clip.t) / 156 : clip.t / (at - 9);
+      return {
+        kind: this.kind,
+        start: returning ? clip.exchange.end : clip.exchange.start,
+        returning,
+        amount: Math.min(1, amount),
+      };
+    }
+    return this.sling?.kind === this.kind ? this.sling : undefined;
+  }
+  get sight() {
+    return this.rag ? 0 : this.now[AT.sight]!;
+  }
+  get pocket() {
+    return this.now[AT.pocket]!;
+  }
   private follow?: FollowThrough | undefined;
   get drape() {
     return this.quiet || this.rag ? undefined : this.follow?.offset;
@@ -144,11 +218,13 @@ export class Body {
       !this.kind &&
       !this.behind &&
       !this.rag &&
+      !this.move?.move.fingers &&
       (!!this.move ||
         this.mode === "ready" ||
         this.mode === "aim" ||
         this.mode === "lowAim" ||
-        this.mode === "low")
+        this.mode === "low" ||
+        this.mode === "tall")
     );
   }
   get expression() {
@@ -175,6 +251,7 @@ export class Body {
   }
   /** Seconds they have been walking, this time. */
   private off = 0;
+  private runningFor = 0;
   private turn = 0;
   private now: Row;
   private readonly speed = new Float64Array(CHANNELS);
@@ -183,7 +260,13 @@ export class Body {
   /** Metres off the floor, all of them, when something has put them there. */
   lift = 0;
   private feet: { r: Foot; l: Foot };
-  private move: { move: Move; rows: Row[]; t: number; rate: number } | null = null;
+  private move: {
+    move: Move;
+    rows: Row[];
+    t: number;
+    rate: number;
+    exchange?: { from: HeldKind | null; start: Bones; end: Bones } | undefined;
+  } | null = null;
   private readonly hem = { FR: [0, 0], FL: [0, 0], BL: [0, 0], BR: [0, 0] } as Record<
     keyof Hems,
     [number, number]
@@ -231,14 +314,67 @@ export class Body {
   // --- what they are told -----------------------------------------------------------------
   /** Do something from beginning to end, and then go back to waiting. */
   play(move: Move, rate = 1) {
-    let last = stance(
-      this.mode === "ready" ? "aim" : this.mode,
-      this.manner,
-      this.kind,
-      this.behind,
-    );
-    const rows = move.keys.map(([, pose]) => (last = rowOf(pose, last)));
-    this.move = { move, rows, t: 0, rate };
+    let last = move.swap
+      ? this.now
+      : stance(this.mode === "ready" ? "aim" : this.mode, this.manner, this.kind, this.behind);
+    // A free hand can trail in a slide or catch a landing. A rifle
+    // needs both hands on it through the same change of height.
+    const grip =
+      move.guard && (this.kind || this.behind || move.guard === "always")
+        ? movingGuard(this.manner, this.kind, this.behind)
+        : null;
+    const secure =
+      this.kind &&
+      this.kind !== "claws" &&
+      !!move.free &&
+      (move.free === "both" || this.kind === "bow" || holdIt(this.kind) === "slung");
+    if (secure && this.kind && !this.dropped) {
+      if (this.sling?.kind !== this.kind)
+        this.sling = { kind: this.kind, start: this.bones, amount: 0, returning: false };
+    } else this.sling = undefined;
+    if ((move.free || move.swap) && this.kind && this.now[AT.both]! > 0) {
+      // Release at the current palm. The support point moves with
+      // the gun, so fading it during the reach sweeps through the ribs.
+      this.now.set(sub(this.bones.handL.o, [0, 0, this.lift]), AT.left);
+      this.now[AT.both] = 0;
+    }
+    const rows = move.keys.map(([, pose]) => {
+      last = rowOf(pose, last);
+      if (move.swap && (this.mode === "low" || this.mode === "lowAim" || this.mode === "hunker")) {
+        // A crouched fighter reaches for the same point on the jacket.
+        const lower = Math.min(0, this.now[AT.hip + 2]! - 0.865);
+        if (pose.right) last[AT.right + 2]! += lower;
+        if (pose.left) last[AT.left + 2]! += lower;
+      }
+      if (grip) {
+        last.set(grip.subarray(AT.right, AT.rightFoot), AT.right);
+        last.set(grip.subarray(AT.aim, AT.pocket), AT.aim);
+        carryGuard(last, ribCage(grip));
+      } else if (!secure && move.free === "left" && this.kind) oneHand(last, this.kind);
+      // Keep the knife upright until the palm actually lets go.
+      // Turning across the forearm here flips the wrist on release.
+      else if (secure && this.kind === "knife") last.set([-0.11, 0.77, 0.623], AT.aim);
+      return last;
+    });
+    let exchange;
+    if (move.swap) {
+      this.lettingGo = 0;
+      const target = stance(this.mode, this.manner, move.swap.to, this.behind);
+      // Keep planted feet. Return to the right guard for the incoming prop.
+      const finish = rows.at(-1)!;
+      finish.set(target.subarray(AT.lean, AT.rightFoot), AT.lean);
+      finish.set(target.subarray(AT.aim, AT.pocket), AT.aim);
+      const end = bonesOf(
+        skeleton({ ...poseOf(finish), give: 1 }, this.spec),
+        undefined,
+        WRIST[holdIt(move.swap.to)],
+      );
+      // A two-handed pose can omit the loose wrist in its authored key.
+      // Lead it to the receiver before the support constraint takes over.
+      if (finish[AT.both]! > 0) finish.set(end.handL.o, AT.left);
+      exchange = { from: this.kind, start: this.bones, end };
+    }
+    this.move = { move, rows, t: 0, rate, exchange };
   }
   stop() {
     this.move = null;
@@ -256,6 +392,10 @@ export class Body {
   /** Straight to how they would be standing. */
   settle() {
     this.follow = undefined;
+    if (!this.move) {
+      this.sling = undefined;
+      this.lettingGo = 0;
+    }
     this.now = this.wanted();
     this.speed.fill(0);
     this.plant();
@@ -475,37 +615,63 @@ export class Body {
       this.turn += (this.pace * dt) / (strollOf(this.pace) * this.size);
     }
     this.off = walking ? this.off + dt : 0;
+    const stopping = !running && this.runningFor > 0 && !this.move;
+    this.runningFor = running ? this.runningFor + dt : 0;
     const going = running ? 1 : Math.min(1, this.off / 0.3);
     if (this.move) {
       this.move.t += ms * this.move.rate;
       if (this.move.t > this.move.move.keys.at(-1)![0]) this.move = null;
     }
     this.limp = Math.max(0, this.limp - dt);
+    const hands = this.move?.move.free;
+    // Roll off in about five frames at 60 Hz. On the way back wait for
+    // the palm to approach the fore-end before curling around it.
+    this.lettingGo = hands
+      ? Math.min(1.3, this.lettingGo + dt / 0.075)
+      : Math.max(0, this.lettingGo - dt / 0.196);
+    if (this.sling) {
+      this.sling.returning = !hands;
+      this.sling.amount = Math.min(1, this.sling.amount + (hands ? dt / 0.195 : -dt / 0.232));
+      if (this.sling.amount <= 0 || this.kind !== this.sling.kind) this.sling = undefined;
+    }
     const want = this.wanted();
     // Into a corner like a motorbike.
     if (running) want[AT.roll]! += Math.max(-14, Math.min(14, (-by / dt) * 2.2));
-    const firm = running || walking ? 20 + 32 * going : (this.move?.move.firm ?? 16);
-    const free = running || walking || !!this.move?.move.loose;
+    const firm = walking ? 15 + 37 * going * going : running ? 52 : (this.move?.move.firm ?? 16);
+    // Give the shoulders time to leave the previous guard. Reach full
+    // speed by the first hit, even when a new move interrupts another.
+    const upper = this.move
+      ? Math.min(firm, hands && this.kind ? 6 + this.move.t * 0.18 : 13 + this.move.t * 0.25)
+      : running
+        ? 15 + 37 * Math.min(1, this.runningFor / 0.2)
+        : firm;
+    // Brake the downswing once on a sudden stop. Letting it coast on
+    // the much softer guard spring can throw a fist past the belt.
+    if (stopping) for (let i = AT.lean; i < CHANNELS; i++) this.speed[i]! *= 0.34;
+    const free = running || walking || !!this.move?.move.loose || !!this.as?.loose;
     if (!free) this.stepOn(want, dt);
+    const lift =
+      running || walking ? 20 + 75 * going : this.move ? Math.min(42, 13 + this.move.t * 0.29) : 42;
     const h = dt / n;
     for (let s = 0; s < n; s++)
       for (let i = 0; i < CHANNELS; i++) {
         if (FEET.has(i)) {
-          if (free)
-            this.now[i]! +=
-              (want[i]! - this.now[i]!) *
-              (1 - Math.exp(-h * (running || walking ? 20 + 75 * going : 42)));
+          if (free) this.now[i]! += (want[i]! - this.now[i]!) * (1 - Math.exp(-h * lift));
           continue;
         }
         const arm = i >= AT.right && i < AT.right + 6;
-        const w = firm * QUICK[i]! * (arm && this.limp ? 0.6 : 1);
+        const rate = (i >= AT.lean && i < AT.rightFoot) || i >= AT.aim ? upper : firm;
+        const w = rate * QUICK[i]! * (arm && this.limp ? 0.6 : 1);
         const damp = running || walking ? 1 : 0.74;
         this.speed[i]! += (w * w * (want[i]! - this.now[i]!) - 2 * damp * w * this.speed[i]!) * h;
-        this.now[i]! += this.speed[i]! * h;
+        const before = this.now[i]!;
+        this.now[i] = before + this.speed[i]! * h;
         const most = SPINE[i];
         if (!most) continue;
-        // A back only goes so far, however hard they are hit.
-        const [lo, hi] = [Math.min(most[0], want[i]!), Math.max(most[1], want[i]!)];
+        // A low landing can start outside these standing limits.
+        // Cap any further overshoot but let the spring bring them back.
+        const lo = Math.min(most[0], want[i]!, before);
+        const hi = Math.max(most[1], want[i]!, before);
         if (this.now[i]! < lo || this.now[i]! > hi) {
           this.now[i] = Math.max(lo, Math.min(hi, this.now[i]!));
           this.speed[i] = 0;
@@ -614,26 +780,43 @@ export class Body {
     const clip = this.move;
     if (clip) row = along2(clip.move, clip.rows, clip.t);
     else if (this.strolls && this.pace > AMBLE)
-      row = stroll(this.turn, this.pace, this.manner, this.spec.build);
+      row = stroll(this.turn, this.pace, this.manner, this.spec, this.bearing);
     else if (!this.strolls && this.pace > 0.3)
       row = gait(
         this.runTurn,
         this.pace,
-        holdIt(this.kind),
+        this.kind,
         this.crouched,
         this.manner,
         this.lame ? 1 : 0,
         this.behind,
+        this.spec,
+        this.bearing,
       );
     else {
       row = this.as ? rowOf(this.as) : stance(this.mode, this.manner, this.kind, this.behind);
+      const guard =
+        !this.strolls &&
+        !this.behind &&
+        !this.as &&
+        (this.mode === "ready" ||
+          this.mode === "calm" ||
+          this.mode === "low" ||
+          this.mode === "hunker" ||
+          this.mode === "tall")
+          ? ribCage(row)
+          : null;
       if (this.bearing) {
         if (this.strolls && this.idleAt !== null)
-          atEase(row, this.bearing, this.idleAt, this.quiet);
+          atEase(row, this.bearing, this.idleAt, this.quiet, this.spec);
         else if (!this.strolls)
           onGuard(row, this.bearing, this.lived, this.mode, this.kind, this.behind, this.quiet);
       }
       if (!this.quiet) this.breathe(row);
+      if (guard) carryGuard(row, guard);
+      if (!this.as && !this.behind && (this.mode === "aim" || this.mode === "lowAim")) {
+        row[AT.sight] = 1;
+      }
       if (this.brace && !this.behind && (this.mode === "aim" || this.mode === "lowAim")) {
         const stock = holdIt(this.kind) === "long";
         // Draw the stock into the shoulder and meet it with the cheek.
@@ -649,8 +832,6 @@ export class Body {
         row[AT.rightElbow + 2]! += k * 0.08;
       }
     }
-    if (!clip && this.bearing && this.pace > (this.strolls ? AMBLE : 0.3))
-      inStride(row, this.bearing, this.turn, this.strolls, this.kind, this.behind);
     if (this.look && !(clip && !this.softLook)) {
       const angle = Math.atan2(this.look.y - this.at.y, this.look.x - this.at.x);
       const off = wrap(angle - this.heading) / rad - row[AT.yaw]!;
@@ -667,6 +848,16 @@ export class Body {
       this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1 + (this.bearing?.hurt ?? 0);
     const fast = this.mode === "stagger" ? 6.4 : this.manner === "rusher" ? 3.4 : 2.05;
     const breath = Math.sin(t * fast);
+    // A standing actor has already transferred weight and fitted the
+    // pelvis to both feet. Breathe through the chest and carry the cuffs
+    // with it. Reserve a fighter's bounce for the combat floor.
+    if (this.strolls && this.idleAt !== null && this.bearing) {
+      row[AT.lean]! += breath * 0.48 * hard;
+      row[AT.hip + 2]! += breath * 0.0015;
+      row[AT.right + 2]! += breath * 0.003;
+      row[AT.left + 2]! += breath * 0.003;
+      return;
+    }
     row[AT.hip + 2]! += breath * 0.005 * hard;
     row[AT.lean]! += breath * 0.9 * hard;
     row[AT.right + 2]! += breath * 0.007 * hard;
@@ -676,12 +867,16 @@ export class Body {
     row[AT.hip]! += sway * 0.011 * hard;
     row[AT.yaw]! += sway * 1.3;
     row[AT.roll]! -= sway * 0.5;
-    if (this.manner === "rusher" && this.mode === "ready") {
-      // Cannot stand still.
-      const bounce = Math.abs(Math.sin(t * 4.4));
-      row[AT.hip + 2]! += bounce * 0.022;
-      row[AT.left]! += Math.sin(t * 4.4) * 0.03;
-      row[AT.aim + 2]! += Math.sin(t * 2.2) * 0.12;
+    if (!this.strolls && this.manner === "rusher" && this.mode === "ready") {
+      // Test the distance on the front foot. Keep a two-handed grip
+      // together when a rusher picks up a longer weapon.
+      const feint = Math.sin(t * 3.1) * Math.sin(t * 1.55);
+      row[AT.hip + 1]! += feint * 0.022;
+      row[AT.hip + 2]! -= feint * feint * 0.012;
+      if (!this.kind || this.kind === "knife") {
+        row[AT.left + 1]! += feint * 0.041;
+        row[AT.right + 1]! += feint * 0.028;
+      }
     }
   }
   private plant() {
@@ -723,24 +918,35 @@ export class Body {
       const f = this.feet[side];
       const { goal, way, off } = far[side];
       if (!f.step && off > 0.1 && (!this.feet[other].step || off > 0.42)) {
-        if (this.feet[other].step || off >= far[other].off - 0.02)
-          f.step = { from: f.at, toe: f.toe, t: 0, ms: 135 + Math.min(120, off * 170) };
+        if (this.feet[other].step || off >= far[other].off - 0.02) {
+          // A new pose may be requested with the boot still in
+          // the air. Finish that step before starting another.
+          f.step = {
+            from: f.at,
+            toe: f.toe,
+            goal,
+            way,
+            lift: Math.min(0.13, 0.035 + off * 0.2),
+            t: 0,
+            ms: 135 + Math.min(120, off * 170),
+          };
+        }
       }
       if (f.step) {
         const s = f.step;
         s.t = Math.min(1, s.t + (dt * 1000) / s.ms);
         const e = s.t * s.t * (3 - 2 * s.t);
-        const lift = Math.sin(s.t * Math.PI) * Math.min(0.13, 0.035 + off * 0.2);
+        const lift = Math.sin(s.t * Math.PI) * s.lift;
         const mixTo = (a: V, b: V): V => [
           a[0] + (b[0] - a[0]) * e,
           a[1] + (b[1] - a[1]) * e,
           a[2] + (b[2] - a[2]) * e,
         ];
-        f.at = add(mixTo(s.from, goal), [0, 0, lift]);
-        f.toe = mixTo(s.toe, way);
+        f.at = add(mixTo(s.from, s.goal), [0, 0, lift]);
+        f.toe = mixTo(s.toe, s.way);
         if (s.t >= 1) {
-          f.at = goal;
-          f.toe = way;
+          f.at = s.goal;
+          f.toe = s.way;
           f.step = null;
         }
       } else if (off < 0.1) {
@@ -771,8 +977,41 @@ export class Body {
       !this.move &&
       this.bearing &&
       (this.idleAt !== null || (this.off > 0 && this.off < 0.34))
-    )
+    ) {
       clearWaist(pose, this.bearing);
+      // A hand comes off a lapel palm-up, then falls fingers down.
+      // Round that turn through forward when the opposing directions
+      // nearly cancel. Normalising a tiny vector would flick the cuff.
+      if (pose.aim) {
+        const arc = Math.max(0, 1 - len(pose.aim));
+        if (arc) pose.aim = add(pose.aim, [-0.31 * arc, arc, 0]);
+      }
+    }
+    // Make a short arc around the firing sleeve when lifting a
+    // stock. It comes back into the shoulder at the top of the arc.
+    // Leave the marks in an authored shot or reload alone.
+    if (
+      !this.move &&
+      !this.behind &&
+      pose.sight &&
+      pose.sight < 1 &&
+      this.kind !== "bow" &&
+      holdIt(this.kind) === "long"
+    ) {
+      const swing = 4 * pose.sight * (1 - pose.sight);
+      pose.right = add(pose.right, [0, 0.078 * swing, 0]);
+    }
+    if (this.strolls && !this.move && (this.pace > AMBLE || this.idleAt !== null)) {
+      // The root and feet have different springs. After a long step or
+      // a planted turn, yield at the knees instead of lifting a sole.
+      const excess = Math.min(0.055, pose.hip[2] - standingHeight(pose, this.spec, 0.004));
+      if (excess > 0) {
+        const lower: V = [0, 0, excess];
+        pose.hip = sub(pose.hip, lower);
+        pose.right = sub(pose.right, lower);
+        pose.left = sub(pose.left, lower);
+      }
+    }
     const k = skeleton({ ...pose, give: 1, bent: this.bent }, this.spec);
     this.bent = {
       ar: k.arms.r.bent,
@@ -786,17 +1025,31 @@ export class Body {
   private pull(dt: number) {
     const k = this.frame();
     const [right, ahead] = backBy(this.heading)(this.velocity);
-    if (this.bearing && this.strolls && !this.kind && !this.move) {
-      freeHands(this.bearing, this.idleAt, this.quiet, (this.fingers ??= new Float32Array(8)));
+    if (this.move?.move.fingers) {
+      const hand = (this.fingers ??= new Float32Array(8));
+      hand.set(this.move.move.fingers(this.move.t));
+    } else if (this.bearing && this.strolls && !this.kind && !this.move) {
+      freeHands(
+        this.bearing,
+        this.idleAt,
+        this.quiet,
+        (this.fingers ??= new Float32Array(8)),
+        this.pocket,
+      );
     } else if (
       this.bearing &&
       !this.kind &&
       !this.move &&
       !this.rag &&
       !this.behind &&
-      (this.mode === "fright" || this.mode === "yield")
+      (this.mode === "calm" ||
+        this.mode === "fright" ||
+        this.mode === "yield" ||
+        this.mode === "hunker")
     ) {
-      (this.fingers ??= new Float32Array(8)).fill(this.mode === "yield" ? 0.94 : 0.71);
+      const hand = (this.fingers ??= new Float32Array(8));
+      if (this.mode === "calm") freeHands(this.bearing, null, this.quiet, hand);
+      else hand.fill(this.mode === "yield" ? 0.94 : 0.71);
     } else this.fingers = undefined;
     if (this.bearing && !this.quiet && !this.sleeping) {
       const { o, y } = k.head;
@@ -845,6 +1098,9 @@ export class Body {
     }
     const wrist = WRIST[holdIt(this.kind)];
     this.bones = this.bearing?.coat ? coatBones(k, this.hem, wrist) : bonesOf(k, this.hem, wrist);
+    if (this.strolls && !this.kind && this.fingers) {
+      onJacket(this.bones, this.fingers, this.now[AT.cuffs]!, this.now[AT.cuffs + 1]!);
+    }
     if (this.lift)
       this.bones = Object.fromEntries(
         Object.entries(this.bones).map(([b, f]) => [b, { ...f, o: add(f.o, [0, 0, this.lift]) }]),

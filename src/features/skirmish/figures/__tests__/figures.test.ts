@@ -9,7 +9,9 @@ import { PLACE, readMesh } from "@/features/play/people/meshFile";
 import { MADE } from "@/features/play/people/peopleSheet";
 import { wardrobeOf } from "../../skirmishCast";
 import { Body } from "../body";
+import { nextSheetHeight } from "../studio";
 import { Flying } from "../flying";
+import { changeHands } from "../handling";
 import * as moves from "../moves";
 
 const DIR = "public/images/people/figures";
@@ -91,11 +93,31 @@ describe("something flying", () => {
   });
 });
 
+describe("fitting moving figures on the combat sheet", () => {
+  it("allows for a raised boot or elbow without doubling the upload", () => {
+    expect(nextSheetHeight(512, 516)).toBe(640);
+    expect(nextSheetHeight(512, 721)).toBe(1024);
+    expect(nextSheetHeight(1024, 1047)).toBe(1280);
+  });
+  it("reaches the normal cap in bounded steps even when only the width overflows", () => {
+    for (const extra of [-1, 1, 355, 1664]) {
+      let size = 256;
+      for (let i = 0; i < 5; i++) {
+        const next = nextSheetHeight(size, size + extra);
+        if (size < 2048) expect(next).toBeGreaterThan(size);
+        expect(next).toBeLessThanOrEqual(2048);
+        size = next;
+      }
+      expect(size).toBe(2048);
+    }
+  });
+});
+
 describe("somebody moving", () => {
   afterEach(() => vi.restoreAllMocks());
   it("holds together however they stand and whatever they do", () => {
-    const { SLIDE, THROW, CUT, FINISH, RELOAD, JACK, SWAP, STUMBLE } = moves;
-    const all = { SLIDE, THROW, CUT, JACK, SWAP, STUMBLE, ...FINISH, load: RELOAD.pistol };
+    const { SLIDE, THROW, CUT, FINISH, RELOAD, JACK, STUMBLE } = moves;
+    const all = { SLIDE, THROW, CUT, JACK, STUMBLE, ...FINISH, load: RELOAD.pistol };
     for (const body of bodies) {
       for (const mode of MODES) {
         body.mode = mode;
@@ -105,7 +127,10 @@ describe("somebody moving", () => {
         }
       }
       body.mode = "ready";
-      for (const [name, move] of Object.entries(all)) {
+      for (const [name, move] of Object.entries({
+        ...all,
+        draw: changeHands(body.kind, "pistol", body.behind),
+      })) {
         body.play(move);
         for (let i = 0; i < 90; i++) {
           body.update(33);

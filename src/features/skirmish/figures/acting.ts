@@ -11,10 +11,10 @@ export function rhythm(p: Bearing, time: number) {
 }
 
 export const character = {
-  steady: { cadence: 0.86, shift: 0.022, gaze: 16, hip: 0.022, twist: 8, forward: -1.5 },
-  loose: { cadence: 0.96, shift: 0.042, gaze: 27, hip: -0.049, twist: -15, forward: -3 },
-  restless: { cadence: 1.32, shift: 0.033, gaze: 32, hip: 0.018, twist: 8, forward: 5 },
-  watchful: { cadence: 1.04, shift: 0.024, gaze: 38, hip: -0.019, twist: 14, forward: 3 },
+  steady: { cadence: 0.86, shift: 0.022, gaze: 16, twist: 8, forward: -1.5 },
+  loose: { cadence: 0.96, shift: 0.042, gaze: 27, twist: -15, forward: -3 },
+  restless: { cadence: 1.32, shift: 0.033, gaze: 32, twist: 8, forward: 5 },
+  watchful: { cadence: 1.04, shift: 0.024, gaze: 38, twist: 14, forward: 3 },
 };
 
 export const ease = (t: number) => {
