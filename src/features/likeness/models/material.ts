@@ -141,6 +141,7 @@ void main() {
   vec4 uv=pixel/8.;
   lost=mix(missing[int(bones.x)],missing[int(bones.y)],joints.z);
   vec3 local=p;
+  bool skirt=joints.x==${BONES.indexOf("thighL")}.&&joints.y==${BONES.indexOf("thighR")}.;
   detailCoord=gather(p,material.z);
   if(FITTED && material.z==${F.cornea}.){
     // Extend the visible arc up under the rising lid. Keep the projected
@@ -288,6 +289,9 @@ ${fingers}
       // the shoulder has the full thickness and roll of the upper arm.
       vec3 chest=fitTo(local,joints.x,n);
       local=mix(chest,fitTo(local,joints.y,n),joints.z);
+    }else if(skirt){
+      local=fitTo(local,${BONES.indexOf("pelvis")}.,n);
+      local.xy*=1.-vec2(.062,.108)*(1.-smoothstep(702.,937.,p.z));
     }else if(joints.x==${BONES.indexOf("pelvis")}. &&
       (joints.y==${BONES.indexOf("thighR")}.||joints.y==${BONES.indexOf("thighL")}.)){
       local=trouserFit(local,joints.y,n);
@@ -314,6 +318,18 @@ ${fingers}
   if(!rigid && material.z==${F.skin}. && (limb||(cap && joints.z>0.)))
     armBend(p,local,n,joints,material.y);
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
+  if(skirt){
+    // Anchor the waistband to the hips. Let the front of the hem
+    // follow the leading knee and the back trail the other leg.
+    mat4 pelvis=skin[${BONES.indexOf("pelvis")}];
+    mat4 reach=skin[${BONES.indexOf("thighR")}]-skin[${BONES.indexOf("thighL")}];
+    float spread=dot((reach*vec4(0.,0.,.66,1.)).xyz,pelvis[1].xyz);
+    float lead=smoothstep(-.14,.14,spread);
+    float toward=mix(1.-lead,lead,smoothstep(-88.,88.,p.y));
+    bone+=reach*((toward-joints.z)*.41*(1.-smoothstep(30.,226.,abs(p.x))));
+    float belt=smoothstep(730.,976.,p.z);
+    bone=bone*(1.-belt)+pelvis*belt;
+  }
   vec4 world=bone*vec4(local*.001,1.);
   N=mat3(bone)*n;
   if(limb && joints.z>0. && joints.z<1. &&

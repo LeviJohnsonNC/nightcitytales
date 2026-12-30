@@ -76,6 +76,17 @@ describe("garment fit", () => {
     ["close", detailFile],
     ["board", boardFile],
   ] as const) {
+    it("keeps the " + name + " skirt, trim and waistband on the shared two-leg drape", () => {
+      const skirt = meshes(tier)("skirt");
+      // The shader blends this pair into the pelvis by the waist. Trim
+      // authored as a single leg would peel off on the first long stride.
+      expect(skirt.every((p) => p.first === "thighL" && p.next === "thighR")).toBe(true);
+      for (const ring of [skirt.filter((p) => p.z > 1020), skirt.filter((p) => p.z < 750)]) {
+        expect(ring.some((p) => p.weight < 12)).toBe(true);
+        expect(ring.some((p) => p.weight > 243)).toBe(true);
+        expect(ring.some((p) => Math.abs(p.weight - 128) < 12)).toBe(true);
+      }
+    });
     it("finishes the trouser taper before the " + name + " mesh switches to leg fitting", () => {
       const points = meshes(tier);
       for (const part of ["pants", "pressed", "plain", "slim"]) {

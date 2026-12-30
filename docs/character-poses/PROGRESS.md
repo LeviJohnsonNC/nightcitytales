@@ -147,3 +147,9 @@
 - Saved the armhole changes at `9f0bbf84`. Dropped the free elbow, angled the other elbow back and fitted cuff, pocket opening, thumb and fingertip to the wearer's waist. Jacket hems gather over the hand. Switched the bartender, shopkeeper, evening and Mercy to rests on the actual clothes.
 - Checked 415 tagged finger views of 83 wearers, 600,600 frames at rest and 655,200 frames through starts, strides and stops. The new service and waist tests passed. The wider run caught an obsolete expectation for a flat index at the pocket. Updated it to check the hooked index and seam contact. All 29 tests in that file passed on the rerun. Types, touched lint and formatting passed.
 - Next, anchor the skirt waistband through long steps, repeat the wider tests and finish the side-by-side captures and full checks.
+
+## 2026-12-30 05:31 UTC
+
+- Hand rests saved at `d0a254d9`. The skirt used to move its waistband with each leg. Fitted it to the pelvis and let the front and back of the hem follow opposite legs. Verified the weights in both delivered meshes and inspected 62 final walk and combat views of Noor and Meiling across Chromium and WebKit.
+- All 1,085 focused tests, types, formatting and touched lint passed. Captured the seven studies for all 138 cast examples, plus the live creator, home and combat for three player looks. Some of the isolated studies need extra room around a boot or muzzle in both versions. Reframing those in the review camera.
+- Next, integrate new main work without losing either handoff, check the shield carry, finish the review, and run full checks.
