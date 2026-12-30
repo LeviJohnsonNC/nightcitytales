@@ -465,10 +465,11 @@ export function inStride(
 function checkGuard(row: Row, role: CharacterId, t: number, weight: number) {
   const beat = Math.sin(t * 8);
   const brace = (yaw: number, roll: number, pitch: number, lean: number) => {
-    row[AT.yaw]! += yaw * weight;
-    row[AT.roll]! += roll * weight;
+    row[AT.yaw]! += yaw * 0.67 * weight;
+    row[AT.head]! -= yaw * 0.36 * weight;
+    row[AT.roll]! += roll * 0.72 * weight;
     row[AT.head + 1]! += pitch * weight;
-    row[AT.lean]! += lean * weight;
+    row[AT.lean]! += lean * 0.74 * weight;
   };
   switch (role) {
     case "solo":
@@ -518,16 +519,26 @@ export function onGuard(
   row[AT.yaw]! += 0.48 * style.twist + shift * 2;
   row[AT.head + 1]! += settle * (mood === "watchful" ? -3 : 4) + (injury === "eye" ? 5 : 0);
   if (p.presence && !down && !injury) guardPosture(row, p, t, settle);
-  if (holdIt(kind) === "pistol") {
+  const grip = holdIt(kind);
+  if (!down) {
+    // Dip into the lead leg, then let the belt take the turn.
+    const lead = row[AT.leftFoot + 1]! - row[AT.rightFoot + 1]!;
+    row[AT.hip + 1]! += 0.016 * settle;
+    row[AT.hipRoll]! -= 1.4 * shift;
+    row[AT.hipYaw]! -= 5 * lead * settle;
+  }
+  if (grip === "pistol") {
     row[AT.right + 1]! -= (down ? 0.015 : 0.042) * settle;
-    row[AT.right + 2]! += 0.078 * settle;
-    row[AT.aim + 2]! += 0.18 * settle;
-  } else if (holdIt(kind) === "long" || holdIt(kind) === "light") {
+    const high = !down && row[AT.aim + 2]! > 0;
+    row[AT.right + 2]! += (high ? 0.044 : 0.078) * settle;
+    row[AT.aim + 2]! += (high ? -0.16 : 0.18) * settle;
+  } else if (grip === "long" || grip === "light") {
     row[AT.right + 2]! += 0.036 * settle;
-    row[AT.aim]! += 0.14 * settle;
+    row[AT.aim]! += (down ? 0.14 : 0.053) * settle;
   } else if (kind === "sword") {
     row[AT.right]! += 0.043 * settle;
     row[AT.aim + 2]! += 0.32 * settle;
+    if (!down) row[AT.left]! += 0.035 * settle;
   }
   if (!down && !injury && settle > 0)
     checkGuard(row, p.role, t, settle * (1 - load * 0.34) * (1 - hurt * 0.57));

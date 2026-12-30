@@ -289,10 +289,13 @@ export function guardPosture(row: Row, p: Bearing, t: number, hold: number) {
   const breath = Math.sin(t * 1.22);
   const variation = p.offset === undefined ? 0 : Math.sin(3.82 * p.offset);
   const turn = (p.presence === "personal" ? 3 : shoulder[p.role]) + 2.85 * variation;
-  const ease = 1 - 0.6 * hold;
+  // Leave slack for the check itself. A large twist with both hands on
+  // the same prop drives the rear shoulder through the stock.
+  const ease = 0.65 - 0.46 * hold;
   row[AT.yaw]! += turn * ease;
   row[AT.head]! -= (turn + breath * 2.2) * ease;
-  row[AT.head + 1]! -= ease * (5.24 + breath * 1.7);
+  row[AT.head + 1]! -= ease * (0.65 + breath * 1.4);
+  row[AT.hipYaw]! += turn * 0.35 * ease;
   row[AT.roll]! += turn * 0.28 * ease;
   row[AT.lean]! += variation * (2.4 - p.load) * ease;
 }

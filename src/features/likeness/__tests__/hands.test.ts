@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { gripUp, type Bones } from "@/features/play/people/bones";
 import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
 import { dot, len, sub, at, unit, along, mix, type Frame } from "@/features/play/people/frames";
+import { bearing } from "@/features/skirmish/figures/bearing";
 import { Body } from "@/features/skirmish/figures/body";
 import { RELOAD, FINISH, type Manner } from "@/features/skirmish/figures/moves";
 import { heldFits, supporting, gripFingers, restingWrists } from "../models/hands";
@@ -18,6 +19,30 @@ const actor = (kind: HeldKind, manner: Manner = "runner", woman = false) => {
   body.settle();
   return body;
 };
+function stockClearance({ grip, armR, foreR, handR }: Bones) {
+  let margin = Infinity;
+  // A conservative box around the stock in rifle.ts. Allow a
+  // full sleeve on the arm, tapering toward the trigger hand.
+  for (const [start, end, r0, r1] of [
+    [armR.o, foreR.o, 0.072, 0.067],
+    [foreR.o, handR.o, 0.067, 0.032],
+  ] as const) {
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16;
+      const d = sub(mix(start, end, t), grip.o);
+      const x = dot(d, grip.x),
+        y = dot(d, grip.y),
+        z = dot(d, grip.z);
+      const distance = Math.hypot(
+        Math.max(0, Math.abs(x) - 0.024),
+        Math.max(0, -0.321 - y, y + 0.168),
+        Math.max(0, z - 0.07, (y < -0.25 ? -0.049 : -0.016) - z),
+      );
+      margin = Math.min(margin, distance - r0 * (1 - t) - r1 * t);
+    }
+  }
+  return margin;
+}
 function fit(body: Body) {
   const part = "held-" + body.kind;
   return supporting(body.bones, part, body.behind);
@@ -88,8 +113,23 @@ describe("visible grips", () => {
     for (const kind of ["bow", "shotgun", "rail", "launcher"] as const) {
       const body = actor(kind);
       body.quiet = true;
-      for (const mode of ["ready", "aim"] as const) {
-        body.mode = mode;
+      for (const mode of ["ready", "aim", "lowered"] as const) {
+        // In the new chest carry the elbow has room to bend. Also exercise
+        // the original, low and forward reach that needs a sliding palm.
+        body.as =
+          mode === "lowered"
+            ? {
+                hip: [0.01, -0.02, 0.885],
+                lean: 5,
+                yaw: -14,
+                right: [0.21, 0.15, 1.07],
+                aim: [-0.55, 0.78, -0.42],
+                rightElbow: [1, 0.62, -0.52],
+                both: 1,
+                grab: kind === "shotgun" ? 0.34 : 0.31,
+              }
+            : null;
+        body.mode = mode === "lowered" ? "ready" : mode;
         body.settle();
         const { bones, reach } = fit(body);
         const wrist = sub(bones.handL.o, bones.grip.o);
@@ -98,8 +138,12 @@ describe("visible grips", () => {
           expect(dot(wrist, bones.grip.z)).toBeGreaterThan(0.04);
         } else {
           expect(dot(wrist, bones.grip.z)).toBeLessThan(-0.025);
-          if (mode === "aim") expect(reach).toBe(0);
-          else expect(reach).toBeGreaterThan(0);
+          if (mode === "lowered") expect(reach).toBeGreaterThan(0);
+          else expect(reach).toBe(0);
+          if (mode === "ready") {
+            const lifted = dot(bones.armL.y, bones.foreL.y);
+            expect(lifted).toBeLessThan(Math.cos(Math.PI / 4));
+          }
           // Breathing moves the heel along the receiver. The palm
           // must stay underneath it throughout the weight transfer.
           body.quiet = false;
@@ -189,37 +233,72 @@ describe("visible grips", () => {
       last = now;
     }
   });
-  it("carries the stock inside the firing elbow on both frames", () => {
-    for (const manner of ["runner", "heavy"] as const)
+  it("keeps the stock clear of both sleeve sizes through a shoulder check", () => {
+    for (const manner of ["runner", "heavy", "suit"] as const)
       for (const woman of [false, true]) {
         const body = actor("rifle", manner, woman);
         body.mode = "ready";
         body.quiet = true;
         body.settle();
-        const {
-          bones: { grip, armR, foreR, handR },
-        } = fit(body);
-        // A conservative box around the stock in rifle.ts. Allow a
-        // full sleeve on the arm, tapering toward the trigger hand.
-        for (const [start, end, r0, r1] of [
-          [armR.o, foreR.o, 0.072, 0.067],
-          [foreR.o, handR.o, 0.067, 0.032],
-        ] as const) {
-          for (let i = 0; i <= 16; i++) {
-            const t = i / 16;
-            const d = sub(mix(start, end, t), grip.o);
-            const x = dot(d, grip.x),
-              y = dot(d, grip.y),
-              z = dot(d, grip.z);
-            const distance = Math.hypot(
-              Math.max(0, Math.abs(x) - 0.024),
-              Math.max(0, -0.321 - y, y + 0.168),
-              Math.max(0, z - 0.07, (y < -0.25 ? -0.049 : -0.016) - z),
-            );
-            expect(distance, manner).toBeGreaterThan(r0 * (1 - t) + r1 * t);
+        expect(stockClearance(fit(body).bones), manner).toBeGreaterThan(0);
+        body.bearing = { ...bearing("fixer", undefined, "loose"), presence: "personal" };
+        body.quiet = false;
+        body.settle();
+        let clearance = Infinity;
+        for (let t = 0; t < 5000; t += 40) {
+          body.update(40);
+          clearance = Math.min(clearance, stockClearance(fit(body).bones));
+        }
+        expect(clearance, manner).toBeGreaterThan(0);
+      }
+  });
+
+  it("holds the weight in both arms on guard and leaves the knife hand free to parry", () => {
+    for (const part of heldFits)
+      for (const manner of ["runner", "heavy", "suit", "rusher"] as const)
+        for (const woman of [false, true]) {
+          const body = actor(part.slice(5) as HeldKind, manner, woman);
+          body.mode = "ready";
+          body.quiet = true;
+          body.settle();
+          const { bones, handle, primary, brace, support } = fit(body);
+          const label = part + " " + manner;
+          const parry = part === "held-knife";
+          expect(handle?.[0] ?? primary, label).toBeCloseTo(1, 2);
+          expect(handle?.[1] ?? brace + support, label).toBeCloseTo(parry ? 0 : 1, 2);
+          if (parry) expect(bones.handL.o[2]).toBeGreaterThan(bones.handR.o[2]);
+          for (const side of ["R", "L"] as const) {
+            const elbow = bones[`fore${side}`];
+            const shoulder = bones[`arm${side}`];
+            expect(dot(shoulder.y, elbow.y), label).toBeLessThan(Math.cos(Math.PI / 5));
+            expect(dot(bones[`hand${side}`].y, elbow.y), label).toBeGreaterThan(0.22);
+            expect(bones[`foot${side}`].o[2]).toBeCloseTo(0.08, 5);
           }
         }
-      }
+  });
+  it("separates two wrist blades, guards the jaw bare-handed and relaxes after the fight", () => {
+    for (const manner of ["runner", "rusher", "ghost", "heavy", "suit"] as const) {
+      const body = actor("claws", manner);
+      body.bearing = bearing("solo");
+      body.mode = "ready";
+      body.quiet = true;
+      body.settle();
+      const { handR, handL } = body.bones;
+      expect(handL.o[2] - handR.o[2]).toBeGreaterThan(0.2);
+      expect(handR.o[0] - handL.o[0]).toBeGreaterThan(0.4);
+      expect(handR.y[2]).toBeLessThan(-0.08);
+      expect(handL.y[2]).toBeGreaterThan(0.16);
+      body.kind = null;
+      body.settle();
+      expect(body.clenched).toBe(true);
+      expect(body.bones.handR.o[2]).toBeGreaterThan(1.25);
+      expect(body.bones.handL.o[1]).toBeGreaterThan(body.bones.handR.o[1] + 0.08);
+      body.mode = "calm";
+      body.settle();
+      expect(body.clenched).toBe(false);
+      expect(body.fingers?.every((n) => n > 0)).toBe(true);
+      expect(body.bones.handR.o[2]).toBeLessThan(1.05);
+    }
   });
   it("braces the two-handled pieces but keeps a knife in one hand", () => {
     for (const kind of ["gatling", "flame", "sword", "club", "knife", "bow"] as const) {

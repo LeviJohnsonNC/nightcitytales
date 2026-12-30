@@ -27,6 +27,7 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import {
+  chestFrame,
   skeleton,
   standingHeight,
   type Bent,
@@ -637,6 +638,10 @@ export class Body {
       );
     else {
       row = this.as ? rowOf(this.as) : stance(this.mode, this.manner, this.kind, this.behind);
+      const guard =
+        !this.strolls && !this.behind && !this.as && (this.mode === "ready" || this.mode === "calm")
+          ? ribCage(row)
+          : null;
       if (this.bearing) {
         if (this.strolls && this.idleAt !== null)
           atEase(row, this.bearing, this.idleAt, this.quiet, this.spec);
@@ -644,6 +649,7 @@ export class Body {
           onGuard(row, this.bearing, this.lived, this.mode, this.kind, this.behind, this.quiet);
       }
       if (!this.quiet) this.breathe(row);
+      if (guard) carryGuard(row, guard);
       if (this.brace && !this.behind && (this.mode === "aim" || this.mode === "lowAim")) {
         const stock = holdIt(this.kind) === "long";
         // Draw the stock into the shoulder and meet it with the cheek.
@@ -697,11 +703,15 @@ export class Body {
     row[AT.yaw]! += sway * 1.3;
     row[AT.roll]! -= sway * 0.5;
     if (!this.strolls && this.manner === "rusher" && this.mode === "ready") {
-      // Cannot stand still.
-      const bounce = Math.abs(Math.sin(t * 4.4));
-      row[AT.hip + 2]! += bounce * 0.022;
-      row[AT.left]! += Math.sin(t * 4.4) * 0.03;
-      row[AT.aim + 2]! += Math.sin(t * 2.2) * 0.12;
+      // Test the distance on the front foot. Keep a two-handed grip
+      // together when a rusher picks up a longer weapon.
+      const feint = Math.sin(t * 3.1) * Math.sin(t * 1.55);
+      row[AT.hip + 1]! += feint * 0.022;
+      row[AT.hip + 2]! -= feint * feint * 0.012;
+      if (!this.kind || this.kind === "knife") {
+        row[AT.left + 1]! += feint * 0.041;
+        row[AT.right + 1]! += feint * 0.028;
+      }
     }
   }
   private plant() {
@@ -833,9 +843,11 @@ export class Body {
       !this.move &&
       !this.rag &&
       !this.behind &&
-      (this.mode === "fright" || this.mode === "yield")
+      (this.mode === "calm" || this.mode === "fright" || this.mode === "yield")
     ) {
-      (this.fingers ??= new Float32Array(8)).fill(this.mode === "yield" ? 0.94 : 0.71);
+      const hand = (this.fingers ??= new Float32Array(8));
+      if (this.mode === "calm") freeHands(this.bearing, null, this.quiet, hand);
+      else hand.fill(this.mode === "yield" ? 0.94 : 0.71);
     } else this.fingers = undefined;
     if (this.bearing && !this.quiet && !this.sleeping) {
       const { o, y } = k.head;
@@ -917,6 +929,22 @@ export class Body {
     return { x: this.at.x + x * this.size, y: this.at.y + y * this.size, z: z * this.size };
   }
 }
+const ribCage = (row: Row) =>
+  chestFrame(at3(row, AT.hip), row[AT.yaw]!, row[AT.lean]!, row[AT.roll]!, row[AT.hipRoll]!);
+
+/** Keep the grip in the same place relative to the jacket as the body
+ * shifts. The wrist and elbow targets still follow on their own springs.
+ * A shield, a shot, a loadout change or a recorded action has its own marks. */
+function carryGuard(row: Row, from: Frame) {
+  const to = ribCage(row);
+  const follow = (v: V) =>
+    add(mul(to.x, dot(from.x, v)), add(mul(to.y, dot(from.y, v)), mul(to.z, dot(from.z, v))));
+  for (const at of [AT.right, AT.left]) {
+    row.set(add(to.o, follow(sub(at3(row, at), from.o))), at);
+  }
+  for (const at of [AT.aim, AT.rightElbow, AT.leftElbow]) row.set(follow(at3(row, at)), at);
+}
+
 const at3 = (row: Row, i: number): V => [row[i]!, row[i + 1]!, row[i + 2]!];
 /** Lying on its side, pointing along `y`. */
 const lay = (y: V) => {

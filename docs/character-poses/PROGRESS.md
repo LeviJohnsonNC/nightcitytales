@@ -25,3 +25,9 @@
 - The walk now transfers weight over the planted foot. Shoulders lead the arm swing. Hands let go of pockets as the forearm moves. The leg reach limit runs after the pose springs so both boots keep their intended contacts.
 - Sampled 117 character variants starting, walking and stopping at four speeds up to 1.95 m/s, at 60 Hz. Worst planted pivot residual fell from about 49 mm to under 4 mm. Peak wrist turn during the first step fell from 82° to 23°. The 654 home, figure and likeness tests, targeted ESLint and typecheck passed.
 - [Draft #628](https://github.com/LeviJohnsonNC/nightcitytales/pull/628). Next, combat guards, movement, expressive gestures, visual comparisons and full gates. No blockers.
+
+## 2026-12-30 01:00 UTC
+
+- Walking saved at `c2ccb8f6`. Reworked ready guards and the unarmed stand-down, including two-handed sidearms, rotary and blade grips, heavy carry, bow, claws and boxing. The target for a resting grip follows the jacket through a turn. The head counters that turn. Attack, aim, shield and hit clips remain intact.
+- The first animated sweep found the stock crossing a sleeve during a glance. The next covered 171,200 samples of 214 unshielded variants across 15 weapon grips and bare hands. Minimum rifle clearance in that sampled check was 12 mm. Adjusted tight elbow positions for the sword and bare-handed guard after that sweep.
+- The previous grip test relied on the old, fully extended arm. Kept that low pose as a separate regression case, also checking support and elbow bend on the raised carry. Skirmish, likeness and home passed 920 tests, plus typecheck and targeted lint. Next, running, cover, live close-ups, gesture review and final gates. No blockers.
