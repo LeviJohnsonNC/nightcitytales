@@ -25,7 +25,7 @@ export type JobGuard = LifeFighter & {
   /** Who they are, for whoever has to play them. */
   is: string;
 };
-export type JobObstacle = { part: JobPart; what: string; dv: number; knack: string };
+export type JobObstacle = { reader?: true; part: JobPart; what: string; dv: number; knack: string };
 export type JobWrinkle = { id: string; says: string };
 
 /** Everything about one job that was true before the player ever heard of it. */
@@ -121,8 +121,12 @@ export function jobFile(mission: Mission | null | undefined): JobFile | null {
     item: mission.retrieval!.item,
     lead: guards[0]!.name.split(" ")[0]!,
   };
-  const obstacle = (part: JobPart, from: { what: string; dv: number; knack: string }) => ({
+  const obstacle = (
+    part: JobPart,
+    from: { reader?: boolean; what: string; dv: number; knack: string },
+  ) => ({
     part,
+    ...(from.reader && { reader: true as const }),
     what: fill(from.what, slots),
     knack: fill(from.knack, slots),
     dv: rungs(from.dv, how === "heavy" ? 1 : 0),

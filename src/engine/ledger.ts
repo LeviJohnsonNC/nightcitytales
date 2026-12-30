@@ -1,3 +1,4 @@
+import type { Trace } from "./netrun/live";
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import type { IdeaEnd, StandoffIdea, StandoffRoll } from "./standoff";
 import type { StandoffThing } from "./standoffOwn";
@@ -87,6 +88,7 @@ export const LEDGER_EVENTS = {
   roomMadeUp: "room_made_up",
   peopleRemember: "people_remember",
   jobMoved: "job_moved",
+  netAction: "net_action",
   storyMoved: "story_moved",
   /** Saved with the fight, and the database takes only four kinds of row there: this is how the
    * other side came out of it, so it is one of those (`readFightGoal` tells it from the rest). */
@@ -2199,4 +2201,32 @@ export function readCashFound(data: unknown): { amount: number; day: number } | 
   const d = payloadOf({ data });
   const [amount, day] = [num(d["found"]), num(d["day"])];
   return amount !== null && amount > 0 && day !== null ? { amount, day } : null;
+}
+
+export const netActionEventData = (trace: Trace) => ({ net: trace });
+export function readNetAction(data: unknown): Trace | null {
+  const value = payloadOf({ data })["net"];
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const d = value as RawPayload;
+  const { version, missionId, day, hp, rank, programs, prefix, actions, ended } = d;
+  if (
+    version !== 1 ||
+    typeof missionId !== "string" ||
+    typeof ended !== "boolean" ||
+    typeof day !== "number" ||
+    typeof hp !== "number" ||
+    typeof rank !== "number" ||
+    typeof prefix !== "number" ||
+    ![day, hp, rank, prefix].every(Number.isSafeInteger) ||
+    prefix < 0 ||
+    hp < 1 ||
+    rank < 1 ||
+    !Array.isArray(programs) ||
+    !programs.every((x) => typeof x === "string") ||
+    !Array.isArray(actions) ||
+    actions[0] !== "jack" ||
+    !actions.every((x) => typeof x === "string")
+  )
+    return null;
+  return { version, missionId, day, hp, rank, programs, prefix, actions, ended };
 }

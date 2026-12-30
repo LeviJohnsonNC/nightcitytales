@@ -27,7 +27,7 @@ export type Effect =
 
 /** Start the game's own score only in the sound button gesture. Effects can
  * still play on browsers without AAC. Never wait on audio to resolve a move. */
-export function useSound() {
+export function useSound(withMusic = true) {
   const [enabled, setEnabled] = useState(false);
   const sound = useRef<{ music: HTMLAudioElement; cue?: HTMLAudioElement } | null>(null);
   function stop() {
@@ -53,7 +53,7 @@ export function useSound() {
         const music = new Audio();
         sound.current = { music };
         play("link");
-        if (music.canPlayType("audio/mp4")) {
+        if (withMusic && music.canPlayType("audio/mp4")) {
           music.src = blackIce;
           music.loop = true;
           music.volume = 0.22;
