@@ -435,6 +435,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     settled: settledJobs,
     jobsFinished: tallyFrom(full.flags).jobsFinished,
     npcs: cast.npcs,
+    rank: character.roleAbility?.rank,
   });
   const filter = seedFilterFrom(climb.tier, standingsFrom(factionRows));
   const dead = readTheDead(full.flags);
@@ -655,6 +656,7 @@ export function climbFrom(input: {
   settled: CampaignEvent[];
   jobsFinished: number;
   npcs: CampaignNpc[];
+  rank?: number | undefined;
 }): LifeBundle["climb"] {
   const reputation = reputationFromLedger(input.settled);
   const fixer = castMemberInRole(input.npcs, "fixer");
@@ -662,6 +664,7 @@ export function climbFrom(input: {
     reputation: reputation.level,
     jobsFinished: input.jobsFinished,
     fixerDisposition: fixer?.disposition ?? null,
+    ...(input.rank !== undefined && { rank: input.rank }),
   });
   return { reputation, tier };
 }

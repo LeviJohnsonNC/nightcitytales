@@ -12,7 +12,8 @@
  * these are for comparing one with another and nothing else.
  */
 import { FEUD_NAMES, seededRng, type CardId } from "../../src/engine";
-import type { Sheet } from "../../src/engine/skirmish";
+import type { FoeRole, Sheet } from "../../src/engine/skirmish";
+import tales from "../../src/data/missions/tales.json";
 import { fightAt } from "../../src/engine/skirmish/__tests__/anywhere";
 import { feudFight } from "../../src/engine/skirmish/__tests__/feudFights";
 import { playedOut } from "../../src/engine/skirmish/__tests__/sensible";
@@ -23,6 +24,7 @@ const arg = (name: string, or: string) => {
 };
 const list = (name: string, or: string) => arg(name, or).split(",").filter(Boolean);
 const N = Number(arg("n", "80"));
+const HARD = tales.hard;
 const PLACES = ["g6", "a13", "d1", "g2", "x1"];
 const GUNS: Record<string, { itemId: string; spare: Sheet["spare"] }> = {
   pistol: { itemId: "heavy_pistol", spare: { basic: 60 } },
@@ -65,6 +67,17 @@ const FIGHTS: Record<
       },
       rng,
     ),
+  serious: (i, sheet, rng, cards, mate) =>
+    fightAt(at(i), ["solo", "smg", "smg"], rng, { sheet, cards, ...(mate && WITH) }),
+  // The hardest there is, put together the way `tales/complications.ts` does it.
+  blood: (i, sheet, rng, cards, mate) => {
+    const [here, late] = [...HARD.who].sort(() => rng() - 0.5);
+    return fightAt(at(i), ["solo", "smg", "smg"], rng, {
+      ...{ sheet, cards, loyal: true, foes: [undefined, here!.as as FoeRole] },
+      waves: [{ round: HARD.round, warned: HARD.warned, foes: [{ role: late!.as as FoeRole }] }],
+      ...(mate && WITH),
+    });
+  },
 };
 
 for (const role of list("roles", "fixer"))
@@ -85,7 +98,7 @@ for (const role of list("roles", "fixer"))
                 {
                   hp: 40,
                   hpMax: 40,
-                  chrome: ["neural_link"],
+                  chrome: ["neural_link", ...list("chrome", "")],
                   role,
                   rank,
                   spare,

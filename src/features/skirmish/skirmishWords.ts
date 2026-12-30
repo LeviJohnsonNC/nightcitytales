@@ -61,6 +61,15 @@ const CARD_SAYS: Partial<Record<CardId, (whom: string) => string>> = {
   stand_clear: () => "you knew exactly how far off to be.",
   your_turn: (whom) => `${whom} takes the next one.`,
   hear_me_out: (whom) => `${whom} is in no state to argue.`,
+  and_a_vest: () => "somebody has left you something to wear.",
+  never_empty: () => "the next magazine was already in your hand.",
+  in_their_hands: (whom) => `it goes off with ${whom} still holding it.`,
+  second_opinion: (whom) => `the turret has seen ${whom} as well.`,
+  no_hands: () => "you did that without looking.",
+  always_a_fan: (whom) => `${whom} has all of your records, and is going home.`,
+  not_on_camera: () => "nobody wants to be the one on film.",
+  they_talk: (whom) => `${whom} says where to aim.`,
+  high_beams: () => "you left the lights on.",
   who_was_that: () => "none of them saw where it came from.",
 };
 /** People nobody has a name for are counted: strangers never get a line each. */
@@ -235,6 +244,8 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return ["You have one more action."];
       case "card":
         return [`${cardOf(e.card).name}: ${CARD_SAYS[e.card]?.(whom(e.id)) ?? ""}`];
+      case "burst":
+        return [`${did(e.id, "take", "takes")} ${e.damage}.`];
       case "warning":
         return [`Somebody is at the ${waysIn(after).door}. More of them are coming.`];
       case "arrive":

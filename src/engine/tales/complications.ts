@@ -5,6 +5,7 @@
  * said of it afterwards. None can shut a story down. House rule. */
 import data from "@/data/missions/tales.json";
 import type { Case, Story, StoryEnding, When } from "../stories/storyTypes";
+import type { FoeRole } from "../skirmish/rules";
 import type { Wave } from "../skirmish/types";
 import type { Deal } from "./deal";
 import type { TaleTie } from "./index";
@@ -771,7 +772,41 @@ export function complicate(tale: Tale, d: Deal, tie: TaleTie | undefined): Tale 
     parts.push(
       left.splice(Math.floor(d.rng() * left.length), 1)[0]!.make(tale, d, parts.length + 1),
     );
-  return parts.reduce(mixed, tale);
+  const whole = parts.reduce(mixed, tale);
+  return d.tier === 3 ? hardest(whole, d) : whole;
+}
+
+/** The work nobody else will take: somebody who can't be bought, somebody they pay extra for,
+ * and another of those on the way. */
+function hardest(tale: Tale, d: Deal): Tale {
+  const { who, round, warned } = data.hard;
+  const here = d.pick(who);
+  const late = d.pick(who.filter((w) => w !== here));
+  const [lead, second] = tale.crew.ids as [string, string];
+  return {
+    ...tale,
+    people: tale.people.map((p) =>
+      p.id === second
+        ? { ...p, card: here.card, is: `${here.is[0]!.toUpperCase()}${here.is.slice(1)}` }
+        : p,
+    ),
+    fights: tale.fights.map((f) =>
+      tale.main.includes(f.id)
+        ? {
+            ...f,
+            plan: {
+              ...f.plan,
+              as: { [second]: here.as as FoeRole, ...f.plan?.as },
+              // Whoever else was coming is enough of them.
+              waves: f.plan?.waves ?? [
+                { round, warned, foes: [{ role: late.as as FoeRole, name: late.late }] },
+              ],
+              loyal: [lead],
+            },
+          }
+        : f,
+    ),
+  };
 }
 
 function mixed(tale: Tale, part: Part): Tale {

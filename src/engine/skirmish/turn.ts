@@ -29,7 +29,7 @@ import {
   type PersonId,
   type Way,
 } from "./rules";
-import { byCard, CARDS, firstTime, headsUp, holds } from "./cards";
+import { byCard, CARDS, firstTime, headsUp, offCamera, holds } from "./cards";
 import { barEnds, bossEnds, crown, goOffOmens, hitTheBox, lastBar, letGo, nextBar } from "./bosses";
 import { reckon } from "./goals";
 import { blast, choke } from "./grenades";
@@ -39,10 +39,20 @@ import { bleedOut, bleeds, fallen, mateIn, newMate } from "./mate";
 import { bite, inGun } from "./rounds";
 import { alight, behindThem, torch } from "./streams";
 import { burn, burnDown, fallout, goOff, putOut, singe, topple, wreck } from "./room";
-import type { Fighter, Impact, Late, Odds, Plan, Skirmish, SkirmishEvent, Trouble } from "./types";
+import type {
+  Fighter,
+  Impact,
+  Late,
+  Odds,
+  Plan,
+  Skirmish,
+  SkirmishEvent,
+  Trouble,
+  Sure,
+} from "./types";
 import { noticing, notices } from "./stealth";
 import { burnOf } from "./tactics";
-import { flies, mannerIn, moreComing, standing, wardUp, youIn } from "./who";
+import { flies, mannerIn, moreComing, partNow, standing, wardUp, youIn } from "./who";
 
 /** What is in their hands to shoot with, when anything is. */
 export const gunIn = (f: Fighter): GunId | null => f.guns[f.gun] ?? null;
@@ -176,6 +186,11 @@ export class Turn {
       this.state.extra = Math.max(0, extra - damage);
       damage = Math.max(0, damage - extra);
     }
+    const vest = target.id === "you" ? Math.min(this.state.vest ?? 0, damage) : 0;
+    if (vest) {
+      this.state.vest = this.state.vest! - vest;
+      damage -= vest;
+    }
     // Somebody who cannot feel it stays up until they have had another turn.
     if (target.id === "you" && numb && damage >= target.hp && stood === round) {
       this.held = this.state.stood === undefined;
@@ -217,9 +232,11 @@ export class Turn {
   }
   /** One fewer of what they got ready, where it was in the chance they were given. */
   readied(odds: Odds) {
-    const { sure } = this.state;
-    if (sure && odds.parts.some((p) => p.label === sure.label))
-      this.state.sure = { ...sure, left: sure.left - 1 };
+    const used = (ready: Sure | undefined) =>
+      !!ready && odds.parts.some((p) => p.label === ready.label);
+    const { sure, tip } = this.state;
+    if (sure && used(sure)) this.state.sure = { ...sure, left: sure.left - 1 };
+    if (tip && used(tip)) delete this.state.tip;
   }
   /** The player's own shield, when that is what it hits. Answers what is left of it. */
   warded(target: Fighter, raw: number): { ward: number } | null {
@@ -277,6 +294,19 @@ export class Turn {
     } else if (by.id === "you" && target.side === "them" && !reaction && byHand) this.another();
     this.check();
     if (by.id === "you" && target.side === "them" && !reaction) this.theirGo();
+  }
+  /** The nearest turret that could, at whoever the player has just missed. Once a turn. */
+  pointed(target: Fighter) {
+    const { state } = this;
+    if (!holds(state, "second_opinion") || state.pointed || state.outcome || state.lent) return;
+    if (target.down || target.side !== "them") return;
+    const [turret] = standing(state, "you")
+      .filter((f) => f.role === "turret" && shotOdds(state, f, target, { reaction: true }))
+      .sort((a, b) => metresOf(a.tile, target.tile) - metresOf(b.tile, target.tile));
+    if (!turret) return;
+    state.pointed = true;
+    byCard(this, "second_opinion", target.id);
+    this.fire(turret, target, { reaction: true });
   }
   /** Whoever is with the player sees the next of them looking the other way. Once a turn. */
   private theirGo() {
@@ -464,7 +494,12 @@ export class Turn {
     /** What it does besides hurting them, or instead of it. */
     const sly = shooter.id === "you" && !!this.state.hidden;
     const { range, armor } = bite(id, loaded, target, sly ? SKIRMISH.hide.times : 1);
-    const more = as.volley ? roleMoveOf("solo", this.state.rank).more : 0;
+    const more = as.volley
+      ? roleMoveOf("solo", this.state.rank).more
+      : shooter.role === "turret"
+        ? roleMoveOf("tech", this.state.rank).turret.more
+        : 0;
+    const part = as.volley ? partNow(this.state) : 1;
     const harmless = how === "tank" || !range[1];
     const breaks =
       harmless || round.plain || gun.does ? 0 : gun.damage[1] * (round.pierces ? 2 : 1);
@@ -474,7 +509,9 @@ export class Turn {
     let worst = 0;
     let best: Impact["grade"] = "miss";
     // Shouted at in time. Nobody hits somebody who is already on the way down.
-    const warned = shooter.side === "them" && bleeds(target) && headsUp(this, target);
+    const warned =
+      shooter.side === "them" &&
+      ((bleeds(target) && headsUp(this, target)) || offCamera(this, target));
     for (let i = 0; i < rounds && target.hp > 0; i++) {
       const roll = warned ? 1 : rollDie(10, this.rng);
       const graded = gradeOf(roll, now, hard);
@@ -487,7 +524,11 @@ export class Turn {
         : raw
           ? Math.max(1, Math.round(soak(raw, armor) * (grade === "graze" ? 1 : times)))
           : 0;
-      const damage = this.noticed(target, shooter, through && through + more);
+      const damage = this.noticed(
+        target,
+        shooter,
+        through && Math.max(1, Math.round((through + more) * part)),
+      );
       const impact: Impact = {
         roll,
         need: now.need,
@@ -1031,6 +1072,7 @@ export class Turn {
     state.rushed = state.boosted = state.moved = false;
     if (state.quick) state.quick = false;
     if (state.covered) state.covered = false;
+    if (state.pointed) state.pointed = false;
     if (state.popped) state.popped = false;
     const out = state.flares?.filter((f) => f.left <= 1) ?? [];
     if (state.flares?.length)

@@ -48,6 +48,11 @@ export function roleMove(s: Skirmish): SkirmishAction | null {
       const both = seen.find((f) => f.guns.length && !f.trouble && catchesIt(s, f, "jam"));
       const two = both && can(role({ how: "jam", targetId: both.id }));
       if (two) return two;
+      const loud =
+        s.cards?.includes("in_their_hands") && !s.done?.includes("in_their_hands")
+          ? toughest(well.filter((f) => f.guns.length))
+          : undefined;
+      if (loud) return can(role({ how: "jam", targetId: loud.id }));
       if (s.special >= uses && foes.length > 1)
         for (const f of well) {
           const turn = can(role({ how: "turn", targetId: f.id }));

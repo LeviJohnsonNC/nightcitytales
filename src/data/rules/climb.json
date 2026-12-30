@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "How a character gets better at the way they do things. Not in the book, which is far slower and has the Rank bought. `points`: what a job is worth. `finish` for seeing it to an end, `quit` for walking out, being too late or dying on it, and `each` for every kind of thing in `kinds` that happened since the last one, once each, to `most` in all. `ranks`: the points earned in all that each Rank comes at, by itself. Nothing past `top` comes yet. `ways`: how somebody goes about things. `least` is the share of what they do that makes it one, `guns` which guns count as it, `skills` which Skills say so of somebody who has done too little to tell. The order is the one used when nothing else decides it. `cards`: what is dealt. At an `odd` Rank there is one only their Role gets and one for how they play, at any other two for how they play. `by` is the Role or the way it belongs to. `does` is one sentence, and all of it is true: every one is a rule the engine bends, by name.",
+  "note": "How a character gets better at the way they do things. Not in the book, which is far slower and has the Rank bought. `points`: what a job is worth. `finish` for seeing it to an end, `quit` for walking out, being too late or dying on it, and `each` for every kind of thing in `kinds` that happened since the last one, once each, to `most` in all. `ranks`: the points earned in all that each Rank comes at, by itself. Nothing past `top` comes, but every `past` points after it bring back two cards that were turned down, and then the ones that never came up. `ways`: how somebody goes about things. `least` is the share of what they do that makes it one, `guns` which guns count as it, `skills` which Skills say so of somebody who has done too little to tell. The order is the one used when nothing else decides it. `cards`: what is dealt. At an `odd` Rank there is one only their Role gets and one for how they play, at any other two for how they play. `by` is the Role or the way it belongs to. `does` is one sentence, and all of it is true: every one is a rule the engine bends, by name.",
   "points": {
     "finish": 20,
     "quit": 10,
@@ -19,7 +19,8 @@
     "left": "You left the job unfinished"
   },
   "ranks": { "5": 20, "6": 80, "7": 160, "8": 260, "9": 390, "10": 550 },
-  "top": 7,
+  "top": 10,
+  "past": 150,
   "ways": {
     "far": {
       "says": "You shoot from far off",
@@ -228,6 +229,61 @@
       "name": "Who was that",
       "by": "unseen",
       "does": "The first shot you take from hiding in a fight doesn't give you away."
+    },
+    "and_a_vest": {
+      "name": "And a vest",
+      "by": "fixer",
+      "does": "The first time you fire from your stash there is a vest in it as well, which takes the next 10 damage for you.",
+      "takes": 10
+    },
+    "never_empty": {
+      "name": "Never empty",
+      "by": "solo",
+      "does": "Shoot everybody you can see at once, and if anybody goes down your gun is loaded again."
+    },
+    "in_their_hands": {
+      "name": "In their hands",
+      "by": "netrunner",
+      "does": "The first gun you jam in a fight goes off in the hands of whoever is holding it.",
+      "damage": [8, 12]
+    },
+    "second_opinion": {
+      "name": "Second opinion",
+      "by": "tech",
+      "does": "Once a turn, when you shoot at somebody and miss, your turret has a go at them."
+    },
+    "no_hands": {
+      "name": "No hands",
+      "by": "medtech",
+      "does": "Patching yourself up never costs you an action."
+    },
+    "always_a_fan": {
+      "name": "Always a fan",
+      "by": "rockerboy",
+      "does": "The first of them who is badly hurt when you make your noise turns out to be a fan, and goes home.",
+      "share": 0.5
+    },
+    "not_on_camera": {
+      "name": "Not on camera",
+      "by": "media",
+      "does": "Nobody wants to be seen shooting you, so the first shot at you once you go live misses."
+    },
+    "reward_money": {
+      "name": "Reward money",
+      "by": "lawman",
+      "does": "Win a fight, and everybody you leave breathing is worth 60eb to you.",
+      "each": 60
+    },
+    "they_talk": {
+      "name": "They talk",
+      "by": "exec",
+      "does": "Whoever you buy out tells you where to aim, and your next shot can't miss."
+    },
+    "high_beams": {
+      "name": "High beams",
+      "by": "nomad",
+      "does": "Anybody within 10 metres of where your car stops can't see straight on their next turn.",
+      "metres": 10
     }
   }
 }

@@ -39,7 +39,7 @@ export type TaleSeed = {
 };
 
 export const TALE_PREFIX = "tale-";
-const SHAPE = /^tale-([a-z]+)-([0-9a-f]{8})-([012])(?:-([A-Za-z0-9_.]+))?$/;
+const SHAPE = /^tale-([a-z]+)-([0-9a-f]{8})-([0-3])(?:-([A-Za-z0-9_.]+))?$/;
 
 /** What an id has to carry past its number, in letters any row can hold. */
 export const packed = (value: unknown) =>
@@ -147,6 +147,7 @@ export function named(story: Story, ids: ReadonlyMap<string, string>): Story {
           ...(f.plan.as && {
             as: Object.fromEntries(Object.entries(f.plan.as).map(([id, role]) => [as(id), role])),
           }),
+          ...(f.plan.loyal && { loyal: f.plan.loyal.map(as) }),
         },
       }),
     })),

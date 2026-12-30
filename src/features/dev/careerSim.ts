@@ -280,6 +280,7 @@ export function playCareer(params: CareerParams): Career {
         reputation,
         jobsFinished: receipts.length,
         fixerDisposition: null,
+        rank,
       });
       const tier = standing.tier;
       const seed = pickJobSeed(new Set(), rng, { tier, hostile: new Set() });
@@ -322,6 +323,7 @@ export function playCareer(params: CareerParams): Career {
       reputation,
       jobsFinished: receipts.length,
       fixerDisposition: null,
+      rank,
     });
     const nowIndex = JOB_TIERS.indexOf(nowTier.tier);
     check(nowIndex >= tierIndex, "the work on offer got worse", day);

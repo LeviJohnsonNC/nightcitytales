@@ -3,10 +3,49 @@ import type { ReachField, Tile } from "../grid";
 import { groundOf } from "./ground";
 import { reach } from "./reach";
 import { firesIn } from "./dangers";
-import { bladeOf, gunOf, mannerOf, SKIRMISH, specOf } from "./rules";
+import {
+  bladeOf,
+  gunOf,
+  mannerOf,
+  roleCostOf,
+  roleMoveOf,
+  SKIRMISH,
+  specOf,
+  type CharacterId,
+} from "./rules";
 import type { Fighter, Skirmish } from "./types";
 
 export const youIn = (state: Pick<Skirmish, "fighters">): Fighter => state.fighters["you"]!;
+/** How much of it the next one is worth: the last of a fight may be less than the rest. */
+export const partNow = (state: Pick<Skirmish, "who" | "rank" | "special">): number => {
+  const move = roleMoveOf(state.who, state.rank);
+  return "part" in move && state.special <= 1 ? move.part : 1;
+};
+/** The actions it takes them this time. */
+export const costNow = (
+  state: Pick<Skirmish, "who" | "rank" | "special" | "round" | "paid">,
+): number => {
+  // Nobody can be on the phone to two banks at once.
+  const slower = partNow(state) < 1 || state.paid === state.round;
+  if (slower && state.who === "tech") return 2;
+  return slower && state.who === "exec" ? 1 : roleCostOf(state.who, state.rank);
+};
+/** Off the aim of a turret that was thrown together. */
+const THROWN = 4;
+/** What only their Role can do, as somebody of their Rank has it, the next time they do it. */
+export function ownMove<W extends CharacterId>(state: Skirmish, who: W) {
+  const move = roleMoveOf(who, state.rank);
+  const part = partNow(state);
+  if (state.who !== who || part === 1) return move;
+  const some = (n: number) => Math.round(n * part);
+  return {
+    ...move,
+    ...("damage" in move && { damage: move.damage.map(some) }),
+    ...("turret" in move && {
+      turret: { ...move.turret, hp: some(move.turret.hp), skill: move.turret.skill - THROWN },
+    }),
+  };
+}
 export const standing = (state: Skirmish, side: Fighter["side"]) =>
   state.order.map((id) => state.fighters[id]!).filter((f) => f.side === side && !f.down);
 /** Whether more of them are still on the way. */

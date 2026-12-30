@@ -107,7 +107,7 @@ describe("what the climb is made of", () => {
       daysBetweenJobs: 5,
     });
     for (const c of careers) expect(c.first.serious, `${c.params.roleId}`).not.toBeNull();
-    expect(JOB_TIERS).toHaveLength(3);
+    expect(JOB_TIERS).toHaveLength(4);
   });
 
   it("brings a Rank after the first job, and the third by the sixth nearly every time", () => {

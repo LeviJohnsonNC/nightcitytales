@@ -23,12 +23,15 @@ export type FightPlan = {
   goal?: Case<PlannedGoal>[];
   as?: Record<string, FoeRole | FriendRole>;
   waves?: Case<Wave>[];
+  /** Whoever of them no money moves. */
+  loyal?: string[];
 };
 /** The same, once it is known which of it holds. */
 export type PlanNow = {
   goal?: PlannedGoal;
   as?: Record<string, FoeRole | FriendRole>;
   waves?: Wave[];
+  loyal?: string[];
   /** Whoever of the player's own side they are really here for. */
   after?: string;
 };
@@ -43,6 +46,7 @@ export function planOf(story: Story, fightId: string | undefined, now: StoryNow)
     ...(about && { goal: about }),
     ...(plan.as && { as: plan.as }),
     ...(waves.length && { waves }),
+    ...(plan.loyal && { loyal: plan.loyal }),
   };
 }
 

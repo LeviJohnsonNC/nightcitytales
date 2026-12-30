@@ -49,6 +49,8 @@ export type JobTier = {
   id: string;
   name: string;
   minReputation: number;
+  /** The Role Ability Rank that is as good as the name and the jobs. */
+  minRank: number;
   minJobsFinished: number;
   perHead: number[];
   forceSizes: string[];
@@ -61,6 +63,10 @@ export const JOB_TIERS: JobTier[] = TIERS.tiers;
 export const REPUTATION_JOB_CAP: number = DEEDS.jobCap;
 /** The highest anybody can get: being written up, which takes having been talked about first. */
 export const REPUTATION_CAP: number = DEEDS.print.level;
+
+/** The harder work that comes with a Rank by itself, at the Rank it comes with. */
+export const workAtRank = (rank: number): JobTier | null =>
+  JOB_TIERS.find((t) => t.minRank > 0 && t.minRank === rank) ?? null;
 
 /** What one settled job was worth, as a Reputation Level. 0 means no deed. */
 export function deedLevel(job: JobSettledEventData): number {
@@ -113,19 +119,21 @@ export type TierStanding = {
 };
 
 /**
- * The work a crew is offered: the highest tier both requirements reach, one
- * lower if their fixer has gone cold on them.
+ * The work a crew is offered: the highest tier their name and jobs reach, or
+ * their Rank does, one lower if their fixer has gone cold on them.
  */
 export function jobTierFor(input: {
   reputation: number;
   jobsFinished: number;
   fixerDisposition: number | null;
+  /** Their Role Ability's. */
+  rank?: number;
 }): TierStanding {
   let index = 0;
   JOB_TIERS.forEach((tier, i) => {
-    if (input.reputation >= tier.minReputation && input.jobsFinished >= tier.minJobsFinished) {
-      index = i;
-    }
+    const heardOf =
+      input.reputation >= tier.minReputation && input.jobsFinished >= tier.minJobsFinished;
+    if (heardOf || (input.rank ?? 0) >= tier.minRank) index = i;
   });
   const earned = index;
   if (input.fixerDisposition !== null && input.fixerDisposition < TIERS.coldBelow && index > 0) {
@@ -240,13 +248,20 @@ export function climbFromLastJob(input: {
   jobs: JobSettledEventData[];
   jobsFinished: number;
   fixerDisposition: number | null;
+  /** On both sides too: what a Rank brings is said where the Rank is. */
+  rank?: number;
 }): ClimbChange | null {
   const last = input.jobs.at(-1);
   if (!last) return null;
   const before = reputationFrom(input.jobs.slice(0, -1));
   const after = reputationFrom(input.jobs);
   const tier = (reputation: number, jobsFinished: number) =>
-    jobTierFor({ reputation, jobsFinished, fixerDisposition: input.fixerDisposition }).tier;
+    jobTierFor({
+      reputation,
+      jobsFinished,
+      fixerDisposition: input.fixerDisposition,
+      ...(input.rank !== undefined && { rank: input.rank }),
+    }).tier;
   return {
     deed: deedLevel(last),
     before,

@@ -3,7 +3,7 @@
  * Whoever plays this game should not read on. */
 import type { PlannedGoal } from "../stories/fightPlan";
 import type { StoryStep } from "../stories/storyTypes";
-import { wordsFor, type Deal } from "../tales/deal";
+import { atMost2, wordsFor, type Deal } from "../tales/deal";
 import { by, is, nothing } from "../tales/tale";
 import type { OwnLandlord } from "./landlords";
 import { asThemselves, type Night, type Pal } from "./night";
@@ -36,8 +36,8 @@ export function landlordNight(d: Deal, pal: Pal<OwnLandlord>, drawn: string): Ni
   const yard = d.place(d.pick(["camp", "stores"] as const));
   const boss = crew.boss.first;
   const Crew = crew.Name;
-  const fee = FEE[d.tier]!;
-  const ride = RIDE[d.tier]!;
+  const fee = FEE[atMost2(d.tier)]!;
+  const ride = RIDE[atMost2(d.tier)]!;
   const lost = ["one.lost"];
   const before = { not: ["end", "through"] };
   const nobody = [{ share: 0, says: "Nobody was paying. There’s no rent due this week, either." }];

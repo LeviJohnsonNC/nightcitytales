@@ -4,9 +4,65 @@
   "pays": [
     [600, 700, 800, 900],
     [1000, 1100, 1200, 1400],
-    [1500, 1600, 1800, 2000]
+    [1500, 1600, 1800, 2000],
+    [2200, 2400, 2700, 3000]
   ],
-  "complications": [1, 2, 2],
+  "complications": [1, 2, 2, 2],
+  "hard": {
+    "note": "The hardest work there is: whoever leads them can't be bought, one of the others is somebody they pay extra for, and there is one more of those on the way. `as` is what they fight as. Two different ones a job.",
+    "round": 3,
+    "warned": 2,
+    "who": [
+      {
+        "as": "shield",
+        "card": "Brought a wall along",
+        "is": "carries a riot shield everywhere, sits with it, and has opinions about doors",
+        "late": "Somebody behind a riot shield"
+      },
+      {
+        "as": "sniper",
+        "card": "Paid by the shot",
+        "is": "is paid by the shot, only ever invoices for one, and stands where the whole room can be seen",
+        "late": "Somebody with a very long case"
+      },
+      {
+        "as": "gunner",
+        "card": "Has a very big gun",
+        "is": "has a gun with a stand, and has named it",
+        "late": "Somebody with a gun that needs a stand"
+      },
+      {
+        "as": "flanker",
+        "card": "Never where you left them",
+        "is": "is never quite where they were a minute ago, and finds that funny",
+        "late": "Somebody who came in the back"
+      },
+      {
+        "as": "handler",
+        "card": "Talks to a machine",
+        "is": "has something in a case with propellers on it, and talks to it more than to people",
+        "late": "Somebody with a drone"
+      },
+      {
+        "as": "heavy",
+        "card": "Takes up a doorway",
+        "is": "wears about as much steel as a car, and moves like one that is parked",
+        "late": "Somebody the size of a doorway"
+      },
+      {
+        "as": "burner",
+        "card": "Smells of fuel",
+        "is": "smells of fuel, has no eyebrows, and keeps offering people a light",
+        "late": "Somebody who smells of fuel"
+      },
+      {
+        "as": "medic",
+        "card": "Gets the others back up",
+        "is": "used to work on an ambulance, and still gets people back up, for the wrong side",
+        "late": "Somebody with a medical bag"
+      }
+    ]
+  },
   "past": {
     "tie": 0.7,
     "foe": 0.6,
