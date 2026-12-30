@@ -16,19 +16,20 @@
 import {
   LEDGER_EVENTS,
   haggleEventData,
-  ammoCount,
   ammoFormFor,
   ammoRows,
-  boughtAs,
   spareRounds,
   type AmmoForm,
   haggleOn,
   advanceClock,
-  canAfford,
   daysToRestock,
   describeReload,
   getVendor,
-  haggledPrice,
+  priceStock,
+  shopQuote,
+  shopBarred,
+  type PricedStock,
+  type ShopQuote,
   hagglePercent,
   HAGGLE_APPROACHES,
   hagglePitchModifier,
@@ -44,15 +45,12 @@ import {
   PIECES_FOR_BACK,
   cleanInterests,
   heldBalance,
-  holdDeposit,
-  holdPlacedEventData,
   interestLabel,
   interestsFrom,
   HOLD_ENDED_EVENT,
   HOLD_PLACED_EVENT,
   SHOP_INTERESTS_EVENT,
   type Hold,
-  readGadget,
   sellPrice,
   soldEventData,
   districtOfPlace,
@@ -70,11 +68,9 @@ import {
   opposedCheckForCharacter,
   planReload,
   shelfFor,
-  slotFor,
+  sameStack,
   stacksInInventory,
-  vendorPrice,
   weaponProfile,
-  type GameClock,
   type ItemKind,
   type FactionId,
   type OpposedCheckResult,
@@ -85,14 +81,13 @@ import {
 } from "@/engine";
 import { readLoads, rowsToLoad, setLoads, type GunLoads } from "./gunLoads";
 import {
-  addInventoryItem,
   appendCampaignEvent,
+  commitShopDeal,
+  type ShopDeal,
   getCampaign,
   getCharacter,
   listCampaignFlags,
   listLatestCampaignEventsOfTypes,
-  setCampaignFlag,
-  setCampaignClock,
   setInventoryAmmo,
   setInventoryEquipped,
   setInventoryQuantity,
@@ -100,14 +95,14 @@ import {
   type CampaignEvent,
   type CampaignFlag,
   type CampaignInventoryItem,
-  type FullCampaign,
   type Json,
 } from "@/lib/backend";
 import { standingAt } from "./favours";
-import { piecesKept, sendHome } from "./homeRoom";
-import { logOpenOracle } from "./oracles";
+import { HOME_ROOM_FLAG, piecesKept, sendHome } from "./homeRoom";
+import { openOracleEntry, logOpenOracle } from "./oracles";
 import { loadPlaceStates } from "./placeState";
-import { applyPressure } from "./pressure";
+import { pressurePlan } from "./pressure";
+import { liveRoleAbility } from "@/features/play/roleAbilityModel";
 
 /** The ledger type a purchase is written under. */
 export const PURCHASE_EVENT = LEDGER_EVENTS.purchase;
@@ -131,6 +126,7 @@ export const SHOP_EVENT_TYPES = [
   LEDGER_EVENTS.haggle,
   LEDGER_EVENTS.placeChanged,
   LEDGER_EVENTS.jobSettled,
+  LEDGER_EVENTS.lifeFightSettled,
 ] as const;
 /** The ledger type a reload is written under. */
 export const RELOAD_EVENT = "reload";
@@ -139,12 +135,7 @@ export const RELOAD_EVENT = "reload";
 // What is on the shelf, and what it costs you.
 // ---------------------------------------------------------------------------
 
-export type StockedItem = ShelfStock & {
-  /** True when the character can afford one at this vendor's price. */
-  affordable: boolean;
-  /** True when a seller who knows them set this aside because it answers what they asked for. */
-  forYou?: boolean;
-};
+export type StockedItem = PricedStock;
 
 /**
  * The shelf, priced against what the character is actually holding.
@@ -153,8 +144,13 @@ export type StockedItem = ShelfStock & {
  * afford is the point of walking in, and a list filtered down to your budget
  * quietly tells you your budget is all there is.
  */
-export function stockedShelf(stock: ShelfStock[], eurobucks: number): StockedItem[] {
-  return stock.map((item) => ({ ...item, affordable: item.price <= eurobucks }));
+export function stockedShelf(
+  stock: ShelfStock[],
+  eurobucks: number,
+  percent = 0,
+  hold?: Hold | null,
+): StockedItem[] {
+  return stock.map((item) => priceStock(item, eurobucks, percent, hold));
 }
 
 // ---------------------------------------------------------------------------
@@ -256,7 +252,7 @@ export function backRoomOpenAt(
 
 export type ShopContext = {
   /** Recent purchases and looks, oldest first. */
-  events: readonly { type: string; data?: unknown }[];
+  events: readonly { type: string; data?: unknown; seq?: number; id?: string }[];
   flags: CampaignFlag[];
   places: Readonly<Record<string, PlaceState>>;
   /**
@@ -334,6 +330,9 @@ export function shopShelf(input: {
   const heldHere = hold && hold.vendorId === vendor.id ? hold : null;
   const interests = interestsFrom(context.events);
   const knowsYou = isRegularAt(context.flags, vendor.id);
+  const percent = haggleOn(context.events, vendor.id, day)?.won
+    ? hagglePercent({ isFixer: !!input.operatorRank, operatorRank: input.operatorRank ?? 0 })
+    : 0;
   const citySupply = supplyFrom(context.events);
   const base = {
     vendor,
@@ -375,8 +374,8 @@ export function shopShelf(input: {
         )
       : items;
   return {
-    shelf: mark(stockedShelf(stock, input.eurobucks)),
-    fresh: mark(stockedShelf(fresh, input.eurobucks)),
+    shelf: mark(stockedShelf(stock, input.eurobucks, percent, heldHere)),
+    fresh: mark(stockedShelf(fresh, input.eurobucks, percent, heldHere)),
     backRoomClosed: vendor.backRoom.length > 0 && !backRoomOpen,
     restockIn: daysToRestock(day),
     firstLookThisWeek: !lookedThisWeek(context.events, vendor.id, day),
@@ -442,74 +441,6 @@ export async function setShopInterests(campaignId: string, needs: string[]): Pro
 
 export type HoldOutcome = { ok: true; hold: Hold } | { ok: false; reason: string };
 
-/**
- * Ask the seller the character is standing at to hold one thing: one citywide,
- * only somebody who knows them, only what is on the shelf now and not staple
- * stock, at today's price, against a deposit read live off the balance.
- */
-export async function placeHold(input: {
-  campaignId: string;
-  vendorId: string;
-  kind: string;
-  itemId: string;
-}): Promise<HoldOutcome> {
-  const vendor = getVendor(input.vendorId);
-  const full = await getCampaign(input.campaignId);
-  if (!full?.vitals) return { ok: false, reason: "Campaign not found." };
-  if (vendor.place && standingAt(full.campaign) !== vendor.place) {
-    return { ok: false, reason: `You are not at ${vendor.label}.` };
-  }
-  const day = full.campaign.day ?? 1;
-  const [context, places] = await Promise.all([
-    loadShopContext(input.campaignId),
-    loadPlaceStates(input.campaignId),
-  ]);
-  if (!isRegularAt(context.flags, vendor.id)) {
-    return { ok: false, reason: `${vendor.label} does not hold things for strangers.` };
-  }
-  if (activeHold(context.events, day)) {
-    return { ok: false, reason: "Somebody is already holding something for you." };
-  }
-  const { shelf } = shopShelf({
-    vendor,
-    campaignId: input.campaignId,
-    day,
-    eurobucks: full.vitals.eurobucks,
-    context: { ...context, places },
-  });
-  const item = shelf.find((i) => i.kind === input.kind && i.itemId === input.itemId);
-  if (!item || !item.available || item.layer === "staple") {
-    return { ok: false, reason: "That is not something they will put by." };
-  }
-  const deposit = holdDeposit(item.price);
-  if (!canAfford(full.vitals.eurobucks, deposit)) {
-    return {
-      ok: false,
-      reason: `The deposit is ${deposit}eb and you have ${full.vitals.eurobucks}eb.`,
-    };
-  }
-  const hold = holdPlacedEventData({
-    vendorId: vendor.id,
-    vendorLabel: vendor.label,
-    kind: item.kind,
-    itemId: item.itemId,
-    name: item.name,
-    price: item.price,
-    deposit,
-    day,
-  });
-  await updateCampaignVitals(input.campaignId, { eurobucks: full.vitals.eurobucks - deposit });
-  await appendCampaignEvent({
-    campaign_id: input.campaignId,
-    type: HOLD_PLACED_EVENT,
-    summary:
-      `${vendor.label} is holding ${item.name} for you until day ${hold.until}: ` +
-      `${deposit}eb down, ${heldBalance(hold)}eb to pay.`,
-    data: hold as unknown as Json,
-  });
-  return { ok: true, hold };
-}
-
 /** Call off the hold standing. The seller keeps the deposit; that is what a deposit is. */
 export async function callOffHold(campaignId: string, hold: Hold): Promise<void> {
   await appendCampaignEvent({
@@ -561,245 +492,227 @@ export function isRegularAt(flags: CampaignFlag[], vendorId: string): boolean {
   return regularsFrom(flags).includes(vendorId);
 }
 
-/** Remember that the character has now bought from this vendor. */
-async function rememberRegular(
-  campaignId: string,
-  flags: CampaignFlag[],
-  vendorId: string,
-): Promise<void> {
-  const known = regularsFrom(flags);
-  if (known.includes(vendorId)) return;
-  await setCampaignFlag(campaignId, REGULARS_FLAG, [...known, vendorId] as unknown as Json);
-}
-
-// ---------------------------------------------------------------------------
-// Buying.
-// ---------------------------------------------------------------------------
-
+/** Buying and holding are the same quote. The second route stops at the deposit. */
 export type PurchaseInput = {
   campaignId: string;
   vendorId: string;
   kind: ItemKind;
   itemId: string;
-  /** How many times the printed price: a box of ten rounds, or one of anything else. */
   quantity: number;
-  /** Which way to have ammunition that is sold more than one way. */
   form?: AmmoForm;
-  /**
-   * The character's Operator Rank, when they are a Fixer. Zero otherwise.
-   *
-   * Two printed things ride on it: Reach, which takes the stock die off the
-   * table inside the Fixer's own price categories, and the size of the band a
-   * won Haggle buys.
-   */
-  operatorRank?: number;
+  wear?: boolean;
   isFixer?: boolean;
-  // There is no "haggle won" flag: whether the price was argued down is read
-  // off the ledger (`haggleOn`), and the percentage from the Role and the Rank,
-  // so a caller can name neither its own discount nor its own argument.
+  requestId?: string;
+  visitId?: string;
+  /** The terms on the button the player pressed, including the balance afterwards. */
+  expected?: ShopQuote;
 };
 
+type Rejected = { ok: false; reason: string; stockKey: string };
 export type PurchaseOutcome =
+  | Rejected
   | {
       ok: true;
       spent: number;
       quantity: number;
-      /** What was bought, counted: "20 rounds of Basic Ammunition". */
       what: string;
       stockKey: string;
-      /** Eurobucks the argument saved, when one was won. */
       saved: number;
-    }
-  | { ok: false; reason: string; stockKey: string };
+    };
 
-/**
- * Buy one thing from one person.
- *
- * Two orderings matter here.
- *
- * Availability is settled BEFORE any money moves, so a vendor who turns out not
- * to have it has not taken anything, and the stock roll reaches the log either
- * way.
- *
- * And the money is read live rather than taken from the caller, the way
- * spendFiredClock reads its own clocks: a React bundle is a snapshot from the
- * last render, and two quick presses of a Buy button would otherwise both price
- * themselves against the same balance and spend it twice.
- */
+export const CHANGED_DEAL = "The deal changed. Check the new terms before paying.";
+const refuse = (reason: string, stockKey = "changed"): Rejected => ({
+  ok: false,
+  reason,
+  stockKey,
+});
+const flagValue = (flags: CampaignFlag[], key: string) =>
+  flags.find((f) => f.flag === key)?.value ?? null;
+
 export async function purchase(input: PurchaseInput): Promise<PurchaseOutcome> {
-  const vendor = getVendor(input.vendorId);
-  const quantity = Math.max(1, Math.trunc(input.quantity));
-  // A find is not in the catalog the vendor sells from; whether this week turned
-  // one up is the shelf's question, asked below.
-  const find = input.kind === "gear" && looksLikeGadget(input.itemId);
-  const listed = shelfFor(vendor).find((i) => i.kind === input.kind && i.itemId === input.itemId);
-  if (!listed && !find) {
-    return { ok: false, reason: vendor.refusal, stockKey: "not_dealt" };
-  }
-
-  const full = await getCampaign(input.campaignId);
-  if (!full?.vitals) return { ok: false, reason: "Campaign not found.", stockKey: "no_campaign" };
-  // A shop is somewhere you are. The sheet only offers the one you are standing
-  // in, and this holds it to that when a stale page or a replay asks otherwise.
-  if (vendor.place && standingAt(full.campaign) !== vendor.place) {
-    return { ok: false, reason: `You are not at ${vendor.label}.`, stockKey: "not_here" };
-  }
-  const eurobucks = full.vitals.eurobucks;
-
-  // Is it here at all? The shelf is this week's (engine/shopStock.ts), read off
-  // the same ledger the sheet read it from, so pressing Buy again cannot reroll
-  // it and the sheet and the till cannot disagree.
-  const day = full.campaign.day ?? 1;
-  const [context, places] = await Promise.all([
-    loadShopContext(input.campaignId),
-    loadPlaceStates(input.campaignId),
-  ]);
-  const { shelf, restockIn } = shopShelf({
-    vendor,
-    campaignId: input.campaignId,
-    day,
-    eurobucks,
-    context: { ...context, places },
-    operatorRank: input.isFixer ? (input.operatorRank ?? 0) : 0,
-  });
-  const stock = shelf.find((i) => i.kind === input.kind && i.itemId === input.itemId);
-  if (!stock) {
-    return find
-      ? { ok: false, reason: `${vendor.label} has nothing like that this week.`, stockKey: "out" }
-      : {
-          ok: false,
-          reason: `${vendor.label} does not bring that out for just anybody.`,
-          stockKey: "back_room",
-        };
-  }
-  const item = stock;
-  if (stock.roll) await logOpenOracle(input.campaignId, stock.roll);
-  if (!stock.available) {
-    const when = restockIn === 1 ? "tomorrow" : `in ${restockIn} days`;
-    return {
-      ok: false,
-      reason:
-        stock.key === "sold_out"
-          ? `${vendor.label}: you have bought all they had this week. They restock ${when}.`
-          : `${vendor.label}: not in this week. They restock ${when}.`,
-      stockKey: stock.key,
-    };
-  }
-
-  // "One left" means one, and a week's stock is what it is, whatever the player asked for.
-  const allowed = stock.left === null ? quantity : Math.min(quantity, stock.left);
-  // "One left, and they know it. The price does not move" — the stock table says
-  // so in as many words, so a won argument does not survive that read.
-  const percent =
-    // Whether the price was argued down is the ledger's to say, never the
-    // page's: a stale or hand-made request claiming a won argument gets the
-    // list price.
-    haggleOn(context.events, vendor.id, day)?.won === true && stock.key !== "last_one"
-      ? hagglePercent({
-          isFixer: input.isFixer === true,
-          operatorRank: input.operatorRank ?? 0,
-        })
-      : 0;
-  // A held thing is sold at the price it was held at, less the deposit already paid.
-  const held = stock.key === "held" ? activeHold(context.events, day) : null;
-  const list = held
-    ? heldBalance(held)
-    : item.layer === "find"
-      ? item.price
-      : vendorPrice(vendor, item.kind, item.itemId);
-  const unit = held ? list : haggledPrice(list, percent);
-  const cost = unit * allowed;
-  const saved = (list - unit) * allowed;
-  if (!canAfford(eurobucks, cost)) {
-    return {
-      ok: false,
-      reason: `That is ${cost}eb and you have ${eurobucks}eb.`,
-      stockKey: stock.key,
-    };
-  }
-
-  let what = `${allowed > 1 ? `${allowed}× ` : ""}${item.name}`;
-  if (item.kind === "home") {
-    // It goes home rather than into the kit, and is paid for with the room that it goes in.
-    const character = await getCharacter(full.campaign.character_id);
-    if (!character) return { ok: false, reason: "Character not found.", stockKey: stock.key };
-    const sent = await sendHome(full, character, item.itemId, cost);
-    if (!sent.ok) return { ...sent, stockKey: "no_home" };
-  } else {
-    const { form, ...got } = boughtAs(item.kind, item.itemId, allowed, input.form);
-    const row = await addInventoryItem(input.campaignId, {
-      kind: item.kind,
-      itemId: item.itemId,
-      ...got,
-      stack: stacksInInventory(item.kind),
-    });
-    if (form) what = ammoCount(item.itemId, form, got.quantity);
-    if (item.kind === "armor") await putOn(full, row.id, item.itemId);
-    await updateCampaignVitals(input.campaignId, { eurobucks: eurobucks - cost });
-  }
-
-  await rememberRegular(input.campaignId, full.flags, vendor.id);
-  await appendCampaignEvent({
-    campaign_id: input.campaignId,
-    type: PURCHASE_EVENT,
-    summary:
-      `Bought ${what} for ${cost}eb at ` +
-      `${vendor.label.toLowerCase()}` +
-      (saved > 0 ? `, ${saved}eb off the asking price.` : ".") +
-      (stock.key === "reach" ? " Sourced on Reach." : ""),
-    data: {
-      ...purchaseEventData({
-        vendorId: vendor.id,
-        kind: item.kind,
-        itemId: item.itemId,
-        quantity: allowed,
-        cost,
-        saved,
-        stockKey: stock.key,
-        day,
-      }),
-      slot: slotFor(item.kind, item.itemId),
-    } as unknown as Json,
-  });
-
-  if (held) {
-    await appendCampaignEvent({
-      campaign_id: input.campaignId,
-      type: HOLD_ENDED_EVENT,
-      summary: `Collected ${held.name} from ${held.vendorLabel}.`,
-      data: { vendorId: held.vendorId, itemId: held.itemId, reason: "bought" } as unknown as Json,
-    });
-  }
-
-  // Hot goods: the people it was taken from hear who bought it. The shelf said
-  // so before the money moved, so this is a price the player chose to pay.
-  const hot = item.layer === "find" ? readGadget(item.itemId)?.provenance : null;
-  if (hot?.kind === "hot") {
-    await applyPressure(
-      input.campaignId,
-      [{ observation: "seen", factionId: hot.factionId as FactionId }],
-      { districtKey: vendor.place ? (districtOfPlace(vendor.place)?.key ?? null) : null },
-    );
-  }
-
-  return { ok: true, spent: cost, quantity: allowed, what, stockKey: stock.key, saved };
+  const out = await checkout(input, false);
+  if (!out.ok) return out;
+  const { cost: spent, quantity, what, stockKey, saved } = out.quote;
+  return { ok: true, spent, quantity, what, stockKey, saved };
 }
 
-/**
- * You put armor on when you buy it. Only worn armor gives SP, and asking the
- * player to find a second button before their new vest does anything is how a
- * purchase silently fails to matter. One piece per location: the old one comes
- * off, because you cannot wear two vests and the best-of rule would otherwise
- * hand out free protection that carries none of armor's REF penalty.
- */
-async function putOn(full: FullCampaign, rowId: string, itemId: string): Promise<void> {
-  const slot = slotFor("armor", itemId);
-  for (const worn of full.inventory) {
-    if (worn.id !== rowId && worn.equipped && worn.slot === slot) {
-      await setInventoryEquipped(worn.id, false);
+export async function placeHold(input: Omit<PurchaseInput, "quantity">): Promise<HoldOutcome> {
+  const out = await checkout({ ...input, quantity: 1 }, true);
+  if (!out.ok) return out;
+  return { ok: true, hold: out.quote.hold! };
+}
+
+async function checkout(
+  input: PurchaseInput,
+  holding: boolean,
+): Promise<Rejected | { ok: true; quote: ShopQuote }> {
+  const { campaignId, itemId, kind, expected } = input;
+  const vendor = getVendor(input.vendorId);
+  const request = input.requestId ?? crypto.randomUUID();
+  const visit = input.visitId ?? request;
+  const [full, context, places] = await Promise.all([
+    getCampaign(campaignId),
+    loadShopContext(campaignId),
+    loadPlaceStates(campaignId),
+  ]);
+  if (!full?.vitals) return refuse("Campaign not found.", "no_campaign");
+  const { campaign, inventory, flags } = full;
+  const { location_key, day, minute, phase, housing_id, home_place_key } = campaign;
+  const cash = full.vitals.eurobucks;
+  const place = vendor.place ?? null;
+  if (place && standingAt(campaign) !== place)
+    return refuse(`You are not at ${vendor.label}.`, "not_here");
+  if (
+    place &&
+    (hasFlag(places[place] ?? startingState(place), "shut") ||
+      shopBarred(context.events, place, day))
+  ) {
+    return refuse(`${vendor.label} isn't serving you today.`, "closed");
+  }
+  const character =
+    kind === "home" || input.isFixer ? await getCharacter(campaign.character_id) : null;
+  const role = character && liveRoleAbility(character);
+  const { shelf, restockIn, knowsYou, hold } = shopShelf({
+    vendor,
+    campaignId,
+    day,
+    eurobucks: cash,
+    context: { ...context, flags, places },
+    operatorRank: role?.info.abilityId === "operator" ? role.rank : 0,
+  });
+  if (holding) {
+    if (!knowsYou) return refuse(`${vendor.label} does not hold things for strangers.`);
+    if (hold) return refuse("Somebody is already holding something for you.");
+  }
+  const item = shelf.find((i) => i.kind === kind && i.itemId === itemId);
+  if (!item) {
+    if (looksLikeGadget(itemId))
+      return refuse(`${vendor.label} has nothing like that this week.`, "out");
+    if (!shelfFor(vendor).some((i) => i.kind === kind && i.itemId === itemId))
+      return refuse(vendor.refusal, "not_dealt");
+    return refuse(`${vendor.label} does not bring that out for just anybody.`, "back_room");
+  }
+  if (!item.available) {
+    if (item.roll) await logOpenOracle(campaignId, item.roll);
+    const when = restockIn === 1 ? "tomorrow" : `in ${restockIn} days`;
+    const why =
+      item.key === "sold_out" ? "you have bought all they had this week" : "not in this week";
+    return refuse(`${vendor.label}: ${why}. They restock ${when}.`, item.key);
+  }
+  if (holding && item.layer === "staple") return refuse("That is not something they will put by.");
+  const charged = context.events.some(
+    (e) =>
+      e.type === PURCHASE_EVENT &&
+      (e.data as { visit?: string })?.visit === visit &&
+      (e.data as { vendorId?: string })?.vendorId === vendor.id,
+  );
+  const quote = shopQuote(
+    vendor,
+    item,
+    { day, cash, charged, inventory },
+    { ...input, hold: holding },
+  );
+  if (expected && JSON.stringify(quote) !== JSON.stringify(expected)) return refuse(CHANGED_DEAL);
+  const { cost, quantity, what, saved, stockKey, got, pickup, slot } = quote;
+  if (quote.after < 0) return refuse(`That is ${cost}eb and you have ${cash}eb.`, stockKey);
+  const deposit = quote.hold;
+  const deal: ShopDeal = {
+    campaign: campaignId,
+    request,
+    visit,
+    place,
+    quote,
+    before: {
+      location_key,
+      day,
+      minute,
+      phase,
+      housing_id,
+      home_place_key,
+      cash,
+      regulars: flagValue(flags, REGULARS_FLAG),
+      seq: context.events.reduce(
+        (last, e) =>
+          e.type === SHOP_SEEN_EVENT || e.type === SHOP_INTERESTS_EVENT
+            ? last
+            : Math.max(last, e.seq ?? 0),
+        0,
+      ),
+    },
+    after: advanceClock({ day, minute }, quote.minutes),
+    receipt: deposit
+      ? {
+          type: HOLD_PLACED_EVENT,
+          data: deposit as unknown as Json,
+          summary: `${vendor.label} is holding ${item.name} through day ${deposit.until}. ${cost}eb down, ${heldBalance(deposit)}eb to pay.`,
+        }
+      : {
+          type: PURCHASE_EVENT,
+          summary:
+            `Bought ${what} for ${cost}eb at ${vendor.label}` +
+            (saved > 0 ? `, ${saved}eb off the asking price.` : ".") +
+            (stockKey === "reach" ? " Sourced on Reach." : ""),
+          data: {
+            ...purchaseEventData({
+              vendorId: vendor.id,
+              kind,
+              itemId,
+              quantity,
+              cost,
+              saved,
+              stockKey,
+              day,
+            }),
+            slot,
+            visit,
+            minutes: quote.minutes,
+            ...(got.form && { form: got.form }),
+          } as Json,
+        },
+    events: [],
+  };
+  if (kind === "home") {
+    const sent = character && sendHome(full, character, itemId, cost, request);
+    if (!sent || !sent.ok)
+      return refuse(
+        sent && sent.reason !== "no_home"
+          ? "Finish settling up at home first."
+          : "You'd need a place of your own to put it in.",
+        "no_home",
+      );
+    deal.before.room = flagValue(flags, HOME_ROOM_FLAG);
+    if (!holding) deal.room = sent.kept as unknown as Json;
+  } else if (!holding && stacksInInventory(kind)) {
+    const row = inventory.find((r) =>
+      sameStack(r, { kind, item_id: itemId, notes: got.notes ?? null }),
+    );
+    if (row)
+      deal.stack = { id: row.id, before: row.quantity, quantity: row.quantity + got.quantity };
+  }
+  if (!holding) {
+    if (!knowsYou) deal.regulars = [...regularsFrom(flags), vendor.id];
+    if (item.roll) deal.events.push(openOracleEntry(item.roll));
+    if (pickup)
+      deal.events.push({
+        type: HOLD_ENDED_EVENT,
+        summary: `Collected ${pickup.name} from ${pickup.vendorLabel}.`,
+        data: { vendorId: vendor.id, itemId, reason: "bought" },
+      });
+    if (quote.hot) {
+      const pressure = await pressurePlan(
+        campaignId,
+        [{ observation: "seen", factionId: quote.hot as FactionId }],
+        place ? districtOfPlace(place)?.key : null,
+      );
+      deal.clocks = pressure.clocks;
+      deal.factions = pressure.factions;
+      if (pressure.event) deal.events.push(pressure.event);
     }
   }
-  await setInventoryEquipped(rowId, true);
+  const result = await commitShopDeal(deal);
+  if (result === "unavailable")
+    return refuse("The counter is awaiting an update. Your money is safe.", "unavailable");
+  return result === "saved" ? { ok: true, quote } : refuse(CHANGED_DEAL);
 }
 
 // ---------------------------------------------------------------------------
@@ -980,25 +893,6 @@ export async function recordHaggle(input: {
       approachId: input.approachId ?? null,
     }) as unknown as Json,
   });
-}
-
-/**
- * Spend the time the visit took.
- *
- * Charged once per visit rather than per item, because the evening goes on
- * whether you buy one box of rounds or six. Reads the clock it is about to
- * move: advancing from a snapshot could rewind time a Life turn already spent.
- */
-export async function spendVisit(campaignId: string, vendorId: string): Promise<GameClock | null> {
-  const vendor = getVendor(vendorId);
-  const full = await getCampaign(campaignId);
-  if (!full) return null;
-  const after = advanceClock(
-    { day: full.campaign.day, minute: full.campaign.minute },
-    vendor.minutes,
-  );
-  await setCampaignClock(campaignId, after);
-  return after;
 }
 
 // ---------------------------------------------------------------------------

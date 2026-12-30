@@ -19,6 +19,9 @@ import {
   readGadget,
   shopsAt,
   shopStock,
+  shopQuote,
+  type ShopQuote,
+  type QuoteOptions,
   type Hold,
   HAGGLE_PITCH_MODIFIER,
   haggleRead,
@@ -199,7 +202,24 @@ export function ShopReview() {
     knowsYou: known,
     interests,
     setInterests,
-    placeHold: (item: StockedItem) => say(`They will hold ${item.name}.`),
+    payment: {
+      charged: false,
+      retry: null,
+      saving: false,
+      pending: null,
+      end: () => {},
+      quote: (item: StockedItem, options: QuoteOptions = {}) =>
+        shopQuote(
+          vendor,
+          item,
+          { day: DAY, cash: eurobucks, charged: false, inventory: KIT },
+          options,
+        ),
+      submit: async (quote: ShopQuote) => {
+        say(quote.hold ? `They will hold ${quote.what}.` : `Bought ${quote.what}.`);
+        return true;
+      },
+    },
     callOffHold: () => say("Back on the shelf."),
     word: known
       ? [
@@ -219,7 +239,6 @@ export function ShopReview() {
         : row.id === "r3"
           ? "used 2 times."
           : null,
-    buy: (item: StockedItem) => say(`Bought ${item.name}.`),
     reload: () => say("Loaded."),
     reloadable: [],
     spareRounds: 0,

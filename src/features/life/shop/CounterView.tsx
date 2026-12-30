@@ -15,17 +15,18 @@ import { ArrowLeft, ChevronDown, DoorClosed, MapPin, Phone, Store, X } from "luc
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
-  HOLD_DAYS,
+  heldBalance,
+  formatDuration,
+  getFaction,
+  type FactionId,
   MAX_SHOP_INTERESTS,
   SHOP_INTEREST_IDS,
-  ammoCount,
   ammoForms,
   ammoPerPrice,
   catalogItem,
   getArmor,
   getGear,
   getWeapon,
-  holdDeposit,
   interestLabel,
   shopGreeting,
   stacksInInventory,
@@ -327,7 +328,7 @@ function YourDealings({ shop }: { shop: ShopController }) {
               <span className="text-sm">
                 <b>{hold.name}</b> at {hold.vendorLabel} · until day {hold.until} ·{" "}
                 <span className="num">{hold.deposit}eb</span> down,{" "}
-                <span className="num">{Math.max(0, hold.price - hold.deposit)}eb</span> to pay
+                <span className="num">{heldBalance(hold)}eb</span> to pay
               </span>
               <button
                 type="button"
@@ -714,6 +715,18 @@ function RangeChart({ bands }: { bands: RangeBand[] }) {
   );
 }
 
+function ReceiptCheck({ shop }: { shop: ShopController }) {
+  const { pending, retry, saving } = shop.payment;
+  return retry && pending ? (
+    <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-amber">
+      {pending.what} · {pending.cost}eb unconfirmed.
+      <Button disabled={saving} onClick={retry}>
+        Check and retry same payment
+      </Button>
+    </div>
+  ) : null;
+}
+
 function ItemDetail({
   shop,
   item,
@@ -733,7 +746,17 @@ function ItemDetail({
   const mark = stockMark(item);
   const stackable = stacksInInventory(item.kind as never) && item.layer !== "find";
   const most = item.left ?? 99;
-  const total = item.price * (stackable ? quantity : 1);
+  const [wear, setWear] = useState<boolean | undefined>(undefined);
+  const quote = shop.payment.quote(item, {
+    quantity: stackable ? quantity : 1,
+    ...(form && { form }),
+    ...(wear !== undefined && { wear }),
+  });
+  const reserve = shop.payment.quote(item, { hold: true });
+  const total = quote.cost;
+  const pay = async (deal: typeof quote) => {
+    if (await shop.payment.submit(deal)) onBack();
+  };
   const canHold =
     shop.knowsYou && !shop.hold && item.available && item.layer !== "staple" && item.key !== "held";
   const printed = card ? null : printedText(item.kind, item.itemId);
@@ -862,13 +885,40 @@ function ItemDetail({
                 </Button>
               </div>
             )}
+            {quote.worn.length > 0 && (
+              <label className="flex basis-full items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={quote.equip}
+                  onChange={(e) => setWear(e.target.checked)}
+                />
+                Wear now and pack {quote.worn.map((w) => w.name).join(", ")}
+              </label>
+            )}
+            {item.available && (
+              <p className="basis-full text-sm text-text-muted">
+                {shop.vendor.label} · {quote.what} ·{" "}
+                {quote.minutes ? formatDuration(quote.minutes) + " this visit" : "Visit paid"}
+                {quote.pickup && (
+                  <span className="block text-success">
+                    {quote.pickup.price}eb agreed · {quote.pickup.deposit}eb paid · through day{" "}
+                    {quote.pickup.until}
+                  </span>
+                )}
+                {quote.hot && (
+                  <span className="block text-danger">
+                    {getFaction(quote.hot as FactionId).name} will hear who bought it.
+                  </span>
+                )}
+              </p>
+            )}
             {item.available ? (
               <Button
                 className="num"
                 disabled={shop.busy || total > shop.eurobucks || (!!piece && !space)}
-                onClick={() => shop.buy(item, quantity, form)}
+                onClick={() => void pay(quote)}
               >
-                Buy · {total}eb
+                {quote.pickup ? "Collect" : "Buy"} · {total}eb
               </Button>
             ) : (
               <span className="border border-dashed border-hairline px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
@@ -876,30 +926,40 @@ function ItemDetail({
                 {restock && !piece ? ` · ${restock}` : ""}
               </span>
             )}
-            {canHold && (
-              <Button
-                variant="outline"
-                disabled={shop.busy || holdDeposit(item.price) > shop.eurobucks}
-                title={`They keep it ${HOLD_DAYS} days at this price. Let it lapse and they keep the deposit.`}
-                onClick={() => shop.placeHold(item)}
-              >
-                Hold · {holdDeposit(item.price)}eb down
-              </Button>
-            )}
             {item.available && (
               <p
                 className={cn(
                   "num basis-full text-xs",
-                  total > shop.eurobucks ? "text-danger" : "text-text-muted",
+                  quote.after < 0 ? "text-danger" : "text-text-muted",
                 )}
               >
-                {total > shop.eurobucks
-                  ? `You have ${shop.eurobucks}eb: ${total - shop.eurobucks}eb short.`
-                  : (form
-                      ? `${ammoCount(item.itemId, form, quantity * ammoPerPrice(form))}. `
-                      : "") + `You have ${shop.eurobucks}eb · ${shop.eurobucks - total}eb after.`}
+                {quote.after < 0
+                  ? `You have ${shop.eurobucks}eb · ${-quote.after}eb short.`
+                  : `You have ${shop.eurobucks}eb · ${quote.after}eb after.`}
               </p>
             )}
+            {canHold && reserve.hold && (
+              <div className="flex basis-full items-center gap-3 border-t border-hairline pt-3">
+                <Button
+                  variant="outline"
+                  disabled={shop.busy || reserve.after < 0 || (!!piece && !space)}
+                  onClick={() => void pay(reserve)}
+                >
+                  Hold · {reserve.cost}eb down
+                </Button>
+                <p className="text-xs text-text-muted">
+                  {heldBalance(reserve.hold)}eb due through day {reserve.hold.until}.
+                  {reserve.after >= 0 && ` ${reserve.after}eb left. `}Cancel or miss it and they
+                  keep your deposit.
+                </p>
+              </div>
+            )}
+            {shop.message?.tone === "refused" && (
+              <p role="status" className="basis-full text-sm text-danger">
+                {shop.message.text}
+              </p>
+            )}
+            <ReceiptCheck shop={shop} />
           </div>
         </div>
       </div>
@@ -1046,6 +1106,7 @@ export function CounterView({
 
   return (
     <div className="flex flex-col gap-4">
+      <ReceiptCheck shop={shop} />
       {away ? (
         <>
           <header className="flex items-center justify-between border-b border-hairline pb-2">

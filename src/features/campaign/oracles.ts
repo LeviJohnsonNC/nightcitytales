@@ -123,13 +123,16 @@ export function pendingQuestionFrom(flags: CampaignFlag[]): string | null {
 
 /** The ledger line for a roll the player is allowed to watch. */
 export async function logOpenOracle(campaignId: string, result: OracleResult): Promise<void> {
-  await appendCampaignEvent({
-    campaign_id: campaignId,
+  await appendCampaignEvent({ campaign_id: campaignId, ...openOracleEntry(result) });
+}
+
+export function openOracleEntry(result: OracleResult) {
+  return {
     type: "oracle_roll",
     summary: describeOracle(result),
     roll: result.roll as unknown as Json,
     data: { table: result.tableId, key: result.key } as unknown as Json,
-  });
+  };
 }
 
 /**

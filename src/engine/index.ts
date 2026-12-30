@@ -91,6 +91,7 @@ export * from "./opening";
 export * from "./oracle";
 export * from "./vendors";
 export * from "./shopStock";
+export * from "./shopQuote";
 export * from "./gadgets";
 export * from "./shopSupply";
 export * from "./merchantTies";

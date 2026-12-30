@@ -3,7 +3,15 @@
  * /src/lib/backend, this is the only layer allowed to touch the Cloud client;
  * features and components call these functions, never the client directly.
  */
-import { type LifeIncome, sameStack, slotFor, vitalsWith, type ItemKind } from "@/engine";
+import type { ClockUpsert, FactionUpsert } from "./life";
+import {
+  type ShopQuote,
+  type LifeIncome,
+  sameStack,
+  slotFor,
+  vitalsWith,
+  type ItemKind,
+} from "@/engine";
 import { backendClient } from "./client";
 import type {
   Campaign,
@@ -735,4 +743,50 @@ export async function listCampaignEvents(
     .limit(Math.max(1, Math.trunc(limit)));
   const rows = unwrap(res) ?? [];
   return rows.reverse();
+}
+
+/** Shop and pressure rules are already resolved. PostgreSQL compares the facts
+ * read by the planner and writes these rows under a single campaign lock. */
+export type ShopDeal = {
+  campaign: string;
+  request: string;
+  visit: string;
+  place: string | null;
+  before: Pick<
+    Campaign,
+    "location_key" | "day" | "minute" | "phase" | "housing_id" | "home_place_key"
+  > & {
+    cash: number;
+    seq: number;
+    regulars: Json | null;
+    room?: Json | null;
+  };
+  quote: ShopQuote;
+  after: { day: number; minute: number };
+  receipt: { type: string; data: Json; summary: string };
+  regulars?: string[];
+  stack?: { id: string; before: number; quantity: number };
+  room?: Json;
+  clocks?: (ClockUpsert & { before: number | null })[];
+  factions?: (FactionUpsert & { before: number | null })[];
+  events: Pick<CampaignEventInsert, "type" | "summary" | "data" | "roll">[];
+};
+
+export async function commitShopDeal(plan: ShopDeal): Promise<"saved" | "changed" | "unavailable"> {
+  const res = await backendClient.rpc("apply_shop_deal", { payload: plan as unknown as Json });
+  if (res.error?.code === "PGRST202") return "unavailable";
+  return unwrap(res) ? "saved" : "changed";
+}
+
+/** Also works when the original receipt has left the shelf's history window. */
+export async function shopReceipt(campaignId: string, requestId: string) {
+  const res = await backendClient
+    .from("campaign_events")
+    .select("type,summary,data")
+    .eq("campaign_id", campaignId)
+    .eq("id", requestId)
+    .in("type", ["purchase", "hold_placed"])
+    .maybeSingle();
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
 }

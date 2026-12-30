@@ -10,7 +10,7 @@
  * drawer, so browsing is free and going somewhere is not. Looking through a
  * catalog is not an errand; coming home with something is.
  */
-import { refusedService } from "./gm/tonight";
+import { useCheckout } from "./shop/useCheckout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -26,14 +26,13 @@ import {
   type RangeBand,
   type StatKey,
   hagglePercent,
-  haggledPrice,
+  shopBarred,
+  hasFlag,
   haggleOn,
   FIXER_VENDOR,
   getVendor,
   shopsAt,
   spareRounds,
-  type AmmoForm,
-  type ItemKind,
   type Vendor,
 } from "@/engine";
 import {
@@ -42,9 +41,7 @@ import {
   type HaggleOutcome,
   kitRecord,
   loadShopContext,
-  purchase,
   callOffHold,
-  placeHold,
   recordShopSeen,
   setShopInterests,
   wordAround,
@@ -53,8 +50,6 @@ import {
   shopShelf,
   reloadWeapon,
   reloadableWeapons,
-  spendVisit,
-  type StockedItem,
 } from "@/features/campaign/shopping";
 import { standingAt } from "@/features/campaign/favours";
 import { actorFor } from "@/features/play/playModel";
@@ -65,8 +60,6 @@ import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { keeperImage } from "./shop/keeperArt";
 import { piecesFrom, spaceFor, type Space } from "@/engine/homeRoom";
 import type { LifeBundle } from "./lifeOps";
-
-type Buying = { item: StockedItem; quantity: number; form?: AmmoForm };
 
 export type ShopMessage = { tone: "bought" | "refused"; text: string };
 
@@ -133,8 +126,6 @@ export function useShop(
   const [lastHaggle, setLastHaggle] = useState<HaggleScene | null>(null);
   /** True once the player chose to call the fixer from somewhere that sells nothing. */
   const [fixerChosen, setFixerChosen] = useState(initialVendorId === FIXER_VENDOR.id);
-  /** True once this visit has cost the character part of their evening. */
-  const [visitCharged, setVisitCharged] = useState(false);
   /**
    * The argument just rolled here, until the ledger has caught up with it.
    *
@@ -154,7 +145,9 @@ export function useShop(
   // Anywhere that is not a shop that is the fixer alone: the rest is a trip away.
   const stood = bundle ? standingAt(bundle.campaign) : null;
   // Somebody who backed down from a fight in there is not served again before tomorrow.
-  const refused = refusedService(context.data?.events ?? [], stood, bundle?.campaign.day ?? 1);
+  const refused =
+    shopBarred(context.data?.events ?? [], stood, bundle?.campaign.day ?? 1) ||
+    !!(stood && hasFlag(bundle?.places[stood], "shut"));
   const vendors = useMemo(
     () => [...(refused ? [] : shopsAt(stood)), FIXER_VENDOR],
     [stood, refused],
@@ -182,7 +175,7 @@ export function useShop(
   const discount = haggled?.won ? haggled.percent : 0;
   const view = useMemo(() => {
     if (!bundle || !context.data) return null;
-    const read = shopShelf({
+    return shopShelf({
       vendor,
       campaignId: bundle.campaign.id,
       day,
@@ -190,14 +183,7 @@ export function useShop(
       context: { ...context.data, places: bundle.places },
       operatorRank,
     });
-    // A won argument changes the price on everything the shelf shows.
-    const priced = (items: StockedItem[]) =>
-      items.map((item) => {
-        const price = haggledPrice(item.price, item.key === "last_one" ? 0 : discount);
-        return { ...item, price, affordable: price <= eurobucks };
-      });
-    return { ...read, shelf: priced(read.shelf), fresh: priced(read.fresh) };
-  }, [bundle, context.data, vendor, day, eurobucks, operatorRank, discount]);
+  }, [bundle, context.data, vendor, day, eurobucks, operatorRank]);
 
   // Write down that this shelf was looked at, once per seller per stock week.
   const marked = useRef(new Set<string>());
@@ -218,56 +204,15 @@ export function useShop(
       .catch(() => marked.current.delete(key));
   }, [open, bundle, view?.firstLookThisWeek, vendor, day, queryClient, context.data?.flags]);
 
-  const invalidate = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ["life", bundle?.campaign.id] });
-    void queryClient.invalidateQueries({ queryKey: ["play", bundle?.campaign.id] });
-    void queryClient.invalidateQueries({ queryKey: ["shop", bundle?.campaign.id] });
-  }, [queryClient, bundle?.campaign.id]);
+  const invalidate = useCallback(async () => {
+    await Promise.all(
+      ["life", "play", "shop"].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key, campaignId] }),
+      ),
+    );
+  }, [queryClient, campaignId]);
 
-  const buy = useMutation({
-    mutationFn: async ({ item, quantity, form }: Buying) => {
-      if (!bundle) throw new Error("Still loading.");
-      const outcome = await purchase({
-        campaignId: bundle.campaign.id,
-        vendorId: vendor.id,
-        kind: item.kind as ItemKind,
-        itemId: item.itemId,
-        quantity,
-        ...(form && { form }),
-        isFixer,
-        operatorRank,
-      });
-      // The evening goes whether you buy one box of rounds or six, so the time
-      // is charged once — and only once something actually happened.
-      if (outcome.ok && !visitCharged) {
-        await spendVisit(bundle.campaign.id, vendor.id);
-        setVisitCharged(true);
-      }
-      return outcome;
-    },
-    onSuccess: (outcome, { item }) => {
-      setMessage(
-        outcome.ok
-          ? {
-              tone: "bought",
-              text:
-                `${outcome.what} — ` +
-                `${outcome.spent}eb` +
-                (outcome.saved > 0 ? `, ${outcome.saved}eb off` : "") +
-                (outcome.stockKey === "reach" ? ", sourced on Reach" : "") +
-                (item.kind === "home" ? ". It's in a box by your door." : "."),
-            }
-          : { tone: "refused", text: outcome.reason },
-      );
-      invalidate();
-    },
-    // The purchase may have committed before the visit's time failed to, so a
-    // failure still refreshes: a stale balance would say nothing was bought.
-    onError: (error: Error) => {
-      setMessage({ tone: "refused", text: error.message });
-      invalidate();
-    },
-  });
+  const payment = useCheckout(bundle, vendor, isFixer, setMessage, invalidate);
 
   // A haggle is rolled on screen, die in hand, like every other check, and
   // written the moment it is rolled: the day's one try here is spent by rolling,
@@ -391,30 +336,6 @@ export function useShop(
       context.data ? kitRecord(context.data, row, name) : null,
     [context.data],
   );
-
-  const holdOne = useMutation({
-    mutationFn: async (item: StockedItem) => {
-      if (!bundle) throw new Error("Still loading.");
-      return placeHold({
-        campaignId: bundle.campaign.id,
-        vendorId: vendor.id,
-        kind: item.kind,
-        itemId: item.itemId,
-      });
-    },
-    onSuccess: (outcome) => {
-      setMessage(
-        outcome.ok
-          ? {
-              tone: "bought",
-              text: `They will hold ${outcome.hold.name} until day ${outcome.hold.until}. ${outcome.hold.deposit}eb down.`,
-            }
-          : { tone: "refused", text: outcome.reason },
-      );
-      invalidate();
-    },
-    onError: (error: Error) => setMessage({ tone: "refused", text: error.message }),
-  });
 
   const callOff = useMutation({
     mutationFn: async (hold: Hold) => {
@@ -543,11 +464,11 @@ export function useShop(
     message,
     clearMessage: () => setMessage(null),
     busy:
-      buy.isPending ||
+      payment.saving ||
+      !!payment.pending ||
       reload.isPending ||
       recordArgument.isPending ||
       sellOne.isPending ||
-      holdOne.isPending ||
       callOff.isPending ||
       askAround.isPending,
     /** The one thing held for the character anywhere, if any. */
@@ -557,7 +478,7 @@ export function useShop(
     /** What the character asked sellers who know them to keep an eye out for. */
     interests: view?.interests ?? [],
     setInterests: (needs: string[]) => askAround.mutate(needs),
-    placeHold: (item: StockedItem) => holdOne.mutate(item),
+    payment,
     callOffHold: (hold: Hold) => callOff.mutate(hold),
     /** What sellers who know the character set aside elsewhere this week. */
     word,
@@ -574,15 +495,13 @@ export function useShop(
     /** What in the kit this seller would buy, and for how much. */
     offers: bundle ? sellOffers(vendor, bundle.inventory) : [],
     sell: (inventoryId: string) => sellOne.mutate(inventoryId),
-    buy: (item: StockedItem, quantity: number, form?: AmmoForm) =>
-      buy.mutate({ item, quantity, ...(form && { form }) }),
     reload: (weaponRowId: string) => reload.mutate(weaponRowId),
     reloadable: bundle ? reloadableWeapons(bundle.inventory) : [],
     spareRounds: bundle ? spareRounds(bundle.inventory) : 0,
     /** Reset when the drawer closes, so the next trip out costs its own time. */
     endVisit: () => {
       setFixerChosen(false);
-      setVisitCharged(false);
+      payment.end();
       setHaggled(null);
       setMessage(null);
     },
