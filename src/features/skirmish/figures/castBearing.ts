@@ -3,7 +3,8 @@
 import { chance } from "@/engine/outdoorScene";
 import type { CharacterId, PersonId } from "@/engine/skirmish";
 import type { Look } from "../skirmishCast";
-import { bearing, HABITS, type Bearing } from "./bearing";
+import { resident } from "@/features/likeness/models/residents";
+import { bearing, beltAllowance, HABITS, type Bearing } from "./bearing";
 import type { Manner } from "./moves";
 
 const habits: Record<Exclude<PersonId, "magpie">, CharacterId> = {
@@ -83,6 +84,8 @@ export function castBearing(look: Look, manner: Manner, id = "", visitor?: Chara
   const identity = (signature ?? sitter?.portrait ?? wear) + "/" + id;
   p.offset = chance(seed, "pause/" + identity) * 14.2;
   p.tempo = 0.91 + chance(seed, "pulse/" + identity) * 0.18;
+  const build = resident(look)?.[2]?.build;
+  if (build) p.waist = beltAllowance(build, look.build === "w");
   if (!kit) {
     p.coat =
       wear === "longcoat" ||

@@ -12,9 +12,13 @@ import type { CastId, Look } from "@/features/skirmish/skirmishCast";
 
 /** Clothes, gestures and weight belong to the wearer. A stock character
  * and a saved face from the same source do not borrow one another's pose. */
-export type Presence = CastId | "personal" | "visitor";
+export type Presence = CastId | "personal" | "visitor" | "bartender" | "shopkeeper" | "evening";
 export function presenceOf(look: Look): Presence {
-  return look.likeness || look.style ? "personal" : (look.signature ?? "visitor");
+  if (look.likeness || look.style) return "personal";
+  if (look.signature) return look.signature;
+  if (look.wear === "bartender" || look.wear === "shopkeeper" || look.wear === "evening")
+    return look.wear;
+  return "visitor";
 }
 
 /** Lead a standing pivot with the eyes until the walking gait takes over. */
@@ -119,10 +123,15 @@ function freeArm(
     : (spec.woman ? 0.253 : 0.246) + pad + 0.97 * width + (right ? 0 : 0.005);
   const x = Math.max(clearance - side * (joint[0] - row[AT.hip]!), 0.027 + pad);
   const y = (right ? 0.091 : 0.061) + 0.032 * p.load + side * drift;
-  const length = (p.mood === "restless" ? 0.52 : 0.529) - 0.009 * p.load;
+  // A free hand can hang lower, with the elbow closer to the ribs.
+  const hang = kit || p.coat || p.load ? 0 : 1;
+  const length = (p.mood === "restless" ? 0.52 : 0.529) - 0.009 * p.load + 0.007 * hang;
   const drop = Math.sqrt(length ** 2 - x ** 2 - y ** 2);
   row.set([joint[0] + side * x, joint[1] + y, joint[2] - drop - 0.006], right ? AT.right : AT.left);
-  row.set([side * (0.49 + 0.11 * p.load), -1, -0.3], right ? AT.rightElbow : AT.leftElbow);
+  row.set(
+    [side * (0.49 + 0.11 * p.load - 0.16 * hang), -1, -0.3],
+    right ? AT.rightElbow : AT.leftElbow,
+  );
 }
 
 /** Chest contacts follow the jacket through glances. Measure both the
@@ -274,7 +283,8 @@ export function fittedRest(
   }
   if (p.coat || load || p.injury) return;
   const kit = p.beltRig || p.toolRoll;
-  const ease = (p.waist ?? 0) * 0.69;
+  const width = p.waist ?? 0;
+  const ease = width * (width > 0 ? 0.53 : 0.69);
   // The belt circles the pelvis, 107 mm above the hip joint. Place
   // the cuff above its edge. The thumb rests on the band while the
   // fingertips follow the diagonal opening of the trouser pocket.
@@ -283,9 +293,28 @@ export function fittedRest(
     const edge: V = [side * (x + ease), y + ease, z];
     row[AT.pocket] = side * (1 - gesture);
     row.set(at(belt, edge), side > 0 ? AT.right : AT.left);
-    row.set(elbow, side > 0 ? AT.rightElbow : AT.leftElbow);
+    // Send the elbow back before out. The tool roll needs more room.
+    const flare = id === "tech" ? 1 : 0.56 + 2.7 * width;
+    row.set([elbow[0] * flare, elbow[1], elbow[2]], side > 0 ? AT.rightElbow : AT.leftElbow);
   }
-  if (!kit && id === "media") {
+  // A dress or an apron covers the pocket. Keep the hands on the
+  // clothes that are actually there. Vary the height of the contact.
+  if (!kit && id === "bartender") {
+    const fore = 0.185 + ease * 1.25;
+    fastener(row, chest, "left", [-0.034, fore + 0.067, -0.236], [-0.63, -0.55, -0.85]);
+    fastener(row, chest, "right", [0.076, fore, -0.22], [0.54, -0.39, -1]);
+    row[AT.cuffs] = row[AT.cuffs + 1] = 1 - gesture;
+    row.set([-0.82, -0.56, -0.28], AT.aim);
+  } else if (!kit && id === "shopkeeper") {
+    fastener(row, chest, "left", [-0.096, 0.168 + ease, -0.107], [-0.44, -0.45, -1]);
+    row[AT.cuffs + 1] = 1 - gesture;
+  } else if (!kit && id === "evening") {
+    fastener(row, chest, "left", [-0.172, 0.11 + ease, -0.194], [-0.74, -0.85, -0.4]);
+    row[AT.cuffs + 1] = 1 - gesture;
+  } else if (!kit && id === "mercy") {
+    fastener(row, chest, "right", [0.138, 0.146, -0.042], [0.42, -0.22, -1]);
+    row[AT.cuffs] = 1 - gesture;
+  } else if (!kit && id === "media") {
     // Hook the near camera strap, above the lens and clear of the housing.
     fastener(row, chest, "right", [0.067, 0.184, -0.1 + rise * 0.0035], [0.64, -0.58, -0.81]);
     row.set([-0.448, -0.42, 0.84], AT.aim);

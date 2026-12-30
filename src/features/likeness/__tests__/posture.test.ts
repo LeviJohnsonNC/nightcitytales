@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "@/engine/skirmish";
 import { IDLE } from "@/features/home/stage/acts";
 import { at, dot, sub } from "@/features/play/people/frames";
+import { personAppearance } from "@/features/play/people/appearance";
+import { castBearing } from "@/features/skirmish/figures/castBearing";
+import { presenceOf } from "../models/stance";
 import { CAST } from "@/features/skirmish/skirmishCast";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
 import { ball, heel } from "@/features/skirmish/figures/stroll";
@@ -41,6 +44,37 @@ describe("standing on the fitted skeleton", () => {
         }
       }
   });
+  it("rests the hands above covered pockets on the actual service and evening clothes", () => {
+    const uniforms = [
+      [personAppearance({ key: "gio", name: "Gio Katz" }), "bartender", "LR"],
+      [personAppearance({ key: "ma-tsatsu", name: "Ma Tsatsu" }), "shopkeeper", "L"],
+      [personAppearance({ key: "meiling-zhou", name: "Meiling Zhou" }), "evening", "L"],
+      [CAST.mercy.look, "mercy", "R"],
+    ] as const;
+    for (const [look, expected, hands] of uniforms) {
+      const presence = presenceOf(look);
+      expect(presence).toBe(expected);
+      const rig = atHome({ ...castBearing(look, "runner"), presence }, look.build === "w");
+      expect(rig.pocket).toBe(0);
+      for (const side of ["L", "R"] as const) {
+        const { pelvis } = rig.bones;
+        const wrist = sub(rig.bones[`hand${side}`].o, pelvis.o);
+        if (hands.includes(side)) {
+          expect(dot(wrist, pelvis.z), expected + side).toBeGreaterThan(0.14);
+          const around = Math.hypot(dot(wrist, pelvis.x), dot(wrist, pelvis.y));
+          expect(around, expected + side).toBeGreaterThan(0.142);
+        }
+      }
+    }
+  });
+  it("allows for each resident's build at the belt", () => {
+    const slim = personAppearance({ key: "gio", name: "Gio Katz" });
+    const broad = personAppearance({
+      key: "marcus-tally-oyelaran",
+      name: 'Marcus "Tally" Oyelaran',
+    });
+    expect(castBearing(broad, "runner").waist!).toBeGreaterThan(castBearing(slim, "runner").waist!);
+  });
   it("keeps the Tech's cuff on the tilted belt while the upper body looks around", () => {
     for (const woman of [false, true]) {
       const rig = atHome(
@@ -56,6 +90,7 @@ describe("standing on the fitted skeleton", () => {
         const { handL, pelvis } = rig.bones;
         const height = dot(sub(handL.o, pelvis.o), pelvis.z);
         if (rig.pocket < -0.99) {
+          expect(Math.abs(rig.bones.armL.y[0])).toBeLessThan(0.42);
           min = Math.min(min, height);
           max = Math.max(max, height);
           expect(dot(sub(handL.o, pelvis.o), pelvis.x)).toBeLessThan(-0.167);

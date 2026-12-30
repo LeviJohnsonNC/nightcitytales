@@ -141,3 +141,9 @@
 - Saved the combat hands at `8d6f6743`. Reviewed the second motion draft. Close profile turns on eight builds exposed a round cap and a pinch before the biceps, most visible on the leanest arms. Fitted the sleeveless armhole to the shoulder and eased the transition down the arm to the elbow. Kept the crest and width on heavier builds.
 - Compared four angles on the eight builds with skin and with a cyberarm. Repeated 168 posed smoke renders on Chromium with two natural arms and 168 in WebKit with a cyberarm. Largest gap in 1,344 seam checks across the three model tiers was below 0.001 mm. All 373 likeness tests, types, touched lint and formatting passed.
 - Next, relax the elbow on the pocket side and review movement, then finish the comparisons and full checks.
+
+## 2026-12-30 05:26 UTC
+
+- Saved the armhole changes at `9f0bbf84`. Dropped the free elbow, angled the other elbow back and fitted cuff, pocket opening, thumb and fingertip to the wearer's waist. Jacket hems gather over the hand. Switched the bartender, shopkeeper, evening and Mercy to rests on the actual clothes.
+- Checked 415 tagged finger views of 83 wearers, 600,600 frames at rest and 655,200 frames through starts, strides and stops. The new service and waist tests passed. The wider run caught an obsolete expectation for a flat index at the pocket. Updated it to check the hooked index and seam contact. All 29 tests in that file passed on the rerun. Types, touched lint and formatting passed.
+- Next, anchor the skirt waistband through long steps, repeat the wider tests and finish the side-by-side captures and full checks.

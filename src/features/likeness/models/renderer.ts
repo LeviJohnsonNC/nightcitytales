@@ -421,6 +421,8 @@ export class Models {
           const other =
             footwear && p.name.startsWith(outfit.shoes) ? 22 : skirt && p.name === "skirt" ? 23 : 0;
           if (other) gl.uniform1i(u("trouserMap"), other);
+          const hem = pocket !== 0 && p.name.startsWith("coat-") && !outfit.parts.has("belt");
+          if (hem) gl.uniform1i(u("hem"), 1);
           const offset = outfit.rack?.docks.get(p.name);
           if (offset) gl.uniform4fv(u("dock"), offset);
           if (bound !== p.vao) gl.bindVertexArray((bound = p.vao));
@@ -431,6 +433,7 @@ export class Models {
             (falls ? p.start : p.first) * p.indexSize,
           );
           if (offset) gl.uniform4fv(u("dock"), DARK);
+          if (hem) gl.uniform1i(u("hem"), 0);
           if (other) gl.uniform1i(u("trouserMap"), 16);
         }
       }

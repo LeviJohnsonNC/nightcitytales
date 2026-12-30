@@ -49,7 +49,7 @@ export function restingWrists(bones: Bones, pocket = 0): Bones {
     if (!belt) return free;
     const pelvis = bones.pelvis;
     const fingers = unit(
-      add(mul(pelvis.z, -1), add(mul(pelvis.x, -0.253 * side), mul(pelvis.y, 0.046))),
+      add(mul(pelvis.z, -1), add(mul(pelvis.x, -0.287 * side), mul(pelvis.y, 0.104))),
     );
     const outward = add(mul(pelvis.x, 0.594 * side), mul(pelvis.y, 0.804));
     const palm = along(o, fingers, mul(cross(fingers, outward), side));

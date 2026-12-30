@@ -84,6 +84,7 @@ uniform vec4 contact;
 uniform vec2 handle;
 uniform bool fist;
 uniform float pocket;
+uniform bool hem;
 uniform bool tuck;
 uniform vec4 style;
 uniform vec2 collar;
@@ -297,6 +298,15 @@ ${fingers}
       local.x*=1.+weight*(.49*reg[2].w-.102*reg[2].z);
       local.y+=(local.y+16.)*weight*(.34*reg[2].w-.068*reg[2].z);
     }else local=fitTo(local,joints.x,n);
+  }
+  if(hem && p.z<1190. && p.x*pocket>0.){
+    // Gather the hem and its hardware over the working hand. The
+    // opposite hem and the zipper down the middle stay in place.
+    float side=sign(p.x);
+    float near=smoothstep(46.,149.,abs(p.x))*smoothstep(-83.,58.,p.y);
+    float low=1.-smoothstep(987.,1165.,p.z);
+    float pull=near*low*abs(pocket);
+    local+=vec3(-side*29.,-21.,.46*max(0.,1054.-p.z))*pull;
   }
   bool cap=flex.x==${SHOULDER_FLEX}.;
   bool limb=joints.x==${BONES.indexOf("armR")}.||joints.x==${BONES.indexOf("armL")}.

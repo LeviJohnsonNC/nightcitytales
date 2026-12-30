@@ -275,6 +275,11 @@ export type Bearing = {
   beltRig?: boolean;
   toolRoll?: boolean;
 };
+/** Offset in metres from the reference cut at the wearer's belt. */
+export function beltAllowance(build: Likeness["build"], woman: boolean) {
+  return { lean: -0.016, regular: 0, athletic: 0.012, broad: 0.034 }[build] - (woman ? 0.009 : 0);
+}
+
 export function bearing(
   role: CharacterId,
   kit?: Equipment,
@@ -299,11 +304,7 @@ export function bearing(
   return {
     role,
     ...(kit && { front: 0.001 * strapDepthMm(kit, build ? buildBulk[build] : 0) }),
-    ...(build && {
-      waist:
-        { lean: -0.016, regular: 0, athletic: 0.012, broad: 0.034 }[build] -
-        (kit?.woman ? 0.009 : 0),
-    }),
+    ...(build && { waist: beltAllowance(build, !!kit?.woman) }),
     ...(kit && (kit.deck || kit.weapons.some((w) => w.mount === "hip")) && { beltRig: true }),
     ...(kit && (kit.tools || kit.scanner) && { toolRoll: true }),
     coat: kit?.layer === "duster",
@@ -553,11 +554,11 @@ export function onGuard(
 
 /** Extension at the four knuckles, from index to little finger, right
  * hand then left. Only a hand free of equipment gets the gesture. */
-// A hanging hand curls progressively, little finger first. Leave the
-// fingers in contact with the belt flatter than those beside the thigh.
+// A hanging hand curls progressively, little finger first. At a pocket
+// the index hooks under the lip and the others follow the diagonal seam.
 const relaxed = [0.634, 0.442, 0.339, 0.265, 0.667, 0.54, 0.421, 0.353];
 const onCamera = [0.493, 0.264, 0.168, 0.084];
-const atBuckle = [0.731, 0.697, 0.675, 0.63];
+const atBuckle = [0.626, 0.772, 0.805, 0.771];
 const signs: Record<CharacterId, readonly number[]> = {
   solo: [0.73, 0.8, 0.77, 0.67, 0.38, 0.33, 0.32, 0.31],
   netrunner: [1, 0.78, 0.49, 0.26, 0.7, 0.55, 0.42, 0.34],
