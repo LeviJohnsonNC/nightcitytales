@@ -53,6 +53,7 @@ import { alsoHereAt } from "./alsoHere";
 import { roomToKeep } from "./gm/tonight";
 import { keyOf, peopleRemember, rememberScene } from "@/features/campaign/people";
 import {
+  listLatestCampaignEventsOfTypes,
   appendCampaignEvent,
   getCampaign,
   setInventoryQuantity,
@@ -146,8 +147,20 @@ function travelCard(place: NearbyPlace, kind: PlaceTag): LifeActionCard {
  * writes records which prompt and model produced the turn, and that is known at
  * the call, not in the model's answer.
  */
+/** Whether there is a job on, and nothing has gone on expenses since it started. */
+async function companyPays({ cards, story, job, campaign }: LifeBundle): Promise<boolean> {
+  if (!cards.includes("expenses") || !(story ?? job)) return false;
+  const rows = await listLatestCampaignEventsOfTypes(campaign.id, [
+    "mission_started",
+    "life_action",
+  ]);
+  const since = rows.map((r) => r.type).lastIndexOf("mission_started");
+  return !rows
+    .slice(since + 1)
+    .some((r) => (r.data as { card?: unknown } | null)?.card === "expenses");
+}
 /** A fight that has just broken out, with what their cards make of the time before it. */
-const asTheyAre = (notes: GmNotes, cards: LifeBundle["cards"]): GmNotes =>
+const asTheyAre = (notes: GmNotes, cards: LifeBundle["cards"], expenses: boolean): GmNotes =>
   notes.fight
     ? {
         ...notes,
@@ -155,6 +168,8 @@ const asTheyAre = (notes: GmNotes, cards: LifeBundle["cards"]): GmNotes =>
           ...notes.fight,
           ...(cards.includes("one_more_word") && { patient: true as const }),
           ...(cards.includes("count_them_off") && { counted: true as const }),
+          ...(cards.includes("with_the_band") && { band: true as const }),
+          ...(expenses && { expenses: true as const }),
         },
       }
     : notes;
@@ -248,6 +263,8 @@ export async function applyResponse(
       ? gm?.notes
       : carrySceneRoom(gm.notes, at, atHome, bundle.events);
 
+  const expenses = !!notes?.fight && (await companyPays(bundle));
+
   await appendCampaignEvent({
     campaign_id: campaignId,
     // Options are answered on a row of their own: the scene has not moved, and
@@ -271,7 +288,7 @@ export async function applyResponse(
       // Which prompt, at which version, asked which model — and who answered.
       // Built here rather than spelled out, per ledger.ts.
       ...turnProvenanceDataIfAny(response.provenance),
-      ...(notes ? gmNotesEventData(asTheyAre(notes, bundle.cards)) : {}),
+      ...(notes ? gmNotesEventData(asTheyAre(notes, bundle.cards, expenses)) : {}),
       ...(turn.recognition ? recognitionRecord(turn.recognition) : {}),
     } as unknown as Json,
   });
@@ -1008,6 +1025,8 @@ export async function cityNotices(
   bundle: LifeBundle,
   reports: Parameters<typeof applyPressure>[1],
   day: number,
+  /** Whether the police never hear of it. */
+  offTheBooks = false,
 ): Promise<void> {
   if (!reports.length) return;
   const campaignId = bundle.campaign.id;
@@ -1025,6 +1044,7 @@ export async function cityNotices(
     // Where it happened decides what the city hears. A district with no
     // response profile is the ordinary city; one nobody polices is not.
     districtKey: where?.districtKey ?? null,
+    offTheBooks,
   });
   await arrivePressure(campaignId, pressure, day);
 }

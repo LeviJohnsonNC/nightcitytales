@@ -204,12 +204,14 @@ export async function applyPressure(
      * Omitted, it is the ordinary city.
      */
     districtKey?: string | null;
+    /** It never went down in anybody's book, so the city's own heat does not move. */
+    offTheBooks?: boolean;
   } = {},
 ): Promise<PressureResult> {
   if (options.notAgainAfter && repeatsLastReport(reports, options.notAgainAfter)) {
     return { pressure: pressureFrom(await listClocks(campaignId)), moved: [] };
   }
-  const plan = await pressurePlan(campaignId, reports, options.districtKey);
+  const plan = await pressurePlan(campaignId, reports, options.districtKey, options.offTheBooks);
   for (const clock of plan.clocks) await upsertClock(campaignId, clock);
   for (const faction of plan.factions) await upsertFactionStanding(campaignId, faction);
   if (plan.event) {
@@ -228,9 +230,10 @@ export async function pressurePlan(
   campaignId: string,
   reports: ObservationReport[],
   districtKey?: string | null,
+  offTheBooks = false,
 ) {
   const change = applyObservations(reports, {
-    heatMultiplier: districtKey ? heatMultiplier(districtKey) : 1,
+    heatMultiplier: offTheBooks ? 0 : districtKey ? heatMultiplier(districtKey) : 1,
   });
   const clocks: (ClockUpsert & { before: number | null })[] = [];
   const factions: (FactionUpsert & { before: number | null })[] = [];

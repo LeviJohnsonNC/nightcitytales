@@ -51,6 +51,11 @@ const CARD_SAYS: Partial<Record<CardId, (whom: string) => string>> = {
   it_spreads: (whom) => `${whom} gets it too.`,
   ugly_thing: () => "whoever is nearest to it has to deal with it first.",
   from_over_here: (whom) => `you don't have to be anywhere near ${whom}.`,
+  front_row: (whom) => `${whom} got the worst of it, and is no use to anybody for a turn.`,
+  on_camera: (whom) => `${whom} isn't bleeding out in front of the whole city.`,
+  round_the_back: () => "your people know the way in that they don't.",
+  notice_period: (whom) => `${whom} has one thing left to do before they go.`,
+  get_in: () => "you're in the car.",
   heads_down: (whom) => `${whom} saw that, and isn't moving.`,
   in_the_way: (whom) => `${whom} was standing where that went.`,
   stand_clear: () => "you knew exactly how far off to be.",
@@ -294,9 +299,12 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return ["The light goes out."];
       case "backup":
         return [
-          `${COUNT[e.officers.length] ?? e.officers.length} officers come in by the ${waysIn(after).street}, on your side.`,
+          `${COUNT[e.officers.length] ?? e.officers.length} officers come in ${e.back ? "behind them" : `by the ${waysIn(after).street}`}, on your side.`,
         ];
+      case "offer":
+        return [`${who(e.targetId)} takes the money.`];
       case "paid":
+        if (e.earned) return [`${who(e.targetId)} leaves.`];
         return [`${who(e.targetId)} takes the money and leaves.`];
       case "ride":
         return [

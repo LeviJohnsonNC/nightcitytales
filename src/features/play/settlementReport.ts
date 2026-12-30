@@ -36,6 +36,8 @@ export type SettlementView = {
   approach: string | null;
   lines: SettlementLine[];
   payment: { key: string; agreed: number; paid: number } | null;
+  /** What the story of it sold for, and how many things were in it. */
+  sold: { things: number; eb: number } | null;
   /** Whether it came to a fight in Life, which was charged for the moment it was over. */
   fought: boolean;
   mechanical: JobMechanicalCost;
@@ -191,6 +193,8 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
     }
 
     const payment = bag(data["payment"]);
+    const sale = bag(data["sold"]);
+    const [things, eb] = [number(sale["things"]), number(sale["eb"])];
 
     return {
       lines,
@@ -203,6 +207,7 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
               paid: payment["paid"],
             }
           : null,
+      sold: things && eb ? { things, eb } : null,
       fought: foughtInLife(events.slice(0, i)),
       mechanical: mechanicalFrom(data["mechanical"]),
       pressure: changesFrom(data["pressure"]),

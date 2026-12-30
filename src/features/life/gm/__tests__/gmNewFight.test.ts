@@ -494,7 +494,10 @@ describe("one of the new fights", () => {
   });
 
   /** Won, with the pistol on the floor, by somebody who took ten getting there. */
-  const wonWith = async (took: CardId) => {
+  const wonWith = async (
+    took: CardId,
+    also: { over?: (s: Skirmish) => void; events?: (s: Skirmish) => SkirmishEvent[] } = {},
+  ) => {
     db.events.push({
       ...{ id: "card", campaign_id: CAMPAIGN_ID, summary: "", beat_id: null, seq: 0 },
       ...{ type: "card_taken", data: cardTakenEventData({ rank: 5, took, left: "next" }) },
@@ -509,8 +512,10 @@ describe("one of the new fights", () => {
           if (f.side === "them") Object.assign(f, { hp: 0, down: true });
         youIn(s).hp = before - 10;
         s.outcome = "won";
+        also.over?.(s);
       },
       [
+        ...(also.events?.(fight.state) ?? []),
         {
           ...{ type: "strike", id: foes(fight.state)[0]!, targetId: "you", blade: "fists" },
           ...{ tenths: 5 },
@@ -544,6 +549,48 @@ describe("one of the new fights", () => {
     ).toHaveLength(1);
   });
 
+  const shots = (s: Skirmish) =>
+    [1, 2].map(
+      () =>
+        ({
+          ...{ type: "shot", id: "you", targetId: foes(s)[0]!, gun: "heavy_pistol" },
+          ...{ odds: { tenths: 5, need: 6, shield: "none", coverId: null, metres: 4, parts: [] } },
+          impacts: [{ roll: 8, need: 6, grade: "hit", damage: 5, soaked: 0, hp: 10 }],
+        }) as never,
+    );
+  it("puts every round and grenade back, for a Nomad with more in the trunk", async () => {
+    const start = db.inventory;
+    for (const took of ["next", "in_the_trunk"] as const) {
+      db = freshDb({ location: "g6" });
+      db.inventory = structuredClone(start);
+      ground = { scene: null, fight: null };
+      await wonWith(took, {
+        events: shots,
+        over: (s) => {
+          youIn(s).loaded[0] = 0;
+          s.grenades.frag = 0;
+        },
+      });
+      const all = took === "in_the_trunk";
+      expect(has("pistol").ammo_loaded === 5).toBe(all);
+      expect(has("frags").quantity).toBe(all ? 2 : 0);
+      expect(
+        db.events.filter((e) => JSON.stringify(e.data).includes('"in_the_trunk","day')),
+      ).toHaveLength(all ? 1 : 0);
+    }
+  });
+  it("keeps the police out of it for a Lawman, who writes it up as nothing", async () => {
+    const heat = () => db.clocks.find((c) => c.clock_key === "heat")?.filled ?? 0;
+    for (const took of ["next", "paperwork"] as const) {
+      db.events = [];
+      db.clocks = [];
+      ground = { scene: null, fight: null };
+      await wonWith(took, { events: shots });
+      const filed = took === "paperwork";
+      expect(heat() > 0).toBe(!filed);
+      expect(String(packets.at(-1)!["happened"]).includes("have it down as nothing")).toBe(filed);
+    }
+  });
   it("says at the end what it came to, and on a job what losing meant", async () => {
     const fight = await begin();
     const id = (name: string) =>

@@ -34,6 +34,7 @@ import {
   enlist,
   exitsOf,
   grenadeOf,
+  holds,
   inGun,
   itemOf,
   ITEMS as ITEM_IDS,
@@ -631,30 +632,38 @@ export function usedUp(from: Pockets, now: Skirmish) {
   );
   const you = now.fighters["you"]!;
   const loads: GunLoads = {};
-  for (const [i, { id, holds, magazine }] of from.guns.entries())
-    if (magazine && holds && inGun(you, i) !== holds) loads[id] = inGun(you, i);
-  const grenades = bagged(bagOf(from.grenades)).flatMap(({ id, n }) =>
+  // There was more of all of it in the car.
+  const restocked = holds(now, "in_the_trunk");
+  if (!restocked)
+    for (const [i, { id, holds, magazine }] of from.guns.entries())
+      if (magazine && holds && inGun(you, i) !== holds) loads[id] = inGun(you, i);
+  const thrown = bagged(bagOf(from.grenades)).flatMap(({ id, n }) =>
     drawn(
       from.grenades.filter((g) => (g.kind ?? "frag") === id),
       n - (now.grenades[id] ?? 0),
     ),
   );
+  const grenades = restocked ? [] : thrown;
   /** Only what is gone afterwards: the rest of it is as good as new. */
   const items = ITEM_IDS.flatMap((what) => {
     const { had, gone } = goneOf(from, now, what);
     return gone > 0 ? drawn(had, gone) : [];
   });
   return {
-    loaded: [
-      ...from.guns.flatMap((g, i) => {
-        const now_ = roundsIn(from, now, i);
-        // Something nothing counts the rounds in has nothing to write down.
-        return g.magazine && now_ !== (g.loaded ?? g.magazine) ? [{ id: g.id, now: now_ }] : [];
-      }),
-      ...grenades.filter((g) => g.launcher && g.now !== g.n).map(({ id, now }) => ({ id, now })),
-    ],
+    loaded: restocked
+      ? []
+      : [
+          ...from.guns.flatMap((g, i) => {
+            const now_ = roundsIn(from, now, i);
+            // Something nothing counts the rounds in has nothing to write down.
+            return g.magazine && now_ !== (g.loaded ?? g.magazine) ? [{ id: g.id, now: now_ }] : [];
+          }),
+          ...grenades
+            .filter((g) => g.launcher && g.now !== g.n)
+            .map(({ id, now }) => ({ id, now })),
+        ],
     left: [
-      ...rounds,
+      ...(restocked ? [] : rounds),
       ...grenades.filter((g) => !g.launcher),
       ...items,
       ...(from.ward ? drawn([from.ward], now.ward === 0 ? 1 : 0) : []),

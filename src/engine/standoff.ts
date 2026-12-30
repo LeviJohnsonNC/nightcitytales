@@ -157,16 +157,19 @@ export const besideNow = (
   feelings: Readonly<Record<string, number>>,
 ): LifeFighter[] => [fight.beside ?? stepsIn(fight, feelings) ?? [], now.backup ?? []].flat();
 
-/** What it takes for them to walk away with money, or null when no money would do it. */
+/** What it takes for them to walk away with money, or null when no money would do it. `free`:
+ * somebody else is paying. */
 export function payOff(
-  fight: Pick<LifeFight, "wants">,
+  fight: Pick<LifeFight, "wants" | "expenses">,
   against: readonly LifeFighter[],
   cash: number,
-): { ask: number; can: boolean } | null {
+): { ask: number; can: boolean; free?: true } | null {
   if (toKill(fight) || fight.wants === "arrest") return null;
   const heads = against.map((f) => nerveOf(f.kind).head);
   if (heads.some((h) => !h)) return null;
   const all = heads.reduce((a, b) => a + b, 0);
+  if (fight.expenses)
+    return { ask: fight.wants === "rob" ? all * data.pay.robbers : all, can: true, free: true };
   const has = Math.max(0, Math.floor(cash));
   // Somebody robbing them takes whatever there is.
   const ask =
@@ -183,7 +186,7 @@ export const givingUp = (cash: number): { hours: number; cash: number } => ({
 /** Everything there is to do about it now besides fighting, in the order it is offered. What
  * has already failed is not offered again: they have heard it. */
 export function standoffMoves(
-  fight: Pick<LifeFight, "wants" | "typed">,
+  fight: Pick<LifeFight, "wants" | "typed" | "expenses">,
   now: Standoff,
   cash: number,
 ): StandoffMove[] {

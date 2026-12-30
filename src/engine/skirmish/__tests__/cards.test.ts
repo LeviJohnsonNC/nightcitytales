@@ -6,12 +6,16 @@ import {
   beside,
   caughtBy,
   costOfThrow,
+  getsOut,
+  inItsWay,
   lend,
   listens,
   lured,
+  metresOf,
   planFor,
   reachOf,
   refusal,
+  shaken,
   spent,
   turretSpots,
   youIn,
@@ -19,6 +23,7 @@ import {
 } from "..";
 import type { CardId } from "../../climb";
 import { seededRng } from "../../dice";
+import { tilesFor } from "../../grid";
 import { fightAt } from "./anywhere";
 import { anything } from "./fixtures";
 import { playedOut } from "./sensible";
@@ -401,4 +406,120 @@ it("breaks nothing, whatever else is done around them", () => {
     for (let i = 0; i < 60 && !s.outcome; i++) s = act(s, anything(s, rng), rng).state;
     expect(s.cards).toEqual(all);
   }
+});
+
+/** Somebody of that Role, with their move ready, and one of them on every square given. */
+const as = (role: string, n: number, cards?: CardId[], more: object = {}) =>
+  structuredClone(fight(n, cards, {}, { role, grenades: {}, ...more }));
+const them = (s: Skirmish) => s.order.map((id) => s.fighters[id]!).filter((f) => f.side === "them");
+
+describe("Front row", () => {
+  it("is whoever is close to the noise losing their turn, and nobody further off", () => {
+    for (const has of [false, true]) {
+      const s = as("rockerboy", 0, has ? ["front_row"] : []);
+      const [near, far] = them(s);
+      for (const f of them(s)) Object.assign(f, { hp: 60, hpMax: 60 });
+      const at = youIn(s).tile;
+      near!.tile = { col: at.col + 1, row: at.row };
+      far!.tile = { col: at.col + 5, row: at.row };
+      const { state, events } = act(s, { kind: "role" }, seededRng(3));
+      expect(state.fighters[near!.id]!.staggered).toBe(has);
+      expect(state.fighters[far!.id]!.staggered).toBe(false);
+      expect(told(events)).toHaveLength(has ? 1 : 0);
+    }
+  });
+});
+
+describe("On camera", () => {
+  it("is anybody badly hurt running, police too, and only while it is on", () => {
+    for (const [cards, lit, runs] of [
+      [[], 2, false],
+      [["on_camera"], 0, false],
+      [["on_camera"], 2, true],
+    ] as [CardId[], number, boolean][]) {
+      const s = as("media", 3, cards);
+      s.lit = lit;
+      const foe = them(s)[2]!;
+      expect(shaken(s, foe)).toBe(false);
+      foe.hp = Math.floor(foe.hpMax * 0.4);
+      expect(shaken(s, foe)).toBe(runs);
+      expect(planFor(s, foe).kind === "flee").toBe(runs);
+    }
+  });
+});
+
+describe("Round the back", () => {
+  it("is officers right behind them, and otherwise by the street door", () => {
+    let street = 0;
+    for (let n = 0; n < PLACES.length; n++) {
+      const off = (cards: CardId[]) => {
+        const { state } = act(as("lawman", n, cards), { kind: "role" }, seededRng(2));
+        const you = youIn(state).tile;
+        const last = Math.max(...them(state).map((f) => metresOf(f.tile, you)));
+        const cops = state.order.flatMap((id) => {
+          const f = state.fighters[id]!;
+          return f.role === "officer" ? [f.tile] : [];
+        });
+        expect(cops).toHaveLength(2);
+        return cops.map((t) => ({
+          past: metresOf(t, you) > last,
+          near: Math.min(...them(state).map((f) => metresOf(f.tile, t))),
+        }));
+      };
+      for (const { past, near } of off(["round_the_back"])) {
+        expect(past).toBe(true);
+        expect(near).toBeLessThan(6);
+      }
+      if (off([]).every((o) => o.near > 6)) street++;
+    }
+    expect(street).toBeGreaterThan(2);
+  });
+});
+
+describe("Notice period", () => {
+  it("is one shot at one of the others from whoever is paid, who then goes", () => {
+    for (const has of [false, true]) {
+      const s = as("exec", 0, has ? ["notice_period"] : []);
+      const at = youIn(s).tile;
+      const [paid, other] = them(s);
+      paid!.tile = { col: at.col + 1, row: at.row };
+      other!.tile = { col: at.col + 1, row: at.row + 1 };
+      const action = { kind: "role", targetId: paid!.id } as const;
+      expect(refusal(s, action)).toBeNull();
+      const { state, events } = act(s, action, seededRng(5));
+      expect(state.fighters[paid!.id]).toMatchObject({ down: true, gone: true });
+      const shots = events.flatMap((e) => (e.type === "shot" ? [e] : []));
+      expect(shots.map((e) => e.id)).toEqual(has ? [paid!.id] : []);
+      expect(events.some((e) => e.type === "paid" && !!e.earned === has)).toBe(true);
+    }
+  });
+});
+
+describe("Get in", () => {
+  it("is the car stopping for whoever is in its way, and no use to anybody without it", () => {
+    let rode = 0;
+    for (let n = 0; n < PLACES.length; n++) {
+      const [plain, rides] = [as("nomad", n), as("nomad", n, ["get_in"])];
+      for (const at of tilesFor(plain.arena).filter((t) => inItsWay(plain, t))) {
+        const action = { kind: "role", at } as const;
+        expect(refusal(plain, action)).toBeTruthy();
+        const out = getsOut(rides, at);
+        if (!out || refusal(rides, action)) continue;
+        rode++;
+        const { state, events } = act(rides, action, seededRng(1));
+        const you = youIn(state);
+        expect(you.hp).toBe(youIn(rides).hp);
+        expect(you.tile).toEqual(out);
+        expect(beside(out, at) || beside(out, { col: at.col + 1, row: at.row })).toBe(true);
+        expect(
+          state.order.filter((id) => {
+            const f = state.fighters[id]!;
+            return !f.down && f.tile.col === out.col && f.tile.row === out.row;
+          }),
+        ).toEqual(["you"]);
+        expect(told(events)).toHaveLength(1);
+      }
+    }
+    expect(rode).toBeGreaterThan(10);
+  });
 });

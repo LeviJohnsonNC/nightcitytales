@@ -846,7 +846,7 @@ What it found, 100 careers a row, 180 days, 500eb to start, every Role evenly:
   work or name. The cap was 6 and is 7 since character creation's part 3: a second big
   night, for somebody already at 6. Nothing earns 8 or more. What is
   left to climb is Skills, and the Ranks and cards past 7
-  that [the leveling plan](docs/leveling-plan.md) has as its parts 2 and 3.
+  that [the leveling plan](docs/leveling-plan.md) has as its part 3.
 - **The first Role Rank takes about nine weeks of weekly jobs** (day 63 at a job
   every 7 days, 84 at 14), and a Skill Level about three jobs (day 21). Saving
   for the Rank means no Skill raises at all in that time; buying Skills means no
@@ -1371,8 +1371,8 @@ Graded on what a player experiences, not on what the engine models somewhere.
 
 **3. Role Rank — shipped, and since replaced.** Ranks are no longer bought. They come by
 themselves from the points a job was worth, with a card to pick at each
-([the plan](docs/leveling-plan.md), parts 1 and half of 2 built 2026-12-30, up to Rank 7 and with cards
-for a Fixer, Solo, Netrunner, Tech and Medtech). `spend_ip_on_role_rank` is still what writes one, at a cost of 0. What follows is how it was.
+([the plan](docs/leveling-plan.md), parts 1 and 2 built 2026-12-30, up to Rank 7 and with two
+cards for every Role). `spend_ip_on_role_rank` is still what writes one, at a cost of 0. What follows is how it was.
 
 - `spend_ip_on_role_rank` (migration `20261002030000`) buys one Rank at 60 I.P.
   times the new Rank (`ip-costs.json`, so Rank 4 → 5 is 300), up to 10. It

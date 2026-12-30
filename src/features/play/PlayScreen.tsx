@@ -331,6 +331,15 @@ function SettlementReport({ events }: { events: CampaignEvent[] }) {
         </p>
       )}
 
+      {view.sold && (
+        <p className="num text-sm">
+          {view.sold.eb}eb for the story
+          <span className="text-muted-foreground">
+            : {view.sold.things === 1 ? "one thing" : `${view.sold.things} things`} nobody else has
+          </span>
+        </p>
+      )}
+
       {(view.mechanical.hp ||
         view.mechanical.armor.length > 0 ||
         view.mechanical.ammunition.length > 0 ||

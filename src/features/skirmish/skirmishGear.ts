@@ -6,6 +6,7 @@ import {
   byHandNow,
   CARDS,
   chromeOf,
+  frontRow,
   gunOf,
   grenadeOf,
   healsFor,
@@ -255,6 +256,22 @@ function roleNow(state: Skirmish): Words {
   if (holds(state, "from_over_here"))
     more.push(
       `Thrown from up to ${CARDS.from_over_here.metres} metres off, it does ${partDose(state)}.`,
+    );
+  if (holds(state, "front_row"))
+    more.push(
+      `Anybody within ${CARDS.front_row.metres} metres loses their next turn. That is ${frontRow(state).length} of them now.`,
+    );
+  if (holds(state, "on_camera"))
+    more.push("Anybody under half their HP runs for the way out while it's on.");
+  if (holds(state, "round_the_back"))
+    return {
+      ...words,
+      does: words.does.replace("through the street door", "in right behind them"),
+    };
+  if (holds(state, "notice_period")) more.push("They shoot one of the others on the way out.");
+  if (holds(state, "get_in"))
+    more.push(
+      "Bring it through where you stand, or right beside you, and you get in, and get out where it stops.",
     );
   return more.length ? { ...words, does: [words.does, ...more].join(" ") } : words;
 }

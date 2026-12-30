@@ -6,6 +6,7 @@
  * says, which is only what they have found out. Pure. */
 import {
   allOf,
+  type CardId,
   DEFAULT_START,
   eventsHere,
   fightOf,
@@ -82,11 +83,11 @@ export function onTheStory({ story, campaign }: AtStory) {
   return { now, at, here: spotsHere(story.story, now, at).length > 0 };
 }
 
-type Knows = { npcs?: readonly CampaignNpc[] };
+type Knows = { npcs?: readonly CampaignNpc[]; cards?: readonly CardId[] };
 const roleOf = (npc: CampaignNpc) => castMemberFrom(npc)?.role ?? "met";
 /** Whoever the player could ask along. Not the one who passed the work on, who has never
  * heard of it, and nobody who is in it already. */
-export function couldCome({ story: run, npcs = [], campaign }: AtStory & Knows) {
+export function couldCome({ story: run, npcs = [], campaign, cards }: AtStory & Knows) {
   // On somebody's own night it is the two of them, and nobody else.
   if (!run || run.story.brings || partnerIn(run.moves)) return [];
   const not = new Set([
@@ -105,6 +106,7 @@ export function couldCome({ story: run, npcs = [], campaign }: AtStory & Knows) 
         good: goodAtOf(n),
       })),
     run.payout,
+    cards?.includes("with_the_band"),
   );
 }
 /** Whoever is with them now, and what they are any good at. */
@@ -350,6 +352,7 @@ export function storyCard({
   campaign,
   vehicle,
   npcs,
+  cards,
 }: AtStory & Knows & { vehicle?: TravelModeRule | null | undefined }) {
   if (!run) return null;
   const { story, moves, broker, payout, mission } = run;
@@ -420,7 +423,12 @@ export function storyCard({
       );
     })(),
     /** Who they know that would come along, and for what. */
-    couldAsk: couldCome({ story: run, campaign, ...(npcs && { npcs }) }).map((o) => ({
+    couldAsk: couldCome({
+      story: run,
+      campaign,
+      ...(npcs && { npcs }),
+      ...(cards && { cards }),
+    }).map((o) => ({
       ...o,
       does: partnerDoes(o.as),
     })),

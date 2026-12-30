@@ -19,7 +19,7 @@ import { roleMoveIn } from "./standoffOwn";
 export type StandoffOver =
   | { how: Exclude<StandoffEnd["how"], "idea"> }
   | { how: "idea"; idea: Pick<StandoffIdea, "said" | "win" | "end"> }
-  | { how: "pay"; paid: number }
+  | { how: "pay"; paid: number; company?: true }
   | { how: "surrender" | "leave" | "undo" };
 
 /** Where it was, as far as walking out of it goes. */
@@ -151,8 +151,8 @@ export function standoffAftermath(input: {
         ];
       case "pay":
         return [
-          `The player paid ${who} to leave it. It cost ${over.paid}eb, which is already settled. ${many ? "They take" : `${Who} takes`} the money and ${many ? "are" : "is"} done with it.`,
-          `Paid ${who} ${over.paid}eb to leave it.`,
+          `The player paid ${who} to leave it. It cost ${over.paid}eb, which ${over.company ? "the company the player works for has paid, on expenses" : "is already settled"}. ${many ? "They take" : `${Who} takes`} the money and ${many ? "are" : "is"} done with it.`,
+          `Paid ${who} ${over.paid}eb to leave it${over.company ? ", on expenses" : ""}.`,
         ];
       case "surrender":
         return [
@@ -237,7 +237,7 @@ export function standoffAftermath(input: {
       ...(undone && { undone: true }),
     },
     minutes: undone ? 0 : fine ? fine.hours * 60 : STANDOFF_MINUTES,
-    cash: over.how === "pay" ? over.paid : (fine?.cash ?? 0),
+    cash: over.how === "pay" ? (over.company ? 0 : over.paid) : (fine?.cash ?? 0),
     held: how === "surrender",
     grudge:
       how === "stared"

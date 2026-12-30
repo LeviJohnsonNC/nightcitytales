@@ -8,9 +8,13 @@
  * point; settlement reports those costs but does not create a second copy.
  */
 import {
+  CARD_DOES,
+  LEDGER_EVENTS,
   applyObservations,
+  cardsTaken,
   closingFrame,
   findMission,
+  foundOut,
   clampDisposition,
   clampStanding,
   describePayment,
@@ -110,6 +114,8 @@ export type AftermathReport = {
   /** How a story ended, and what became of everybody in it. */
   story?: StoryEnd;
   approach?: string;
+  /** What a Media got for the story of it, over and above what the job paid (`exclusive`). */
+  sold?: { things: number; eb: number };
 };
 
 function jobStartFor(events: CampaignEvent[]): CampaignEvent | null {
@@ -154,6 +160,11 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   );
   const mechanical = readMechanicalCost({ events: live, playerName: input.playerName });
   const payment = jobPayment(input);
+  const cards = cardsTaken(
+    await listCampaignEventsOfTypes(input.campaignId, [LEDGER_EVENTS.cardTaken]),
+  );
+  const things = cards.includes("exclusive") ? foundOut(live, input.missionId) : 0;
+  const sold = things ? { things, eb: things * CARD_DOES.exclusive.each } : null;
   // Nobody ever hears about a clean job until it is over, so that is the one thing left.
   const unpriced = findings.filter((f) => f.observation === "clean");
   const brokerKey = brokerKeyFor(live);
@@ -312,6 +323,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       },
     }),
     payment,
+    ...(sold && { sold }),
     mechanical,
     scars: situations.map((situation) => ({
       title: situation.title,
@@ -338,7 +350,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     campaign_id: input.campaignId,
     job_event_id: jobStart.id,
     mission_id: input.missionId,
-    summary: `${describePayment(payment)} ${describeSettlement(findings)}`,
+    summary: `${describePayment(payment)} ${sold ? `${sold.eb}eb more for the story of it. ` : ""}${describeSettlement(findings)}`,
     roll: (payment.roll?.roll ?? null) as unknown as Json,
     receipt: receipt as unknown as Json,
     completion: {
@@ -346,7 +358,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       beat_id: input.completion.beatId,
       data: input.completion.data,
     },
-    payment: { agreed: payment.agreed, paid: payment.paid },
+    payment: { agreed: payment.agreed + (sold?.eb ?? 0), paid: payment.paid + (sold?.eb ?? 0) },
     npcs: [...npcPlans.values()],
     situations,
     clocks,

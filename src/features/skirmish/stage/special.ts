@@ -56,6 +56,9 @@ export function* special(d: Director, e: SkirmishEvent, after: Skirmish): Beat {
       return yield* dark(d);
     case "backup":
       return yield* backup(d, e, after);
+    case "offer":
+      yield* offer(d, e);
+      return done(d);
     case "paid":
       return yield* paid(d, e);
     case "ride":
@@ -766,6 +769,7 @@ function* backup(d: Director, e: Of<"backup">, after: Skirmish): Beat {
   you.body.play(CALL);
   d.sound.play("radio", d.pan(e.id));
   yield 760;
+  if (e.back) return yield* roundTheBack(d, e, after);
   const { street } = d.told;
   // In the doorway, not out in the dark beyond it.
   const out: Tile = { col: -0.62, row: street.row };
@@ -796,7 +800,34 @@ function* backup(d: Director, e: Of<"backup">, after: Skirmish): Beat {
   yield 320;
   done(d);
 }
-function* paid(d: Director, e: Of<"paid">): Beat {
+/** Already in there, behind them, before anybody has looked round. */
+function* roundTheBack(d: Director, e: Of<"backup">, after: Skirmish): Beat {
+  const spots = e.officers.map((o) => centreOf(o.at));
+  d.camera.frame(spots, 1.7, 420, { snap: true, roll: 2.4 });
+  d.sound.play("siren", 0.4);
+  yield 380;
+  d.sound.play("bang", 0.4);
+  d.camera.shake(11);
+  for (const [i, o] of e.officers.entries()) {
+    const at = spots[i]!;
+    d.effects?.dust(at, 2);
+    d.effects?.glow({ ...at, z: 1 }, 2.6, i % 2 ? 0xff4a4a : 0x4a8cff, 420, 0.9);
+    const f = after.fighters[o.id]!;
+    d.tell((all) => (all[o.id] = { ...f, hp: f.hpMax, tile: o.at }), {
+      order: [...d.told.order, o.id],
+    });
+    const actor = d.troupe.enter(f, at);
+    actor.alpha = 0;
+    d.settle(actor);
+    d.script.tween(220, (t) => (actor.alpha = t));
+    d.pop(o.id, nameOf(f), "good");
+    yield 260;
+  }
+  yield 320;
+  done(d);
+}
+/** The money going across the room. */
+function* offer(d: Director, e: Of<"offer" | "paid">): Beat {
   const [you, target] = [d.troupe.get(e.id), d.troupe.get(e.targetId)];
   const { body } = target;
   d.acting = e.id;
@@ -817,6 +848,12 @@ function* paid(d: Director, e: Of<"paid">): Beat {
   d.camera.frame([body.at], 2, 520, { roll: 1.4 });
   d.pop(e.targetId, "Paid", "good");
   yield 420;
+}
+function* paid(d: Director, e: Of<"paid">): Beat {
+  const target = d.troupe.get(e.targetId);
+  const { body } = target;
+  if (!e.earned) yield* offer(d, e);
+  d.acting = e.id;
   // They think about it for about as long as it deserves.
   body.kind = null;
   body.mode = "calm";
@@ -901,6 +938,8 @@ function* ride(d: Director, e: Of<"ride">, after: Skirmish): Beat {
     const piece = d.told.arena.cover!.find((p) => p.id === c.id)!;
     return { ...c, piece, x: piece.rect.x + piece.rect.width, done: false };
   });
+  /** Whoever called it, until it gets to them. */
+  let waiting = !!e.got;
   const under = e.hit.map((h) => ({ h, actor: d.troupe.get(h.id), done: false }));
   let through = false;
   let was = car.at.x;
@@ -939,6 +978,12 @@ function* ride(d: Director, e: Of<"ride">, after: Skirmish): Beat {
       d.sound.play("break", d.pan(e.id));
       d.camera.shake(16);
       d.tell(() => {}, { cover: { ...d.told.cover, [b.id]: after.cover[b.id]! } });
+    }
+    if (waiting && front <= you.body.at.x + 0.3) {
+      waiting = false;
+      you.alpha = 0;
+      d.sound.play("rush");
+      d.pop(e.id, "In", "good");
     }
     for (const u of under) {
       const { h, actor } = u;
@@ -981,6 +1026,21 @@ function* ride(d: Director, e: Of<"ride">, after: Skirmish): Beat {
   d.camera.shake(8);
   d.effects?.smoke({ x: stop.x - 1.6, y: row, z: 0.9 }, 10, 1.4);
   d.tell(() => {}, { arena: after.arena, cover: after.cover });
+  if (e.got) {
+    const { to } = e.got;
+    d.tell((f) => (f[e.id]!.tile = to));
+    you.lean = null;
+    you.body.at = { x: stop.x, y: row };
+    const out = d.troupe.spot(to);
+    d.sound.play("cloth", d.pan(e.id));
+    d.script.tween(420, (t) => {
+      const k = ease.out(t);
+      you.alpha = Math.min(1, t * 3);
+      you.body.at = { x: stop.x + (out.x - stop.x) * k, y: row + (out.y - row) * k };
+    });
+    yield 460;
+    d.settle(you);
+  }
   yield 520;
   done(d);
 }
