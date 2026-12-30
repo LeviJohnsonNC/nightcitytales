@@ -41,6 +41,8 @@ export type StagePerson = {
 export type StageFrame = {
   /** Ease secondary lighting when a fight consistently misses its frame budget. */
   lean?: boolean;
+  /** Lower only the backing canvas resolution. The camera and HUD use CSS pixels. */
+  compact?: boolean;
   /** Presentation clock and gain for rain, light sweeps and haze during action. */
   airTime?: number;
   airLevel?: number;
@@ -83,6 +85,7 @@ export type StageBoard = {
 };
 export type Stage = {
   begin: (board: StageBoard) => void;
+  resetClock?: () => void;
   /** `ratio` is how many real pixels of the screen there are to one of `size`. */
   frame: (now: number, size: { width: number; height: number }, ratio: number) => StageFrame;
 };

@@ -1,4 +1,5 @@
 /** The home on the page: the room fills it, and what goes over the room stays at its edges. */
+import { SceneGraphics } from "@/components/SceneGraphics";
 import {
   useCallback,
   useEffect,
@@ -352,6 +353,7 @@ function Over({
               ) : null}
             </Broadcast>
           )}
+          <SceneGraphics className="hm-icon" />
           <button
             type="button"
             className="hm-icon"

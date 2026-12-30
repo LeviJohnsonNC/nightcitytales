@@ -63,7 +63,8 @@ import type { Look } from "./models";
 import { closeShot } from "./closeShot";
 import { loadMaterials, materialImage } from "./surfaces";
 import { BOXES, Painter, type Hour, type Live } from "./painter";
-import { FrameBudget } from "@/features/skirmish/stage/frameBudget";
+import { FrameBudget, foregroundTime, motionSteps } from "@/features/skirmish/stage/frameBudget";
+import { graphicsMode, smallScreen } from "@/lib/sceneGraphics";
 import { inMirror } from "../../likeness/style";
 import { Person, type Dweller } from "./person";
 import type { PetNoise } from "./pets/animal";
@@ -331,7 +332,8 @@ export class HomeStage {
         this.company.cameIn();
         this.guests.open();
       }
-      this.last = performance.now();
+      this.resetClock();
+      document.addEventListener("visibilitychange", this.resetClock);
       this.frames = requestAnimationFrame(this.tick);
     } catch (e) {
       this.company.close();
@@ -343,6 +345,7 @@ export class HomeStage {
     this.closed = true;
     this.print = null;
     cancelAnimationFrame(this.frames);
+    document.removeEventListener("visibilitychange", this.resetClock);
     this.company.close();
     this.person?.dispose();
     this.painter?.dispose();
@@ -842,8 +845,14 @@ export class HomeStage {
     if (this.city === "held") this.city = "paint";
     const box = this.canvas.getBoundingClientRect();
     this.size = { width: Math.max(1, box.width), height: Math.max(1, box.height) };
-    this.painter?.resize(box.width, box.height, Math.min(2, window.devicePixelRatio || 1));
+    this.backingStore(this.compact);
     this.looked = true;
+  }
+  private compact = false;
+  private backingStore(compact: boolean) {
+    this.compact = compact;
+    const { width, height } = this.size;
+    this.painter?.resize(width, height, Math.min(compact ? 1.5 : 2, window.devicePixelRatio || 1));
   }
   /** What of the page is under the shelf and the bar. */
   room(top: number, bottom: number, left = 0) {
@@ -1487,22 +1496,31 @@ export class HomeStage {
   }
 
   // --- every frame -------------------------------------------------------------------------
+  private readonly resetClock = () => {
+    this.last = performance.now();
+  };
   private readonly tick = (now: number) => {
     if (this.closed) return;
     this.frames = requestAnimationFrame(this.tick);
     const { painter, person } = this;
     if (!painter || !person) return;
     // A frame can be stamped from before the room was ready, and time never runs backwards here.
-    const lean = this.budget.sample(now - this.last, this.size.width < 768);
-    const ms = Math.max(0, Math.min(80, now - this.last));
+    const elapsed = now - this.last;
     this.last = now;
     if (
+      document.hidden ||
       this.inMirror ||
       this.city === "held" ||
       this.city === "planner" ||
       this.broadcast?.watching
     )
       return;
+    const mode = graphicsMode();
+    const mobile = smallScreen(this.size);
+    const lean = this.budget.sample(elapsed, mobile, mode) && !this.print;
+    const compact = lean && (mobile || mode === "performance");
+    if (compact !== this.compact) this.backingStore(compact);
+    const ms = foregroundTime(elapsed);
     const dt = ms / 1000;
     if (this.spin) {
       this.spin.t = Math.min(1, this.spin.t + dt / 0.42);
@@ -1522,11 +1540,14 @@ export class HomeStage {
         this.previewCamera(this.preview);
       } else {
         this.words(ms);
-        this.alone(dt);
-        person.update(ms, this.home);
-        this.company.live(dt);
-        this.guests.live(dt);
-        this.aim(dt);
+        const steps = motionSteps(ms);
+        for (let i = 0; i < steps; i++) {
+          this.alone(dt / steps);
+          person.update(ms / steps, this.home);
+          this.company.live(dt / steps);
+          this.guests.live(dt / steps);
+          this.aim(dt / steps);
+        }
       }
     }
     if (this.looked && !this.spin) {
@@ -1585,7 +1606,7 @@ export class HomeStage {
         over: clean ? 0 : over,
         still: this.still,
         // A requested photograph gets the full soft shadows even on a slow screen.
-        lean: lean && !this.print,
+        lean,
       },
     );
     if (this.city) {

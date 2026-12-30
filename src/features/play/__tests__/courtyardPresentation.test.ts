@@ -182,6 +182,8 @@ describe("framing a composed battlefield", () => {
   });
   it("keeps small high-DPI screens sharp without scaling up a full 4K canvas", () => {
     expect(scenicPixelRatio(390, 640, 3)).toBe(2);
+    expect(scenicPixelRatio(390, 640, 3, true)).toBe(1.5);
+    expect(scenicPixelRatio(844, 390, 1, true)).toBe(1);
     expect(scenicPixelRatio(1280, 810, 2) ** 2 * 1280 * 810).toBeCloseTo(2100000);
     expect(scenicPixelRatio(3840, 2160, 2)).toBe(1);
     expect(scenicPixelRatio(1080, 520, 1)).toBe(1);

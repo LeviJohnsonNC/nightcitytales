@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { SceneGraphics } from "@/components/SceneGraphics";
 import { Volume2, VolumeX } from "lucide-react";
 import type { Point } from "@/engine";
 import {
@@ -72,18 +73,21 @@ export function useFightSound(covered = false) {
   }, [muted]);
   useEffect(() => () => sound.dispose(), [sound]);
   const button = (
-    <button
-      type="button"
-      className="sk-icon"
-      aria-pressed={muted}
-      aria-label={muted ? "Turn sound on" : "Turn sound off"}
-      onClick={() => {
-        setMuted(!muted);
-        keep("combat-muted", String(!muted));
-      }}
-    >
-      {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-    </button>
+    <>
+      <SceneGraphics className="sk-icon" />
+      <button
+        type="button"
+        className="sk-icon"
+        aria-pressed={muted}
+        aria-label={muted ? "Turn sound on" : "Turn sound off"}
+        onClick={() => {
+          setMuted(!muted);
+          keep("combat-muted", String(!muted));
+        }}
+      >
+        {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+      </button>
+    </>
   );
   return { sound, button };
 }
