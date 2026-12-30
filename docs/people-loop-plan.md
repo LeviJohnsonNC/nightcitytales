@@ -1,7 +1,7 @@
 # People, all the way up
 
 A plan, written 2026-12-29 at the owner's request and revised the same day after checking it against the code
-([what that changed](#what-a-second-look-changed)). **All five parts are built** ([how](one-gm.md#somebody-who-trusts-them)).
+([what that changed](#what-a-second-look-changed)). **All five parts are built**, the last in #626 ([how](one-gm.md#somebody-who-trusts-them)).
 Each was its own pull request. The owner merged parts 1 to 4 on 2026-12-29 and asked for part 5 the same day, and has not
 said they have played any of it.
 
