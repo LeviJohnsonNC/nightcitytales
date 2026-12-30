@@ -144,6 +144,7 @@ export class Preview {
       previous.bearing.offset === style.offset &&
       previous.bearing.mood === style.mood &&
       previous.bearing.waist === style.waist &&
+      previous.bearing.front === style.front &&
       previous.bearing.load === style.load &&
       previous.bearing.coat === style.coat &&
       previous.bearing.beltRig === style.beltRig &&

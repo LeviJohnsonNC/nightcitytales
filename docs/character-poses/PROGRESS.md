@@ -117,3 +117,9 @@
 - Checked the moving hand, belt, zipper and holster on Chromium's posed vertices. Adjusted the lean fits and brought the wrists back in line with the forearm. Two equipment tests then caught a loss of clearance on Solos and Nomads. Allowed for the full height of the pistol grip and reviewed 18 outfit combinations, with both equipment assertions intact.
 - WebKit on Apple GPU passed all 672 seam loops in the same 168 poses. Reran 215 looks through idle and four walking speeds including starts and stops. Largest resting turn was 26.1° at 36 Hz and largest first-step turn was 22.7° at 60 Hz. Types, formatting and touched lint passed. 1,077 focused tests passed.
 - Next, carry the role-specific silhouettes through worn armor. Finish live scene comparisons, motion review and full checks. Local disk pressure remains intermittent. All test images are preserved.
+
+## 2026-12-30 04:35 UTC
+
+- Fitted unarmed rests to sleeve and strap bulk, including loaded guests. Hands on gear roll onto their contact, then ease off on a gesture or first step. Techs check the opposite sleeve, Lawmen fold an arm and Solos keep the draw hand clear. Body, pocket contact and wrist position all follow the same spring.
+- Reviewed equipped silhouettes in Chromium. Sampled ten roles, eight armor types and three builds through 202,080 resting poses and 345,600 walking poses including starts and stops. Largest wrist step at 60 Hz was 18.2° on departure and 22.6° stopping. Repeated rest cycles across all 215 variants. Largest turn at 36 Hz was 26.1°.
+- Types, touched lint and formatting passed. All 1,078 focused tests passed. Next, inspect the paired motion reel, repeat the full cast and in-game captures, and run the full checks.

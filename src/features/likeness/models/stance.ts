@@ -83,7 +83,7 @@ function plant(
   row.set([0.74 * (rt + toes), 1, 0], AT.rightKnee);
   row.set([0.74 * (lt - toes), 1, 0], AT.leftKnee);
 
-  const settle = (loose ? 1.24 : alert ? 0.78 : 1) * (1 - load * 0.62);
+  const settle = (loose ? 1.24 : alert ? 0.78 : 1) * (1 - load * 0.405);
   const weight = sore
     ? -0.057
     : Math.max(-0.101, Math.min(0.101, settle * (rest.weight + mark * 0.022) + 0.74 * shift));
@@ -139,6 +139,59 @@ export function foldArms(row: Row, chest: Frame, pad: number) {
   row.set([-0.84, -0.85, 0.06], AT.aim);
 }
 
+/** Stay clear of a slung gun or packed belt. Each cuff moves with
+ * the strap, plate or sleeve carrying the weight. */
+function inUniform(row: Row, p: Bearing, chest: Frame, breath: number, contact: number) {
+  const depth = p.front ?? (p.coat ? 0.145 : 0.127 + 0.051 * p.load);
+  const edge = depth + 0.043;
+  const left = (point: V, bend: V) => {
+    fastener(row, chest, "left", point, bend);
+    row[AT.cuffs + 1] = contact;
+  };
+  const right = (point: V, bend: V) => {
+    fastener(row, chest, "right", point, bend);
+    row[AT.cuffs] = contact;
+  };
+  switch (p.role) {
+    case "solo":
+      // Keep the drawing hand clear of the holster.
+      left([-0.15, edge - 0.014 + 0.022 * p.load, -0.034 + breath], [-0.355, -0.205, -1]);
+      break;
+    case "nomad":
+      left(
+        [-0.161, depth + 0.012 + Math.max(0, (p.waist ?? 0) * 0.26), -0.241],
+        [-0.83, -0.82, -0.21],
+      );
+      break;
+    case "lawman":
+      foldArms(row, chest, Math.max(0.021, depth - 0.1));
+      break;
+    case "netrunner":
+      left([-0.105, edge - 0.017, -0.175], [-0.74, -0.09, -1]);
+      right([-0.032, edge + 0.047, -0.137], [0.68, 0.031, -1]);
+      break;
+    case "exec":
+      right([0.098, edge + 0.006, -0.043 + breath], [0.63, -0.32, -1]);
+      break;
+    case "media":
+      right([0.144, depth - 0.01, -0.134 + breath], [0.75, -0.44, -1]);
+      break;
+    case "tech":
+      right([-0.164, depth - 0.018 + 0.012 * p.load, -0.091], [0.56, 0.79, -0.68]);
+      break;
+    case "medtech":
+      left([-0.039, edge + 0.024, -0.21 + breath], [-0.62, -0.46, -0.9]);
+      right([0.052, edge - 0.029, -0.174], [0.56, -0.28, -1]);
+      break;
+    case "rockerboy":
+      right([0.149, depth + 0.021, -0.037 + breath], [0.76, -0.27, -0.99]);
+      break;
+    case "fixer":
+      left([-0.122, depth + 0.021, -0.068 + breath], [-0.66, -0.49, -0.93]);
+      break;
+  }
+}
+
 export function fittedRest(
   row: Row,
   p: Bearing,
@@ -157,7 +210,7 @@ export function fittedRest(
   const open = Math.sign(rest.yaw) * (mood === "loose" ? 4 : mood === "watchful" ? 7 : 0);
   row[AT.lean] = 2.85 + 0.54 * style.forward + 3.2 * load + 7 * hurt + 1.18 * lead;
   plant(row, p, spec, rest, shift, gesture);
-  const yaw = rest.yaw + open + 6 * lead + 2.6 * scan;
+  const yaw = rest.yaw + open + Math.sign(rest.yaw) * load * 5 + 6 * lead + 2.6 * scan;
   row[AT.yaw] = yaw + turn;
   row[AT.roll] = -0.48 * row[AT.hipRoll]! + 1.5 * lead + 0.49 * scan + 3 * hurt;
   const focus = mood === "watchful" ? -Math.sign(yaw) * 11 : 0;
@@ -171,7 +224,13 @@ export function fittedRest(
   freeArm(row, p, chest, spec, -1, drift);
   row.set([0, 0.31, -1], AT.aim);
   row[AT.pocket] = 0;
+  row[AT.cuffs] = row[AT.cuffs + 1] = 0;
   if (p.injury === "arm") return;
+
+  if (!p.injury && (p.coat || load > 0) && (p.front !== undefined || id === "visitor")) {
+    inUniform(row, p, chest, 0.004 * rise, 1 - gesture);
+    return;
+  }
 
   // Ballistic plates and slung gear take priority over the empty
   // pocket poses. Keep both hands clear of a fully occupied belt.

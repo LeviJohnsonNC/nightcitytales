@@ -1,3 +1,4 @@
+import type { Likeness } from "@/engine/likeness";
 import type { Equipment, ArmorId } from "../equipment";
 import { HIP } from "../mounts";
 
@@ -23,6 +24,20 @@ const plates: Partial<Record<ArmorId, Depth>> = {
   metalgear: [183, 168],
   flak: [168, 163],
 };
+export const buildBulk: Record<Likeness["build"], number> = {
+  lean: -0.12,
+  regular: 0,
+  athletic: 0.12,
+  broad: 0.19,
+};
+
+const depth = (kit: Equipment) => (kit.body && plates[kit.body.id]) ?? skins[kit.layer];
+
+// A hand on the breast strap and the radio clipped to it share one surface.
+export function strapDepthMm(kit: Equipment, bulk: number) {
+  return Math.round(depth(kit)[1] * (1 + bulk)) + (kit.woman ? 14 : 0);
+}
+
 const bags = {
   tech_bag: ["backpack", 122, 319],
   medtech_bag: ["medbag", 110, 269],
@@ -31,7 +46,7 @@ const bags = {
 
 export function loadout(kit: Equipment | undefined, parts: Set<string>, bulk: number) {
   if (!kit) return;
-  const [back, front] = (kit.body && plates[kit.body.id]) ?? skins[kit.layer];
+  const [back] = depth(kit);
   let rear = Math.round(back * (1 + bulk));
   const hip = HIP + Math.round(145 * bulk);
   const docks = new Map<string, Float32Array>();
@@ -67,7 +82,6 @@ export function loadout(kit: Equipment | undefined, parts: Set<string>, bulk: nu
       kit.tools ? 111 : 0,
     );
   if (kit.deck) dock("deck", belt, belt);
-  if (kit.radio)
-    dock("comms", kit.woman ? 10 : 0, Math.round(front * (1 + bulk)) + (kit.woman ? 14 : 0) - 127);
+  if (kit.radio) dock("comms", kit.woman ? 10 : 0, strapDepthMm(kit, bulk) - 127);
   return { docks, hip, rear };
 }

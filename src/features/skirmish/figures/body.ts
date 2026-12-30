@@ -42,6 +42,7 @@ import {
   type Bearing,
 } from "./bearing";
 import { FollowThrough, coatBones } from "./drape";
+import { onJacket } from "../../likeness/models/hands";
 import type { Transfer } from "../../likeness/mounts";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
@@ -1097,6 +1098,9 @@ export class Body {
     }
     const wrist = WRIST[holdIt(this.kind)];
     this.bones = this.bearing?.coat ? coatBones(k, this.hem, wrist) : bonesOf(k, this.hem, wrist);
+    if (this.strolls && !this.kind && this.fingers) {
+      onJacket(this.bones, this.fingers, this.now[AT.cuffs]!, this.now[AT.cuffs + 1]!);
+    }
     if (this.lift)
       this.bones = Object.fromEntries(
         Object.entries(this.bones).map(([b, f]) => [b, { ...f, o: add(f.o, [0, 0, this.lift]) }]),

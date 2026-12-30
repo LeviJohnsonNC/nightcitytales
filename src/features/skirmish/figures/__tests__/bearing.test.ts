@@ -43,6 +43,32 @@ describe("the moving player", () => {
       }
     },
   );
+  it("fits all ten roles over a plate and releases both cuffs into their gestures", () => {
+    for (const body of ["kevlar", "metalgear"]) {
+      const poses = new Set<string>();
+      for (const role of CHARACTERS) {
+        const look = reviewDweller(
+          new URLSearchParams({ model: "ember", who: role, body, carry: "radio" }),
+        )!.appearance;
+        const person = bearing(role, look.kit, "steady", null, 0, look.likeness!.build);
+        const rest = rowOf(IDLE(0));
+        atEase(rest, person, 0, true);
+        expect(rest[AT.pocket]).toBe(0);
+        const cuffs = (row: Float64Array) => row[AT.cuffs]! + row[AT.cuffs + 1]!;
+        if (role !== "lawman") expect(cuffs(rest), role).toBeGreaterThanOrEqual(1);
+        const points = rest.slice(AT.right, AT.rightElbow);
+        expect(Math.max(points[2]!, points[5]!), role).toBeGreaterThan(rest[AT.hip + 2]! + 0.09);
+        poses.add(points.join("/"));
+        const active = rowOf(IDLE(0));
+        atEase(active, person, 3.15);
+        expect(cuffs(active), role).toBe(0);
+        const hurt = rowOf(IDLE(0));
+        atEase(hurt, { ...person, injury: "arm" }, 0);
+        expect(cuffs(hurt), role).toBe(0);
+      }
+      expect(poses.size).toBe(CHARACTERS.length);
+    }
+  });
   it("gives every Role its own gesture and eases back onto the same feet", () => {
     const gestures = new Set<string>();
     for (const role of CHARACTERS) {

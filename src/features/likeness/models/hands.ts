@@ -64,6 +64,33 @@ export function restingWrists(bones: Bones, pocket = 0): Bones {
   return { ...bones, handR: relax(bones.handR, 1), handL: relax(bones.handL, -1) };
 }
 
+/** Lay the palm along the plane of a strap. Follow the bent elbow
+ * across the chest, easing out as the cuff leaves the jacket. */
+export function onJacket(bones: Bones, fingers: Float32Array, right: number, left: number) {
+  if (Math.max(left, right) <= 0.001) return;
+  const chest = bones.chest;
+  function rest(hand: Frame, fore: Frame, side: 1 | -1, weight: number) {
+    const t = smooth(0.1, 0.97, weight);
+    if (!t) return hand;
+    const across = dot(sub(hand.o, chest.o), chest.x);
+    const outward = unit(add(chest.y, mul(chest.x, across * 2.1)));
+    const slide = dot(fore.y, outward);
+    const alongCloth = sub(fore.y, mul(outward, slide));
+    const curl = smooth(0.23, 0.61, len(alongCloth));
+    if (!curl) return hand;
+    const aim = unit(add(alongCloth, mul(outward, 0.035)));
+    const palm = along(hand.o, aim, mul(cross(aim, outward), side));
+    const flat = turned(palm, hand.o, 0, 0, (-side * 0.39) / rad);
+    for (let i = 0; i < 4; i++) {
+      const digit = (side === 1 ? 0 : 4) + i;
+      fingers[digit]! += (0.245 - 0.056 * i - fingers[digit]!) * t;
+    }
+    return { o: hand.o, ...between(hand, flat, curl * t) };
+  }
+  bones.handL = rest(bones.handL, bones.foreL, -1, left);
+  bones.handR = rest(bones.handR, bones.foreR, 1, right);
+}
+
 /** Reuse the elbow's original bend and both arm lengths. Translate
  * along a long receiver at full extension rather than stretch the sleeve. */
 function seat(upper: Frame, fore: Frame, hand: Frame, point: V, slide: V | undefined) {

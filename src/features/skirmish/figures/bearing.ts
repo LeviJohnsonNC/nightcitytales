@@ -4,6 +4,7 @@
 import type { CharacterId, Injury } from "@/engine/skirmish";
 import type { Wardrobe } from "@/engine/homeRoom/wardrobe";
 import type { Likeness } from "@/engine/likeness";
+import { buildBulk, strapDepthMm } from "../../likeness/models/loadout";
 import type { Equipment } from "../../likeness/equipment";
 import type { V } from "../../play/people/frames";
 import type { Pose, Proportions } from "../../play/people/skeleton";
@@ -267,6 +268,8 @@ export type Bearing = {
   offset?: number;
   tempo?: number;
   waist?: number;
+  /** Distance from the spine to the wearer's jacket or chest plate in metres. */
+  front?: number;
   /** Direction for the performer on the existing skeleton. */
   presence?: Presence;
   beltRig?: boolean;
@@ -295,6 +298,7 @@ export function bearing(
     : 0;
   return {
     role,
+    ...(kit && { front: 0.001 * strapDepthMm(kit, build ? buildBulk[build] : 0) }),
     ...(build && {
       waist:
         { lean: -0.016, regular: 0, athletic: 0.012, broad: 0.034 }[build] -
