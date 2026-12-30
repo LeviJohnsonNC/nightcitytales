@@ -40,6 +40,7 @@ import type {
   MissionProgress,
   MoveHousePayload,
   SettleJobPayload,
+  ShopDeal,
   SituationUpsert,
 } from "@/lib/backend";
 import type { LifeWireResponse } from "../lifeResponse";
@@ -243,6 +244,13 @@ export function fakeBackend(db: () => Db) {
     event(row);
     return true;
   };
+  const flagValue = (flag: string) => db().flags.find((f) => f.flag === flag);
+  const setFlag = (flag: string, value: Json) => {
+    const prior = flagValue(flag);
+    if (prior) prior.value = value;
+    else db().flags.push({ id: "flag-" + flag, campaign_id: db().campaign.id, flag, value });
+    return clone(flagValue(flag)!);
+  };
   const incomeRows = (day: number) =>
     db().events.filter(
       (e) =>
@@ -353,11 +361,53 @@ export function fakeBackend(db: () => Db) {
     },
     // --- flags ------------------------------------------------------------
     listCampaignFlags: async () => clone(db().flags),
-    setCampaignFlag: async (_id: string, flag: string, value: Json = true as unknown as Json) => {
-      const prior = db().flags.find((f) => f.flag === flag);
-      if (prior) prior.value = value;
-      else db().flags.push({ id: `flag-${flag}`, campaign_id: CAMPAIGN_ID, flag, value });
-      return clone(db().flags.find((f) => f.flag === flag)!);
+    setCampaignFlag: async (_id: string, flag: string, value: Json = true) => setFlag(flag, value),
+    // Apply only the rows already decided by the shopping planner. Forward
+    // migration tests exercise the locks, checks and rollback against Postgres.
+    shopReceipt: async (_id: string, request: string) =>
+      clone(
+        db().events.find((e) => e.id === request && ["purchase", "hold_placed"].includes(e.type)) ??
+          null,
+      ),
+    commitShopDeal: async (plan: ShopDeal) => {
+      const { request, quote: q, before, stack } = plan;
+      const { events, inventory, campaign, vitals } = db();
+      if (events.some((e) => e.id === request)) return "saved";
+      const row = stack && inventory.find((i) => i.id === stack.id);
+      if (
+        before.cash !== vitals.eurobucks ||
+        before.location_key !== campaign.location_key ||
+        before.day !== campaign.day ||
+        before.minute !== campaign.minute ||
+        before.phase !== campaign.phase ||
+        (stack && row?.quantity !== stack.before)
+      )
+        return "changed";
+      if (!q.hold) {
+        if (plan.room) setFlag("home_room", plan.room);
+        else if (row && stack) row.quantity = stack.quantity;
+        else {
+          if (q.equip) for (const old of inventory) if (old.slot === q.slot) old.equipped = false;
+          inventory.push({
+            id: crypto.randomUUID(),
+            campaign_id: campaign.id,
+            kind: q.kind,
+            item_id: q.itemId,
+            quantity: q.got.quantity,
+            slot: q.slot,
+            equipped: q.equip,
+            notes: q.got.notes ?? null,
+            ammo_loaded: null,
+            current_sp: null,
+          } as CampaignInventoryItem);
+        }
+        if (plan.regulars) setFlag("vendor_regulars", plan.regulars);
+      }
+      Object.assign(campaign, plan.after);
+      vitals.eurobucks = q.after;
+      event({ id: request, campaign_id: campaign.id, ...plan.receipt });
+      for (const extra of plan.events) event({ campaign_id: campaign.id, ...extra });
+      return "saved";
     },
     // --- people -----------------------------------------------------------
     listCampaignNpcs: async () => clone(db().npcs),

@@ -6,8 +6,8 @@
  * each read off what the ledger already holds and none of them a discount:
  *
  *   - INTERESTS: up to two needs, from the finds' own capabilities ("something
- *     quiet"). A find that matches, at a seller who knows you, is set aside for
- *     you and passed on by word of mouth. It never changes what turns up — the
+ *     quiet"). A seller who knows you points out a match and passes the tip
+ *     on by word of mouth. Only a deposit reserves stock. It never changes what turns up — the
  *     city does not start stocking itself around the player.
  *   - A HOLD: one thing, citywide, kept for you against a deposit for a stated
  *     number of days at the price on the day. Buy it inside the hold and the

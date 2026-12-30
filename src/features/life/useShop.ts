@@ -336,7 +336,7 @@ export function useShop(
     [bundle, vendor.id, day, haggled, haggleActor, isFixer, operatorRank, recordArgument],
   );
 
-  // Word of mouth: what sellers who know the character have set aside elsewhere.
+  // Word of mouth: which sellers spotted something the player asked for.
   const word = useMemo(
     () =>
       bundle && context.data
@@ -345,9 +345,10 @@ export function useShop(
             day,
             context: { ...context.data, places: bundle.places },
             except: vendor.id,
+            operatorRank,
           })
         : [],
-    [bundle, context.data, day, vendor.id],
+    [bundle, context.data, day, vendor.id, operatorRank],
   );
 
   /** Your odds with a gun on this shop's range, off the tables the fight rolls on. */

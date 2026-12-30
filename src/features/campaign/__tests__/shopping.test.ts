@@ -913,7 +913,7 @@ describe("a seller who knows you", () => {
     expect(out.ok).toBe(false);
   });
 
-  it("sets aside a find that answers what you asked for, and passes the word", () => {
+  it("spots a find that answers what you asked for, and passes the word", () => {
     const swap = getVendor("street@k3");
     let day = 1;
     let find = shopStock({ vendor: swap, seed: "c", day }).find((i) => i.layer === "find");

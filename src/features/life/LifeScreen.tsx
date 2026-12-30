@@ -50,6 +50,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ChevronDown, House, MessageSquare, ShoppingBag } from "lucide-react";
 import {
   A_NIGHT_AT_THE_OPERA,
+  hasFlag,
   formatLifeClock,
   formatDuration,
   getSkill,
@@ -115,6 +116,7 @@ import { useLife } from "./useLife";
 import { CityTurns } from "./CityTurns";
 import { SceneHero } from "./SceneHero";
 import { injuryName } from "@/features/campaign/injury";
+import { ShopLead } from "./shop/ShopLead";
 import { ShopView } from "./shop/ShopView";
 import { browseLinkFor, newestBrowse } from "./browseIntent";
 import { standingAt } from "@/features/campaign/favours";
@@ -967,7 +969,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // trip away from the shop closes the Counter: it belongs to where they were.
   const standing = bundle ? standingAt(bundle.campaign) : null;
   const refused = !!bundle && refusedService(bundle.events, standing, bundle.clock.day);
-  const sellerHere = standing && !refused ? (shopsAt(standing)[0] ?? null) : null;
+  const sellerHere =
+    standing && !refused && !hasFlag(bundle?.places[standing], "shut")
+      ? (shopsAt(standing)[0] ?? null)
+      : null;
   const lastStanding = useRef(standing);
   useEffect(() => {
     if (lastStanding.current !== standing && shopOpen && shopVendor !== FIXER_VENDOR.id) {
@@ -1832,6 +1837,22 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       travel={life.travelTo}
                     />
                   )}
+                  {life.phase === "life" &&
+                    !first &&
+                    !life.fight &&
+                    !life.atNeighborhoodScene &&
+                    !call &&
+                    !inside &&
+                    !life.held &&
+                    !life.pendingCheck && (
+                      <ShopLead
+                        bundle={bundle}
+                        vehicle={life.vehicleRule}
+                        busy={life.busy || life.travelBusy}
+                        depart={life.depart}
+                        browse={openShop}
+                      />
+                    )}
                   {life.phase === "life" && (life.ipDaysUntil === 0 || life.lifeIpTally) && (
                     <IpTallyCard
                       heading="a week on the street, since the last award"

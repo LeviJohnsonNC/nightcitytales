@@ -75,7 +75,13 @@ import {
   type Json,
 } from "@/lib/backend";
 import { TROPHY_EVENTS } from "@/engine/homeRoom";
-import { livedIn, settleHomeBill, type LivedIn } from "@/features/campaign/homeRoom";
+import { REGULARS_FLAG } from "@/features/campaign/shopping";
+import {
+  HOME_ROOM_FLAG,
+  livedIn,
+  settleHomeBill,
+  type LivedIn,
+} from "@/features/campaign/homeRoom";
 import { petsOf, type AtHomePets } from "@/features/campaign/homePet";
 import { guestsIn, guestsNow, type AtHomeGuests } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
@@ -152,6 +158,8 @@ export type LifeBundle = {
   /** Map data already present in the campaign read. */
   favoritePlaces?: string[];
   mapEvents?: CampaignEvent[];
+  /** Only the room and shop relationships, never passed to a narrator. */
+  shopWindow?: { flags: CampaignFlag[]; size: number };
   /** What a fight left them with, until a ripperdoc sees to it. */
   injury: LastingInjury | null;
   /** Which ripperdoc has said to come whenever the player likes. */
@@ -580,6 +588,10 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     income,
     barredToday,
     favoritePlaces: favoritePlaces(full.flags),
+    shopWindow: {
+      flags: full.flags.filter((f) => f.flag === REGULARS_FLAG || f.flag === HOME_ROOM_FLAG),
+      size: recent.length,
+    },
     mapEvents: [
       ...settledJobs,
       ...newsRows.filter((row) => row.type === LEDGER_EVENTS.placeChanged),

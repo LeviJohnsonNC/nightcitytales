@@ -5,6 +5,8 @@ import type { fakeBackend } from "@/features/life/__tests__/lifeTurnHarness";
 // omitted write would hit the test's network block during the first load.
 const methods = {
   getCampaign: true,
+  commitShopDeal: true,
+  shopReceipt: true,
   getCharacter: true,
   fileStartingNpcs: true,
   fileStartingItems: true,

@@ -270,20 +270,24 @@ export type ShopContext = {
 /** The ledger types a thing's record is read from, besides its purchase. */
 export const KIT_HISTORY_TYPES = ["attack", "life_action"] as const;
 
-/** Everything a shelf is read from that a Life bundle does not already carry. */
-export async function loadShopContext(campaignId: string): Promise<Omit<ShopContext, "places">> {
-  const [events, flags, history] = await Promise.all([
-    listLatestCampaignEventsOfTypes(campaignId, SHOP_EVENT_TYPES),
-    listCampaignFlags(campaignId),
-    listLatestCampaignEventsOfTypes(campaignId, KIT_HISTORY_TYPES, 600),
-  ]);
-  // A player can leave a panel on the bench for years. Never infer it was
-  // redeemed because the recovery slid out of the recent activity window.
+/** The same shelf history for a lead, a visit and checkout. Keeping this apart
+ * from the kit avoids loading hundreds of attacks just to show one tip. */
+export async function loadShopEvents(campaignId: string): Promise<ShopContext["events"]> {
+  const events = await listLatestCampaignEventsOfTypes(campaignId, SHOP_EVENT_TYPES);
   const oldest = events[0]?.seq;
   if (events.length >= 400 && oldest) {
     const older = await olderShopRecords(campaignId, oldest);
-    return { events: [...older, ...events], flags, history };
+    return [...older, ...events];
   }
+  return events;
+}
+
+export async function loadShopContext(campaignId: string): Promise<Omit<ShopContext, "places">> {
+  const [events, flags, history] = await Promise.all([
+    loadShopEvents(campaignId),
+    listCampaignFlags(campaignId),
+    listLatestCampaignEventsOfTypes(campaignId, KIT_HISTORY_TYPES, 600),
+  ]);
   return { events, flags, history };
 }
 
@@ -399,7 +403,7 @@ export function shopShelf(input: {
 }
 
 /**
- * Word of mouth: every seller who knows the character and has set aside a find
+ * Word of mouth: every seller who knows the character and has a find
  * that answers what they asked for this week. Read from the same shelves the
  * shops would show, so a tip never names a thing that is not there.
  */
@@ -409,6 +413,7 @@ export function wordAround(input: {
   context: ShopContext;
   /** The seller already on screen, left out. */
   except?: string;
+  operatorRank?: number;
 }): { vendor: Vendor; item: StockedItem }[] {
   const interests = interestsFrom(input.context.events);
   if (!interests.length) return [];
@@ -432,6 +437,7 @@ export function wordAround(input: {
       campaignId: input.campaignId,
       day: input.day,
       eurobucks: 0,
+      operatorRank: input.operatorRank ?? 0,
       context: input.context,
     });
     for (const item of shelf) if (item.forYou) out.push({ vendor, item });
