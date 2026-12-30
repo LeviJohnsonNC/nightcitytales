@@ -286,6 +286,7 @@ export function lifeSceneMoment(input: {
       );
       if (portrait) return { ...plain, portrait };
     }
+    if (speaker.kind !== "walkon") return plain;
     const walkon = faces.find((face) => face.kind === "walkon" && face.subject === speaker.id);
     return { ...plain, portrait: walkon ? portraitOfFace(walkon, true, input.day) : null };
   }

@@ -229,6 +229,11 @@ describe("saved scene illustration", () => {
       name: "Kai",
       artwork: { src: "/images/life-wave-five-v1/walkon-noodle-bar-cook-male-older-2.webp" },
     });
+    const stranger = narration({
+      where: "counter",
+      view: { at: "o3", speaker: { id: walkon.subject, kind: "person" } },
+    });
+    expect(lifeSceneMoment({ ...input(stranger), faces: [walkon] }).portrait).toBeNull();
     expect(lifeSceneMoment({ ...state, day: 1 }).portrait?.artwork.src).toBe(
       "/images/flavor/noodle-bar-cook-male-older.webp",
     );

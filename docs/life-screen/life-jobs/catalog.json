@@ -2,7 +2,7 @@
   "version": "life-jobs-v1",
   "generator": "Built-in image generation with existing Night City Tales paintings as references",
   "baseRevision": "c4896d2b",
-  "encodedBytes": 5198310,
+  "encodedBytes": 8693550,
   "images": [
     {
       "id": "e4-hall",
@@ -145,6 +145,118 @@
       }
     },
     {
+      "id": "g14-reception",
+      "slot": "life.area.g14.reception",
+      "asset": "/images/life-jobs-v1/g14-reception.webp",
+      "allowed": {
+        "place": "g14",
+        "area": "reception",
+        "name": "the waiting room"
+      },
+      "alt": "Empty leather waiting chairs and the marble reception counter at Ardent & Pryce",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/ardent-and-pryce-consultants-640.webp",
+        "public/images/life-wave-four-v1/c3-private-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Ardent & Pryce, Consultants in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the waiting room. A private high-rise surgical practice posing as a consultancy. Black veined marble, extremely expensive fixtures, a brass clock with no numbers, ice-blue smart privacy film and exacting rectangular brass trim. Diffused blue city light through milky glass; no visible sky. A clean spare room that makes you wonder what they charge. Recreate the anatomy of the first reference emptied of people. Foreground half row of black leather waiting seats and neglected magazines, a curved dark marble counter, tiny metallic miniature tree next to the inset retinal lens and a lit banker’s lamp. A thin gap of cool white from the surgery. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-df15fbc7-063b-4a38-a6dc-b58a42a54ea4.png",
+      "masterSha256": "81c4b00bd8c287bfc3c4a477cfc8a6d06e5e2d85d14cee461c998d0fbe01325e",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 36222,
+        "1024": 136116
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "g14-recovery",
+      "slot": "life.area.g14.recovery",
+      "asset": "/images/life-jobs-v1/g14-recovery.webp",
+      "allowed": {
+        "place": "g14",
+        "area": "recovery",
+        "name": "the recovery room"
+      },
+      "alt": "Twin beds, reading lamps and monitors in a quiet blue recovery suite",
+      "focalPoint": [0.39, 0.46],
+      "styleReferences": [
+        "public/images/places/ardent-and-pryce-consultants-640.webp",
+        "public/images/life-wave-two-v1/clinic-white-kept-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Ardent & Pryce, Consultants in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the recovery room. A private high-rise surgical practice posing as a consultancy. Black veined marble, extremely expensive fixtures, a brass clock with no numbers, ice-blue smart privacy film and exacting rectangular brass trim. Diffused blue city light through milky glass; no visible sky. A clean spare room that makes you wonder what they charge. A tranquil pair of cream recovery beds separated by a glass fin with a ripple pattern of embedded fibers; narrow bedside monitors showing soft pale abstract pulse traces, sliding cabinets and reading lamps. Single-point perspective drawing the eye to the blue diffusion of a frosted high rise window. No people, no trauma. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-39f2574e-37d5-4e4e-bd11-1a82c962df46.png",
+      "masterSha256": "70ff63d8ac4667c7e5af4c1d0aad81a0b9c44f7b835bd421b2ed393a9c8da863",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 35732,
+        "1024": 135288
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "g14-service",
+      "slot": "life.area.g14.service",
+      "asset": "/images/life-jobs-v1/g14-service.webp",
+      "allowed": {
+        "place": "g14",
+        "area": "service",
+        "name": "the store room"
+      },
+      "alt": "Refrigerated supply cabinets above a marble counter and folded dressings",
+      "focalPoint": [0.47, 0.4],
+      "styleReferences": [
+        "public/images/places/ardent-and-pryce-consultants-640.webp",
+        "public/images/life-wave-three-v1/g15-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Ardent & Pryce, Consultants in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the store room. A private high-rise surgical practice posing as a consultancy. Black veined marble, extremely expensive fixtures, a brass clock with no numbers, ice-blue smart privacy film and exacting rectangular brass trim. Diffused blue city light through milky glass; no visible sky. A clean spare room that makes you wonder what they charge. A long cabinet wall packed with sterilized supplies and frosted jars on deep shelves, cool recessed illuminated glass cabinets with tiny racks of optical connectors. A bronze flush service exit on an angle to the right. From chest height looking past a black marble counter toward the carefully arranged fittings, narrow and quite full. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-59e3bf60-4825-4d20-b839-077cfdab62d7.png",
+      "masterSha256": "c4f70f8f39d2014c5b4e85aa68c0fffb0f8e171c7b1c14ceb59e81446e786f2b",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 42460,
+        "1024": 166764
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "g14-surgery",
+      "slot": "life.area.g14.surgery",
+      "asset": "/images/life-jobs-v1/g14-surgery.webp",
+      "allowed": {
+        "place": "g14",
+        "area": "surgery",
+        "name": "the surgery"
+      },
+      "alt": "Pearl surgical chair beneath an array of folded chrome precision arms",
+      "focalPoint": [0.61, 0.4],
+      "styleReferences": [
+        "public/images/places/ardent-and-pryce-consultants-640.webp",
+        "public/images/life-wave-two-v1/clinic-white-kept-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Ardent & Pryce, Consultants in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the surgery. A private high-rise surgical practice posing as a consultancy. Black veined marble, extremely expensive fixtures, a brass clock with no numbers, ice-blue smart privacy film and exacting rectangular brass trim. Diffused blue city light through milky glass; no visible sky. A clean spare room that makes you wonder what they charge. The hidden purpose of this practice. Tight side view of a single exquisitely constructed prosthetic fitting chair in pearl grey leather on an articulated pedestal. Fan of folded, delicately jointed surgical arms from the ceiling, polished supplies and long seamless white cabinets with champagne gold rims. The focus is the immaculate empty chair. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-927f2bbe-c986-4942-b5c3-79949119e2aa.png",
+      "masterSha256": "9d3e67226b0565871ec1ef8b9c2cee15b97f7a14e536237a66da711eed3dfa16",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 36060,
+        "1024": 132036
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
       "id": "h4-reception",
       "slot": "life.area.h4.reception",
       "asset": "/images/life-jobs-v1/h4-reception.webp",
@@ -222,6 +334,174 @@
       "bytes": {
         "512": 53110,
         "1024": 195568
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "n9-hall",
+      "slot": "life.area.n9.hall",
+      "asset": "/images/life-jobs-v1/n9-hall.webp",
+      "allowed": {
+        "place": "n9",
+        "area": "hall",
+        "name": "the corridor"
+      },
+      "alt": "Red pipes curve above a fluted corridor with a brass porthole",
+      "focalPoint": [0.47, 0.45],
+      "styleReferences": [
+        "public/images/places/sovoil-offices-640.webp",
+        "public/images/life-wave-four-v1/n4-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for SovOil Offices in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the corridor. Inside an authoritarian petroleum conglomerate in Watson. Monumental ribbed black marble and dark oxblood bakelite, brushed brass fins, vaulted brutalist concrete, deep arterial reds and amber throw light. Heavy industrial cybernetics integrated into a secretive corporate headquarters; texture of a worn period oil painting. Do not reproduce any real flags or symbols. A view across a turn in the main empty corridor. Massive cast fluted uprights alternating with doorways; overhead red pipes resemble an artery. The focal point is a circular brass porthole in a closed bulkhead door with a soft teal glow beyond, an off-white shaft of raking light. No people, no furniture. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-55ad8883-7b44-40af-a837-a7177a3000a6.png",
+      "masterSha256": "f7f4a5c368f9638088186f224e89a4097407cf553a9c9e6bc70bcf868852c7f0",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 47628,
+        "1024": 180438
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "n9-meeting",
+      "slot": "life.area.n9.meeting",
+      "asset": "/images/life-jobs-v1/n9-meeting.webp",
+      "allowed": {
+        "place": "n9",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "alt": "Brass microphones line a long red conference table beneath a refinery relief",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/sovoil-offices-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for SovOil Offices in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the meeting room. Inside an authoritarian petroleum conglomerate in Watson. Monumental ribbed black marble and dark oxblood bakelite, brushed brass fins, vaulted brutalist concrete, deep arterial reds and amber throw light. Heavy industrial cybernetics integrated into a secretive corporate headquarters; texture of a worn period oil painting. Do not reproduce any real flags or symbols. Nearly table height along a long dark oxblood lacquer conference table. Chunky antique-chrome gooseneck microphones and black leather chairs. A monumental bronze pipe relief of a refinery wall is dramatically lit behind a closed cabinet. Rich practical shadows, an inward-facing room. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-82142552-7d46-431f-9805-8f11ef7366b3.png",
+      "masterSha256": "c4cd2b64ab9c314b8db0b9ff8b3b262db22b5504328d837d5c77f6d85b7ecf0f",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 45142,
+        "1024": 170256
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "n9-private",
+      "slot": "life.area.n9.private",
+      "asset": "/images/life-jobs-v1/n9-private.webp",
+      "allowed": {
+        "place": "n9",
+        "area": "private",
+        "name": "the private office"
+      },
+      "alt": "A high-backed chair and black desk phone behind a slab of red marble",
+      "focalPoint": [0.59, 0.46],
+      "styleReferences": [
+        "public/images/places/sovoil-offices-640.webp",
+        "public/images/life-wave-four-v1/c3-private-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for SovOil Offices in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the private office. Inside an authoritarian petroleum conglomerate in Watson. Monumental ribbed black marble and dark oxblood bakelite, brushed brass fins, vaulted brutalist concrete, deep arterial reds and amber throw light. Heavy industrial cybernetics integrated into a secretive corporate headquarters; texture of a worn period oil painting. Do not reproduce any real flags or symbols. Composition like a character portrait of the empty boss chair and the heavily veined red marble desk set against the tall brass fins of a high management suite. A tiny armored desk phone with red cable and a dark plant in a fluted planter. Through a narrow slatted side window, out-of-focus blue reflections of the neighboring office tower. Painterly command of scale. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-9c73295a-4b7f-42af-ae72-a7d467c6dd79.png",
+      "masterSha256": "1bd9f9f14f19f5fafdd52ed485ca7c4d0772b38db67ff8923517e7b17826b575",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 39374,
+        "1024": 151032
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "n9-reception",
+      "slot": "life.area.n9.reception",
+      "asset": "/images/life-jobs-v1/n9-reception.webp",
+      "allowed": {
+        "place": "n9",
+        "area": "reception",
+        "name": "reception"
+      },
+      "alt": "An amber chandelier reflected in the red checkpoint desk and black lobby floor",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/sovoil-offices-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for SovOil Offices in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show reception. Inside an authoritarian petroleum conglomerate in Watson. Monumental ribbed black marble and dark oxblood bakelite, brushed brass fins, vaulted brutalist concrete, deep arterial reds and amber throw light. Heavy industrial cybernetics integrated into a secretive corporate headquarters; texture of a worn period oil painting. Do not reproduce any real flags or symbols. A vast symmetrical checkpoint atrium seen from a low, slightly offset position at the head of its small waiting bench. A long guarded reception counter clad in red enamel and girded by brass sanctions a single chrome optical identity station. Powerful, geometric amber industrial chandelier above the counter. Gated interior, no flag or lettering. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-6b6cd28a-a6a6-4d20-95a5-cd98cc6d9b28.png",
+      "masterSha256": "67cddfdc0e08517eb60607e7519d59bb478ee17e90f5afe6a4deee71e3661812",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 50720,
+        "1024": 196140
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "n9-service",
+      "slot": "life.area.n9.service",
+      "asset": "/images/life-jobs-v1/n9-service.webp",
+      "allowed": {
+        "place": "n9",
+        "area": "service",
+        "name": "the equipment room"
+      },
+      "alt": "Red coolant pipes arch between oil company servers with brass gauges",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/sovoil-offices-640.webp",
+        "public/images/life-wave-four-v1/n4-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for SovOil Offices in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the equipment room. Inside an authoritarian petroleum conglomerate in Watson. Monumental ribbed black marble and dark oxblood bakelite, brushed brass fins, vaulted brutalist concrete, deep arterial reds and amber throw light. Heavy industrial cybernetics integrated into a secretive corporate headquarters; texture of a worn period oil painting. Do not reproduce any real flags or symbols. Looking diagonally down the aisle inside a busy oil company communications room. An arresting row of thick red insulated coolant lines arches from one bank of black servers to another like a ribcage. Old brass pressure gauges and ice blue pin lights are the focal accents. Utilitarian side door behind. Hard cross lighting. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-242de3ba-3b47-40bc-8ed2-8bf92c7245b8.png",
+      "masterSha256": "c4d7c157f0cb4a0652bc117c55e59530a3ff181f3628468c71c4e61ec7137146",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 52706,
+        "1024": 207886
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "n9-work",
+      "slot": "life.area.n9.work",
+      "asset": "/images/life-jobs-v1/n9-work.webp",
+      "allowed": {
+        "place": "n9",
+        "area": "work",
+        "name": "the open office"
+      },
+      "alt": "Rows of ice-blue terminals behind a long bronze planter",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/sovoil-offices-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for SovOil Offices in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the open office. Inside an authoritarian petroleum conglomerate in Watson. Monumental ribbed black marble and dark oxblood bakelite, brushed brass fins, vaulted brutalist concrete, deep arterial reds and amber throw light. Heavy industrial cybernetics integrated into a secretive corporate headquarters; texture of a worn period oil painting. Do not reproduce any real flags or symbols. From an elevated corner above tightly packed rectilinear rows of red-black typist desks, office chairs and deep-backed terminal stacks glowing pale ice-blue. A thriving row of broad leaves in a long bronze planter crosses the near desks. Heavy gold louvers cut through bands of warm light. Supervisory, austere. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-021bf68e-4bda-419f-b2e2-b5a83582ced9.png",
+      "masterSha256": "86da957bd596eecf655751c8a6173569d474f49bbd0280601250e323170bd7f6",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 47974,
+        "1024": 185478
       },
       "quality": {
         "512": 85,
@@ -369,6 +649,90 @@
       }
     },
     {
+      "id": "s1-cubes",
+      "slot": "life.area.s1.cubes",
+      "asset": "/images/life-jobs-v1/s1-cubes.webp",
+      "allowed": {
+        "place": "s1",
+        "area": "cubes",
+        "name": "the gangways of cubes"
+      },
+      "alt": "Two tiers of green shutters frame a gangway and one improvised bunk",
+      "focalPoint": [0.67, 0.4],
+      "styleReferences": [
+        "public/images/places/greenbox-storage-units-640.webp",
+        "public/images/life-wave-three-v1/workshop-white-worn-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Greenbox Storage Units in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the gangways of cubes. Industrial Greenbox cube storage converted to habitation down at the docks. The saturated acid green paint of the old roller shutters is instantly recognizable, the rest exposed dark pitted steel and old concrete. Worn-in yellow lighting and green bounce, tiny violet door sensors, an almost clandestine domesticity. No visible sky. View from the top of an open grille stair. Rows of 2m cubical storage units stacked exactly two high with green industrial shutters lining a tall internal gangway. A ladder up to a narrow run of walkway and one open cube with a mattress, a blanket and lamp inside it. Clamped power taps and silhouettes of hanging laundry. A strong two-floor architectural read. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-bc4127ef-938c-4b23-b497-bbe398fc0757.png",
+      "masterSha256": "130b0c9f556a02aa3f884c8a5efbaaac8aa0615a83d99abee247f3224927b338",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 50746,
+        "1024": 184152
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s1-reception",
+      "slot": "life.area.s1.reception",
+      "asset": "/images/life-jobs-v1/s1-reception.webp",
+      "allowed": {
+        "place": "s1",
+        "area": "reception",
+        "name": "the way in"
+      },
+      "alt": "Green vending machines and orange waiting seats at the Greenbox entrance",
+      "focalPoint": [0.57, 0.5],
+      "styleReferences": [
+        "public/images/places/greenbox-storage-units-640.webp",
+        "public/images/life-refresh-v1/shop-lamps-worn-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Greenbox Storage Units in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the way in. Industrial Greenbox cube storage converted to habitation down at the docks. The saturated acid green paint of the old roller shutters is instantly recognizable, the rest exposed dark pitted steel and old concrete. Worn-in yellow lighting and green bounce, tiny violet door sensors, an almost clandestine domesticity. No visible sky. The entry room seen from the street-side threshold. A row of orange moulded waiting seats behind a square column, small gunmetal lockers and a pair of tall glowing green vending machines with rows of unlabelled cans and heavy optical payment sockets. Near the ceiling a carousel like distorted convex mirror. No counter, no sales staff. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-b2d5f324-2633-40bd-9891-5180120208aa.png",
+      "masterSha256": "6a5afc3816ab56cdbbfb81985c26d085791c60c942a0d43a496f1b9c60ba5989",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 45088,
+        "1024": 167720
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s1-service",
+      "slot": "life.area.s1.service",
+      "asset": "/images/life-jobs-v1/s1-service.webp",
+      "allowed": {
+        "place": "s1",
+        "area": "service",
+        "name": "the washroom and lockers"
+      },
+      "alt": "Brass taps above a wash trough opposite Greenbox’s green lockers",
+      "focalPoint": [0.58, 0.47],
+      "styleReferences": [
+        "public/images/places/greenbox-storage-units-640.webp",
+        "public/images/life-wave-three-v1/workshop-white-worn-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Greenbox Storage Units in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the washroom and lockers. Industrial Greenbox cube storage converted to habitation down at the docks. The saturated acid green paint of the old roller shutters is instantly recognizable, the rest exposed dark pitted steel and old concrete. Worn-in yellow lighting and green bounce, tiny violet door sensors, an almost clandestine domesticity. No visible sky. Viewed through a slightly open door into the communal washroom. Forest-green steel lockers with glowing sockets, dented steel cabinets. A communal battered sink strip and lit mirror scratched silver, warm brass pipes and near-future coin-metered water valves, black rubber mat on damp tile, a heavy rear service door. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-dd94c120-27db-48cb-b686-6f13554f040c.png",
+      "masterSha256": "c820ad58011f9d02d7f0b4b04511293ccbe0f66ffac696d1fc6d1cc9c73fb58d",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 45300,
+        "1024": 171926
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
       "id": "s3-hall",
       "slot": "life.area.s3.hall",
       "asset": "/images/life-jobs-v1/s3-hall.webp",
@@ -502,6 +866,90 @@
       "bytes": {
         "512": 50354,
         "1024": 184708
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s5-reception",
+      "slot": "life.area.s5.reception",
+      "asset": "/images/life-jobs-v1/s5-reception.webp",
+      "allowed": {
+        "place": "s5",
+        "area": "reception",
+        "name": "the front"
+      },
+      "alt": "A warm lamp over a case of bandages at the Berth Nine waiting counter",
+      "focalPoint": [0.49, 0.41],
+      "styleReferences": [
+        "public/images/places/berth-nine-640.webp",
+        "public/images/life-refresh-v1/shop-lamps-worn-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Berth Nine in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the front. This is the interior of a salt-weathered shipping container surgery bolted to the end of Cargo Way. Carefully cleaned and maintained porcelain lining, turquoise ribs with orange rust only around the outside rims, white naval curtains, marine brass, port reflections, surgical tech retrofitted into a shipping container. Disregard the people and activity in the source. Entirely unoccupied with no injuries or blood. Looking past a short fixed row of mismatched bench seats at a scratched steel sales counter with a glass case of packaged bandages, wall shelves crammed with medical sundries behind. A cage lamp casts amber bars across the wall above a rugged white chip reader. Foreground edge of a peeling painted threshold. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-461e7d3f-22bd-4c13-9b56-442864a909ad.png",
+      "masterSha256": "1205a58a29d86b8b07b0c1404952624570b5ba1283dd57519f3d17271bb8ae7b",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 52836,
+        "1024": 178200
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s5-service",
+      "slot": "life.area.s5.service",
+      "asset": "/images/life-jobs-v1/s5-service.webp",
+      "allowed": {
+        "place": "s5",
+        "area": "service",
+        "name": "the store room"
+      },
+      "alt": "Steel lockers, low chiller and a heavy hatch at the container’s far end",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/berth-nine-640.webp",
+        "public/images/life-wave-three-v1/workshop-white-worn-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Berth Nine in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the store room. This is the interior of a salt-weathered shipping container surgery bolted to the end of Cargo Way. Carefully cleaned and maintained porcelain lining, turquoise ribs with orange rust only around the outside rims, white naval curtains, marine brass, port reflections, surgical tech retrofitted into a shipping container. Disregard the people and activity in the source. Entirely unoccupied with no injuries or blood. The narrow end of the container. Oblique look down from the shelves onto squat steel lockers with chunky touch locks and circular latches, clean double cabinet, heavy unmarked maritime hatch aft, compact refrigerator under counter and overhead cable track. Layered shadows from a welded orange lamp guard. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-d972acaa-40fd-4a0d-9f39-3e310aea6b39.png",
+      "masterSha256": "1a28cbf25940954743c0a2523516f934c4e1d114029be6fdc49ee53e77202476",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 53322,
+        "1024": 197384
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s5-surgery",
+      "slot": "life.area.s5.surgery",
+      "asset": "/images/life-jobs-v1/s5-surgery.webp",
+      "allowed": {
+        "place": "s5",
+        "area": "surgery",
+        "name": "the surgery"
+      },
+      "alt": "A blue operating chair in front of a porthole overlooking the docks",
+      "focalPoint": [0.59, 0.45],
+      "styleReferences": [
+        "public/images/places/berth-nine-640.webp",
+        "public/images/life-wave-two-v1/clinic-white-kept-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Berth Nine in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the surgery. This is the interior of a salt-weathered shipping container surgery bolted to the end of Cargo Way. Carefully cleaned and maintained porcelain lining, turquoise ribs with orange rust only around the outside rims, white naval curtains, marine brass, port reflections, surgical tech retrofitted into a shipping container. Disregard the people and activity in the source. Entirely unoccupied with no injuries or blood. Paint the EMPTY treatment space. Signature round porthole from the first painting in the middle distance, shadows of cranes, no sky. From the side of a clean sea-blue vinyl operating chair adapted from a deck fixture, circular articulated examination lamp above, narrow infirmary cot to the side. A bright glass-fronted instrument cabinet and riveted autoclave, everything ready but nobody present. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-dc4c84a4-08a1-42e9-8c5e-4b741f0d92d5.png",
+      "masterSha256": "25128c21f9f1c0f2178ad9689a32e914fde7c236c794eee5ce392195c024a793",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 53708,
+        "1024": 199406
       },
       "quality": {
         "512": 85,

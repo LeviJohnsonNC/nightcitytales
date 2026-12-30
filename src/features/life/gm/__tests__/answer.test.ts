@@ -140,10 +140,22 @@ describe("reading the GM's reply", () => {
       id: "service",
       name: "the stockroom",
     });
-    expect(
-      (await answer({ where: "outside the building", area: "service" }, { ...here, job })).notes
-        .view?.area,
-    ).toBeUndefined();
+    for (const where of [
+      "outside the building",
+      "at the stockroom door",
+      "the entrance to the stockroom",
+    ]) {
+      expect(
+        (await answer({ where, area: "service" }, { ...here, job })).notes.view?.area,
+      ).toBeUndefined();
+    }
+    const clinic = { location: "s5", place: { ...place, name: getPlace("s5")!.name }, job };
+    for (const where of ["at the front door", "at the front of the building"]) {
+      expect((await answer({ where, area: "reception" }, clinic)).notes.view?.area).toBeUndefined();
+    }
+    expect((await answer({ where: "at the front desk" }, clinic)).notes.view?.area?.id).toBe(
+      "reception",
+    );
   });
 
   it("exposes and validates real floor-plan areas at expanded venues", async () => {

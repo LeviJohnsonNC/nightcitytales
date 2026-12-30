@@ -99,20 +99,37 @@ export function reportsIndoors(where: string, venueName: string): boolean {
   return /^(?:back )?(?:inside|indoors)\b/.test(position);
 }
 
-/** Match only a named area at the start of the confirmed whereabouts after
- * normalization. A mention elsewhere in prose is not a confirmed location. */
+/** Prefer named whereabouts over a declared ID. At a threshold the player
+ * can see a door without having entered the room behind it. */
 export function matchSceneArea(
   where: string,
   venueName: string,
   areas: readonly SceneArea[],
+  declaredId?: string,
 ): SceneArea | undefined {
   const text = sceneAreaWords(where, venueName);
+  if (/^(?:outside|near|leaving|(?:door|doorway|entrance) (?:to|of))\b/.test(text))
+    return undefined;
   const matches = areas.filter(({ name }) => {
     const named = roomKey(name);
     return named && (text === named || text.startsWith(named + " "));
   });
-  if (matches.length !== 1) return undefined;
-  const { id, name } = matches[0]!;
+  if (matches.length > 1) return undefined;
+  const named = matches[0];
+  if (named) {
+    const after = text.slice(roomKey(named.name).length).trimStart();
+    if (/^(?:door|doorway|entrance|threshold|window|facing|seen|view)\b/.test(after))
+      return undefined;
+    if (roomKey(named.name) === "front" && after.startsWith("of ")) return undefined;
+  }
+  // A known ID can still identify a spot described by a local landmark.
+  const area =
+    named ??
+    (declaredId && !confirmedSceneGround(where, venueName)
+      ? areas.find(({ id }) => id === declaredId.trim())
+      : undefined);
+  if (!area) return undefined;
+  const { id, name } = area;
   return { id, name };
 }
 

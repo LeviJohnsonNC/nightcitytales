@@ -5167,6 +5167,26 @@
       "alt": "Jade terminals and a broad-leaved plant beside curved rows of desks",
       "focalPoint": [0.5, 0.45]
     },
+    "life.area.g14.reception": {
+      "src": "/images/life-jobs-v1/g14-reception.webp",
+      "alt": "Empty leather waiting chairs and the marble reception counter at Ardent & Pryce",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g14.recovery": {
+      "src": "/images/life-jobs-v1/g14-recovery.webp",
+      "alt": "Twin beds, reading lamps and monitors in a quiet blue recovery suite",
+      "focalPoint": [0.39, 0.46]
+    },
+    "life.area.g14.service": {
+      "src": "/images/life-jobs-v1/g14-service.webp",
+      "alt": "Refrigerated supply cabinets above a marble counter and folded dressings",
+      "focalPoint": [0.47, 0.4]
+    },
+    "life.area.g14.surgery": {
+      "src": "/images/life-jobs-v1/g14-surgery.webp",
+      "alt": "Pearl surgical chair beneath an array of folded chrome precision arms",
+      "focalPoint": [0.61, 0.4]
+    },
     "life.area.h4.reception": {
       "src": "/images/life-jobs-v1/h4-reception.webp",
       "alt": "A glass mushroom case, chip reader and packed shelves inside Mrs. Suzuki’s Bodega",
@@ -5180,6 +5200,36 @@
     "life.area.h4.workshop": {
       "src": "/images/life-jobs-v1/h4-workshop.webp",
       "alt": "An improvised food sealer and sorting lens above the bodega workbench",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n9.hall": {
+      "src": "/images/life-jobs-v1/n9-hall.webp",
+      "alt": "Red pipes curve above a fluted corridor with a brass porthole",
+      "focalPoint": [0.47, 0.45]
+    },
+    "life.area.n9.meeting": {
+      "src": "/images/life-jobs-v1/n9-meeting.webp",
+      "alt": "Brass microphones line a long red conference table beneath a refinery relief",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n9.private": {
+      "src": "/images/life-jobs-v1/n9-private.webp",
+      "alt": "A high-backed chair and black desk phone behind a slab of red marble",
+      "focalPoint": [0.59, 0.46]
+    },
+    "life.area.n9.reception": {
+      "src": "/images/life-jobs-v1/n9-reception.webp",
+      "alt": "An amber chandelier reflected in the red checkpoint desk and black lobby floor",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n9.service": {
+      "src": "/images/life-jobs-v1/n9-service.webp",
+      "alt": "Red coolant pipes arch between oil company servers with brass gauges",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n9.work": {
+      "src": "/images/life-jobs-v1/n9-work.webp",
+      "alt": "Rows of ice-blue terminals behind a long bronze planter",
       "focalPoint": [0.5, 0.45]
     },
     "life.area.r5.meeting": {
@@ -5207,6 +5257,21 @@
       "alt": "Dark workstations step down past a clipped cypress planter in the operations office",
       "focalPoint": [0.5, 0.45]
     },
+    "life.area.s1.cubes": {
+      "src": "/images/life-jobs-v1/s1-cubes.webp",
+      "alt": "Two tiers of green shutters frame a gangway and one improvised bunk",
+      "focalPoint": [0.67, 0.4]
+    },
+    "life.area.s1.reception": {
+      "src": "/images/life-jobs-v1/s1-reception.webp",
+      "alt": "Green vending machines and orange waiting seats at the Greenbox entrance",
+      "focalPoint": [0.57, 0.5]
+    },
+    "life.area.s1.service": {
+      "src": "/images/life-jobs-v1/s1-service.webp",
+      "alt": "Brass taps above a wash trough opposite Greenbox’s green lockers",
+      "focalPoint": [0.58, 0.47]
+    },
     "life.area.s3.hall": {
       "src": "/images/life-jobs-v1/s3-hall.webp",
       "alt": "A blue steel corridor with a grated floor above the freight lanes",
@@ -5231,6 +5296,21 @@
       "src": "/images/life-jobs-v1/s3-work.webp",
       "alt": "Rows of rugged weigh terminals and rolled paper at dockside desks",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s5.reception": {
+      "src": "/images/life-jobs-v1/s5-reception.webp",
+      "alt": "A warm lamp over a case of bandages at the Berth Nine waiting counter",
+      "focalPoint": [0.49, 0.41]
+    },
+    "life.area.s5.service": {
+      "src": "/images/life-jobs-v1/s5-service.webp",
+      "alt": "Steel lockers, low chiller and a heavy hatch at the container’s far end",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s5.surgery": {
+      "src": "/images/life-jobs-v1/s5-surgery.webp",
+      "alt": "A blue operating chair in front of a porthole overlooking the docks",
+      "focalPoint": [0.59, 0.45]
     },
     "life.recovery.braindance": {
       "src": "/images/life-jobs-v1/recovered-braindance.webp",
