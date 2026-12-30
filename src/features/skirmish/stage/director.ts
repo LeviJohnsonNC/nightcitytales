@@ -650,6 +650,7 @@ export class Director implements Stage {
         seen: this.camera.seen,
         lean,
         idle: idle ? { at: now, plan: this.plan, x: view.x, y: view.y } : undefined,
+        sheetBudget: compact ? "compact" : mobile && mode === "auto" ? "phone" : undefined,
         perMetre: this.map.pixelsPerMetre,
         inside: (at) => {
           const p = this.camera.toScreen(at);

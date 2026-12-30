@@ -41,7 +41,7 @@ import { GATLING_AXIS, type Mode } from "../figures/moves";
 import type { Solid } from "../figures/ragdoll";
 import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
-import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
+import { KEY, Studio, type Dressed, type SheetBudget, type Sitter } from "../figures/studio";
 import {
   charging,
   duelAngle,
@@ -688,6 +688,7 @@ export class Troupe {
       seen: number;
       lean: boolean;
       idle?: Idle | undefined;
+      sheetBudget?: SheetBudget | undefined;
       perMetre: number;
       inside: (p: Point) => boolean;
     },
@@ -937,6 +938,7 @@ export class Troupe {
     const patches = studio.draw(
       sitters.filter((s) => camera.inside(whose(s.id).at)),
       metre,
+      camera.sheetBudget,
     );
     for (const [id, patch] of patches)
       if (people[id]) people[id].patch = patch;

@@ -516,7 +516,7 @@ export function createCourtyard(
       texture &&
       (texture.source[0]!.width !== sheet.width || texture.source[0]!.height !== sheet.height)
     ) {
-      // It only ever grows, and hardly ever.
+      // Growth or a smaller graphics budget can change the backing size.
       for (const thing of things.values()) thing.destroy();
       things.clear();
       for (const unit of units.values()) unit.container.destroy();
