@@ -1,8 +1,12 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { dot, mul, sub, type V } from "@/features/play/people/frames";
+import { bind } from "../models/hands";
 import { BONES } from "@/features/play/people/bones";
 import {
+  CAP_PI,
+  CAP_ROWS,
   COLLAR_FLEX,
   CUFF_FLEX,
   EAR_FLEX,
@@ -45,6 +49,8 @@ function meshes(fileOf: (part: string) => string) {
         z: mm(4),
         flex: view.getInt8(j + 11),
         weight: w,
+        normal: [view.getInt8(j + 8), view.getInt8(j + 9), view.getInt8(j + 10)] as V,
+        next: BONES[vertices[j + 7]!],
         curl: view.getUint16(j + 30, true),
         pad: view.getInt8(j + 30) / 3,
         spread: view.getInt8(j + 31) / 3,
@@ -164,6 +170,16 @@ describe("shoulder fit", () => {
               cap.every((p) => !p.bone || displacement(p) === 0),
               label,
             ).toBe(true);
+            // Every row and radial station on the arc must survive
+            // quantization. Losing either byte twists a raised shoulder.
+            const rings = new Set(cap.map((p) => p.pad * 3));
+            expect(Math.min(...rings)).toBe(0);
+            expect(Math.max(...rings)).toBe(CAP_ROWS);
+            expect(rings.size).toBe(tier === detailFile ? 19 : 8);
+            const angles = new Set(cap.map((p) => p.spread * 3));
+            expect(angles.size).toBe(stations);
+            expect(Math.min(...angles)).toBe(-CAP_PI);
+            expect(cap.length).toBe(rings.size * angles.size);
             const seams = fixed(cap);
             for (const [cut, cloth] of garments)
               expect(shared(seams, cloth), cut + " " + label).toBe(stations);
@@ -171,6 +187,26 @@ describe("shoulder fit", () => {
           }
       },
     );
+    it("keeps the " + name + " wristbands facing out and attached during a turn", () => {
+      const points = meshes(tier);
+      for (const side of ["L", "R"] as const) {
+        const fore = bind[side === "L" ? "foreL" : "foreR"];
+        const offset = (p: Point) => sub([p.x, p.y, p.z], mul(fore.o, 1000));
+        const along = (p: Point) => dot(offset(p), fore.y);
+        const band = points("wrist" + side).filter((p) => p.finish === FINISH.jacket);
+        expect(band.length).toBeGreaterThan(0);
+        const facing = band.map((p) => dot(p.normal, sub(offset(p), mul(fore.y, along(p)))));
+        expect(Math.min(...facing)).toBeGreaterThan(0);
+        const arm = points("bare" + side).filter((p) => along(p) > 234);
+        expect(arm.length).toBeGreaterThan(0);
+        const errors = [...band, ...arm].map((p) => {
+          const t = Math.max(0, (along(p) - 233) / 57);
+          const fraction = p.next === "hand" + side ? p.weight / 255 : 0;
+          return Math.abs(fraction - t * t * (3 - 2 * t));
+        });
+        expect(Math.max(...errors)).toBeLessThan(0.004);
+      }
+    });
   }
 
   it("keeps the elbow but drops the covered shoulder under a short sleeve", () => {

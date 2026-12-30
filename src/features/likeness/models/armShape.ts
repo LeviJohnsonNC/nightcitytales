@@ -1,0 +1,104 @@
+import { BONES } from "@/features/play/people/bones";
+import { CAP_PI, CAP_ROWS, FINISH as F, SHOULDER_TWIST } from "./format";
+import { bind } from "./hands";
+
+export const armShape = `
+// The first component is the displacement. Its negative slope
+// rotates the highlights as muscle moves under the skin.
+vec2 swell(float d,float center,float width,float mm) {
+  return arch(d,center,width)*mm*vec2(1.,2.*(d-center)/(width*width));
+}
+// One continuous coordinate along the upper arm and forearm. The
+// relaxed mesh owns the silhouette. The elbow hinge shortens the
+// biceps, gathers the inside crease and keeps the outside rounded.
+void armBend(vec3 source, inout vec3 p, inout vec3 n, inout vec3 joints, inout float ao) {
+  bool right=source.x>0.;
+  vec3 side=vec3(right?1.:-1.,1.,1.);
+  int a=right?${BONES.indexOf("armR")}:${BONES.indexOf("armL")};
+  int b=right?${BONES.indexOf("foreR")}:${BONES.indexOf("foreL")};
+  vec3 u=side*vec3(${bind.armR.y.join(",")});
+  vec3 v=side*vec3(${bind.foreR.y.join(",")});
+  vec3 from=source-1000.*side*vec3(${bind.foreR.o.join(",")});
+  float lower=smoothstep(-59.,52.,.5*dot(from,u+v));
+  vec3 axis=normalize(mix(u,v,lower));
+  float d=dot(from,axis);
+  if(d>224.||d< -220.)return;
+  vec3 radial=from-axis*d;
+  vec3 dir=radial/max(1.,length(radial));
+  vec3 fold=-normalize(mix(vec3(${bind.armR.z.join(",")}),vec3(${bind.foreR.z.join(",")}),lower))*side;
+  float face=dot(dir,fold);
+  float bend=smoothstep(.015,1.29,1.-dot(mat3(skin[a])*u,mat3(skin[b])*v));
+  float mass=.96+reg[2].w-.19*reg[2].z;
+  float inner=smoothstep(-.16,.8,face);
+  float outer=1.-smoothstep(-.9,-.23,face);
+  float edge=max(0.,1.-face*face);
+  // Distribute the fold over more rows as the elbow closes.
+  float width=mix(62.,107.,bend);
+  if(abs(d)<width){
+    float soft=smoothstep(-width,width,d);
+    float w=joints.x==float(b)?1.:joints.z;
+    joints=vec3(float(a),float(b),mix(w,soft,inner*bend));
+  }
+  vec2 crease=swell(d,-9.,26.,(1.8+2.1*bend)*inner);
+  vec2 shape=swell(d,-112.-29.*bend,56.,(3.3+5.6*bend)*(.87*inner+.36*edge))
+    +swell(d,-117.,72.,(4.3-2.4*bend)*outer)
+    +swell(d,-59.,29.,edge*(2.3+1.6*bend))
+    +swell(d,3.,27.,(3.1+8.6*bend)*outer)-crease
+    +swell(d,76.,53.,(1.9+1.3*bend)*(.71+.29*inner))
+    +swell(d,164.,44.,1.5)-swell(d,38.,34.,bend*(.8+8.7*inner));
+  float w=smoothstep(-220.,-159.,d)*(1.-smoothstep(188.,224.,d));
+  p+=dir*(w*mass*shape.x);
+  n=normalize(n+axis*(w*mass*shape.y));
+  ao*=1.-w*(.092*crease.x+.083*arch(d,-183.,26.)*edge);
+}
+
+void shoulder(float sideX,vec3 joints,vec3 delta,inout vec3 point,inout vec3 material){
+  // Drive the corrective from the humerus in chest space. Turning
+  // the whole actor or leaning to one side must not flex the arm.
+  mat3 torso=mat3(skin[${BONES.indexOf("chest")}]);
+  mat4 arm=skin[int(joints.y)];
+  vec3 side=vec3(sign(sideX),1.,1.);
+  vec3 axis=mat3(arm)*(side*vec3(${bind.armR.y.join(",")}));
+  vec3 dir=transpose(torso)*axis;
+  float outwards=side.x*dir.x;
+  float reach=smoothstep(.12,.68,dir.y-.77*outwards)*(1.-smoothstep(.06,.44,outwards));
+  point+=torso*delta*.001*reach;
+  vec3 pivot=(arm*vec4(side*vec3(${bind.armR.o.join(",")}),1.)).xyz;
+  float lift=smoothstep(.32,.81,dir.y);
+  float roll=smoothstep(.0,.22,joints.z)*(1.-smoothstep(.54,1.,joints.z));
+  float raised=roll*max(reach,lift);
+  if(lift>0. && curl.x>0.){
+    // A raised arm needs a different curve from the dropped one.
+    // Fit the first tangent to the yoke and the last to the upper arm.
+    // Keep the high point over the joint as the humerus rolls inward.
+    float u=curl.x/${CAP_ROWS}.;
+    float t=curl.y*${Math.PI / CAP_PI};
+    float s=sin(t), c=cos(t);
+    float mass=1.+reg[2].w*.51-.119*reg[2].z;
+    vec3 x=mat3(arm)*(side*vec3(${bind.armR.x.join(",")}));
+    vec3 z=mat3(arm)*(side*vec3(${bind.armR.z.join(",")}));
+    vec3 outer=-x*${Math.cos(SHOULDER_TWIST)}+z*${Math.sin(SHOULDER_TWIST)};
+    vec3 front=-x*${Math.sin(SHOULDER_TWIST)}-z*${Math.cos(SHOULDER_TWIST)};
+    vec3 ring=s*outer+c*front;
+    vec3 copyN=N;
+    vec3 seam=fitTo(vec3(side.x*(149.+23.*s*s),-16.+78.*c,1428.5+66.5*s),joints.x,copyN);
+    vec3 root=(skin[int(joints.x)]*vec4(seam*.001,1.)).xyz;
+    vec3 A=root+torso*vec3(side.x*(.065+.006*s),.018-.013*s+.011*c,.021*s-.007+.022*c);
+    vec3 endPoint=pivot+(.118-.032*s)*axis+mass*(.056*s*outer+.064*c*front);
+    vec3 lateral=normalize(side.x*cross(axis,torso[2]));
+    vec3 high=side.x*cross(lateral,axis);
+    vec3 around=s*lateral+c*high;
+    vec3 B=pivot+axis*(.033-.023*s)+mass*(.086*around+.028*ring)
+                  +torso*vec3(side.x*(.016-.019*s),-.016,.002+.011*s);
+    // The guide falls away at both ends. The authored positions
+    // and normals are shared by the two pieces at each seam.
+    float h=1.-u;
+    vec3 curve=root*h*h*h+3.*h*u*mix(A,B,u)+endPoint*u*u*u;
+    point=mix(point,curve,lift*smoothstep(.025,.225,u)*(1.-smoothstep(.62,.995,u)));
+  }
+  vec3 radial=point-pivot+torso*vec3(.008*side.x,.039,.023)*lift;
+  radial-=axis*max(0.,dot(radial,axis));
+  N=mix(N,radial/max(.001,length(radial)),.92*raised);
+  if(material.z==${F.skin}.)material.y=mix(material.y,1.,.56*raised);
+}
+`;

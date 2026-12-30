@@ -19,7 +19,7 @@ export const sheets = {
 async function file(name: string) {
   // The shared body, each fitted lip line, hair and clothing all use
   // the new vertex channels. Keep the whole rig together on a cached visit.
-  const rig = isMachine(name) ? "" : "?rig=2";
+  const rig = isMachine(name) ? "" : name === "board" || name === "detail" ? "?rig=3" : "?rig=2";
   const response = await fetch(root + name + ".bin" + rig);
   if (!response.ok) throw Error("Missing character surfaces");
   const body = await response.arrayBuffer();

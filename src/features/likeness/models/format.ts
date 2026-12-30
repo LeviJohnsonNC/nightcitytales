@@ -92,6 +92,11 @@ export type Finish = keyof typeof FINISH;
 export const COLLAR_FLEX = -2;
 // Corrective shoulder shape for a reach across the chest, in mm.
 export const SHOULDER_FLEX = -3;
+// The armhole uses the curl bytes for its two ring parameters. Keep
+// the insertion aligned with the upper arm as it twists (radians).
+export const SHOULDER_TWIST = 0.94;
+export const CAP_ROWS = 126;
+export const CAP_PI = 120;
 // Shared ear cartilage and its piercings follow the skull at two heights.
 export const EAR_FLEX = -4;
 // Offset from the full length trouser leg to the gathered boot cuff.

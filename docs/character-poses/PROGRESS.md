@@ -78,3 +78,9 @@
 - Prop work saved at `71e6a31d`. Inspected the 138-look cast across seven views and three custom builds across all three game fixtures. Follow-up work brought the belt wrist onto the rotating pelvis and aligned the relaxed fingers along the pants.
 - Repeated the 215-subject standing sweep with the updated hand anchors. Peak change was under 23° per frame at 36 Hz. All 424 targeted tests passed, plus typecheck and touched lint.
 - The deltoid still pinches when aiming, particularly side-on. Next, address this in the shared mesh, repeat the visual checks, prepare a motion review and run the full gates.
+
+## 2026-12-30 02:47 UTC
+
+- Belt work saved at `77a6ee1e`. Fitted the raised shoulder over a rotating arc between vest and arm. Used two existing bytes per vertex and kept the sewn boundaries fixed. Rounded the elbow through a bend and joined both cuffs to the wrist. Reversed the inward-facing left leather band. Both delivered body files reproduced identically on a second bake.
+- Compared the reach in Chromium and WebKit. Added mesh checks for both tiers, wrist weights and normals. The first focused run caught an expectation that only fingers could use those bytes on the body. The test now validates the shoulder tag and bone pair as well. The repeat passed all 1,061 tests in 59 files, typecheck and touched ESLint.
+- Next, resolve abrupt rolls in combat actions. A 51,298-frame sample found several arm changes of over 170° in one frame, including the guard arm during a punch. Preserve impact timing, then finish the cast review, motion reel, full checks and PR.
