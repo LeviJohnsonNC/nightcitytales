@@ -288,6 +288,13 @@
       "when": 1798573234461,
       "tag": "0040_life_income",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798638373178,
+      "tag": "0041_shop_deal",
+      "breakpoints": true
     }
   ]
 }
