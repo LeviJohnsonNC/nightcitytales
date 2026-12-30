@@ -191,6 +191,52 @@ describe("visible grips", () => {
       expect(dot(sub(handL.o, handR.o), grip.x)).toBeLessThan(-0.064);
     }
   });
+  it("keeps the hands in line with the forearms and extends both arms past a short grip", () => {
+    for (const kind of [
+      "pistol",
+      "heavyPistol",
+      "zap",
+      "smg",
+      "rifle",
+      "sniper",
+      "rail",
+      "shotgun",
+      "launcher",
+    ] as const)
+      for (const mode of ["aim", "lowAim"] as const)
+        for (const brace of [0, 1])
+          for (const woman of [false, true])
+            for (const build of [0.88, 1, 1.28]) {
+              const body = new Body({ x: 0, y: 0 }, Math.PI / 2, { woman, build }, "runner", kind);
+              body.mode = mode;
+              body.brace = brace;
+              body.quiet = true;
+              body.settle();
+              const {
+                bones,
+                primary,
+                brace: braceHand,
+                support,
+              } = supporting(body.bones, "held-" + kind, false, body.sight);
+              const label = [kind, mode, brace, woman, build].join(" ");
+              expect(primary, label).toBe(1);
+              expect(braceHand + support, label).toBe(1);
+              expect(bones.grip).toBe(body.bones.grip);
+              for (const side of ["R", "L"] as const) {
+                const hand = bones[`hand${side}`];
+                const forearm = bones[`fore${side}`];
+                expect(dot(hand.y, forearm.y), label).toBeGreaterThan(0.4);
+                // Without a stock, the arm has room to reach. The SMG's
+                // forward grip leaves the trigger elbow a little flex.
+                if (braceHand || kind === "smg") {
+                  const reach = len(sub(hand.o, bones[`arm${side}`].o));
+                  expect(reach, label).toBeGreaterThan(
+                    kind === "smg" && side === "R" ? 0.35 : 0.46,
+                  );
+                }
+              }
+            }
+  });
   it("supports the fore-end on a long weapon, leaves a shield arm alone", () => {
     for (const kind of ["smg", "rifle", "shotgun", "sniper", "launcher", "rail"] as const) {
       const body = actor(kind);

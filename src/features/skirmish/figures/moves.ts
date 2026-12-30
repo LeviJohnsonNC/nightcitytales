@@ -448,6 +448,8 @@ const YIELD: Stand = {
   both: 0,
 };
 
+// Without a stock, present the grip past the chest. Leave room for
+// the fitted wrist and heel of the palm behind the index knuckle.
 const AIM: Record<Hold, Stand> = {
   pistol: {
     ...BRACED,
@@ -455,8 +457,8 @@ const AIM: Record<Hold, Stand> = {
     lean: 9,
     yaw: 2,
     head: [-2, 1],
-    right: [0.045, 0.53, 1.4],
-    left: [-0.035, 0.47, 1.365],
+    right: [0.039, 0.627, 1.404],
+    left: [-0.053, 0.588, 1.368],
     aim: [0, 1, 0.0],
     both: 0.86,
     rightElbow: [0.9, -0.3, -0.9],
@@ -468,7 +470,7 @@ const AIM: Record<Hold, Stand> = {
     lean: 9,
     yaw: -18,
     head: [18, 4],
-    right: [0.1, 0.3, 1.36],
+    right: [0.064, 0.426, 1.366],
     aim: [-0.03, 1, 0],
     both: 1,
     rightElbow: [1, -0.4, -0.7],

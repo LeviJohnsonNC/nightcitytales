@@ -245,11 +245,11 @@ void main() {
         float hook=max(0.,right?pocket:-pocket);
         local+=(plane*vec2(12.,-16.)+edge*18.)*hook*close;
         if(right){
-          local+=contact.x*(plane*vec2(-29.*close-7.*around,-11.*close-27.*around)-edge*22.*around);
+          local+=contact.x*(plane*vec2(-31.*close,-6.*close-4.*around)-edge*(18.*around+7.*close));
         }else{
-          local+=contact.y*(plane*vec2(34.*close,close)+edge*20.*close);
-          float across=smoothstep(.093,.93,t);
-          local+=contact.z*(plane*vec2(-25.*across,-contact.w*across)+edge*(14.+.26*contact.w)*across);
+          local+=contact.y*(plane*vec2(31.*close,10.*close)+edge*24.*close);
+          float across=smoothstep(.427,.99,t);
+          local+=contact.z*(plane*vec2(-25.*across,-contact.w*across)+edge*(-2.+.13*contact.w)*across);
         }
       }
     }
@@ -306,6 +306,10 @@ ${fingers}
   mat4 bone=skin[int(joints.x+0.5)]*(1.-joints.z)+skin[int(joints.y+0.5)]*joints.z;
   vec4 world=bone*vec4(local*.001,1.);
   N=mat3(bone)*n;
+  if(limb && joints.z>0. && joints.z<1. &&
+    (joints.y==${BONES.indexOf("handR")}.||joints.y==${BONES.indexOf("handL")}.)){
+    cuff(joints,local,n,world.xyz,N);
+  }
   if(cap && joints.z>0. && joints.z<1.)shoulder(p.x,joints,flex.yzw,world.xyz,material);
   if(collar.y>.5 && material.z==${F.neck}.){
     // The lining cuts off light from below while the head can still

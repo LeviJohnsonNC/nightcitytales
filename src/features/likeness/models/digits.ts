@@ -14,12 +14,18 @@ export const fingers = `
       vec3 edge=cross(plane[0],plane[1])*(j<4?1.:-1.);
       vec3 grip=vec3(.56,1.94,3.13)+vec3(.032,.037,.024)*digit;
       vec3 open=vec3(-.034,.086,.182)+vec3(.019,.026,.051)*digit;
+      // The middle, ring and little fingers roll around a raked
+      // handle. The other hand closes over those knuckles on a pistol.
+      // Keep the trigger finger independent as the hand opens.
+      if(j<4)grip=mix(grip,vec3(.607,1.925,3.07)+vec3(.011,-.06,-.17)*(digit-1.),contact.x*step(.5,digit));
+      else grip=mix(grip,vec3(.453,1.69,2.92)+vec3(.104,.04,.03)*digit,contact.y);
       vec3 angle=fist?vec3(1.141,2.76,4.039)+digit*.041:mix(grip,open,t);
+
       // The support fingers go round a box section. Meet its bottom
       // with the first pad and turn up the outside face. The long middle
       // finger rolls a little farther over the lip than the shorter pinky.
       if(j>=4){
-        vec3 support=vec3(.32,1.44,1.78);
+        vec3 support=vec3(.17,1.32,1.63)+vec3(.102,.131,.111)*(digit-1.5);
         support+=vec3(.09,.165,.087)*float(j==5);
         support-=vec3(.088,.152,.138)*float(j==7);
         support=mix(support,vec3(.006,.025,.15),t);

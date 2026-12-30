@@ -124,12 +124,12 @@ const cradle: Record<string, readonly [number, number, number]> = {
   "held-shotgun": [279, -21, 37],
   "held-rail": [281, -16, 39],
   "held-launcher": [298, -11, 59],
-  "held-smg": [191, -3, 30],
+  "held-smg": [174, -3, 30],
 };
 
 const grasp = [0.096, 0.041, 0.024, 0.055];
 const release = [0.648, 0.526, 0.451, 0.389];
-const braceGrip = [0.32, 0.243, 0.207, 0.169];
+const braceGrip = [0.275, 0.227, 0.191, 0.14];
 const primaryGrip = [0.505, 0.053, 0.016, 0.008];
 const bowString = [0.23, 0.074, 0.134, 0.32];
 
@@ -164,7 +164,8 @@ export function supporting(
 ): Fitting {
   const grip = bones.grip;
   const { x, y, z } = grip;
-  const shouldered = !shielded && cradle[part] ? Math.max(0, Math.min(1, sight)) : 0;
+  const lifted = shielded ? 0 : Math.max(0, Math.min(1, sight));
+  const shouldered = cradle[part] ? lifted : 0;
   const sidearm = part === "held-heavyPistol" || part === "held-pistol" || part === "held-zap";
   const wrap = (right: boolean, target: V, dir: V, out: V, ahead: V) => {
     const [arm, fore, hand] = right
@@ -262,15 +263,17 @@ export function supporting(
   }
   // Index at the trigger guard. The other fingers descend along the rake
   // of the handle. Coordinates are local to the original grip, in metres.
-  // Pivot the wrist around the index knuckle as the stock lifts.
-  // The trigger stays put while the wrist sinks under the grip.
-  const pivot = shouldered * (part === "held-smg" ? 0.469 : 0.344);
+  // Roll the wrist down and in around the index knuckle as the gun
+  // rises. The trigger stays put even on the short pump stock.
+  const tilt = part === "held-smg" ? 0.469 : part === "held-shotgun" ? 0.417 : 0.344;
+  const pivot = sidearm ? 0.32 * lifted : shouldered * tilt;
+  const inward = (sidearm ? 0.149 : 0.127) * lifted;
   const rake = -0.243 + pivot;
   const drop = part === "held-rail" ? 0.022 : part === "held-launcher" ? 0.014 : 0;
   const [armR, foreR, handR, r] = wrap(
     true,
-    [0.031, -0.092, -0.013 - drop - 0.075 * pivot],
-    add(y, mul(z, rake)),
+    [0.029 + 0.075 * inward, -0.091 + 0.033 * inward, -0.016 - drop - 0.075 * pivot],
+    add(sub(y, mul(x, inward)), mul(z, rake)),
     x,
     add(z, mul(y, -rake)),
   );
@@ -280,21 +283,28 @@ export function supporting(
   // instead of letting the wrist solver stop inside the receiver.
   const { armL: shoulder, foreL: elbow, handL: wrist } = bones;
   const span = len(sub(elbow.o, shoulder.o)) + len(sub(wrist.o, elbow.o));
-  const under: V = [(halfWidth - 106) * 0.001, distance * 0.001, (bottom - 20) * 0.001];
+  const under: V = [(halfWidth - 100) * 0.001, (distance - 12) * 0.001, (bottom - 35) * 0.001];
   const over = len(sub(at(grip, under), shoulder.o)) - span;
   const close = smooth(0.012, 0.071, over) * smooth(32, 41, halfWidth);
-  // Angle across the magazine when cradling a lowered long gun.
-  const slope = 0.096 + 0.43 * close;
-  const target = mix(under, [-0.101, 0.169, Math.min(-0.033, under[2])], close);
+  // Angle up from the wrist to the pads. As reach runs out, slide
+  // back and a little up to meet the near edge of the housing.
+  const slope = 0.282 + 0.27 * close;
+  const target = mix(under, [-0.111, 0.201, Math.min(-0.033, under[2] + 0.016)], close);
   const [armL, foreL, handL, l] = sidearm
     ? wrap(
         false,
-        [-0.052, -0.055, -0.057],
-        add(y, add(mul(x, 0.336), mul(z, -0.132))),
+        [-0.053, -0.073, -0.042],
+        add(y, add(mul(x, 0.351), mul(z, -0.209))),
         mul(x, -1),
         z,
       )
-    : wrap(false, target, add(x, mul(y, slope)), mul(z, -1), sub(y, mul(x, slope)));
+    : wrap(
+        false,
+        target,
+        add(add(x, mul(y, slope)), mul(z, 0.19)),
+        mul(z, -1),
+        sub(y, mul(x, slope)),
+      );
   return {
     bones: { ...bones, armR, foreR, handR, armL, foreL, handL },
     primary: r,
@@ -302,7 +312,7 @@ export function supporting(
     support: sidearm ? 0 : l,
     ...(!sidearm && {
       reach: close,
-      thumbTravel: 114 + halfWidth + target[0] * 1000 - 37 * close,
+      thumbTravel: 89 + halfWidth + target[0] * 1000 - 37 * close,
     }),
   };
 }

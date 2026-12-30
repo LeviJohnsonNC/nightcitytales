@@ -129,3 +129,9 @@
 - Sleeve and strap contacts saved at `8f00f31e`. Repeated 966 renders of 138 identities and all nine desktop fixture runs. First movement draft rendered. The creator view showed a step at mid-thigh on some physiques. The close combat camera also showed space behind the firing hand.
 - Blended build fitting from the whole pelvis into each upper leg, with a matching change to the surface normal. Checked the old and new thigh silhouettes on eight builds. Inspected 20 outfits in standing and walking poses on Chromium and in low, hunkered and running poses on WebKit. Added both delivered mesh tiers to a regression check that the taper finishes before joint ownership changes. 372 likeness tests, types, touched lint and formatting passed.
 - Next, inspect finger contact on the held weapons, then refresh the review and full checks.
+
+## 2026-12-30 04:59 UTC
+
+- Thigh fit saved at `7a17b9e3`. Reworked the support palm, thumb and firing grip. Reached forward on the short sights with both arms and kept the muzzle effects on the model. Removed the wrist collapse when a turned palm meets a leather band.
+- Confirmed the changes in the actual local fight close-ups with rifles, both pistol sizes and an SMG. On 48 rendered wrist bands in WebKit the worst loss of radius was 2.37 mm. Checked 288 arm configurations and repeated the 60 Hz attack, movement, cover, utility and exchange sweeps. Largest sampled change on the 2,519,384 exchange frames was 51.8° on a draw, under 19° at the actual handoff. All 1,081 focused tests, types, touched lint and formatting passed.
+- Next, review the full movement sequence and cast, then refresh the review and run final checks.

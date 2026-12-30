@@ -66,6 +66,26 @@ void armBend(vec3 source, inout vec3 p, inout vec3 n, inout vec3 joints, inout f
   ao*=1.-w*(.092*crease.x+.083*arch(d,-183.,26.)*edge);
 }
 
+// The cuff follows the bend, while the thumb can turn all the way
+// around a handle. Interpolating both bone matrices flattens the
+// sleeve on a quarter turn and can fold it inside out on a half turn.
+void cuff(vec3 joints,vec3 p,vec3 n,inout vec3 point,inout vec3 normal){
+  vec3 side=vec3(sign(p.x),1.,1.);
+  mat4 fore=skin[int(joints.x)];
+  mat3 palm=mat3(skin[int(joints.y)]);
+  vec3 axis=side*vec3(${bind.foreR.y.join(",")});
+  vec3 pivot=side*vec3(${bind.handR.o.join(",")});
+  vec3 swing=cross(mat3(fore)*axis,palm*axis)*(.52*joints.z);
+  float k=1./(1.+sqrt(max(0.,1.-dot(swing,swing))));
+  vec3 r=mat3(fore)*(p*.001-pivot);
+  // The palm has the same two bone indices. Return to its original
+  // skinning under the strap before reaching the knuckles.
+  float under=1.-smoothstep(.7,1.,joints.z);
+  vec3 aim=mat3(fore)*n;
+  point=mix(point,(fore*vec4(pivot,1.)).xyz+r+cross(swing,r+k*cross(swing,r)),under);
+  normal=mix(normal,aim+cross(swing,aim+k*cross(swing,aim)),under);
+}
+
 void shoulder(float sideX,vec3 joints,vec3 delta,inout vec3 point,inout vec3 material){
   // Drive the corrective from the humerus in chest space. Turning
   // the whole actor or leaning to one side must not flex the arm.
