@@ -20,34 +20,21 @@ import { venuePeople } from "./faces/identity";
 import type { SceneArt } from "./sceneArt";
 import type { ScenePortrait } from "./scenePortrait";
 
-const roomVariants = [
-  { light: "lamps", state: "worn" },
-  { light: "white", state: "kept" },
-  { light: "dark", state: "worn" },
-  { light: "lamps", state: "kept" },
-  { light: "neon", state: "worn" },
-  { light: "white", state: "worn" },
-  { light: "dark", state: "ruined" },
-  { light: "dark", state: "filthy" },
-  { light: "neon", state: "kept" },
-  { light: "lamps", state: "filthy" },
-  { light: "dark", state: "kept" },
-  { light: "white", state: "filthy" },
-  { light: "neon", state: "filthy" },
-  { light: "lamps", state: "ruined" },
-  { light: "neon", state: "ruined" },
-  { light: "white", state: "ruined" },
-] as const;
+/** Pick the established framing when the description omits a detail.
+ * A specified light or condition always wins, regardless of the city clock. */
+function defaultRoomLight({ kind, state }: MadeUpRoom) {
+  if (state === "kept") return "white";
+  if (state === "ruined") return "dark";
+  if (state === "filthy" && ["clinic", "hospital", "police", "firehall"].includes(kind))
+    return "dark";
+  return "lamps";
+}
 
-/** A specific condition never falls through to a contradictory painting. */
 export function pilotRoomArt(room: MadeUpRoom) {
-  for (const variant of roomVariants) {
-    if (room.light && room.light !== variant.light) continue;
-    if (room.state && room.state !== variant.state) continue;
-    const art = catalogArt(`life.room.${room.kind}.${variant.light}.${variant.state}`, room.name);
-    if (art.src) return art;
-  }
-  return undefined;
+  const light = room.light ?? defaultRoomLight(room);
+  const state = room.state ?? (light === "white" ? "kept" : "worn");
+  const art = catalogArt(`life.room.${room.kind}.${light}.${state}`, room.name);
+  return art.src ? art : undefined;
 }
 
 export function pilotPerson(

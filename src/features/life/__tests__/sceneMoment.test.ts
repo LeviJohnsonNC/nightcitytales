@@ -759,7 +759,8 @@ describe("street, travel and hour illustrations", () => {
     );
     expect(roomScene("little_europe", room, false, 660)).toMatchObject({
       title: "Ruined clinic",
-      artwork: { src: "/images/places/little-europe.webp" },
+      viewCaption: "Room illustration",
+      artwork: { src: "/images/life-jobs-v2/clinic-white-ruined.webp" },
     });
   });
 

@@ -5642,6 +5642,21 @@
       "alt": "A task lamp lights the empty chair beneath tomato vines and a violet grow light",
       "focalPoint": [0.61, 0.52]
     },
+    "life.room.bar.dark.filthy": {
+      "src": "/images/life-jobs-v2/bar-dark-filthy.webp",
+      "alt": "A tiny light glints on beer taps and cocktail umbrellas in a filthy bar.",
+      "focalPoint": [0.54, 0.44]
+    },
+    "life.room.bar.neon.ruined": {
+      "src": "/images/life-jobs-v2/bar-neon-ruined.webp",
+      "alt": "A blue neon fish hangs over a broken red bar and twisted stools.",
+      "focalPoint": [0.8, 0.14]
+    },
+    "life.room.bar.white.ruined": {
+      "src": "/images/life-jobs-v2/bar-white-ruined.webp",
+      "alt": "White tubes shine on stools knocked loose from the damaged bar.",
+      "focalPoint": [0.55, 0.67]
+    },
     "life.room.bedsit.dark.filthy": {
       "src": "/images/life-jobs-v2/bedsit-dark-filthy.webp",
       "alt": "A dim bedside light catches the mess between a cramped bunk and a sink full of dishes.",
@@ -5657,15 +5672,50 @@
       "alt": "A battered yellow fridge stands among the remains of a tiny one-room home.",
       "focalPoint": [0.55, 0.47]
     },
+    "life.room.chapel.dark.filthy": {
+      "src": "/images/life-jobs-v2/chapel-dark-filthy.webp",
+      "alt": "A few tiny candles burn over a soot-streaked altar and discarded tins.",
+      "focalPoint": [0.53, 0.43]
+    },
     "life.room.chapel.lamps.ruined": {
       "src": "/images/life-jobs-v2/chapel-lamps-ruined.webp",
       "alt": "Warm bulbs hang in a broken brass ring behind the cracked altar.",
       "focalPoint": [0.63, 0.44]
     },
+    "life.room.chapel.neon.ruined": {
+      "src": "/images/life-jobs-v2/chapel-neon-ruined.webp",
+      "alt": "Magenta light shines through a broken rose window onto fallen pews.",
+      "focalPoint": [0.57, 0.14]
+    },
+    "life.room.chapel.white.ruined": {
+      "src": "/images/life-jobs-v2/chapel-white-ruined.webp",
+      "alt": "White light crosses a cracked stone altar and broken benches.",
+      "focalPoint": [0.54, 0.44]
+    },
+    "life.room.clinic.dark.ruined": {
+      "src": "/images/life-jobs-v2/clinic-dark-ruined.webp",
+      "alt": "A low bulb picks out a broken chair and scattered fittings in a dark clinic.",
+      "focalPoint": [0.56, 0.54]
+    },
+    "life.room.clinic.lamps.ruined": {
+      "src": "/images/life-jobs-v2/clinic-lamps-ruined.webp",
+      "alt": "Warm task lamps illuminate a torn treatment chair and broken equipment.",
+      "focalPoint": [0.63, 0.45]
+    },
+    "life.room.clinic.neon.ruined": {
+      "src": "/images/life-jobs-v2/clinic-neon-ruined.webp",
+      "alt": "A violet scanner hoop surrounds a damaged chair in a wrecked implant clinic.",
+      "focalPoint": [0.57, 0.41]
+    },
+    "life.room.clinic.white.ruined": {
+      "src": "/images/life-jobs-v2/clinic-white-ruined.webp",
+      "alt": "A damaged surgery chair sits under hard white lights beside torn-open cabinets.",
+      "focalPoint": [0.51, 0.42]
+    },
     "life.room.den.dark.filthy": {
       "src": "/images/life-jobs-v2/den-dark-filthy.webp",
       "alt": "A candle burns beside a discarded visor and cans on a filthy basement table.",
-      "focalPoint": [0.49, 0.57]
+      "focalPoint": [0.46, 0.77]
     },
     "life.room.den.neon.ruined": {
       "src": "/images/life-jobs-v2/den-neon-ruined.webp",
@@ -5676,6 +5726,41 @@
       "src": "/images/life-jobs-v2/den-white-ruined.webp",
       "alt": "Rubble from a broken arch covers the end of a meeting table under white lamps.",
       "focalPoint": [0.58, 0.44]
+    },
+    "life.room.diner.dark.filthy": {
+      "src": "/images/life-jobs-v2/diner-dark-filthy.webp",
+      "alt": "Stacked dishes glow inside a greasy warmer at a dim lunch counter.",
+      "focalPoint": [0.53, 0.39]
+    },
+    "life.room.diner.neon.ruined": {
+      "src": "/images/life-jobs-v2/diner-neon-ruined.webp",
+      "alt": "Green strips glow under the crumpled counter of a ruined noodle diner.",
+      "focalPoint": [0.58, 0.11]
+    },
+    "life.room.diner.white.ruined": {
+      "src": "/images/life-jobs-v2/diner-white-ruined.webp",
+      "alt": "White ceiling lights reveal a crumpled diner grill below a broken hood.",
+      "focalPoint": [0.57, 0.49]
+    },
+    "life.room.firehall.dark.ruined": {
+      "src": "/images/life-jobs-v2/firehall-dark-ruined.webp",
+      "alt": "A single lantern picks out a battered helmet and hose in a dark fire station.",
+      "focalPoint": [0.57, 0.95]
+    },
+    "life.room.firehall.lamps.ruined": {
+      "src": "/images/life-jobs-v2/firehall-lamps-ruined.webp",
+      "alt": "A worn fire engine stands by a battered table, hose and broken pole under warm lamps.",
+      "focalPoint": [0.35, 0.5]
+    },
+    "life.room.firehall.neon.ruined": {
+      "src": "/images/life-jobs-v2/firehall-neon-ruined.webp",
+      "alt": "Red and sea-green light washes over a crushed rescue engine and broken gate.",
+      "focalPoint": [0.62, 0.39]
+    },
+    "life.room.firehall.white.ruined": {
+      "src": "/images/life-jobs-v2/firehall-white-ruined.webp",
+      "alt": "White panels light a derelict fire engine propped on blocks in a ruined bay.",
+      "focalPoint": [0.49, 0.37]
     },
     "life.room.flat.dark.filthy": {
       "src": "/images/life-jobs-v2/flat-dark-filthy.webp",
@@ -5692,15 +5777,70 @@
       "alt": "White light catches an armchair beside the broken wall of a gutted flat.",
       "focalPoint": [0.55, 0.44]
     },
+    "life.room.hospital.dark.ruined": {
+      "src": "/images/life-jobs-v2/hospital-dark-ruined.webp",
+      "alt": "A small battery light glimmers between wrecked hospital beds.",
+      "focalPoint": [0.4, 0.46]
+    },
+    "life.room.hospital.lamps.ruined": {
+      "src": "/images/life-jobs-v2/hospital-lamps-ruined.webp",
+      "alt": "Warm wall lamps reveal damaged beds and a fallen trolley.",
+      "focalPoint": [0.46, 0.45]
+    },
     "life.room.hospital.neon.ruined": {
       "src": "/images/life-jobs-v2/hospital-neon-ruined.webp",
       "alt": "Turquoise and pink light falls over a wrecked ward and its tilted surgical lamp.",
       "focalPoint": [0.56, 0.4]
     },
+    "life.room.hospital.white.ruined": {
+      "src": "/images/life-jobs-v2/hospital-white-ruined.webp",
+      "alt": "Stark lights reveal a damaged operating theatre and ward beyond.",
+      "focalPoint": [0.62, 0.41]
+    },
+    "life.room.hostel.dark.filthy": {
+      "src": "/images/life-jobs-v2/hostel-dark-filthy.webp",
+      "alt": "Dim light reaches unmade bunks and discarded food containers behind torn curtains.",
+      "focalPoint": [0.61, 0.51]
+    },
+    "life.room.hostel.lamps.ruined": {
+      "src": "/images/life-jobs-v2/hostel-lamps-ruined.webp",
+      "alt": "Warm bunk lights catch a broken ladder and torn bedding.",
+      "focalPoint": [0.57, 0.43]
+    },
+    "life.room.hostel.neon.ruined": {
+      "src": "/images/life-jobs-v2/hostel-neon-ruined.webp",
+      "alt": "Cyan light traces the split rims of a row of sleeping pods.",
+      "focalPoint": [0.59, 0.41]
+    },
+    "life.room.hostel.white.ruined": {
+      "src": "/images/life-jobs-v2/hostel-white-ruined.webp",
+      "alt": "A white ceiling light reveals a fallen tank and crushed bunks.",
+      "focalPoint": [0.45, 0.4]
+    },
+    "life.room.hotel.dark.filthy": {
+      "src": "/images/life-jobs-v2/hotel-dark-filthy.webp",
+      "alt": "Dirty mugs are stacked beside a grimy check-in terminal in a dim hotel.",
+      "focalPoint": [0.51, 0.47]
+    },
+    "life.room.hotel.lamps.ruined": {
+      "src": "/images/life-jobs-v2/hotel-lamps-ruined.webp",
+      "alt": "A crooked chandelier and leaning baggage cart frame a battered hotel desk.",
+      "focalPoint": [0.58, 0.31]
+    },
+    "life.room.hotel.neon.ruined": {
+      "src": "/images/life-jobs-v2/hotel-neon-ruined.webp",
+      "alt": "Pink and green tubes light a hotel lobby strewn with broken glass.",
+      "focalPoint": [0.53, 0.35]
+    },
+    "life.room.hotel.white.ruined": {
+      "src": "/images/life-jobs-v2/hotel-white-ruined.webp",
+      "alt": "Harsh white light shines from a smashed hotel counter toward a damaged hallway.",
+      "focalPoint": [0.49, 0.47]
+    },
     "life.room.landing.dark.filthy": {
       "src": "/images/life-jobs-v2/landing-dark-filthy.webp",
       "alt": "One dim light reaches the rubbish piled outside the apartment doors.",
-      "focalPoint": [0.53, 0.49]
+      "focalPoint": [0.51, 0.75]
     },
     "life.room.landing.neon.ruined": {
       "src": "/images/life-jobs-v2/landing-neon-ruined.webp",
@@ -5717,10 +5857,70 @@
       "alt": "A desk lamp lights food cartons, dusty monitors and papers in a filthy office.",
       "focalPoint": [0.51, 0.45]
     },
+    "life.room.office.lamps.ruined": {
+      "src": "/images/life-jobs-v2/office-lamps-ruined.webp",
+      "alt": "Green desk lamps glow beside fallen filing cabinets in a damaged office.",
+      "focalPoint": [0.41, 0.46]
+    },
+    "life.room.office.neon.ruined": {
+      "src": "/images/life-jobs-v2/office-neon-ruined.webp",
+      "alt": "Neon lights the cables spilling from a damaged office workstation.",
+      "focalPoint": [0.54, 0.48]
+    },
+    "life.room.office.white.ruined": {
+      "src": "/images/life-jobs-v2/office-white-ruined.webp",
+      "alt": "A broken white strip light hangs above a desk against peeling red plaster.",
+      "focalPoint": [0.54, 0.38]
+    },
+    "life.room.police.dark.ruined": {
+      "src": "/images/life-jobs-v2/police-dark-ruined.webp",
+      "alt": "An amber lamp glows over a damaged cell door in a dark station.",
+      "focalPoint": [0.55, 0.43]
+    },
+    "life.room.police.lamps.ruined": {
+      "src": "/images/life-jobs-v2/police-lamps-ruined.webp",
+      "alt": "Warm lamps light the broken duty desk and a cell door hanging off its hinges.",
+      "focalPoint": [0.59, 0.47]
+    },
+    "life.room.police.neon.ruined": {
+      "src": "/images/life-jobs-v2/police-neon-ruined.webp",
+      "alt": "Red and blue strips light the damaged duty booth and bent bars.",
+      "focalPoint": [0.59, 0.46]
+    },
+    "life.room.police.white.ruined": {
+      "src": "/images/life-jobs-v2/police-white-ruined.webp",
+      "alt": "White strip lights fall across bent bars and a toppled booking desk.",
+      "focalPoint": [0.57, 0.49]
+    },
+    "life.room.shop.dark.filthy": {
+      "src": "/images/life-jobs-v2/shop-dark-filthy.webp",
+      "alt": "An amber bulb lights an old scale amid boxes and coils of wire.",
+      "focalPoint": [0.4, 0.39]
+    },
+    "life.room.shop.neon.ruined": {
+      "src": "/images/life-jobs-v2/shop-neon-ruined.webp",
+      "alt": "A loose washer drum rests beneath torn pink tubing in a ruined laundry.",
+      "focalPoint": [0.42, 0.68]
+    },
+    "life.room.shop.white.ruined": {
+      "src": "/images/life-jobs-v2/shop-white-ruined.webp",
+      "alt": "A bent shutter has crushed the pawnshop counter beneath a white tube light.",
+      "focalPoint": [0.49, 0.5]
+    },
+    "life.room.workshop.dark.filthy": {
+      "src": "/images/life-jobs-v2/workshop-dark-filthy.webp",
+      "alt": "A bare inspection light picks out oily rags and gears on a cluttered bench.",
+      "focalPoint": [0.45, 0.42]
+    },
+    "life.room.workshop.neon.ruined": {
+      "src": "/images/life-jobs-v2/workshop-neon-ruined.webp",
+      "alt": "A bicycle frame encloses the view of a wrecked motorbike under broken neon.",
+      "focalPoint": [0.53, 0.37]
+    },
     "life.room.workshop.white.ruined": {
       "src": "/images/life-jobs-v2/workshop-white-ruined.webp",
       "alt": "A damaged industrial arm hangs above an inspection pit under a white strip light.",
-      "focalPoint": [0.41, 0.4]
+      "focalPoint": [0.37, 0.25]
     }
   },
   "itemArt": {
