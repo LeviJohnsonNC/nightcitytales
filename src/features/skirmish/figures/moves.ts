@@ -1,9 +1,9 @@
 /** What everybody does with their body in a fight: how they wait, how they hide, and every
  * move that is told from beginning to end. Metres and degrees, for somebody 1.8 m tall
  * facing along y with x to their right (`people/skeleton.ts`). */
-import type { V } from "@/features/play/people/frames";
+import { at, rad, type V } from "@/features/play/people/frames";
 import type { HeldKind } from "@/features/play/people/figureParts";
-import { AT, rowOf, type Row, type Stand } from "./pose";
+import { AT, ribCage, rowOf, type Row, type Stand } from "./pose";
 
 /** What is in their hands, as far as their arms care. */
 export type Hold = "pistol" | "light" | "long" | "slung" | "melee" | "none";
@@ -799,6 +799,23 @@ export function movingGuard(
   return row;
 }
 
+/** Keep the prop ahead of the firing sleeve and off the thigh
+ * while the other hand answers a call or reaches for someone. */
+export function oneHand(row: Row, kind: HeldKind) {
+  const chest = ribCage(row);
+  const blade = holdIt(kind) === "melee";
+  const wrist: V = blade ? [0.329, 0.298, -0.166] : [0.329, 0.281, -0.255];
+  // Follow enough of the chest turn to keep the stock clear.
+  const twist = Math.max(-0.6, Math.min(0.5, row[AT.yaw]! * rad));
+  const aim: V = blade
+    ? [0.294, 0.576, 0.765]
+    : [0.462 - 0.398 * twist, 0.486 + 0.329 * twist, -0.765];
+  row.set(at(chest, wrist), AT.right);
+  row.set([0.66, -0.595, -0.9], AT.rightElbow);
+  row.set(aim, AT.aim);
+  row[AT.both] = 0;
+}
+
 /** Where the body has got to, so many milliseconds in. What a key leaves out stays as the
  * one before had it. */
 export type Key = readonly [at: number, pose: Stand];
@@ -808,6 +825,10 @@ export type Move = {
   firm?: number;
   /** Keep the guard through an evasive move, even with empty hands when specified. */
   guard?: "armed" | "always";
+  /** Which hand needs to leave a weapon to do this. */
+  free?: "left" | "both";
+  /** Extension from index to little finger, firing hand first. */
+  fingers?: (ms: number) => readonly number[];
   /** The feet leave the floor as they please. */
   loose?: boolean;
 };
@@ -869,6 +890,11 @@ export const SLIDE: Move = {
 };
 
 export const THROW: Move = {
+  fingers: (ms) => {
+    const out = Math.max(0, Math.min(1, (ms - LOB + 34) / 82));
+    return [out, 0.94 * out, 0.76 * out, 0.66 * out, 0.63, 0.507, 0.412, 0.332];
+  },
+  free: "both",
   firm: 30,
   keys: [
     [
@@ -1223,6 +1249,7 @@ export const RELOAD: Record<"pistol" | "long", Move> = {
 };
 /** The spine lights, everything tightens, and the world goes slow. */
 export const JACK: Move = {
+  free: "left",
   firm: 24,
   keys: [
     [
@@ -1578,6 +1605,7 @@ export const JUMP: Move = {
 /** Hold of them, all the way round, and gone. */
 export const HURL = { grab: 330, go: 640 } as const;
 export const FLING: Move = {
+  free: "both",
   firm: 34,
   keys: [
     [
@@ -1638,6 +1666,7 @@ export const FLING: Move = {
 };
 /** On their way through the furniture, back first. */
 export const FLUNG: Move = {
+  guard: "armed",
   firm: 26,
   loose: true,
   keys: [
@@ -1704,6 +1733,8 @@ export const FLUNG: Move = {
 };
 /** One hand out, open, and everything else forgotten. */
 export const REACH: Move = {
+  fingers: () => [0, 0, 0, 0, 0.83, 0.526, 0.38, 0.26],
+  free: "left",
   firm: 22,
   keys: [
     [
@@ -1715,7 +1746,7 @@ export const REACH: Move = {
         head: [11, 7],
         right: [0.28, 0.115, 0.968],
         left: [-0.16, 0.2, 1.5],
-        leftElbow: [-1, -0.2, -0.3],
+        leftElbow: [-0.635, 0.158, -0.89],
         both: 0,
         aim: [0.2, 0.3, -0.9],
       },
@@ -1739,6 +1770,8 @@ export const REACH: Move = {
 };
 /** Down on one knee with something, and up again without it. */
 export const PLACE: Move = {
+  fingers: () => [0.57, 0.4, 0.24, 0.2, 0.66, 0.53, 0.417, 0.306],
+  free: "both",
   firm: 24,
   keys: [
     [
@@ -1760,6 +1793,7 @@ export const PLACE: Move = {
 };
 /** Straight into the neck. */
 export const INJECT: Move = {
+  free: "left",
   firm: 26,
   keys: [
     [
@@ -1773,17 +1807,27 @@ export const INJECT: Move = {
         aim: [0.2, 0.4, -0.9],
       },
     ],
-    [190, { left: [-0.227, 0.268, 1.314], leftElbow: [-1, 0.35, -0.28] }],
+    [190, { left: [-0.227, 0.268, 1.314], leftElbow: [-0.814, 0.28, -0.63] }],
     [310, { left: [-0.106, 0.145, 1.525], head: [26, -6], roll: 5 }],
     [360, { left: [-0.075, 0.114, 1.501], lean: -3, head: [30, -18] }],
     [640, { lean: -8, head: [14, -26] }],
     [718, { left: [-0.184, 0.231, 1.32] }],
-    [800, { left: [-0.32, 0.1, 0.98], lean: 5, roll: 0, head: [0, 2] }],
+    [
+      800,
+      {
+        left: [-0.247, 0.317, 1.129],
+        leftElbow: [-0.572, -0.41, -0.912],
+        lean: 5,
+        roll: 0,
+        head: [0, 2],
+      },
+    ],
   ],
 };
 /** Round the side of the guard and under the jaw. */
 /** All of it behind the plate on their arm, and a step into it. */
 export const BASH: Move = {
+  free: "left",
   firm: 40,
   loose: true,
   keys: [
@@ -1847,6 +1891,8 @@ export const BASH: Move = {
 };
 /** Down on one knee with both hands on somebody's chest, twice. */
 export const REVIVE: Move = {
+  fingers: () => [0.94, 0.95, 0.91, 0.83, 0.92, 0.94, 0.898, 0.84],
+  free: "both",
   firm: 24,
   keys: [
     [
@@ -1871,6 +1917,7 @@ export const REVIVE: Move = {
   ],
 };
 export const STAB: Move = {
+  free: "left",
   firm: 40,
   keys: [
     [
@@ -1907,6 +1954,7 @@ export const STAB: Move = {
 };
 /** Everything they have got, thrown at the back of the room. */
 export const SHOUT: Move = {
+  free: "left",
   firm: 26,
   keys: [
     [
@@ -1917,7 +1965,8 @@ export const SHOUT: Move = {
         lean: 28,
         head: [0, 28],
         right: [0.186, 0.319, 1.016],
-        left: [-0.189, 0.312, 1.026],
+        left: [-0.227, 0.387, 1.11],
+        leftElbow: [-0.45, -0.54, -0.741],
         both: 0,
         aim: [0.1, 0.5, -0.8],
       },
@@ -1930,7 +1979,7 @@ export const SHOUT: Move = {
         lean: -14,
         head: [0, -16],
         right: [0.62, 0.1, 1.44],
-        left: [-0.62, 0.1, 1.44],
+        left: [-0.631, 0.241, 1.401],
         rightElbow: [0.7, -0.4, -0.6],
         leftElbow: [-0.7, -0.4, -0.6],
         rightFoot: [0.26, -0.16, 0.08],
@@ -1944,6 +1993,18 @@ export const SHOUT: Move = {
 };
 /** Two fingers to the ear, a word, and there. */
 export const CALL: Move = {
+  // Two fingers on the earpiece, then point out the target.
+  fingers: (ms) => [
+    0,
+    0,
+    0,
+    0,
+    0.985,
+    0.09 + 0.817 * Math.max(0, Math.min(1, (645 - ms) / 117)),
+    0.18,
+    0.12,
+  ],
+  free: "left",
   firm: 22,
   keys: [
     [
@@ -1952,20 +2013,22 @@ export const CALL: Move = {
         lean: 3,
         yaw: 10,
         head: [-22, 12],
-        left: [-0.15, 0.06, 1.55],
-        leftElbow: [-1, 0.3, -0.3],
+        left: [-0.141, 0.179, 1.455],
+        leftElbow: [-0.465, 0.609, -1],
         right: [0.26, 0.08, 0.96],
         both: 0,
         aim: [0.2, 0.4, -0.9],
       },
     ],
-    [520, { left: [-0.14, 0.05, 1.56], head: [-26, 14] }],
+    [520, { left: [-0.132, 0.172, 1.466], head: [-26, 14] }],
     [680, { yaw: 22, lean: 7, head: [-20, 0], left: [-0.2, 0.66, 1.4], leftElbow: [-1, 0, -0.4] }],
     [960, { left: [-0.19, 0.68, 1.42] }],
   ],
 };
 /** Nothing up the sleeve but money. */
 export const OFFER: Move = {
+  fingers: () => [0, 0, 0, 0, 0.89, 0.74, 0.595, 0.41],
+  free: "left",
   firm: 17,
   keys: [
     [
@@ -2258,6 +2321,7 @@ export const UPPERCUT: Move = {
 };
 /** A knee up, and then the rest of it. */
 export const KICK: Move = {
+  guard: "armed",
   firm: 40,
   loose: true,
   keys: [
@@ -2307,6 +2371,8 @@ export const KICK: Move = {
 };
 /** Hold of them with both hands, and in under the jaw. */
 export const BITE: Move = {
+  fingers: () => [0.624, 0.45, 0.39, 0.28, 0.656, 0.504, 0.41, 0.363],
+  free: "both",
   firm: 34,
   loose: true,
   keys: [

@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { supporting } from "@/features/likeness/models/hands";
+import { carriedPose, mountFrame } from "@/features/likeness/mounts";
+import { sided } from "../../stage/implantPlayback";
+import { gripFingers, supporting } from "@/features/likeness/models/hands";
 import { elbowFrames } from "@/features/play/people/bones";
 import type { HeldKind } from "@/features/play/people/figureParts";
-import { dot, len, rad, sub, type Frame, type V } from "@/features/play/people/frames";
+import { at, dot, len, rad, sub, type Frame, type V } from "@/features/play/people/frames";
 import { bend } from "@/features/play/people/skeleton";
 import { bearing } from "../bearing";
 import { Body } from "../body";
 import {
   BUTT,
+  CALL,
+  REACH,
+  REVIVE,
   CUT,
   HOOK,
   JUMP,
@@ -135,4 +140,83 @@ describe("combat movement through the delivered grip", () => {
       }
     },
   );
+});
+
+describe("using gear during combat", () => {
+  const fit = (actor: Body) =>
+    supporting(
+      actor.bones,
+      "held-" + actor.kind,
+      actor.behind,
+      actor.sight,
+      actor.release,
+      !!actor.stow,
+    );
+  it.each([false, true])(
+    "lets go to touch the ear, signal and take the weight back (woman %s)",
+    (woman) => {
+      const actor = begin(CALL, "rifle", woman);
+      const hand = new Float32Array(8);
+      let prev = fit(actor).bones.handL;
+      let peak = 0;
+      for (let i = 1; i <= 80; i++) {
+        actor.update(dt);
+        const take = fit(actor);
+        const { handL, head } = take.bones;
+        peak = Math.max(peak, turn(prev, handL));
+        prev = handL;
+        if (i === 24 || i === 48) {
+          expect(take.primary).toBeGreaterThan(0.95);
+          expect(take.support).toBe(0);
+          gripFingers("held-rifle", take, hand, actor.fingers);
+          expect(hand[4]).toBeGreaterThan(0.92);
+          if (i === 24) {
+            const ear = at(head, [-0.087, 0.02, -0.019]);
+            expect(len(sub(ear, at(handL, [0, 0.111, 0])))).toBeLessThan(0.063);
+            expect(hand[5]).toBeGreaterThan(0.8);
+          } else expect(hand[5]).toBeLessThan(0.2);
+        }
+      }
+      expect(peak).toBeLessThan(43);
+      expect(fit(actor).support).toBeGreaterThan(0.95);
+      expect(actor.release).toBe(0);
+    },
+  );
+  it("puts the prop on its mount during a rescue and leaves the director's marks alone", () => {
+    for (const [kind, site] of [
+      ["pistol", "hip"],
+      ["rifle", "sling"],
+      ["sword", "sheath"],
+      ["bow", "sling"],
+    ] as const) {
+      const actor = begin(REVIVE, kind, true);
+      for (let i = 0; i < 42; i++) actor.update(dt);
+      const mark = actor.bones.grip;
+      const spare = actor.stow!;
+      expect(spare.amount).toBe(1);
+      const { bones, primary, support, handle } = fit(actor);
+      expect(handle ?? [primary, support]).toEqual([0, 0]);
+      expect(carriedPose(bones, spare).grip).toEqual(
+        mountFrame(bones, site, undefined, undefined, `held-${kind}`),
+      );
+      expect(actor.bones.grip).toBe(mark);
+      for (let i = 42; i < 140; i++) actor.update(dt);
+      expect(actor.stow).toBeUndefined();
+      expect(actor.kind).toBe(kind);
+      expect(fit(actor).handle?.[0] ?? fit(actor).primary).toBeGreaterThan(0.94);
+    }
+  });
+  it("clears the correct hand when a fitted launcher is on the firing side", () => {
+    for (const side of ["left", "right"] as const) {
+      const device = { side, kind: "popup_grenade_launcher" as const, name: "Launcher" };
+      const actor = begin(sided(REACH, device, "left"), "rifle", false);
+      for (let i = 0; i < 35; i++) actor.update(dt);
+      const b = fit(actor).bones;
+      const hand = side === "left" ? b.handL : b.handR;
+      expect(hand.o[1]).toBeGreaterThan(0.59);
+      expect(actor.fingers?.[side === "left" ? 4 : 0]).toBeGreaterThan(0.8);
+      expect(!!actor.stow).toBe(side === "right");
+      expect(actor.kind).toBe("rifle");
+    }
+  });
 });

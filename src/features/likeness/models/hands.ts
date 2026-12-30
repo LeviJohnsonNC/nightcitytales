@@ -3,6 +3,7 @@ import { bend, skeleton } from "@/features/play/people/skeleton";
 import {
   add,
   along,
+  between,
   cross,
   rad,
   turned,
@@ -108,15 +109,17 @@ const bowString = [0.23, 0.074, 0.134, 0.32];
 /** Relax as the wrist leaves the prop. Keep the index independent
  * of the three fingers that take the weight. No change to the action
  * pose or the weapon's contact frame. */
-export function gripFingers(part: string, fit: Fitting, out: Float32Array) {
+export function gripFingers(part: string, fit: Fitting, out: Float32Array, fingers?: Float32Array) {
   const right = fit.handle?.[0] ?? fit.primary;
   const left = fit.handle?.[1] ?? fit.brace + fit.support;
   const front = part === "held-bow" ? bowString : fit.handle ? grasp : primaryGrip;
   const back = fit.handle ? grasp : braceGrip;
   for (let i = 0; i < 4; i++) {
-    out[i] = release[i]! + (front[i]! - release[i]!) * right;
+    const rear = fingers?.[i] ?? release[i]!,
+      free = fingers?.[i + 4] ?? release[i]!;
+    out[i] = rear + (front[i]! - rear) * right;
     const support = fit.reach ?? back[i]!;
-    out[i + 4] = release[i]! + (support - release[i]!) * left;
+    out[i + 4] = free + (support - free) * left;
   }
   return out;
 }
@@ -124,7 +127,14 @@ export function gripFingers(part: string, fit: Fitting, out: Float32Array) {
 /** Match both palms to their own contact in the prop's frame. Leave the
  * combat pose, grip frame and trajectory intact. A reaching hand blends
  * out of the support, so a shield, reload or free arm can move away. */
-export function supporting(bones: Bones, part: string, shielded = false, sight = 0): Fitting {
+export function supporting(
+  bones: Bones,
+  part: string,
+  shielded = false,
+  sight = 0,
+  release = 0,
+  stow = false,
+): Fitting {
   const grip = bones.grip;
   const { x, y, z } = grip;
   const shouldered = !shielded && cradle[part] ? Math.max(0, Math.min(1, sight)) : 0;
@@ -137,7 +147,11 @@ export function supporting(bones: Bones, part: string, shielded = false, sight =
     const gap = len(sub(point, hand.o));
     // The support hand travels further during a lift. Begin its turn
     // sooner to avoid catching the prop in the final two frames.
-    const hold = right ? smooth(0.211, 0.115, gap) : shielded ? 0 : smooth(0.337, 0.117, gap);
+    const hold = right
+      ? Math.min(stow ? 1 - release : 1, smooth(0.211, 0.115, gap))
+      : shielded
+        ? 0
+        : Math.min(smooth(0.337, 0.117, gap), 1 - release);
     // As they reach out, limit how much a distant grip can
     // pull the hand. Keep a full turn of the palm just before contact.
     const pull = right ? 1 : 1 - smooth(0.15, 0.228, gap) * (1 - 0.15 / Math.max(0.15, gap));
@@ -161,7 +175,10 @@ export function supporting(bones: Bones, part: string, shielded = false, sight =
       right && shouldered ? mix(pole, unit(sub(mul(x, 0.56), z)), shouldered * hold * 0.76) : pole;
     const { joint, end, side } = bend(arm.o, o, first, last, elbow);
     const up = add(mul(out, Math.sin(0.39)), mul(ahead, -Math.cos(0.39)));
-    const palm = along(end, mix(hand.y, dir, hold), mix(hand.z, up, hold));
+    const palm =
+      (!right || stow) && release > 0 && hold < 1
+        ? { ...between(hand, along(end, dir, up), hold), o: end }
+        : along(end, mix(hand.y, dir, hold), mix(hand.z, up, hold));
     return [...elbowFrames(arm.o, joint, end, side), palm, hold] as const;
   };
   const bar = part === "held-flame" || part === "held-gatling";

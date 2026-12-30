@@ -42,9 +42,19 @@ import {
   type Bearing,
 } from "./bearing";
 import { FollowThrough, coatBones } from "./drape";
+import type { Transfer } from "../../likeness/mounts";
 import { gait, strideOf } from "./gait";
 import { AMBLE, stroll, strollOf } from "./stroll";
-import { holdIt, movingGuard, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
+import {
+  holdIt,
+  movingGuard,
+  oneHand,
+  stance,
+  type Hold,
+  type Manner,
+  type Mode,
+  type Move,
+} from "./moves";
 import {
   AT,
   CHANNELS,
@@ -161,6 +171,14 @@ export class Body {
       return;
     return projectionOf(this.bones, this.bearing, this.idleAt);
   }
+  private sling: Transfer | undefined;
+  private lettingGo = 0;
+  get release() {
+    return this.rag ? 0 : Math.min(1, this.lettingGo);
+  }
+  get stow() {
+    return this.sling?.kind === this.kind && !this.rag && !this.dropped ? this.sling : undefined;
+  }
   get sight() {
     return this.rag ? 0 : this.now[AT.sight]!;
   }
@@ -182,6 +200,7 @@ export class Body {
       !this.kind &&
       !this.behind &&
       !this.rag &&
+      !this.move?.move.fingers &&
       (!!this.move ||
         this.mode === "ready" ||
         this.mode === "aim" ||
@@ -283,13 +302,31 @@ export class Body {
       move.guard && (this.kind || this.behind || move.guard === "always")
         ? movingGuard(this.manner, this.kind, this.behind)
         : null;
+    const secure =
+      this.kind &&
+      this.kind !== "claws" &&
+      !!move.free &&
+      (move.free === "both" || this.kind === "bow" || holdIt(this.kind) === "slung");
+    if (secure && this.kind && !this.dropped) {
+      if (this.sling?.kind !== this.kind)
+        this.sling = { kind: this.kind, start: this.bones, amount: 0, returning: false };
+    } else this.sling = undefined;
+    if (move.free && this.kind && this.now[AT.both]! > 0) {
+      // Release at the current palm. The support point moves with
+      // the gun, so fading it during the reach sweeps through the ribs.
+      this.now.set(sub(this.bones.handL.o, [0, 0, this.lift]), AT.left);
+      this.now[AT.both] = 0;
+    }
     const rows = move.keys.map(([, pose]) => {
       last = rowOf(pose, last);
       if (grip) {
         last.set(grip.subarray(AT.right, AT.rightFoot), AT.right);
         last.set(grip.subarray(AT.aim, AT.pocket), AT.aim);
         carryGuard(last, ribCage(grip));
-      }
+      } else if (!secure && move.free === "left" && this.kind) oneHand(last, this.kind);
+      // Keep the knife upright until the palm actually lets go.
+      // Turning across the forearm here flips the wrist on release.
+      else if (secure && this.kind === "knife") last.set([-0.11, 0.77, 0.623], AT.aim);
       return last;
     });
     this.move = { move, rows, t: 0, rate };
@@ -310,6 +347,10 @@ export class Body {
   /** Straight to how they would be standing. */
   settle() {
     this.follow = undefined;
+    if (!this.move) {
+      this.sling = undefined;
+      this.lettingGo = 0;
+    }
     this.now = this.wanted();
     this.speed.fill(0);
     this.plant();
@@ -537,6 +578,17 @@ export class Body {
       if (this.move.t > this.move.move.keys.at(-1)![0]) this.move = null;
     }
     this.limp = Math.max(0, this.limp - dt);
+    const hands = this.move?.move.free;
+    // Roll off in about five frames at 60 Hz. On the way back wait for
+    // the palm to approach the fore-end before curling around it.
+    this.lettingGo = hands
+      ? Math.min(1.3, this.lettingGo + dt / 0.075)
+      : Math.max(0, this.lettingGo - dt / 0.196);
+    if (this.sling) {
+      this.sling.returning = !hands;
+      this.sling.amount = Math.min(1, this.sling.amount + (hands ? dt / 0.195 : -dt / 0.232));
+      if (this.sling.amount <= 0 || this.kind !== this.sling.kind) this.sling = undefined;
+    }
     const want = this.wanted();
     // Into a corner like a motorbike.
     if (running) want[AT.roll]! += Math.max(-14, Math.min(14, (-by / dt) * 2.2));
@@ -544,7 +596,7 @@ export class Body {
     // Give the shoulders time to leave the previous guard. Reach full
     // speed by the first hit, even when a new move interrupts another.
     const upper = this.move
-      ? Math.min(firm, 13 + this.move.t * 0.25)
+      ? Math.min(firm, hands && this.kind ? 6 + this.move.t * 0.18 : 13 + this.move.t * 0.25)
       : running
         ? 15 + 37 * Math.min(1, this.runningFor / 0.2)
         : firm;
@@ -553,14 +605,13 @@ export class Body {
     if (stopping) for (let i = AT.lean; i < CHANNELS; i++) this.speed[i]! *= 0.34;
     const free = running || walking || !!this.move?.move.loose || !!this.as?.loose;
     if (!free) this.stepOn(want, dt);
+    const lift =
+      running || walking ? 20 + 75 * going : this.move ? Math.min(42, 13 + this.move.t * 0.29) : 42;
     const h = dt / n;
     for (let s = 0; s < n; s++)
       for (let i = 0; i < CHANNELS; i++) {
         if (FEET.has(i)) {
-          if (free)
-            this.now[i]! +=
-              (want[i]! - this.now[i]!) *
-              (1 - Math.exp(-h * (running || walking ? 20 + 75 * going : 42)));
+          if (free) this.now[i]! += (want[i]! - this.now[i]!) * (1 - Math.exp(-h * lift));
           continue;
         }
         const arm = i >= AT.right && i < AT.right + 6;
@@ -929,7 +980,10 @@ export class Body {
   private pull(dt: number) {
     const k = this.frame();
     const [right, ahead] = backBy(this.heading)(this.velocity);
-    if (this.bearing && this.strolls && !this.kind && !this.move) {
+    if (this.move?.move.fingers) {
+      const hand = (this.fingers ??= new Float32Array(8));
+      hand.set(this.move.move.fingers(this.move.t));
+    } else if (this.bearing && this.strolls && !this.kind && !this.move) {
       freeHands(
         this.bearing,
         this.idleAt,

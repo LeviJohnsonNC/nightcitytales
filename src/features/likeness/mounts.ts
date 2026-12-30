@@ -1,6 +1,6 @@
-import { add, along, at, mul, type Frame } from "../play/people/frames";
+import { add, along, at, between, dot, mix, mul, type Frame, type V } from "../play/people/frames";
 import type { Bones } from "../play/people/bones";
-import type { FigurePart } from "../play/people/figureParts";
+import type { FigurePart, HeldKind } from "../play/people/figureParts";
 import type { Equipment, Mount } from "./equipment";
 
 /** Outer face of the pack / shield and centre of the sidearm socket,
@@ -31,7 +31,7 @@ const halfWidth: Partial<Record<FigurePart, number>> = {
 export function mountFrame(
   bones: Bones,
   site: Mount,
-  kit: Equipment,
+  kit: Equipment | undefined,
   rack?: Rack,
   part?: FigurePart,
 ): Frame {
@@ -42,23 +42,57 @@ export function mountFrame(
         ? holsterFrame(p, rack.hip)
         : along(at(p, [0.194, 0, 0.121]), add(mul(p.z, -1), mul(p.y, -0.21)), p.y);
     case "sheath":
-      if (rack) return sheathFrame(p, kit.shield, rack.hip);
+      if (rack) return sheathFrame(p, kit?.shield, rack.hip);
       return along(at(p, [-0.19, -0.084, 0.158]), add(mul(p.z, -1), mul(p.y, -0.46)), mul(p.y, -1));
     case "sling": {
       // The rest chest origin sits 12 mm behind the bind origin.
       const back =
         rack && part
           ? (rack.rear + (halfWidth[part] ?? 29) - 12) * 0.001
-          : kit.bag
+          : kit?.bag
             ? 0.308
-            : kit.deck
+            : kit?.deck
               ? 0.255
-              : kit.body
+              : kit?.body
                 ? 0.222
                 : 0.173;
-      if (rack && part === "held-bow")
+      if (part === "held-bow")
         return along(at(c, [0.245, -back, -0.12]), add(mul(c.x, -1), mul(c.z, -0.17)), c.z);
       return along(at(c, [0.07, -back, 0.035]), add(mul(c.z, -1), mul(c.x, -0.38)), mul(c.x, -1));
     }
   }
+}
+
+export type Transfer = { kind: HeldKind; start: Bones; amount: number; returning: boolean };
+
+/** A weapon on its way to or from its own sling or holster. The
+ * release and the return use the same arc, outside the firing sleeve.
+ * Keep the rotation in the frame of the original mount to avoid
+ * changing direction halfway through a turn of the shoulders. */
+export function carriedPose(bones: Bones, transfer: Transfer, kit?: Equipment, rack?: Rack) {
+  const { kind, start, amount, returning } = transfer;
+  const part = ("held-" + kind) as FigurePart;
+  const small = kind === "pistol" || kind === "zap" || kind === "heavyPistol";
+  const blade = kind === "sword" || kind === "knife" || kind === "club";
+  const site =
+    kit?.weapons.find((w) => w.kind === kind)?.mount ??
+    (small ? "hip" : blade ? "sheath" : "sling");
+  const target = mountFrame(bones, site, kit, rack, part);
+  if (amount >= 1) return { ...bones, grip: target };
+  const t = amount * amount * (3 - 2 * amount);
+  const old = mountFrame(start, site, kit, rack, part);
+  const frame = between(start.grip, old, t);
+  const follow = (v: V) =>
+    add(
+      mul(target.x, dot(v, old.x)),
+      add(mul(target.y, dot(v, old.y)), mul(target.z, dot(v, old.z))),
+    );
+  const drift = site === "hip" ? 0.063 : site === "sheath" ? -0.146 : 0.354;
+  const o = add(
+    mix(returning ? bones.grip.o : start.grip.o, target.o, t),
+    mul(bones.chest.x, drift * 4 * t * (1 - t)),
+  );
+  const swung = { o, x: follow(frame.x), y: follow(frame.y), z: follow(frame.z) };
+  if (!returning || t > 0.55) return { ...bones, grip: swung };
+  return { ...bones, grip: { ...between(bones.grip, swung, t / 0.55), o } };
 }

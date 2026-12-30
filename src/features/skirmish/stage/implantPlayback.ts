@@ -68,6 +68,14 @@ export function sided(
   if (kept) return kept;
   const result: Move = {
     ...move,
+    // A right-arm device needs the firing hand clear as well.
+    ...(move.free === "left" && { free: "both" as const }),
+    ...(move.fingers && {
+      fingers: (ms: number) => {
+        const f = move.fingers!(ms);
+        return [...f.slice(4), ...f.slice(0, 4)];
+      },
+    }),
     keys: move.keys.map(([t, p]) => {
       const pose: Stand = {};
       for (const [key, value] of Object.entries(p)) {

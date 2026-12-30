@@ -1,5 +1,5 @@
 import { sighted } from "./sight";
-import { mountFrame } from "../mounts";
+import { carriedPose, mountFrame } from "../mounts";
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import { BONES, type Bones } from "@/features/play/people/bones";
 import { type V, dot } from "@/features/play/people/frames";
@@ -277,6 +277,8 @@ export class Models {
             held.part,
             who.parts.some((p) => p.part === "held-shield"),
             who.sight,
+            who.release,
+            !!who.stow,
           )
         : undefined;
     const pose =
@@ -285,7 +287,8 @@ export class Models {
         : fingers && !who.clenched && !held
           ? restingWrists(bones, who.pocket)
           : bones;
-    transforms(this.skin, bind, pose, heading);
+    const shown = who.stow && held ? carriedPose(pose, who.stow, look.kit, outfit.rack) : pose;
+    transforms(this.skin, bind, shown, heading);
     gl.useProgram(program);
     gl.uniform1i(u("rigid"), 0);
     let bound: WebGLVertexArrayObject | undefined;
@@ -296,7 +299,9 @@ export class Models {
     gl.uniform4f(u("inflection"), down, arch, jaw, near);
     gl.uniform4fv(
       u("hand"),
-      held && fitting ? gripFingers(held.part, fitting, this.gripping) : (fingers ?? CLOSED),
+      held && fitting
+        ? gripFingers(held.part, fitting, this.gripping, fingers)
+        : (fingers ?? CLOSED),
     );
     gl.uniformMatrix2x3fv(u("handPlane"), false, handPlanes);
     gl.uniform2f(u("handle"), fitting?.handle?.[0] ?? 0, fitting?.handle?.[1] ?? 0);
@@ -454,7 +459,7 @@ export class Models {
                 ...bones,
                 grip: mountFrame(bones, piece.mount, piece.carrier, outfit.rack, piece.part),
               }
-            : bones;
+            : shown;
         transforms(this.skin, bind, pose, heading, GRIP);
         gl.uniformMatrix4fv(u(GRIP_MATRIX), false, this.skin, GRIP * 16, 16);
         mounted = !!piece.mount;

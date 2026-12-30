@@ -91,3 +91,9 @@
 - Replayed 47 action and loadout combinations over 215 looks at 60 Hz (848,390 frames), then the four evasive moves with 16 loadouts (946,000 frames). Largest sampled turn in each set was under 46° and 41° respectively. Pistol reloads were the fastest hand change. Existing hit tests passed.
 - The first focused run caught four failures as sleepers sat up. The hand now goes over the chest. Reran 259,072 furniture frames and 305,532 interrupted exits. The next run passed 1,068 tests, typecheck and touched lint.
 - Next, fix props in actions that need a free hand. A separate stress pass on utility actions found overlap and palm flips when gear is equipped. Then complete the review, full gates and PR.
+
+## 2026-12-30 03:33 UTC
+
+- Strikes and evasions saved at `388de19a`. Separated supporting palms from held gear during calls, field medicine and reaching. Gave the firing hand an outside carry, kept the elbow low at the earpiece and used the existing belt and back mounts during two-handed tasks. Mirrored devices clear the correct arm. The visual grip can travel independently of the director's marks.
+- Reviewed the rifle, bow, rotary, knife, sword and sidearm in Chromium. A 4,723,120-frame utility sweep caught two abrupt knife turns as the hand released. Kept the blade upright and repeated the nine heaviest cases (193,285 frames, peak under 47°). All 1,072 focused tests, types and touched lint passed before the final release adjustment, then 47 direct tests and touched lint passed again.
+- Next, smooth weapon exchanges. At 60 Hz a first check across weapon pairs and two looks found up to a 27 cm hand jump, with the rifle crossing the face during a draw. Finish the cast review, full gates and PR. Disk space fluctuates. Keep existing captures intact and encode new motion directly.

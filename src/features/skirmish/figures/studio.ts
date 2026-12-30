@@ -15,7 +15,7 @@ import { tailoringMesh } from "../../likeness/tailoring";
 import { printAtlas } from "../../likeness/prints";
 import { armorMesh } from "../../likeness/armor";
 import { design } from "../../likeness/models/design";
-import { mountFrame } from "../../likeness/mounts";
+import { carriedPose, mountFrame, type Transfer } from "../../likeness/mounts";
 import type { Equipment, Mount } from "../../likeness/equipment";
 import { sculptHead } from "@/features/likeness/head";
 import type { Drape, HairTips } from "./drape";
@@ -67,6 +67,8 @@ export type Sitter = {
   projection?: Projection | undefined;
   pocket?: number;
   sight?: number;
+  release?: number;
+  stow?: Transfer | undefined;
   fingers?: Float32Array | undefined;
   clenched?: boolean;
   drape?: Drape | undefined;
@@ -579,7 +581,7 @@ export class Studio {
         top = Math.min(top, y - room);
         bottom = Math.max(bottom, y + room);
       };
-      const b = sitter.bones;
+      const b = carrying(sitter);
       const { only } = sitter;
       if (sitter.room) {
         for (const p of sitter.room) see(spotOn(b.pelvis, p), 0.06);
@@ -588,6 +590,8 @@ export class Studio {
       if (!only || only.includes("grip")) {
         see(spotOn(b.grip, [0, this.longest(sitter.parts), 0]), 0.06);
         see(spotOn(b.grip, [0, -0.35, 0]), 0.06);
+        if (sitter.stow?.kind === "bow")
+          for (const z of [-0.42, 0.42]) see(spotOn(b.grip, [0, 0.43, z]), 0.17);
       }
       if (only) {
         for (const name of only) if (name !== "grip") see(b[name].o, 0.24);
@@ -786,9 +790,8 @@ export class Studio {
   ) {
     const { gl } = this;
     const placed = (f: Frame): Frame => ({ o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) });
-    const where = Object.fromEntries(
-      BONES.map((name) => [name, placed(sitter.bones[name])]),
-    ) as Bones;
+    const pose = carrying(sitter);
+    const where = Object.fromEntries(BONES.map((name) => [name, placed(pose[name])])) as Bones;
     const rest = undo(sitter.rest);
     const transform = (b: number, { o, x, y, z }: Frame) => {
       const back = rest[b]!;
@@ -1007,4 +1010,11 @@ export class Studio {
     this.closed = true;
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
+}
+
+function carrying(sitter: Sitter) {
+  const look = sitter.parts[0]?.look;
+  return sitter.stow
+    ? carriedPose(sitter.bones, sitter.stow, look?.kit, look?.kit ? design(look).rack : undefined)
+    : sitter.bones;
 }
