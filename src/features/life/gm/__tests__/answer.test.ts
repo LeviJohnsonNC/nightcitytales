@@ -122,6 +122,30 @@ describe("reading the GM's reply", () => {
     }
   });
 
+  it("uses the extra floor plan only when casing the job site", async () => {
+    const place = { name: getPlace("h4")!.name, district: "Old Japantown", visits: 1 };
+    const here = { location: "h4", place };
+    const turn = { where: "inside the stockroom", area: "reception" };
+    expect((await answer(turn, here)).notes.view?.area).toBeUndefined();
+    const job = {
+      here: true as const,
+      after: "a recording",
+      the: "the drive",
+      from: place.name,
+      broker: "Kit",
+      brokerId: "kit",
+      pays: "500eb",
+    };
+    expect((await answer(turn, { ...here, job })).notes.view?.area).toEqual({
+      id: "service",
+      name: "the stockroom",
+    });
+    expect(
+      (await answer({ where: "outside the building", area: "service" }, { ...here, job })).notes
+        .view?.area,
+    ).toBeUndefined();
+  });
+
   it("exposes and validates real floor-plan areas at expanded venues", async () => {
     const context = {
       location: "b1",

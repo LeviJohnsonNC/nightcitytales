@@ -1,0 +1,644 @@
+{
+  "version": "life-jobs-v1",
+  "generator": "Built-in image generation with existing Night City Tales paintings as references",
+  "baseRevision": "c4896d2b",
+  "encodedBytes": 5198310,
+  "images": [
+    {
+      "id": "e4-hall",
+      "slot": "life.area.e4.hall",
+      "asset": "/images/life-jobs-v1/e4-hall.webp",
+      "allowed": {
+        "place": "e4",
+        "area": "hall",
+        "name": "the corridor"
+      },
+      "alt": "A curved corridor of old radio conduits, red panels and amber doorways",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/guangbo-tower-640.webp",
+        "public/images/life-wave-four-v1/n4-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Guăngbō Tower in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the corridor. Guăngbō Tower is a restored cylindrical 30-storey former broadcaster in Little China. A patchwork of worn vermilion panels, old bronze radial grilles, engineered curved glass, golden light and jade near-future civic communications equipment. Hints of indigo overbuilt city and scaffolding through high glass. The age shows in patches, a proud reconstruction. Looking along a curving internal corridor hugging the old broadcast core. A central ribbed bronze signal conduit bends away along one side, opposite it a curved line of amber narrow glass door frames and a diffused jade uplight. Red wall panels, circular fixtures, gleams on terrazzo. A clear walking route, no furniture. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-af2f0a79-0f38-4c76-a685-60eef282e0f0.png",
+      "masterSha256": "315e68e16df4d123bfff75aedef4dcb821bb43578067846c4f6c7876f945fec8",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 56556,
+        "1024": 212572
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "e4-meeting",
+      "slot": "life.area.e4.meeting",
+      "asset": "/images/life-jobs-v1/e4-meeting.webp",
+      "allowed": {
+        "place": "e4",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "alt": "A round meeting table with inset microphones and red chairs under the tower’s fan-shaped canopy",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/guangbo-tower-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Guăngbō Tower in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the meeting room. Guăngbō Tower is a restored cylindrical 30-storey former broadcaster in Little China. A patchwork of worn vermilion panels, old bronze radial grilles, engineered curved glass, golden light and jade near-future civic communications equipment. Hints of indigo overbuilt city and scaffolding through high glass. The age shows in patches, a proud reconstruction. Intimate three-quarter overhead angle from between two red upholstered chairs onto a circular rosewood meeting table. A brass speaker grille and folded mic stalks inset concentrically. Around the perimeter are several matching chairs and curved acoustic dividing panels with jade circles of light. A fan-shaped suspended canopy. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-64740af9-b29c-4e67-ae7e-2893191605fb.png",
+      "masterSha256": "0655b8fc9486e25f5f8176b4e3d22c63ece27bb7c4af58020f8ace69e521487a",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 49320,
+        "1024": 184420
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "e4-reception",
+      "slot": "life.area.e4.reception",
+      "asset": "/images/life-jobs-v1/e4-reception.webp",
+      "allowed": {
+        "place": "e4",
+        "area": "reception",
+        "name": "reception"
+      },
+      "alt": "Bronze broadcast tubes glimmer above the curved jade reception counter",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/guangbo-tower-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Guăngbō Tower in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show reception. Guăngbō Tower is a restored cylindrical 30-storey former broadcaster in Little China. A patchwork of worn vermilion panels, old bronze radial grilles, engineered curved glass, golden light and jade near-future civic communications equipment. Hints of indigo overbuilt city and scaffolding through high glass. The age shows in patches, a proud reconstruction. From the entrance, a sinuous jade-glass welcome desk under a row of restored broadcast station vacuum tubes that hang like golden chimes, ruby and amber routing lights on an inset call console, a bench of vermilion chairs, curved wall turning out of sight. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-6ad6a6c9-56f7-46ac-8152-78f548fee3f0.png",
+      "masterSha256": "2e127c68058b021f1ae34da8443d9f1ec5d8676203697fab672d98a0f4766f3b",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 59144,
+        "1024": 219920
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "e4-service",
+      "slot": "life.area.e4.service",
+      "asset": "/images/life-jobs-v1/e4-service.webp",
+      "allowed": {
+        "place": "e4",
+        "area": "service",
+        "name": "the equipment room"
+      },
+      "alt": "The tower’s bronze switching hub among red signal lamps and turquoise cables",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/guangbo-tower-640.webp",
+        "public/images/life-wave-four-v1/n4-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Guăngbō Tower in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the equipment room. Guăngbō Tower is a restored cylindrical 30-storey former broadcaster in Little China. A patchwork of worn vermilion panels, old bronze radial grilles, engineered curved glass, golden light and jade near-future civic communications equipment. Hints of indigo overbuilt city and scaffolding through high glass. The age shows in patches, a proud reconstruction. Through two black server cabinets into a crowded trapezoidal equipment room inside the former radio tower. The focus is a circular bronze switching hub on a bank of humming server racks. Turquoise patch cables drape from a ladder rack; tiny red lights, worn shutters of a narrow maintenance exit beyond. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-90a731c8-fd8c-49d3-8417-9905d2041039.png",
+      "masterSha256": "12ef0eb712977c9e0358c0b3d088ab9f7c8e8ac85b4ca21c1c3ba098aae1e975",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 54040,
+        "1024": 207792
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "e4-work",
+      "slot": "life.area.e4.work",
+      "asset": "/images/life-jobs-v1/e4-work.webp",
+      "allowed": {
+        "place": "e4",
+        "area": "work",
+        "name": "the open office"
+      },
+      "alt": "Jade terminals and a broad-leaved plant beside curved rows of desks",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/guangbo-tower-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Guăngbō Tower in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the open office. Guăngbō Tower is a restored cylindrical 30-storey former broadcaster in Little China. A patchwork of worn vermilion panels, old bronze radial grilles, engineered curved glass, golden light and jade near-future civic communications equipment. Hints of indigo overbuilt city and scaffolding through high glass. The age shows in patches, a proud reconstruction. Across the side of three concentric arcs of crowded workstations curving with the tower, jewel-green and amber CRT light, near-future upright data terminals bolted to hardwood desks, a big lush philodendron in a concrete planter glowing from below just off centre. Repaired rafters and an old radio mast glimpsed through glass. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-f90446ce-23ca-4c7f-9f4d-9e7e21d0180f.png",
+      "masterSha256": "50752ed1bef12de57ae4eb8bf6103f7a27acdbd0416f54f3d2e074ea2186c54e",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 57124,
+        "1024": 226096
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "h4-reception",
+      "slot": "life.area.h4.reception",
+      "asset": "/images/life-jobs-v1/h4-reception.webp",
+      "allowed": {
+        "place": "h4",
+        "area": "reception",
+        "name": "the shop floor"
+      },
+      "alt": "A glass mushroom case, chip reader and packed shelves inside Mrs. Suzuki’s Bodega",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/mrs-suzukis-bodega-640.webp",
+        "public/images/life-refresh-v1/shop-lamps-worn-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Mrs. Suzuki’s Bodega in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the shop floor. Old Japantown's family bodega. Moss green enamel, rubbed dark wood edges, honey lanterns, warm hardware with a magenta edge reflection, mushrooms and neatly arranged groceries from a fragmented supply chain. Oblique eye-level from just inside the shop: a low angular sales counter with an amber mechanical scale and a sunken scarred turquoise chip reader, a glowing glass display cabinet piled with creamy fans of oyster mushrooms, dense receding shelves of sealed staples behind; a battered planter above the point of sale. Watchful small optical sensor on the ceiling, a hanging paper lantern and an unmarked divided curtain into the workroom. Intimate, not grand. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-af988cab-c237-4005-a345-d94bdc7479fe.png",
+      "masterSha256": "3af48359344bdd6955b5f5d589bfb5ea529e240ebec27000b1d18de34579e179",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 52076,
+        "1024": 211354
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "h4-service",
+      "slot": "life.area.h4.service",
+      "asset": "/images/life-jobs-v1/h4-service.webp",
+      "allowed": {
+        "place": "h4",
+        "area": "service",
+        "name": "the stockroom"
+      },
+      "alt": "Green chiller light on mushroom trays and delivery crates in the bodega stockroom",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/mrs-suzukis-bodega-640.webp",
+        "public/images/life-wave-three-v1/g15-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Mrs. Suzuki’s Bodega in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the stockroom. Old Japantown's family bodega. Moss green enamel, rubbed dark wood edges, honey lanterns, warm hardware with a magenta edge reflection, mushrooms and neatly arranged groceries from a fragmented supply chain. Stacked terracotta delivery crates and battered yellow baskets of sealed fungus trays. View from one bent shelving bay diagonally through her compact locked stockroom, bins of dry goods, labels just abstract strokes, halo of green refrigeration coil light at center. Heavy back door partly visible, old charging leads braided into the frame. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-4ca920c4-0a28-4ddb-bb16-747066d51a0b.png",
+      "masterSha256": "13bb596ab2dce1dff4b45f44791a85e50a68f3f966206086382d02327df2610b",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 59790,
+        "1024": 227968
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "h4-workshop",
+      "slot": "life.area.h4.workshop",
+      "asset": "/images/life-jobs-v1/h4-workshop.webp",
+      "allowed": {
+        "place": "h4",
+        "area": "workshop",
+        "name": "the workroom"
+      },
+      "alt": "An improvised food sealer and sorting lens above the bodega workbench",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/mrs-suzukis-bodega-640.webp",
+        "public/images/life-refresh-v1/shop-lamps-worn-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Mrs. Suzuki’s Bodega in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the workroom. Old Japantown's family bodega. Moss green enamel, rubbed dark wood edges, honey lanterns, warm hardware with a magenta edge reflection, mushrooms and neatly arranged groceries from a fragmented supply chain. A small but ingenious back workroom. Tight asymmetrical view from one end of a well-used wood packing bench. The heart of the painting is a battered impulse bag sealer with brass jaws wired to a little amber optical sorting unit clamped over the worktop. A tray of mushrooms beneath it. A row of half-height, scarred green steel storage cabinets with tiny access sockets and bundled cables on the rear wall, warm hanging conical lamp. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-5c10d330-3455-49cc-af2e-190f23423802.png",
+      "masterSha256": "e56b814c4f8648c9e75c17c888628d07b95dff0da4ed3837ae28292fc93cf245",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 53110,
+        "1024": 195568
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "r5-meeting",
+      "slot": "life.area.r5.meeting",
+      "asset": "/images/life-jobs-v1/r5-meeting.webp",
+      "allowed": {
+        "place": "r5",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "alt": "Pale stone conference table with a recessed spine of call ports",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/lazarus-gatehouse-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Lazarus Gatehouse in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the meeting room. An elite Lazarus checkpoint between the city and the Executive Zone. Monumental honey-veined black basalt, brushed titanium, shadow gaps filled with thin champagne-gold strip lights, and sheared walls of extra-thick smoked green armor glass. A trace of cypress green and warm amber against black; impeccable, severe. A tight, elevated diagonal down the full length of a pale stone conference table like a plank of light cutting through black space. A flush speaker spine with tiny individual jack sockets runs its length. Two rows of leather chairs, sculpted titanium ceiling, recessed storage cabinet, amber security baffles snaking up the far wall. No windows. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-b3be1f21-263a-469c-b4ef-4d38bfd4c441.png",
+      "masterSha256": "cce9af536a3cfabe3936e022de25f9d827277b7ca4e402d887efbff5088f4d34",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 36276,
+        "1024": 138320
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "r5-private",
+      "slot": "life.area.r5.private",
+      "asset": "/images/life-jobs-v1/r5-private.webp",
+      "allowed": {
+        "place": "r5",
+        "area": "private",
+        "name": "the private office"
+      },
+      "alt": "A basalt desk and a single cypress overlooking the controlled entry lanes",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/lazarus-gatehouse-640.webp",
+        "public/images/life-wave-four-v1/c3-private-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Lazarus Gatehouse in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the private office. An elite Lazarus checkpoint between the city and the Executive Zone. Monumental honey-veined black basalt, brushed titanium, shadow gaps filled with thin champagne-gold strip lights, and sheared walls of extra-thick smoked green armor glass. A trace of cypress green and warm amber against black; impeccable, severe. From the side of a single massive angular basalt desk with a gold interface line, looking toward a spare single executive chair. Behind it a real cypress topiary in a sculptural stone planter, illuminated by a recessed pool from overhead. A slim armored window at desk level overlooks the gate’s vehicle lanes seen far below. Monumental vertical planes. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-7a83f484-0941-4c64-8894-c2e820f9dadf.png",
+      "masterSha256": "baabe1276eb6554c71abfe8677aa15d7ec7b11ff4ac1ae50397dbe915c2d9dd9",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 35140,
+        "1024": 139546
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "r5-reception",
+      "slot": "life.area.r5.reception",
+      "asset": "/images/life-jobs-v1/r5-reception.webp",
+      "allowed": {
+        "place": "r5",
+        "area": "reception",
+        "name": "reception"
+      },
+      "alt": "Smoked armor glass and a brass biometric reader at the gatehouse desk",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/lazarus-gatehouse-640.webp",
+        "public/images/life-wave-four-v1/c3-private-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Lazarus Gatehouse in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show reception. An elite Lazarus checkpoint between the city and the Executive Zone. Monumental honey-veined black basalt, brushed titanium, shadow gaps filled with thin champagne-gold strip lights, and sheared walls of extra-thick smoked green armor glass. A trace of cypress green and warm amber against black; impeccable, severe. A low visitor's-eye look up at an offset stone registration counter on a blocky anti-ram pedestal. Inset biometric hand reader and a violet iris optic emerging from its surface, armored booth and a short bank of upholstered seats beyond, a clipping of the cypress wall visible through a slim window. One small object, a gray courtesy tray. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-250e5703-8dfa-4850-91f2-5be1e10d2bb5.png",
+      "masterSha256": "14de8bafc9224a4933bfdbc75e6e0f105c86cd8ebe97dd6c6488089972f96869",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 40894,
+        "1024": 157180
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "r5-service",
+      "slot": "life.area.r5.service",
+      "asset": "/images/life-jobs-v1/r5-service.webp",
+      "allowed": {
+        "place": "r5",
+        "area": "service",
+        "name": "the equipment room"
+      },
+      "alt": "Armored server columns and gold heat sinks in the equipment room",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/lazarus-gatehouse-640.webp",
+        "public/images/life-wave-four-v1/n4-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Lazarus Gatehouse in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the equipment room. An elite Lazarus checkpoint between the city and the Executive Zone. Monumental honey-veined black basalt, brushed titanium, shadow gaps filled with thin champagne-gold strip lights, and sheared walls of extra-thick smoked green armor glass. A trace of cypress green and warm amber against black; impeccable, severe. Space inside a charcoal-steel service cavity. Octagonal server columns with precise golden horizontal heat sinks and glowing coolant inspection ports under a web of gold-flecked armored data conduits. Look up from knee level at the ribs of this expensive machine; an unmarked flush service exit with threshold light. No desks. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-493e7520-4e46-432a-8d74-bbc025839b0b.png",
+      "masterSha256": "cbf5986032191d81b70e21af83daaa14067645cc1aef9bbbd391b88fb83093fe",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 47416,
+        "1024": 182070
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "r5-work",
+      "slot": "life.area.r5.work",
+      "asset": "/images/life-jobs-v1/r5-work.webp",
+      "allowed": {
+        "place": "r5",
+        "area": "work",
+        "name": "the open office"
+      },
+      "alt": "Dark workstations step down past a clipped cypress planter in the operations office",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/lazarus-gatehouse-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for Lazarus Gatehouse in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the open office. An elite Lazarus checkpoint between the city and the Executive Zone. Monumental honey-veined black basalt, brushed titanium, shadow gaps filled with thin champagne-gold strip lights, and sheared walls of extra-thick smoked green armor glass. A trace of cypress green and warm amber against black; impeccable, severe. Over a shoulder-high divider from inside the open operations floor. Dark, staggered desks and chairs step down to a big bronze-rimmed optical feed wall displaying only abstract bands of light, no graphics. A rectangle of clipped cypress in a sunken illuminated planter divides the workstations. Elegant, expensive. Oblique, human scale. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-3e49dca7-adfd-4e8b-9033-55a785b96c05.png",
+      "masterSha256": "19afd5f1d370db9aa986b70113a32265f45dadb9b6cd9426e27e92cd5425d66f",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 43084,
+        "1024": 165070
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s3-hall",
+      "slot": "life.area.s3.hall",
+      "asset": "/images/life-jobs-v1/s3-hall.webp",
+      "allowed": {
+        "place": "s3",
+        "area": "hall",
+        "name": "the corridor"
+      },
+      "alt": "A blue steel corridor with a grated floor above the freight lanes",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/the-weighbridge-640.webp",
+        "public/images/life-wave-four-v1/n4-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for The Weighbridge in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the corridor. Inside a working dockside weigh station in Heywood Docks, a hard-wearing security counting house perched on a massive steel bridge over truck scales. Faded cobalt steel, ochre load stripes, magnified safety glass and practical blue-green screens, chipped metal. The stubs of container cranes and thrusters through wired dirty panes. Walk the long glass-sided gantry passage above the freight weigh lanes. Low view down a perforated steel floor lit from below, broad yellow edging, loading cranes and a weigh platform partly glimpsed through the one wired pane. Short blue steel doorways in the wall opposite. No desks. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-d62dfc5b-d702-41da-9f68-34060a6bb986.png",
+      "masterSha256": "7169e31bf5e1f41e6b33f76b708e765625998988117734b2b99b82dc38cceef3",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 60408,
+        "1024": 243514
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s3-meeting",
+      "slot": "life.area.s3.meeting",
+      "asset": "/images/life-jobs-v1/s3-meeting.webp",
+      "allowed": {
+        "place": "s3",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "alt": "A zinc meeting table under a low task light with dock gantries beyond wired glass",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/the-weighbridge-640.webp",
+        "public/images/life-wave-four-v1/c3-meeting-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for The Weighbridge in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the meeting room. Inside a working dockside weigh station in Heywood Docks, a hard-wearing security counting house perched on a massive steel bridge over truck scales. Faded cobalt steel, ochre load stripes, magnified safety glass and practical blue-green screens, chipped metal. The stubs of container cranes and thrusters through wired dirty panes. From the far side of the small room, a squat chamfered six-person zinc meeting table and patched chairs. A brass mechanical cargo-scale demonstration device is recessed in the tabletop under a low suspended work light. Hazard yellow columns and ribbed cool safety glass with the gantry beyond. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-40628f43-e5c1-4860-98e3-91459a230599.png",
+      "masterSha256": "6adcaecc93425e8bab91aaf87b20021cc991ba248b6c7b3cc8b3065f22f9d8d6",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 43350,
+        "1024": 158228
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s3-reception",
+      "slot": "life.area.s3.reception",
+      "asset": "/images/life-jobs-v1/s3-reception.webp",
+      "allowed": {
+        "place": "s3",
+        "area": "reception",
+        "name": "reception"
+      },
+      "alt": "The Weighbridge reception desk with a large scale dial and a manifest tray",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/the-weighbridge-640.webp",
+        "public/images/life-refresh-v1/shop-lamps-worn-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for The Weighbridge in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show reception. Inside a working dockside weigh station in Heywood Docks, a hard-wearing security counting house perched on a massive steel bridge over truck scales. Faded cobalt steel, ochre load stripes, magnified safety glass and practical blue-green screens, chipped metal. The stubs of container cranes and thrusters through wired dirty panes. An elevated corner desk built around an oversized mechanical weigh dial with a scuffed electric pointer, deeply recessed tray for truck manifests, a fat thermal printer and a punched steel waiting bench. Foreground railing sweeps down to the street entrance on one side. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-1e7d6a2d-968f-4e7a-83e2-91c5018109fe.png",
+      "masterSha256": "6e0d10b33eeb443bbc381a1d2806fc9533053e6476a62edf9fcdb9b671b3087b",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 54056,
+        "1024": 210426
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s3-service",
+      "slot": "life.area.s3.service",
+      "asset": "/images/life-jobs-v1/s3-service.webp",
+      "allowed": {
+        "place": "s3",
+        "area": "service",
+        "name": "the equipment room"
+      },
+      "alt": "A yellow brace and teal trunk lines cross the Weighbridge server racks",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/the-weighbridge-640.webp",
+        "public/images/life-wave-four-v1/n4-service-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for The Weighbridge in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the equipment room. Inside a working dockside weigh station in Heywood Docks, a hard-wearing security counting house perched on a massive steel bridge over truck scales. Faded cobalt steel, ochre load stripes, magnified safety glass and practical blue-green screens, chipped metal. The stubs of container cranes and thrusters through wired dirty panes. View up through a steep two-storey stack of salt-crusted steel data racks at the base of the scale bridge. Thick teal sheathed trunk lines, reinforced yellow crossbrace, steel access hatch at back, tiny warm activity points. Frame one blocky blue storage bank with worn diagonal yellow foot guards. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-31b3e1f5-e241-430d-a7d1-9094794de7fb.png",
+      "masterSha256": "b52330d32e4a5a4bd8e75d9f66909d0a9bd5ebbe9d9dce774979be173705292c",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 55408,
+        "1024": 219036
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "s3-work",
+      "slot": "life.area.s3.work",
+      "asset": "/images/life-jobs-v1/s3-work.webp",
+      "allowed": {
+        "place": "s3",
+        "area": "work",
+        "name": "the open office"
+      },
+      "alt": "Rows of rugged weigh terminals and rolled paper at dockside desks",
+      "focalPoint": [0.5, 0.45],
+      "styleReferences": [
+        "public/images/places/the-weighbridge-640.webp",
+        "public/images/life-wave-four-v1/c3-private-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One full-bleed landscape 3:2 painting for Night City Tales, the 2045 cyberpunk RPG. Repaint the supplied location in the game's established hand-painted style. Gritty oil on a rough panel, bold designed light and shadow masses, confident broken pigment and scumbled midtones, fine crisp accents of reflected light on tactile materials. Grounded perspective, a single unforgettable silhouette and a lived-in visual story. Restrained practical light, dirty rich colors, unmistakable near-future retrofits. Keep the main visual idea in the central 55% of the composition for the desktop portrait crop, with room at the bottom for the game's own captions and interest across the widescreen. No typography, no legible writing, no HUD, no watermark, no pasted graphics, no borders. No smooth 3D render, no photographic gloss or depth blur, no anime. Image 1 is the visual source for The Weighbridge in Night City. Image 2 is a reference for paint handling and detailing. Move the camera right inside to show the open office. Inside a working dockside weigh station in Heywood Docks, a hard-wearing security counting house perched on a massive steel bridge over truck scales. Faded cobalt steel, ochre load stripes, magnified safety glass and practical blue-green screens, chipped metal. The stubs of container cranes and thrusters through wired dirty panes. View across staggered rows of scale operators’ wide blue desks with twin stacks of rugged weigh terminals, perforated strip printers, one tiny tenacious planter. High metal shutters, bold brace framing distant silhouettes of a crane's machinery, warm side light. The entire scene must read as a real environment seen by a visitor. Artificial interior lighting usable at any hour. Empty of people, no specific loot or clues, no drama or weapons, no extra exits. Prioritize this room's purpose, materials and furniture.",
+      "master": "exec-0183e552-0d08-46ba-90ac-17aa88cac410.png",
+      "masterSha256": "2aa03ad0552b0a2b81c83d70640d62cfb12a95e406a956962937e875797f4390",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 50354,
+        "1024": 184708
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "recovered-braindance",
+      "slot": "life.recovery.braindance",
+      "asset": "/images/life-jobs-v1/recovered-braindance.webp",
+      "allowed": {
+        "target": "a braindance master recording",
+        "receipt": "taken"
+      },
+      "alt": "A violet braindance master drive with a glint of light on the optical platter",
+      "focalPoint": [0.5, 0.49],
+      "styleReferences": [
+        "public/images/life-wave-two-v1/target-recovered-3-512.webp",
+        "public/images/gear/braindance_viewer-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One cinematic oil painting for Night City Tales, 3:2 landscape. Repaint Image 1, the game's existing visual for a completed retrieval, replacing its subject with the specific object recovered. Retain its dramatic diagonal brushmarks, warm copper rim and deep indigo shadow, tactile impasto, small flecks of colored light in blackness. Image 2 shows the related in-game technology; use it only for the design language, not as a cutout. An original braindance master: a single palm-sized flat, ink-violet layered neural storage drive with a thick chamfered steel bezel and a thin radial translucent optical platter momentarily glinting magenta through its circular window. Ridged ceramic heat sinks and a proprietary row of five tiny optical neural jacks along the side. Top-down near profile, tactile and iconic. A fan of very dark plum brushstrokes against one wedge of warm orange light. No viewer, goggles, headset, picture, reel tape, label or writing. The object is the star in a richly painted near-black abstract space. Fit its identifying details in the center 50% to survive the vertical screen, keep the bottom fifth subdued. Original hand-painted graphic realism, exciting silhouettes, tactile evidence of construction and wear. No identifiable people, location, clues, UI, text, lettering, logos, borders or watermark. Avoid product photography, 3D rendering or flat icons.",
+      "master": "exec-6affbf99-c6f8-4a84-b636-82dd8dbe59e3.png",
+      "masterSha256": "da6647d9bdc94119f75cfcc088f97772e218ba669a51a49248169886cd0dfa61",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 30518,
+        "1024": 126048
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "recovered-cyberarm",
+      "slot": "life.recovery.cyberarm",
+      "asset": "/images/life-jobs-v1/recovered-cyberarm.webp",
+      "allowed": {
+        "target": "a prototype cyberarm",
+        "receipt": "taken"
+      },
+      "alt": "A prototype cyberarm with ivory plates, copper wrist tendons and a jointed hand",
+      "focalPoint": [0.5, 0.49],
+      "styleReferences": [
+        "public/images/life-wave-two-v1/target-recovered-3-512.webp",
+        "public/images/cyberware/cyberarm-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One cinematic oil painting for Night City Tales, 3:2 landscape. Repaint Image 1, the game's existing visual for a completed retrieval, replacing its subject with the specific object recovered. Retain its dramatic diagonal brushmarks, warm copper rim and deep indigo shadow, tactile impasto, small flecks of colored light in blackness. Image 2 shows the related in-game technology; use it only for the design language, not as a cutout. The visually striking close-up of a single standalone prototype robotic arm at rest diagonally on dark packing cloth. Show the mechanical hand in the center with exactly five anatomically credible gently curled mechanical digits, elegant ivory ceramic outer plates, exposed bundle of copper tendon fibers at the wrist, petrol blue titanium truss toward a freestanding shoulder coupling. No flesh. Make the fine mechanics plausible, exotic and advanced. A strong warm sweep of light on the elegant white shell. The object is the star in a richly painted near-black abstract space. Fit its identifying details in the center 50% to survive the vertical screen, keep the bottom fifth subdued. Original hand-painted graphic realism, exciting silhouettes, tactile evidence of construction and wear. No identifiable people, location, clues, UI, text, lettering, logos, borders or watermark. Avoid product photography, 3D rendering or flat icons.",
+      "master": "exec-b66b54bb-1405-4d4f-b4c1-852a852e3189.png",
+      "masterSha256": "930ed1fd80d5a2ea9e5c0083131876b391465bdd54e66d446185f9cb135403f8",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 33126,
+        "1024": 122882
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "recovered-flight-recorder",
+      "slot": "life.recovery.flight-recorder",
+      "asset": "/images/life-jobs-v1/recovered-flight-recorder.webp",
+      "allowed": {
+        "target": "an AV flight recorder",
+        "receipt": "taken"
+      },
+      "alt": "A battered orange AV flight recorder with circular multipin sockets and a locator cylinder",
+      "focalPoint": [0.5, 0.49],
+      "styleReferences": ["public/images/life-wave-two-v1/target-recovered-1-512.webp"],
+      "prompt": "Use case: stylized-concept. One cinematic oil painting for Night City Tales, 3:2 landscape. Repaint Image 1, the game's existing visual for a completed retrieval, replacing its subject with the specific object recovered. Retain its dramatic diagonal brushmarks, warm copper rim and deep indigo shadow, tactile impasto, small flecks of colored light in blackness. One unmistakable compact armored flying-vehicle flight recorder. Orange vermilion rectangular hardened metal recorder with clipped corners, deep parallel fins on top, one off-white reflective diagonal band chipped and soot-darkened. Big circular aerospace multipin connectors face us beside a stout bolted locator cylinder. Three-quarter ground level angle, blue edge light catching the front hex bolts and a scuffed fold-flat handle. Evoke surviving impact without depicting it. No console, no cable plugged in, no lettering. The object is the star in a richly painted near-black abstract space. Fit its identifying details in the center 50% to survive the vertical screen, keep the bottom fifth subdued. Original hand-painted graphic realism, exciting silhouettes, tactile evidence of construction and wear. No identifiable people, location, clues, UI, text, lettering, logos, borders or watermark. Avoid product photography, 3D rendering or flat icons.",
+      "master": "exec-ddb11e32-3536-442f-91e6-c7838db33d6a.png",
+      "masterSha256": "b5a4328dec62586f8a258a77dc8923e61105333237ef9d9741cda299a38ae54a",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 33736,
+        "1024": 127664
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "recovered-medical-stock",
+      "slot": "life.recovery.medical-stock",
+      "asset": "/images/life-jobs-v1/recovered-medical-stock.webp",
+      "allowed": {
+        "target": "a crate of unlogged medical stock",
+        "receipt": "taken"
+      },
+      "alt": "A strapped medical freight crate with a scorched serial plate and cold-chain light",
+      "focalPoint": [0.5, 0.49],
+      "styleReferences": [
+        "public/images/life-wave-two-v1/target-recovered-1-512.webp",
+        "public/images/gear/medtech_bag-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One cinematic oil painting for Night City Tales, 3:2 landscape. Repaint Image 1, the game's existing visual for a completed retrieval, replacing its subject with the specific object recovered. Retain its dramatic diagonal brushmarks, warm copper rim and deep indigo shadow, tactile impasto, small flecks of colored light in blackness. Image 2 shows the related in-game technology; use it only for the design language, not as a cutout. One bulky sealed medical freight crate in three-quarter view, corner closest to us. Rigid maroon medical supply container with bone white emergency diagonal bands, chunky locking bars and a recessed blue cold-chain indicator. The serial plate has been scorched completely blank. Low tight angle, brassy rim light on pitted aluminum. Emphasize serious weight. No bags or open lid, no crosses or text. The object is the star in a richly painted near-black abstract space. Fit its identifying details in the center 50% to survive the vertical screen, keep the bottom fifth subdued. Original hand-painted graphic realism, exciting silhouettes, tactile evidence of construction and wear. No identifiable people, location, clues, UI, text, lettering, logos, borders or watermark. Avoid product photography, 3D rendering or flat icons.",
+      "master": "exec-4c15b6f4-d7d5-43d0-badf-b104a05e6828.png",
+      "masterSha256": "bc02c4f538e587f0a60f8547b0b0964c243185d9b39c85b774b689d016a45c88",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 37618,
+        "1024": 143522
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    },
+    {
+      "id": "recovered-shard",
+      "slot": "life.recovery.shard",
+      "asset": "/images/life-jobs-v1/recovered-shard.webp",
+      "allowed": {
+        "target": "a sealed data shard",
+        "receipt": "taken"
+      },
+      "alt": "A sealed memory shard with copper traces cradled in a black glove",
+      "focalPoint": [0.5, 0.49],
+      "styleReferences": [
+        "public/images/life-wave-five-v1/target-recovered-5-512.webp",
+        "public/images/gear/cyberdeck-512.webp"
+      ],
+      "prompt": "Use case: stylized-concept. One cinematic oil painting for Night City Tales, 3:2 landscape. Repaint Image 1, the game's existing visual for a completed retrieval, replacing its subject with the specific object recovered. Retain its dramatic diagonal brushmarks, warm copper rim and deep indigo shadow, tactile impasto, small flecks of colored light in blackness. Image 2 shows the related in-game technology; use it only for the design language, not as a cutout. A tiny sealed, asymmetric memory wafer no larger than a thumbnail, secured in a clear, angular resin security seal around an intricate copper circuit lattice, hair-fine luminous cyan traces across the black silicon, three sharply defined gold contact teeth. Extreme macro: the folded dark ridges of an anonymous black glove cradle it. A single golden slash of light over the intact outer seal. No laptop, no screen, no readable data. The object is the star in a richly painted near-black abstract space. Fit its identifying details in the center 50% to survive the vertical screen, keep the bottom fifth subdued. Original hand-painted graphic realism, exciting silhouettes, tactile evidence of construction and wear. No identifiable people, location, clues, UI, text, lettering, logos, borders or watermark. Avoid product photography, 3D rendering or flat icons.",
+      "master": "exec-3f9a6116-7c97-41da-8a87-f2d052309277.png",
+      "masterSha256": "0fdbe0dabf3d739cde9ef45c9663f22b45a1b5647fcb7e32adc333e23f2b2925",
+      "dimensions": [1536, 1024],
+      "bytes": {
+        "512": 31244,
+        "1024": 120618
+      },
+      "quality": {
+        "512": 85,
+        "1024": 87
+      }
+    }
+  ]
+}

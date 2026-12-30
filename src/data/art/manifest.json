@@ -5141,6 +5141,121 @@
       "src": "/images/life-outdoor-v1/market-night.webp",
       "alt": "Open-air market in the night",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e4.hall": {
+      "src": "/images/life-jobs-v1/e4-hall.webp",
+      "alt": "A curved corridor of old radio conduits, red panels and amber doorways",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e4.meeting": {
+      "src": "/images/life-jobs-v1/e4-meeting.webp",
+      "alt": "A round meeting table with inset microphones and red chairs under the tower’s fan-shaped canopy",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e4.reception": {
+      "src": "/images/life-jobs-v1/e4-reception.webp",
+      "alt": "Bronze broadcast tubes glimmer above the curved jade reception counter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e4.service": {
+      "src": "/images/life-jobs-v1/e4-service.webp",
+      "alt": "The tower’s bronze switching hub among red signal lamps and turquoise cables",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e4.work": {
+      "src": "/images/life-jobs-v1/e4-work.webp",
+      "alt": "Jade terminals and a broad-leaved plant beside curved rows of desks",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.h4.reception": {
+      "src": "/images/life-jobs-v1/h4-reception.webp",
+      "alt": "A glass mushroom case, chip reader and packed shelves inside Mrs. Suzuki’s Bodega",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.h4.service": {
+      "src": "/images/life-jobs-v1/h4-service.webp",
+      "alt": "Green chiller light on mushroom trays and delivery crates in the bodega stockroom",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.h4.workshop": {
+      "src": "/images/life-jobs-v1/h4-workshop.webp",
+      "alt": "An improvised food sealer and sorting lens above the bodega workbench",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.r5.meeting": {
+      "src": "/images/life-jobs-v1/r5-meeting.webp",
+      "alt": "Pale stone conference table with a recessed spine of call ports",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.r5.private": {
+      "src": "/images/life-jobs-v1/r5-private.webp",
+      "alt": "A basalt desk and a single cypress overlooking the controlled entry lanes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.r5.reception": {
+      "src": "/images/life-jobs-v1/r5-reception.webp",
+      "alt": "Smoked armor glass and a brass biometric reader at the gatehouse desk",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.r5.service": {
+      "src": "/images/life-jobs-v1/r5-service.webp",
+      "alt": "Armored server columns and gold heat sinks in the equipment room",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.r5.work": {
+      "src": "/images/life-jobs-v1/r5-work.webp",
+      "alt": "Dark workstations step down past a clipped cypress planter in the operations office",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s3.hall": {
+      "src": "/images/life-jobs-v1/s3-hall.webp",
+      "alt": "A blue steel corridor with a grated floor above the freight lanes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s3.meeting": {
+      "src": "/images/life-jobs-v1/s3-meeting.webp",
+      "alt": "A zinc meeting table under a low task light with dock gantries beyond wired glass",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s3.reception": {
+      "src": "/images/life-jobs-v1/s3-reception.webp",
+      "alt": "The Weighbridge reception desk with a large scale dial and a manifest tray",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s3.service": {
+      "src": "/images/life-jobs-v1/s3-service.webp",
+      "alt": "A yellow brace and teal trunk lines cross the Weighbridge server racks",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s3.work": {
+      "src": "/images/life-jobs-v1/s3-work.webp",
+      "alt": "Rows of rugged weigh terminals and rolled paper at dockside desks",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.recovery.braindance": {
+      "src": "/images/life-jobs-v1/recovered-braindance.webp",
+      "alt": "A violet braindance master drive with a glint of light on the optical platter",
+      "focalPoint": [0.5, 0.49]
+    },
+    "life.recovery.cyberarm": {
+      "src": "/images/life-jobs-v1/recovered-cyberarm.webp",
+      "alt": "A prototype cyberarm with ivory plates, copper wrist tendons and a jointed hand",
+      "focalPoint": [0.5, 0.49]
+    },
+    "life.recovery.flight-recorder": {
+      "src": "/images/life-jobs-v1/recovered-flight-recorder.webp",
+      "alt": "A battered orange AV flight recorder with circular multipin sockets and a locator cylinder",
+      "focalPoint": [0.5, 0.49]
+    },
+    "life.recovery.medical-stock": {
+      "src": "/images/life-jobs-v1/recovered-medical-stock.webp",
+      "alt": "A strapped medical freight crate with a scorched serial plate and cold-chain light",
+      "focalPoint": [0.5, 0.49]
+    },
+    "life.recovery.shard": {
+      "src": "/images/life-jobs-v1/recovered-shard.webp",
+      "alt": "A sealed memory shard with copper traces cradled in a black glove",
+      "focalPoint": [0.5, 0.49]
     }
   },
   "itemArt": {

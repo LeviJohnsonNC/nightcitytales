@@ -1364,7 +1364,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       onPick={() => void send(cardInput(action), action)}
     />
   ));
-  const sceneTitle = sceneArt(locationKey).title;
+  const scene = sceneArt(locationKey);
   const atHome =
     standing &&
     standing === (bundle.campaign.home_place_key ?? bundle.character.finance?.home_place_key);
@@ -1401,15 +1401,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     dead: bundle.dead,
     localPerson,
     atHome: !!atHome,
+    homePicture: myRoom ? pictureOf(bundle.campaign.id, myRoom.at) : null,
+    mission: bundle.job?.mission ?? bundle.story?.mission,
     player: artExchange.player?.summary ? playerWords(artExchange.player.summary) : null,
     blocked: !illustrated || !!call || !!life.narration?.before || !!life.fight,
     checking: !!canRoll || life.checkBusy || (!!checkResult && !outcome),
   });
   const featured = moment.portrait;
-  const scene = sceneArt(locationKey);
-  // In their own room, the picture is of their own room, once they have been in it.
-  const picture =
-    myRoom && moment.scene.title === scene.title ? pictureOf(bundle.campaign.id, myRoom.at) : null;
   // Both views unmount on a switch. Return focus only after an explicit choice,
   // including when the apartment has to load before its controls are ready.
   const focusSelectedView = (button: HTMLButtonElement | null) => {
@@ -1617,20 +1615,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                 illustrated
                 portrait={submitted ? null : featured}
                 item={moment.item}
-                scene={
-                  picture
-                    ? {
-                        ...moment.scene,
-                        title: "Home",
-                        subtitle: [scene.title, scene.subtitle].filter(Boolean).join(", "),
-                        artwork: { src: picture, srcSet: "" },
-                        alt: "Your own room, as you last left it",
-                        viewCaption: "As you left it",
-                        focalPoint: undefined,
-                        fallback: moment.scene,
-                      }
-                    : moment.scene
-                }
+                scene={moment.scene}
               />
             )}
             <div className="life-main" ref={shopHeading} tabIndex={-1}>
@@ -1687,7 +1672,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       lucyHook ? (
                         <LucyOffer
                           hook={lucyHook}
-                          location={sceneTitle + " · " + formatLifeClock(bundle.clock)}
+                          location={scene.title + " · " + formatLifeClock(bundle.clock)}
                           busy={waiting || life.held}
                           onAccept={life.acceptHook}
                           onPass={life.declineHook}
@@ -1726,7 +1711,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                             {!lucyHook &&
                               passage.title &&
                               passage.title.trim().toLowerCase() !==
-                                sceneTitle.trim().toLowerCase() && <h2>{passage.title}</h2>}
+                                scene.title.trim().toLowerCase() && <h2>{passage.title}</h2>}
                             {passage.before && (
                               <div className="life-passage-before">
                                 <NpcText text={passage.before} />
