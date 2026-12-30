@@ -48,8 +48,8 @@ test("a rifle to pistol to blade swap can play back and return to the rifle", as
   }
   expect(models).toEqual(
     expect.arrayContaining([
-      "board.bin?rig=2",
-      "detail.bin?rig=2",
+      "board.bin?rig=3",
+      "detail.bin?rig=3",
       "kaia.webp",
       "field.webp",
       "aegis.webp",
@@ -60,8 +60,12 @@ test("a rifle to pistol to blade swap can play back and return to the rifle", as
       "held-heavyPistol.fig",
     ]),
   );
-  for (const file of models.filter((name) => /\.bin\b/.test(name) && !name.startsWith("thing-")))
-    expect(file).toMatch(/\.bin\?rig=2$/);
+  // Only the rebaked bodies and shoes need new cache keys. Keep the
+  // existing fitted faces, hair, weapons and garments on their own revision.
+  for (const file of models.filter((name) => /\.bin\b/.test(name) && !name.startsWith("thing-"))) {
+    const rebaked = /^(?:board|detail|footwear)\.bin\b/.test(file);
+    expect(file).toMatch(rebaked ? /\.bin\?rig=3$/ : /\.bin\?rig=2$/);
+  }
   expect(models.filter((name) => /^(body|head)-.+\.fig$/.test(name))).toEqual([]);
   expect(errors).toEqual([]);
 });
