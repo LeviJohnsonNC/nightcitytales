@@ -160,16 +160,16 @@ function hipPocket(
 ) {
   const leather = finish === "carbon";
   const rim = (u: number, t: number) => {
-    const at = leather ? lerp(0.183, 0.421, u) : lerp(0.248, 0.535, u);
+    const at = lerp(0.167, leather ? 0.421 : 0.462, u);
     const row = lerp(449, 512, u) + t * (66 - 29 * u);
     const panel = tail ? tail(at, (row - 425) / 438) : trousers(side, at, row);
     const fold = Math.sin(Math.PI * u) ** 0.56;
     const lift = (1 - t ** 0.64) * fold;
     const amount = 8;
-    const stretch = side > 0 ? 23 * lift : 0;
+    const stretch = (leather ? 38 : 35) * lift;
     return {
       ...panel,
-      flex: [9, stretch * 0.87, stretch * 0.78, 0],
+      flex: [9, side * stretch * 0.87, stretch * 0.78, -stretch * 0.14],
       p: add(panel.p, [side * amount * lift * 0.87, amount * lift * 0.78, 3 * lift]),
       occlusion: (panel.occlusion ?? 1) - 0.14 * bell(t - 0.14, 0.045),
     } satisfies Vertex;
@@ -228,6 +228,8 @@ function hipPocket(
       },
     );
   }
+  // The inside of the opening falls behind the lip. Leave enough room
+  // below the seam for fingers to pass under the zipper.
   m.patch(
     "rubber",
     24,
@@ -235,9 +237,14 @@ function hipPocket(
     (u, t) => {
       const upper = rim(u, 0);
       return {
-        p: add(upper.p, [-side * t * 12, -t * 9, t * 1.5]),
+        p: add(upper.p, [-side * t * 12, -t * 9, -t * 18]),
         joint: upper.joint,
-        flex: [9, upper.flex[1] * (1 - t), upper.flex[2] * (1 - t), 0],
+        flex: [
+          9,
+          upper.flex[1] * (1 - t),
+          upper.flex[2] * (1 - t),
+          upper.flex[3] - t * upper.flex[2],
+        ],
       };
     },
     false,

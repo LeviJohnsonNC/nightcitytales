@@ -110,3 +110,10 @@
 - Shaped the upper arms and forearms to each build while leaving the wrist and armhole seams pinned. Eased the waist pinch on the fitted tops. Moved the Media hand up to the camera strap and the Tech hand to the tool pouch. The pouch test now follows the moving belt, while the lapels and strap still follow the chest.
 - Rendered 168 frames in Chromium on Metal. Compared the posed vertex positions along 672 seam loops on eight builds in portrait, room and board views, including stride, sprint, cover and aim. Maximum opening under 0.001 mm. Formatting, lint on touched files and types passed. Disk pressure interrupted a forked test run. All 1,075 focused tests passed with two worker threads.
 - Next, fit both trouser pocket openings, verify the free hands on wider builds and check the first step into a walk. Keep all review files intact. Finish the comparisons and full gates.
+
+## 2026-12-30 04:22 UTC
+
+- Arm and waist fit saved at `5c9eadcf`. Both trouser openings now move with the signed hand contact. The lining falls into the opening and the thumb stays outside. A hand on the tool apron leaves both trouser pockets closed. Both new model packs matched a second bake byte for byte.
+- Checked the moving hand, belt, zipper and holster on Chromium's posed vertices. Adjusted the lean fits and brought the wrists back in line with the forearm. Two equipment tests then caught a loss of clearance on Solos and Nomads. Allowed for the full height of the pistol grip and reviewed 18 outfit combinations, with both equipment assertions intact.
+- WebKit on Apple GPU passed all 672 seam loops in the same 168 poses. Reran 215 looks through idle and four walking speeds including starts and stops. Largest resting turn was 26.1° at 36 Hz and largest first-step turn was 22.7° at 60 Hz. Types, formatting and touched lint passed. 1,077 focused tests passed.
+- Next, carry the role-specific silhouettes through worn armor. Finish live scene comparisons, motion review and full checks. Local disk pressure remains intermittent. All test images are preserved.

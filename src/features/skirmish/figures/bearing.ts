@@ -553,7 +553,7 @@ export function onGuard(
 // fingers in contact with the belt flatter than those beside the thigh.
 const relaxed = [0.634, 0.442, 0.339, 0.265, 0.667, 0.54, 0.421, 0.353];
 const onCamera = [0.493, 0.264, 0.168, 0.084];
-const atBuckle = [0.809, 0.74, 0.64, 0.528];
+const atBuckle = [0.731, 0.697, 0.675, 0.63];
 const signs: Record<CharacterId, readonly number[]> = {
   solo: [0.73, 0.8, 0.77, 0.67, 0.38, 0.33, 0.32, 0.31],
   netrunner: [1, 0.78, 0.49, 0.26, 0.7, 0.55, 0.42, 0.34],

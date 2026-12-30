@@ -214,7 +214,7 @@ void main() {
         float freeEnd=max(smoothstep(.022,.22,sway),1.-smoothstep(1560.,1624.,local.z));
         local.xy+=arm/span*min(68.,max(0.,outwards))*drapeOut*freeEnd;
       }
-    }else if(j==9)local+=flex.yzw*pocket;
+    }else if(j==9)local+=flex.yzw*max(0.,pocket*sign(p.x));
     else if(j==8){
       float down=closure();
       local+=flex.yzw*down;
@@ -240,6 +240,10 @@ void main() {
         float around=close*(1.-smoothstep(.47,.968,t));
         mat2x3 plane=handPlane[right?0:1];
         vec3 edge=cross(plane[0],plane[1])*(right?1.:-1.);
+        // Keep the thumb outside the slanted opening as the other
+        // fingers go in. The root still shares the palm seam.
+        float hook=max(0.,right?pocket:-pocket);
+        local+=(plane*vec2(12.,-16.)+edge*18.)*hook*close;
         if(right){
           local+=contact.x*(plane*vec2(-29.*close-7.*around,-11.*close-27.*around)-edge*22.*around);
         }else{

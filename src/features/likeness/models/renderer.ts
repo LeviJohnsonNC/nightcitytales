@@ -340,20 +340,9 @@ export class Models {
       outfit.parts.has("stand") ? 2 : raised ? 1 : 0,
       Number(outfit.highCollar),
     );
-    const [x, y, z] = bones.handR.o,
-      hip = bones.pelvis.o;
-    gl.uniform1f(
-      u("pocket"),
-      smooth(
-        0.103,
-        0.036,
-        Math.hypot(
-          x - hip[0] - 0.165 * (1 + outfit.registration[11]!),
-          y - hip[1] - 0.039,
-          z - hip[2] - 0.06,
-        ),
-      ),
-    );
+    // The same signed spring rolls the fingers and opens the welt.
+    const pocket = outfit.parts.has("apron") ? 0 : (who.pocket ?? 0);
+    gl.uniform1f(u("pocket"), Math.sign(pocket) * smooth(0.19, 0.97, Math.abs(pocket)));
     gl.uniform1f(u("alpha"), alpha);
     gl.uniform1i(u("flatPass"), falls ? 1 : 0);
     gl.uniform4fv(u("flatColor"), flat ? [...flat.color, flat.by] : DARK);

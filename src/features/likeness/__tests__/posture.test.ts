@@ -81,6 +81,36 @@ describe("standing on the fitted skeleton", () => {
         expect(handR.o[2]).toBeLessThan(pelvis.o[2]);
       }
   });
+  it.each([
+    ["tech", -1],
+    ["medtech", 1],
+  ] as const)("uses only the occupied %s pocket and lets it go on the first step", (role, side) => {
+    for (const woman of [false, true]) {
+      for (const waist of [-0.025, 0.034]) {
+        const rig = atHome(
+          { ...bearing(role, undefined, "steady"), presence: "personal", waist },
+          woman,
+          false,
+        );
+        const b = restingWrists(rig.bones, rig.pocket);
+        const resting = side === 1 ? b.handR : b.handL;
+        const fore = side === 1 ? b.foreR : b.foreL;
+        const loose = side === 1 ? b.handL : b.handR;
+        expect(rig.pocket).toBe(side);
+        expect(dot(resting.y, fore.y)).toBeGreaterThan(0.55);
+        expect(dot(resting.y, b.pelvis.z)).toBeLessThan(-0.83);
+        expect(-side * (loose.o[0] - b.pelvis.o[0])).toBeGreaterThan(0.237 + waist);
+        rig.idleAt = null;
+        for (let f = 1; f <= 32; f++) {
+          rig.pace = Math.min(f / 12, 1.44);
+          rig.at.x += rig.pace / 60;
+          rig.update(1000 / 60);
+          expect(rig.pocket * side).toBeGreaterThan(-0.1);
+        }
+        expect(Math.abs(rig.pocket)).toBeLessThan(0.05);
+      }
+    }
+  });
   it.each(["nomad", "lawman", "rockerboy", "exec"] as const)(
     "keeps %s grounded through a reach without flipping a forearm",
     (role) => {

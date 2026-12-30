@@ -111,8 +111,12 @@ function freeArm(
   const joint = at(chest, [side * shoulderOffset(spec), -0.01, 0.108]);
   const kit = right ? p.beltRig : p.toolRoll;
   const pad = p.load * 0.042 + (p.coat ? 0.03 : 0);
-  const width = p.waist ?? 0;
-  const clearance = kit ? 0.286 + width : (spec.woman ? 0.221 : 0.237) + pad + 0.65 * width;
+  const width = p.waist ?? 0.115 * ((spec.build ?? 1) - 1);
+  // Leave room for the raised grip on the drawing side. The other
+  // wrist just has to clear the scanner or the thigh.
+  const clearance = kit
+    ? (right ? 0.312 : 0.286) + 0.72 * width
+    : (spec.woman ? 0.253 : 0.246) + pad + 0.97 * width + (right ? 0 : 0.005);
   const x = Math.max(clearance - side * (joint[0] - row[AT.hip]!), 0.027 + pad);
   const y = (right ? 0.091 : 0.061) + 0.032 * p.load + side * drift;
   const length = (p.mood === "restless" ? 0.52 : 0.529) - 0.009 * p.load;
@@ -211,13 +215,13 @@ export function fittedRest(
   }
   if (p.coat || load || p.injury) return;
   const kit = p.beltRig || p.toolRoll;
-  const width = p.waist ?? 0;
+  const ease = (p.waist ?? 0) * 0.69;
   // The belt circles the pelvis, 107 mm above the hip joint. Place
   // the cuff above its edge. The thumb rests on the band while the
   // fingertips follow the diagonal opening of the trouser pocket.
   function pocket(side: 1 | -1, x: number, y: number, z: number, elbow: V) {
     const belt = turned(WORLD, hip, row[AT.hipYaw]!, row[AT.lean]! * 0.45, row[AT.hipRoll]!);
-    const edge: V = [side * (x + 0.85 * width), y + 0.49 * width, z];
+    const edge: V = [side * (x + ease), y + ease, z];
     row[AT.pocket] = side * (1 - gesture);
     row.set(at(belt, edge), side > 0 ? AT.right : AT.left);
     row.set(elbow, side > 0 ? AT.rightElbow : AT.leftElbow);
@@ -232,7 +236,7 @@ export function fittedRest(
     row.set([-0.49, -0.25, 0.9], AT.aim);
   } else if (!kit && id === "tech") {
     // Tool pockets sit on the loose apron panel, forward of the belt.
-    pocket(-1, 0.166, 0.194, 0.159, [-0.94, -0.9, -0.27]);
+    pocket(-1, 0.177, 0.177, 0.154, [-0.94, -0.9, -0.27]);
   } else if (!kit && id === "netrunner") {
     fastener(row, chest, "left", [-0.092, 0.157, -0.037 + rise * 0.004], [-0.67, -0.21, -1]);
   } else if (
@@ -247,20 +251,20 @@ export function fittedRest(
   } else if ((p.role === "solo" || p.role === "nomad") && !p.beltRig) {
     if (id === "nomad" || (p.role === "nomad" && mood === "watchful")) return; // Leave the thigh pouch clear.
     if ((lead < -0.46 || (p.role === "solo" && mood === "loose")) && !p.toolRoll) {
-      pocket(-1, 0.185, 0.11, 0.136, [-0.65, -1, -0.22]);
+      pocket(-1, 0.206, 0.063, 0.126, [-0.65, -1, -0.22]);
     } else {
-      pocket(1, 0.187, 0.107, 0.119, [0.78, -1, -0.16]);
+      pocket(1, 0.21, 0.057, 0.125, [0.77, -0.85, -0.25]);
       row.set([-0.54, -0.23, -1], AT.aim);
     }
   } else if (p.role === "tech" && !kit) {
-    pocket(-1, 0.18, p.waist === undefined ? 0.147 : 0.113, 0.145, [-0.78, -1, -0.14]);
+    pocket(-1, 0.201, p.waist === undefined ? 0.099 : 0.067, 0.13, [-0.79, -0.856, -0.22]);
   } else if (
     (p.role === "rockerboy" || p.role === "fixer" || (p.role === "media" && p.mood === "loose")) &&
     !p.toolRoll
   ) {
-    pocket(-1, 0.192, 0.111, 0.161, [-0.89, -0.87, -0.1]);
+    pocket(-1, 0.205, 0.063, 0.127, [-0.89, -0.87, -0.1]);
   } else if (p.role === "medtech" && !p.beltRig) {
-    pocket(1, 0.18, 0.117, 0.132, [0.68, -0.93, -0.15]);
+    pocket(1, 0.212, 0.059, 0.125, [0.68, -0.93, -0.15]);
     row.set([-0.57, -0.72, -1], AT.aim);
   }
 }

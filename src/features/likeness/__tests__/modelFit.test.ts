@@ -127,7 +127,13 @@ describe("garment fit", () => {
       const slits = points("slim").filter((p) => p.finish === FINISH.zipper);
       expect(slits.length).toBeGreaterThan(0);
       expect(slits.every((p) => p.flex === 9)).toBe(true);
-      expect(slits.some((p) => p.flexY > 12)).toBe(true);
+      // The pocket-facing edge can move out on either hip, including
+      // the left one used by a resting Tech or Rockerboy.
+      for (const side of [-1, 1]) {
+        const edge = slits.filter((p) => p.x * side > 0);
+        expect(edge.some((p) => p.flexY * side > 12)).toBe(true);
+        expect(edge.every((p) => p.flexY * side >= 0)).toBe(true);
+      }
     });
   }
 });
