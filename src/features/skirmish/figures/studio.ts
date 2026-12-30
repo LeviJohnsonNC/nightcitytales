@@ -104,6 +104,17 @@ export type Sitter = {
 };
 export type Patch = StagePatch;
 
+/** A sleeve or boot can take a row a few pixels past 512 or 1024.
+ * Keep a quarter of a sheet in reserve for this motion. The board
+ * uploads the entire canvas on each frame and rebuilds its sprites
+ * on resize, so keep the number of intermediate sizes bounded. */
+export function nextSheetHeight(height: number, needed: number) {
+  if (height < 512) return Math.max(1, height * 2);
+  const tier = height < 1024 ? 512 : 1024;
+  if (height === tier && needed <= tier + tier / 8) return tier + tier / 4;
+  return tier * 2;
+}
+
 /** The board's own way of looking: from its corner, a third of the way up. */
 const c = Math.SQRT2 / Math.sqrt(3),
   s = 1 / Math.sqrt(3);
@@ -644,7 +655,7 @@ export class Studio {
     while (fit.tall > sheetHeight || widest * scale + 4 > sheetWidth) {
       if (sheetWidth < 2048 && (widest * scale + 4 > sheetWidth || sheetWidth <= sheetHeight))
         sheetWidth = Math.min(2048, sheetWidth * 2);
-      else if (sheetHeight < 2048) sheetHeight = Math.min(2048, sheetHeight * 2);
+      else if (sheetHeight < 2048) sheetHeight = nextSheetHeight(sheetHeight, fit.tall);
       else if (scale > px * 0.25) scale *= 0.88;
       else break;
       fit = room(scale);

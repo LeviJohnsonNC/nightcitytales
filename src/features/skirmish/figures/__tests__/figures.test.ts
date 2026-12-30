@@ -9,6 +9,7 @@ import { PLACE, readMesh } from "@/features/play/people/meshFile";
 import { MADE } from "@/features/play/people/peopleSheet";
 import { wardrobeOf } from "../../skirmishCast";
 import { Body } from "../body";
+import { nextSheetHeight } from "../studio";
 import { Flying } from "../flying";
 import { changeHands } from "../handling";
 import * as moves from "../moves";
@@ -89,6 +90,26 @@ describe("something flying", () => {
     drone.crash(1);
     drone.update(33);
     expect(drone.mouth().z).toBeLessThan(Math.min(0.6, up));
+  });
+});
+
+describe("fitting moving figures on the combat sheet", () => {
+  it("allows for a raised boot or elbow without doubling the upload", () => {
+    expect(nextSheetHeight(512, 516)).toBe(640);
+    expect(nextSheetHeight(512, 721)).toBe(1024);
+    expect(nextSheetHeight(1024, 1047)).toBe(1280);
+  });
+  it("reaches the normal cap in bounded steps even when only the width overflows", () => {
+    for (const extra of [-1, 1, 355, 1664]) {
+      let size = 256;
+      for (let i = 0; i < 5; i++) {
+        const next = nextSheetHeight(size, size + extra);
+        if (size < 2048) expect(next).toBeGreaterThan(size);
+        expect(next).toBeLessThanOrEqual(2048);
+        size = next;
+      }
+      expect(size).toBe(2048);
+    }
   });
 });
 
