@@ -6102,6 +6102,16 @@
       "alt": "Sunlight flashes on jade, old cameras and a hanging tooth at Dragon’s Tooth Pawn.",
       "focalPoint": [0.75, 0.12]
     },
+    "life.venue.f10.day": {
+      "src": "/images/life-jobs-v2/f10-day.webp",
+      "alt": "A projection of a mechanical eye glows above the empty chair and lecture benches at the Annex.",
+      "focalPoint": [0.81, 0.23]
+    },
+    "life.venue.f11.day": {
+      "src": "/images/life-jobs-v2/f11-day.webp",
+      "alt": "A tiny robot in a party hat shares The Co-Op’s counter with a jumble of electronics.",
+      "focalPoint": [0.58, 0.39]
+    },
     "life.venue.f2.day": {
       "src": "/images/life-jobs-v2/f2-day.webp",
       "alt": "Tree-filled terraces rise beneath the sunlit glass dome of Sphere Alpha.",
@@ -6127,15 +6137,125 @@
       "alt": "Afternoon sun falls across mismatched sofas and a glowing tabletop at Yewtree.",
       "focalPoint": [0.56, 0.5]
     },
+    "life.venue.g1.day": {
+      "src": "/images/life-jobs-v2/g1-day.webp",
+      "alt": "Sunlight runs down the columns of 1st Night City Bank to the glass doors.",
+      "focalPoint": [0.54, 0.19]
+    },
     "life.venue.g10.day": {
       "src": "/images/life-jobs-v2/g10-day.webp",
       "alt": "Black glass and gold trim frame the sunlit entrance of the twin Thurgood Towers.",
       "focalPoint": [0.57, 0.52]
     },
+    "life.venue.g12.day": {
+      "src": "/images/life-jobs-v2/g12-day.webp",
+      "alt": "A plain gray office block sits between bright advertising towers at Raven Microcybernetics.",
+      "focalPoint": [0.54, 0.34]
+    },
+    "life.venue.g13.day": {
+      "src": "/images/life-jobs-v2/g13-day.webp",
+      "alt": "Morning light finds a few clubgoers and a cleaning robot on Seafoam’s steps.",
+      "focalPoint": [0.65, 0.59]
+    },
+    "life.venue.g14.day": {
+      "src": "/images/life-jobs-v2/g14-day.webp",
+      "alt": "A silver tree sits on the black reception counter above the city at Ardent & Pryce.",
+      "focalPoint": [0.76, 0.39]
+    },
+    "life.venue.g15.day": {
+      "src": "/images/life-jobs-v2/g15-day.webp",
+      "alt": "A marble bust in a tiny armored vest stands beside sample books at Gentry & Blake.",
+      "focalPoint": [0.25, 0.34]
+    },
+    "life.venue.g2.day": {
+      "src": "/images/life-jobs-v2/g2-day.webp",
+      "alt": "Clear breathing masks hang above a white counter overlooking the smog at Air.",
+      "focalPoint": [0.41, 0.23]
+    },
+    "life.venue.g3.day": {
+      "src": "/images/life-jobs-v2/g3-day.webp",
+      "alt": "A worn bear head hangs above the taps and a pair of charging gloves at Bear’s.",
+      "focalPoint": [0.88, 0.02]
+    },
+    "life.venue.g5.day": {
+      "src": "/images/life-jobs-v2/g5-day.webp",
+      "alt": "An armored transport passes the tiered concrete towers of the first police precinct.",
+      "focalPoint": [0.77, 0.47]
+    },
+    "life.venue.g6.day": {
+      "src": "/images/life-jobs-v2/g6-day.webp",
+      "alt": "A silver platform hangs among fractured blue reflections on the empty floor of Club Atlantis.",
+      "focalPoint": [0.41, 0.23]
+    },
+    "life.venue.g7.day": {
+      "src": "/images/life-jobs-v2/g7-day.webp",
+      "alt": "Gold doors and dark balconies curve around the sunlit corner of Glenlife Perfected.",
+      "focalPoint": [0.61, 0.54]
+    },
+    "life.venue.g8.day": {
+      "src": "/images/life-jobs-v2/g8-day.webp",
+      "alt": "The Hall of Justice casts a deep shadow over two statues and a crowd on the steps.",
+      "focalPoint": [0.35, 0.4]
+    },
+    "life.venue.g9.day": {
+      "src": "/images/life-jobs-v2/g9-day.webp",
+      "alt": "Steam curls from a cup beside the copper coffee pot at Kasim’s.",
+      "focalPoint": [0.77, 0.71]
+    },
+    "life.venue.h1.day": {
+      "src": "/images/life-jobs-v2/h1-day.webp",
+      "alt": "A glass lift and bright entrance stand out against the armored facade of Crisis Medical Center.",
+      "focalPoint": [0.61, 0.33]
+    },
+    "life.venue.h2.day": {
+      "src": "/images/life-jobs-v2/h2-day.webp",
+      "alt": "A dark aircar floats by the golden marquee and red carpet of Highcourt Plaza.",
+      "focalPoint": [0.39, 0.62]
+    },
+    "life.venue.h4.day": {
+      "src": "/images/life-jobs-v2/h4-day.webp",
+      "alt": "Baskets of produce and a glowing cooler crowd the sunny front of Mrs. Suzuki’s Bodega.",
+      "focalPoint": [0.48, 0.63]
+    },
+    "life.venue.h6.day": {
+      "src": "/images/life-jobs-v2/h6-day.webp",
+      "alt": "An orange payment machine flanks the single entrance of an unmarked cube hotel.",
+      "focalPoint": [0.28, 0.6]
+    },
+    "life.venue.h7.day": {
+      "src": "/images/life-jobs-v2/h7-day.webp",
+      "alt": "A tabby sleeps on a strip of sunlit brass beneath the torn, unlit lantern.",
+      "focalPoint": [0.63, 0.55]
+    },
     "life.venue.h8.day": {
       "src": "/images/life-jobs-v2/h8-day.webp",
       "alt": "Sunlight cuts through the steam above the copper pot and red stools at Nakamura’s Counter.",
       "focalPoint": [0.23, 0.49]
+    },
+    "life.venue.i2.day": {
+      "src": "/images/life-jobs-v2/i2-day.webp",
+      "alt": "A huge braindance visor glows pink on the sunlit club facade at MindNutz Lover.",
+      "focalPoint": [0.52, 0.07]
+    },
+    "life.venue.i3.day": {
+      "src": "/images/life-jobs-v2/i3-day.webp",
+      "alt": "A painted tiger watches over the bright teal counter and open doors of Savage Docs.",
+      "focalPoint": [0.74, 0.14]
+    },
+    "life.venue.i4.day": {
+      "src": "/images/life-jobs-v2/i4-day.webp",
+      "alt": "A bright kingfisher mural covers the side of the artists’ lofts beside the fire escape.",
+      "focalPoint": [0.54, 0.06]
+    },
+    "life.venue.i5.day": {
+      "src": "/images/life-jobs-v2/i5-day.webp",
+      "alt": "A small sweeper crosses the sunlit ring at the Slammer’s waterfront bar.",
+      "focalPoint": [0.65, 0.48]
+    },
+    "life.venue.i7.day": {
+      "src": "/images/life-jobs-v2/i7-day.webp",
+      "alt": "The rose window of Union Chapel catches the sun beneath towering flyovers.",
+      "focalPoint": [0.38, 0.2]
     },
     "life.venue.n5.day": {
       "src": "/images/life-jobs-v2/n5-day.webp",
