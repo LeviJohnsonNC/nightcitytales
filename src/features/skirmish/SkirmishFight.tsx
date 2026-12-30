@@ -213,11 +213,9 @@ export function SkirmishFight({
       {started && !over && <Banner game={game} notice={notice} />}
       {started && ready && !over && <Boss told={told} />}
       <div ref={hud} className="sk-hud" data-shown={(started && ready && !over) || undefined}>
-        {started && ready && !over && (
-          <>
-            <TargetCard game={game} />
-            <SkirmishHud game={game} face={face} mateFace={mateFace} />
-          </>
+        {started && ready && !over && <TargetCard game={game} />}
+        {started && !failed && !over && (
+          <SkirmishHud game={game} face={face} mateFace={mateFace} ready={ready} />
         )}
       </div>
       <p className="sr-only" role="status" aria-live="polite">

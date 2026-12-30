@@ -131,6 +131,9 @@ test("a muted fight is playable before close-up models arrive and remembers the 
     await expect(page.getByText("Your turn")).toBeVisible({ timeout: 60_000 });
     await expect(graphics(page)).toHaveAccessibleName("Graphics quality, Performance");
     await expect.poll(() => pending).toBeGreaterThan(0);
+    await expect(page.locator(".sk-face img.sk-own")).toHaveAttribute("src", /^data:image\//, {
+      timeout: 30_000,
+    });
     await graphics(page).click();
     const { violations } = await new AxeBuilder({ page })
       .include('[role="dialog"]')
