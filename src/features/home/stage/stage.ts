@@ -358,6 +358,7 @@ export class HomeStage {
     return () => void this.watchers.delete(f);
   };
   set(by: Partial<Seen>) {
+    this.wake();
     this.seen = { ...this.seen, ...by };
     for (const f of this.watchers) f();
   }
@@ -1260,6 +1261,7 @@ export class HomeStage {
   }
 
   down(e: PointerEvent) {
+    this.wake();
     const p = this.place(e);
     this.bored = 0;
     this.touches.set(e.pointerId, p);
@@ -1295,6 +1297,7 @@ export class HomeStage {
     if (holding && e.pointerType !== "mouse") this.looked = true;
   }
   move(e: PointerEvent) {
+    this.wake();
     const p = this.place(e);
     this.bored = 0;
     if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, p);
@@ -1339,6 +1342,7 @@ export class HomeStage {
     this.looked = true;
   }
   up(e: PointerEvent) {
+    this.wake();
     const p = this.place(e);
     this.touches.delete(e.pointerId);
     if (this.pinch) {
@@ -1380,6 +1384,7 @@ export class HomeStage {
     if (this.seen.hint) this.set({ hint: null });
   }
   wheel(e: WheelEvent) {
+    this.wake();
     this.bored = 0;
     this.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0014)), this.place(e));
   }
@@ -1449,6 +1454,7 @@ export class HomeStage {
     this.tell(good.line);
   }
   key(e: KeyboardEvent, down: boolean) {
+    this.wake();
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (!down) {
       this.keys.delete(k);
@@ -1496,7 +1502,14 @@ export class HomeStage {
   }
 
   // --- every frame -------------------------------------------------------------------------
+  private awakeUntil = 0;
+  private pendingMs = 0;
+  private wake() {
+    this.awakeUntil = performance.now() + 650;
+  }
   private readonly resetClock = () => {
+    this.wake();
+    this.pendingMs = 0;
     this.last = performance.now();
   };
   private readonly tick = (now: number) => {
@@ -1513,15 +1526,44 @@ export class HomeStage {
       this.city === "held" ||
       this.city === "planner" ||
       this.broadcast?.watching
-    )
+    ) {
+      this.pendingMs = 0;
       return;
+    }
     const mode = graphicsMode();
     const mobile = smallScreen(this.size);
-    const lean = this.budget.sample(elapsed, mobile, mode) && !this.print;
+    const lean = this.budget.sample(elapsed, mobile, mode);
     const compact = lean && (mobile || mode === "performance");
-    if (compact !== this.compact) this.backingStore(compact);
-    const ms = foregroundTime(elapsed);
+    if (compact !== this.compact && !this.print) this.backingStore(compact);
+    // Sample real RAF gaps above, never an intentional gap between paints.
+    // Keep the ambient motion and its clock at rest, but draw at most about
+    // 30 times a second. The next interaction bypasses this immediately.
+    const ms = Math.min(120, foregroundTime(elapsed) + this.pendingMs);
+    if (
+      ms < 31 &&
+      now >= this.awakeUntil &&
+      (mode === "performance" || (mobile && mode === "auto")) &&
+      painter.finished &&
+      !this.looked &&
+      !this.spin &&
+      !this.print &&
+      !this.city &&
+      !this.landing &&
+      !this.keys.size &&
+      !this.touches.size &&
+      !this.company.dot &&
+      this.seen.mode === "live" &&
+      !this.seen.guests.length &&
+      !person.doing &&
+      !person.walking &&
+      person.resting > 0.65
+    ) {
+      this.pendingMs = ms;
+      return;
+    }
+    this.pendingMs = 0;
     const dt = ms / 1000;
+    const turning = !this.city && !!this.spin;
     if (this.spin) {
       this.spin.t = Math.min(1, this.spin.t + dt / 0.42);
       const { from, to, t } = this.spin;
@@ -1532,7 +1574,13 @@ export class HomeStage {
     // Keep the resident in profile facing the model, independent of the
     // camera they chose for decorating. The saved view never changes.
     const yaw = this.city ? person.facing - Math.PI / 4 + 0.42 : this.yaw;
-    painter.setYaw(yaw, !this.city && !!this.spin);
+    // Include the final angle in the cheap turn. Refine it in subsequent
+    // frames while the displayed depth and selection still match that angle.
+    const quick =
+      !this.print &&
+      !this.city &&
+      (mode === "performance" || (mobile && mode === "auto" && turning));
+    painter.setYaw(yaw, quick ? turning : !this.city && !!this.spin);
     this.view = viewFrom(yaw);
     if (!this.city) {
       if (this.preview !== undefined) {
@@ -1606,7 +1654,9 @@ export class HomeStage {
         over: clean ? 0 : over,
         still: this.still,
         // A requested photograph gets the full soft shadows even on a slow screen.
-        lean,
+        lean: lean && !this.print,
+        quick,
+        capture: !!this.print,
       },
     );
     if (this.city) {

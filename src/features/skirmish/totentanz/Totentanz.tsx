@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { Aftermath } from "../CampaignFight";
+import { SceneGraphics } from "@/components/SceneGraphics";
 import { remembered, SkirmishFight } from "../SkirmishFight";
 import {
   atTheRail,
@@ -331,6 +332,7 @@ export default function Totentanz() {
           {(state) => <Aftermath state={state} fight={fight} where={fight.where} onOver={reset} />}
         </SkirmishFight>
         <div className="sk-corner">
+          <SceneGraphics className="sk-icon" />
           {toggle}
           <button className="sk-leave" onClick={reset}>
             Back to takes

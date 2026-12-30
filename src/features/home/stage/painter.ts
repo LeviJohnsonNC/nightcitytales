@@ -259,6 +259,7 @@ export class Painter {
   private dirty = true;
   private yaw = 0;
   private turning = false;
+  private quick = false;
   private density = 0;
   private pace = 4;
   private last = 0;
@@ -517,15 +518,31 @@ export class Painter {
     const h = Math.ceil(((W + D + 5) * 0.41 + 4.9 * 0.82 + 0.4) * 4) / 4;
     return { mid: { x: (l + r) / 2, y: (b + t) / 2 }, w, h };
   }
-  private shotFor(view: View, spare: Shot | null): Shot {
+  private shotFor(view: View): Shot {
     const { gl } = this;
     const { mid, w, h } = this.spanOf(view);
     const most = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
     const small = Math.min(this.width, this.height) < 520;
-    const area = small ? 2.4e6 : 4.2e6;
+    // Shrink the intermediate room layers together. The final canvas,
+    // characters, input coordinates and framing are independent of this.
+    const area = this.quick ? 1.2e6 : small ? 2.4e6 : 4.2e6;
     const scale = Math.min(this.density, most / w, most / h, Math.sqrt(area / (w * h)));
     const [px, py] = [Math.round(w * scale), Math.round(h * scale)];
     const kept = { view, mid, w, h, rounds: 0, whose: this.whose };
+    // A turning frame always completes its first exposure before presentation.
+    // Repaint it in place, keeping the previous full-sized buffers for rest.
+    // If a new request interrupts a partial exposure, recycle that job too.
+    const pending = this.job?.shot;
+    if (
+      this.turning &&
+      this.quick &&
+      pending === this.front &&
+      this.front?.px === px &&
+      this.front.py === py
+    )
+      return Object.assign(this.front, kept);
+    const spare = pending && pending !== this.front ? pending : this.then;
+    this.then = null;
     if (spare && spare.px === px && spare.py === py) return Object.assign(spare, kept);
     if (spare) this.bin(spare);
     const make = (kind: G.Kind) => G.texture(gl, kind, px, py);
@@ -822,7 +839,11 @@ export class Painter {
     const share = 1 / (job.round + 1);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
-    if (!this.bloom.length || this.bloom[0]!.a.width !== Math.ceil(shot.px / 4)) {
+    if (
+      !this.bloom.length ||
+      this.bloom[0]!.a.width !== Math.ceil(shot.px / 4) ||
+      this.bloom[0]!.a.height !== Math.ceil(shot.py / 4)
+    ) {
       for (const b of this.bloom) {
         gl.deleteTexture(b.a.tex);
         gl.deleteTexture(b.b.tex);
@@ -836,11 +857,6 @@ export class Painter {
         ) as [Texture, Texture];
         this.bloom.push({ a, b, fa: G.frame(gl, [a]), fb: G.frame(gl, [b]) });
       }
-      if (this.mirror) {
-        gl.deleteTexture(this.mirror.tex);
-        gl.deleteFramebuffer(this.mirrorFrame);
-      }
-      this.mirror = null;
     }
     let from: { tex: Texture; share: number } = { tex: shot.sum, share };
     this.bloom.forEach((b, i) => {
@@ -868,9 +884,15 @@ export class Painter {
     this.bloom.forEach((b, i) => G.bind(gl, i + 1, b.a.tex));
     this.end.use({ uSum: 0, uBloom0: 1, uBloom1: 2, uBloom2: 3, uShare: share });
     this.wholePage();
-    if (job.round < 3 || job.round % 6 === 0) {
+    // Turning always starts a new exposure. Its reflection would be
+    // discarded before being sampled. Keep the last still buffer instead.
+    if (!this.turning && (job.round < 3 || job.round % 6 === 0)) {
       // Kept small: nothing on a floor is ever that sharp.
-      if (!this.mirror) {
+      if (!this.mirror || this.mirror.width !== shot.px || this.mirror.height !== shot.py) {
+        if (this.mirror) {
+          gl.deleteTexture(this.mirror.tex);
+          gl.deleteFramebuffer(this.mirrorFrame);
+        }
         this.mirror = G.texture(gl, "light", shot.px, shot.py);
         this.mirrorFrame = G.frame(gl, [this.mirror]);
       }
@@ -888,7 +910,9 @@ export class Painter {
   }
   /** One thing towards the picture. True when a round of it is done. */
   private step(job: Job): boolean {
-    const many = job.round === 0 ? SKIES : 2;
+    // Reuse the cached sky and lamp maps across both levels. The separate
+    // window slot stays fixed, with the sky contribution shared across taps.
+    const many = job.round === 0 ? (this.quick ? 3 : SKIES) : 2;
     const { step, lamps } = job;
     job.step++;
     if (step === 0) {
@@ -918,14 +942,15 @@ export class Painter {
   private begin(zoom: number, retint: boolean) {
     const view = viewFrom(this.yaw);
     const want = Math.min(260, Math.max(36, zoom * this.dpr));
-    if (!this.turning && (want > this.density * 1.12 || want < this.density * 0.7))
+    if (
+      !this.density ||
+      (!this.turning && (want > this.density * 1.12 || want < this.density * 0.7))
+    )
       this.density = want;
     // The one on the page stays there until this is fit to be seen.
-    const spare = this.then;
-    this.then = null;
     this.mixing = 1;
     this.job = {
-      shot: this.shotFor(view, spare),
+      shot: this.shotFor(view),
       lamps: this.lights(),
       round: 0,
       step: 0,
@@ -935,6 +960,7 @@ export class Painter {
     this.dirty = false;
   }
   private swap(job: Job) {
+    if (this.front === job.shot) return;
     const same =
       this.front && this.front.view.yaw === job.shot.view.yaw && this.front.px === job.shot.px;
     this.then = this.front;
@@ -946,14 +972,17 @@ export class Painter {
     return !this.dirty && !!this.front && this.job?.shot === this.front;
   }
   get finished() {
-    return this.settled && this.job!.round >= ROUNDS;
+    return this.settled && this.job!.round >= this.rounds;
+  }
+  private get rounds() {
+    return this.quick ? 8 : ROUNDS;
   }
   private rework(zoom: number, now: number, cut: boolean, retint: boolean) {
     const want = Math.min(260, Math.max(36, zoom * this.dpr));
     const sharp = want > this.density * 1.12 || want < this.density * 0.7;
     if (this.dirty || (sharp && !this.turning)) this.begin(zoom, retint && !sharp && !cut);
     const job = this.job;
-    if (!job || job.round >= ROUNDS) return;
+    if (!job || job.round >= this.rounds) return;
     // As much as can be done without anybody noticing.
     const took = now - this.last;
     this.last = now;
@@ -973,7 +1002,7 @@ export class Painter {
     // soft-shadow samples across frames, especially at close zoom. Furniture,
     // camera and projector changes still use the normal budget.
     const steps = job.retint ? Math.min(6, this.pace) : this.pace;
-    for (let i = 0; i < steps; i++) if (this.step(job) && job.round >= ROUNDS) return;
+    for (let i = 0; i < steps; i++) if (this.step(job) && job.round >= this.rounds) return;
   }
 
   releaseBroadcast() {
@@ -990,6 +1019,8 @@ export class Painter {
       over = 0,
       still = false,
       lean = false,
+      quick = false,
+      capture = false,
       ring = [1, 0.75, 0.35] as V3,
       projector = null as Lamp | null,
       broadcast = null as Receiver | null,
@@ -1023,8 +1054,12 @@ export class Painter {
       this.projector = projector;
       this.dirty = true;
     }
-    this.rework(camera.zoom, now, cut, retint);
-    if (cut) this.mixing = 1;
+    if (quick !== this.quick) {
+      this.quick = quick;
+      this.dirty = true;
+    }
+    this.rework(camera.zoom, now, cut || capture, retint);
+    if (cut || capture) this.mixing = 1;
     const shot = this.front;
     if (!shot) return;
     const [pw, ph] = [this.canvas.width, this.canvas.height];

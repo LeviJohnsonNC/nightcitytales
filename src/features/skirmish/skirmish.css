@@ -2605,7 +2605,7 @@ b.sk-own {
     height: 19px;
   }
 }
-@media (max-width: 374px) {
+@media (max-width: 410px) {
   .sk-corner .sk-leave {
     padding-inline: 7px;
   }
