@@ -19,3 +19,9 @@
 - Standing checkpoint. The free boot steps in and forward. The hip over the resting leg drops and the shoulders stay open. The hand by the pocket follows the trousers. Folded arms, clasped wrists, lapels, a free holster and the apron each have different contacts.
 - A 36 Hz sweep of the drawn joints found a nearly 180° forearm reversal during the Nomad's reach and an inherited combat bounce on four residents. The wrist now goes around the shoulder. Repeating the sweep over 135 human looks and 80 custom combinations gave a maximum Nomad frame turn under 23° and less than 0.1 mm ankle lift throughout the standing cycle.
 - 649 tests passed across home, figures and likeness, including the new `posture.test.ts`. Typecheck passed before adding that test. Remaining checks include motion through starts and stops, armed stances, final local fixtures and the full gates.
+
+## 2026-12-30 00:47 UTC
+
+- The walk now transfers weight over the planted foot. Shoulders lead the arm swing. Hands let go of pockets as the forearm moves. The leg reach limit runs after the pose springs so both boots keep their intended contacts.
+- Sampled 117 character variants starting, walking and stopping at four speeds up to 1.95 m/s, at 60 Hz. Worst planted pivot residual fell from about 49 mm to under 4 mm. Peak wrist turn during the first step fell from 82° to 23°. The 654 home, figure and likeness tests, targeted ESLint and typecheck passed.
+- [Draft #628](https://github.com/LeviJohnsonNC/nightcitytales/pull/628). Next, combat guards, movement, expressive gestures, visual comparisons and full gates. No blockers.

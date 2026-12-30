@@ -26,7 +26,12 @@ import {
   type Frame,
   type V,
 } from "@/features/play/people/frames";
-import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
+import {
+  skeleton,
+  standingHeight,
+  type Bent,
+  type Skeleton,
+} from "@/features/play/people/skeleton";
 import {
   clearWaist,
   freeHands,
@@ -131,6 +136,9 @@ export class Body {
   sleeping = false;
   private lived = 0;
   fingers: Float32Array | undefined;
+  get pocket() {
+    return this.now[AT.pocket]!;
+  }
   private follow?: FollowThrough | undefined;
   get drape() {
     return this.quiet || this.rag ? undefined : this.follow?.offset;
@@ -486,7 +494,7 @@ export class Body {
     const want = this.wanted();
     // Into a corner like a motorbike.
     if (running) want[AT.roll]! += Math.max(-14, Math.min(14, (-by / dt) * 2.2));
-    const firm = running || walking ? 20 + 32 * going : (this.move?.move.firm ?? 16);
+    const firm = walking ? 15 + 37 * going * going : running ? 52 : (this.move?.move.firm ?? 16);
     const free = running || walking || !!this.move?.move.loose;
     if (!free) this.stepOn(want, dt);
     const h = dt / n;
@@ -616,7 +624,7 @@ export class Body {
     const clip = this.move;
     if (clip) row = along2(clip.move, clip.rows, clip.t);
     else if (this.strolls && this.pace > AMBLE)
-      row = stroll(this.turn, this.pace, this.manner, this.spec.build);
+      row = stroll(this.turn, this.pace, this.manner, this.spec, this.bearing);
     else if (!this.strolls && this.pace > 0.3)
       row = gait(
         this.runTurn,
@@ -651,8 +659,8 @@ export class Body {
         row[AT.rightElbow + 2]! += k * 0.08;
       }
     }
-    if (!clip && this.bearing && this.pace > (this.strolls ? AMBLE : 0.3))
-      inStride(row, this.bearing, this.turn, this.strolls, this.kind, this.behind);
+    if (!clip && this.bearing && !this.strolls && this.pace > 0.3)
+      inStride(row, this.bearing, this.turn, false, this.kind, this.behind);
     if (this.look && !(clip && !this.softLook)) {
       const angle = Math.atan2(this.look.y - this.at.y, this.look.x - this.at.x);
       const off = wrap(angle - this.heading) / rad - row[AT.yaw]!;
@@ -783,8 +791,27 @@ export class Body {
       !this.move &&
       this.bearing &&
       (this.idleAt !== null || (this.off > 0 && this.off < 0.34))
-    )
+    ) {
       clearWaist(pose, this.bearing);
+      // A hand comes off a lapel palm-up, then falls fingers down.
+      // Round that turn through forward when the opposing directions
+      // nearly cancel. Normalising a tiny vector would flick the cuff.
+      if (pose.aim) {
+        const arc = Math.max(0, 1 - len(pose.aim));
+        if (arc) pose.aim = add(pose.aim, [-0.31 * arc, arc, 0]);
+      }
+    }
+    if (this.strolls && !this.move && (this.pace > AMBLE || this.idleAt !== null)) {
+      // The root and feet have different springs. After a long step or
+      // a planted turn, yield at the knees instead of lifting a sole.
+      const excess = Math.min(0.055, pose.hip[2] - standingHeight(pose, this.spec, 0.004));
+      if (excess > 0) {
+        const lower: V = [0, 0, excess];
+        pose.hip = sub(pose.hip, lower);
+        pose.right = sub(pose.right, lower);
+        pose.left = sub(pose.left, lower);
+      }
+    }
     const k = skeleton({ ...pose, give: 1, bent: this.bent }, this.spec);
     this.bent = {
       ar: k.arms.r.bent,

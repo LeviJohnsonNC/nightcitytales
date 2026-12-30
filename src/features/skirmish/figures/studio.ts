@@ -63,6 +63,7 @@ export type Dressed = {
 };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
+  pocket?: number;
   fingers?: Float32Array | undefined;
   clenched?: boolean;
   drape?: Drape | undefined;

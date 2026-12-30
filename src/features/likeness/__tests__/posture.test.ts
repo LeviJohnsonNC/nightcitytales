@@ -4,6 +4,7 @@ import { IDLE } from "@/features/home/stage/acts";
 import { at, dot, sub } from "@/features/play/people/frames";
 import { CAST } from "@/features/skirmish/skirmishCast";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
+import { ball, heel } from "@/features/skirmish/figures/stroll";
 import { Body } from "@/features/skirmish/figures/body";
 import { restingWrists } from "../models/hands";
 
@@ -42,11 +43,11 @@ describe("standing on the fitted skeleton", () => {
   it("keeps a resting Tech's palm at the pocket and fingers down the thigh", () => {
     for (const woman of [false, true])
       for (const waist of [-0.016, 0, 0.012, 0.034]) {
-        const { bones } = atHome(
+        const rig = atHome(
           { ...bearing("tech", undefined, "steady"), presence: "personal", waist },
           woman,
         );
-        const { handL, handR, pelvis } = restingWrists(bones);
+        const { handL, handR, pelvis } = restingWrists(rig.bones, rig.pocket);
         const fingers = sub(at(handL, [0, 0.14, 0]), pelvis.o);
         expect(fingers[0]).toBeLessThan(-0.083);
         expect(fingers[1]).toBeLessThan(0.18);
@@ -64,13 +65,13 @@ describe("standing on the fitted skeleton", () => {
           false,
         );
         // Use the fastest gesture and real springs through lift, hold and release.
-        let last = restingWrists(rig.bones),
+        let last = restingWrists(rig.bones, rig.pocket),
           minDot = 1,
           lift = 0;
         for (let frame = 1; frame <= 180; frame++) {
           rig.idleAt = frame / 36;
           rig.update(1000 / 36);
-          const current = restingWrists(rig.bones);
+          const current = restingWrists(rig.bones, rig.pocket);
           for (const key of ["foreR", "foreL", "handR", "handL"] as const) {
             minDot = Math.min(
               minDot,
@@ -84,6 +85,47 @@ describe("standing on the fitted skeleton", () => {
         }
         expect(minDot).toBeGreaterThan(0.7);
         expect(lift).toBeLessThan(0.0001);
+      }
+    },
+  );
+});
+
+describe("leaving a pose and coming back to it", () => {
+  it.each(["tech", "media", "exec", "fixer", "rockerboy"] as const)(
+    "carries %s into a walk without a wrist flip or a floating step",
+    (role) => {
+      for (const woman of [false, true]) {
+        const rig = atHome({ ...bearing(role), presence: role }, woman, false);
+        let prev = restingWrists(rig.bones, rig.pocket);
+        let minTurn = 1,
+          worstContact = 0,
+          lead = 0,
+          follow = 0;
+        for (let f = 0; f < 230; f++) {
+          rig.pace = Math.max(0, Math.min(f / 12, 1.5, (180 - f) / 12));
+          rig.at.x += rig.pace / 60;
+          rig.idleAt = rig.pace ? null : 0;
+          rig.update(1000 / 60);
+          const b = restingWrists(rig.bones, rig.pocket);
+          for (const name of ["handL", "handR", "foreR", "foreL"] as const) {
+            minTurn = Math.min(minTurn, dot(b[name].y, prev[name].y), dot(b[name].z, prev[name].z));
+          }
+          if (f >= 48 && f <= 150) {
+            const floor = Math.min(
+              ...[b.footL, b.footR].flatMap((foot) => [at(foot, heel)[2], at(foot, ball)[2]]),
+            );
+            worstContact = Math.max(worstContact, Math.abs(floor));
+            const stride = b.footL.o[1] - b.footR.o[1],
+              swing = b.handR.o[1] - b.handL.o[1];
+            if (stride > 0.4) lead = Math.max(lead, swing);
+            if (stride < -0.4) follow = Math.min(follow, swing);
+          }
+          prev = b;
+        }
+        expect(worstContact).toBeLessThan(0.003);
+        expect(lead).toBeGreaterThan(0.21);
+        expect(follow).toBeLessThan(-0.21);
+        expect(minTurn).toBeGreaterThan(0.8);
       }
     },
   );

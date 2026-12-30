@@ -278,7 +278,8 @@ export class Models {
           )
         : undefined;
     const pose =
-      fitting?.bones ?? (fingers && !who.clenched && !held ? restingWrists(bones) : bones);
+      fitting?.bones ??
+      (fingers && !who.clenched && !held ? restingWrists(bones, who.pocket) : bones);
     transforms(this.skin, bind, pose, heading);
     gl.useProgram(program);
     gl.uniform1i(u("rigid"), 0);

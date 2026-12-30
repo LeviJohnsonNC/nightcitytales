@@ -304,6 +304,7 @@ export class Preview {
         heading,
         size: body.size,
         fingers: body.fingers,
+        pocket: body.pocket,
         clenched: body.clenched,
         drape: body.drape,
         hairTips: body.hairTips,

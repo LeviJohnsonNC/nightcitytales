@@ -34,22 +34,14 @@ export const handPlanes = new Float32Array(
 /** A free palm can roll past the line of the forearm. Measure in the
  * actor's own frame so turning the camera cannot move a resting hand.
  * Fade the correction away before a gesture or a raised guard. */
-export function restingWrists(bones: Bones): Bones {
+export function restingWrists(bones: Bones, pocket = 0): Bones {
   const relax = (wrist: Frame, side: 1 | -1) => {
     const { o, y } = wrist;
     const atHip = sub(o, bones.pelvis.o);
     const down = smooth(-0.47, -0.88, y[2]) * smooth(0.21, 0.062, atHip[2]);
-    // Once the thumb catches the pocket, the palm lies along the
-    // trousers. Following the forearm all the way would fan the fingers
-    // out in front of the belt. Release before the hand lifts or swings.
-    const belt =
-      smooth(0.042, 0.093, atHip[1]) *
-      smooth(0.218, 0.152, atHip[1]) *
-      smooth(0.263, 0.21, Math.abs(atHip[0])) *
-      smooth(0.015, 0.057, atHip[2]) *
-      smooth(0.206, 0.124, atHip[2]) *
-      smooth(-0.075, 0.211, -side * y[0]) *
-      smooth(0.02, -0.51, y[2]);
+    // A passing hand occupies the same space. Only roll the palm flat
+    // along the trousers when the pose spring signals pocket contact.
+    const belt = smooth(0.16, 0.96, pocket * side);
     const swing = down * smooth(0.17, 0.24, side * atHip[0]);
     if (swing + belt === 0) return wrist;
     const free = turned(wrist, o, -side * 1.8 * swing, 0, -side * 31.5 * swing);

@@ -1,7 +1,12 @@
-import { add, at, turned, WORLD, type Frame, type V } from "@/features/play/people/frames";
-import { chestFrame, shoulderWidth, type Proportions } from "@/features/play/people/skeleton";
+import { add, at, WORLD, type Frame, type V } from "@/features/play/people/frames";
+import {
+  chestFrame,
+  shoulderOffset,
+  standingHeight,
+  type Proportions,
+} from "@/features/play/people/skeleton";
 import { character } from "@/features/skirmish/figures/acting";
-import { AT, type Row, type Stand } from "@/features/skirmish/figures/pose";
+import { AT, poseOf, type Row, type Stand } from "@/features/skirmish/figures/pose";
 import type { Bearing } from "@/features/skirmish/figures/bearing";
 import type { CastId, Look } from "@/features/skirmish/skirmishCast";
 
@@ -87,24 +92,8 @@ function plant(
   row[AT.hip + 1] = -0.016 - 0.072 * Math.abs(hip) + 0.014 * mark + 0.026 * gesture;
   row[AT.hipYaw] = -hip * 87 + mark * 4.5 + shift * 89;
   row[AT.hipRoll] = -7.5 * Math.tanh(24 * hip) * (1 - gesture);
-  const frame = turned(
-    WORLD,
-    [row[AT.hip]!, row[AT.hip + 1]!, 0],
-    row[AT.hipYaw]!,
-    row[AT.lean]! * 0.45,
-    row[AT.hipRoll]!,
-  );
-  const limit = (side: number, foot: number) => {
-    const [x, y, z] = at(frame, [side * (spec.woman ? 0.098 : 0.094), 0, -0.015]);
-    const forward = row[foot + 1]! - y,
-      across = row[foot]! - x;
-    return row[foot + 2]! - z + Math.sqrt(0.852 ** 2 - forward ** 2 - across ** 2);
-  };
   row[AT.hip + 2] =
-    Math.min(limit(1, AT.rightFoot), limit(-1, AT.leftFoot)) -
-    0.018 * load -
-    0.016 * hurt -
-    (sore ? 0.026 : 0);
+    standingHeight(poseOf(row), spec, 0.008) - 0.018 * load - 0.016 * hurt - (sore ? 0.026 : 0);
 }
 
 /** Let the free arm hang from its own shoulder. Keep a slight bend in
@@ -119,7 +108,7 @@ function freeArm(
   drift: number,
 ) {
   const right = side === 1;
-  const joint = at(chest, [side * shoulderWidth(spec), -0.01, 0.108]);
+  const joint = at(chest, [side * shoulderOffset(spec), -0.01, 0.108]);
   const kit = right ? p.beltRig : p.toolRoll;
   const pad = p.load * 0.042 + (p.coat ? 0.03 : 0);
   const width = p.waist ?? 0;
@@ -170,6 +159,7 @@ export function fittedRest(
   freeArm(row, p, chest, spec, 1, drift);
   freeArm(row, p, chest, spec, -1, drift);
   row.set([0, 0.31, -1], AT.aim);
+  row[AT.pocket] = 0;
   if (p.injury === "arm") return;
 
   // Ballistic plates and slung gear take priority over the empty
@@ -249,9 +239,11 @@ export function fittedRest(
   } else if ((p.role === "solo" || p.role === "nomad") && !p.beltRig) {
     if (id === "nomad" || (p.role === "nomad" && mood === "watchful")) return; // Leave the thigh pouch clear.
     if ((lead < -0.46 || (p.role === "solo" && mood === "loose")) && !p.toolRoll) {
+      row[AT.pocket] = gesture - 1;
       row.set([x - 0.201, y + 0.131, h + 0.097], AT.left);
       row.set([-0.65, -1, -0.22], AT.leftElbow);
     } else {
+      row[AT.pocket] = 1 - gesture;
       row.set([x + 0.173 + width, y + 0.105 + 0.86 * width + drift * 0.34, h + 0.065], AT.right);
       row.set([0.55, -1, -0.12], AT.rightElbow);
       row.set([-0.45, -0.29, -1], AT.aim);
@@ -259,6 +251,7 @@ export function fittedRest(
   } else if (p.role === "tech" && !kit) {
     // Hook the thumb at the outside corner of the belt. Let the fingers
     // fall along the pocket seam, away from the centre of the trousers.
+    row[AT.pocket] = gesture - 1;
     const belt = p.waist !== undefined;
     row.set([x - 0.193 - width, y + (belt ? 0.106 : 0.153) + 0.62 * width, h + 0.071], AT.left);
     row.set([-0.74, -1, -0.25], AT.leftElbow);
@@ -266,9 +259,11 @@ export function fittedRest(
     (p.role === "rockerboy" || p.role === "fixer" || (p.role === "media" && p.mood === "loose")) &&
     !p.toolRoll
   ) {
+    row[AT.pocket] = gesture - 1;
     row.set([x - 0.196 - width, y + 0.104 + 0.49 * width, h + 0.12], AT.left);
     row.set([-0.91, -0.82, -0.04], AT.leftElbow);
   } else if (p.role === "medtech" && !p.beltRig) {
+    row[AT.pocket] = 1 - gesture;
     row.set([x + 0.19 + width, y + 0.139 + 0.52 * width, h + 0.106], AT.right);
     row.set([0.68, -0.93, -0.15], AT.rightElbow);
     row.set([-0.57, -0.72, -1], AT.aim);

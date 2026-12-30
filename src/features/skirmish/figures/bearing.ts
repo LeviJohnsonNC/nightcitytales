@@ -439,18 +439,12 @@ export function inStride(
   const roll = Math.cos(phase - 1.86);
   const sway = Math.sin(phase - 1.86);
   const energy = mood === "restless" ? 1 : mood === "steady" ? -0.5 : 0;
-  row[AT.lean]! += load * (walking ? 3.6 : 5.7) + hurt * 5 + energy * 2.8;
+  row[AT.lean]! += load * (walking ? 3.6 : 5.7) + hurt * 5 + energy * (walking ? 1.7 : 2.8);
   row[AT.hip + 2]! -= load * (0.019 + 0.008 * Math.cos(2 * phase)) + hurt * 0.015;
   row[AT.roll]! += roll * (mood === "loose" ? 3.2 : 1.4) + load * roll;
   row[AT.yaw]! += (mood === "loose" ? 5 : 2) * sway * (1 - load * 0.67);
   row[AT.head]! -= (mood === "loose" ? 4 : 1.8) * sway;
   if (walking) {
-    const swing = 1 + energy * 0.23 - 0.38 * load;
-    for (const key of [AT.left, AT.right]) {
-      row[key]! += (key === AT.left ? -1 : 1) * (load * 0.05 + (p.coat ? 0.033 : 0));
-      row[key + 1] = 0.09 + (row[key + 1]! - 0.09) * swing;
-      row[key + 2]! += 0.035 * load + 0.03 * energy;
-    }
     if (injury === "leg") {
       const sore = Math.max(0, roll) ** 1.6;
       row[AT.hip + 2]! -= sore * 0.063;

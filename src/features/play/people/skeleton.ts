@@ -10,6 +10,7 @@ import {
   mix,
   mul,
   sub,
+  rad,
   turned,
   unit,
   type Frame,
@@ -39,6 +40,8 @@ export type Pose = {
   rightKnee?: V;
   leftKnee?: V;
   palms?: boolean;
+  /** Signed contact of a free hand with the pocket, right positive. */
+  pocket?: number;
   /** Which way whatever is in the right hand points. */
   aim?: V;
   /** Held in both hands, or on the way there, and how far along it the other one is. */
@@ -71,8 +74,40 @@ export function bend(a: V, b: V, l1: number, l2: number, pole: V, last?: V) {
 }
 
 export type Proportions = { woman?: boolean | undefined; build?: number | undefined };
-export const shoulderWidth = ({ woman, build }: Proportions) =>
+export const shoulderOffset = ({ woman, build }: Proportions) =>
   (woman ? 0.163 : 0.192) * (1 + ((build ?? 1) - 1) * 0.55);
+
+const hipOffset = (spec: Proportions) => (spec.woman ? 0.098 : 0.094);
+const THIGH = 0.435,
+  SHIN = 0.425;
+const UPPER = 0.285,
+  FORE = 0.262;
+export const armReach = (bendDegrees: number) =>
+  Math.sqrt(UPPER ** 2 + FORE ** 2 + 2 * UPPER * FORE * Math.cos(bendDegrees * rad));
+
+/** Height at which the first knee would lock. Both sockets turn with
+ * the belt, so using ankle separation alone can leave a boot hovering. */
+export function standingHeight(
+  pose: Pick<Pose, "hip" | "hipYaw" | "hipRoll" | "lean" | "rightFoot" | "leftFoot">,
+  spec: Proportions,
+  reserve: number,
+) {
+  const pelvis = turned(
+    WORLD,
+    [pose.hip[0], pose.hip[1], 0],
+    pose.hipYaw ?? 0,
+    (pose.lean ?? 0) * 0.45,
+    pose.hipRoll ?? 0,
+  );
+  const reach = THIGH + SHIN - reserve;
+  const limit = (side: number, foot: V) => {
+    const [x, y, z] = at(pelvis, [side * hipOffset(spec), 0, -0.015]);
+    return (
+      foot[2] - z + Math.sqrt(Math.max(0, reach ** 2 - (foot[0] - x) ** 2 - (foot[1] - y) ** 2))
+    );
+  };
+  return Math.min(limit(1, pose.rightFoot), limit(-1, pose.leftFoot));
+}
 
 /** The lumbar curve carries the rib cage back toward centre as one hip
  * lifts. A straight pivot at the belt would tip the whole head sideways.
@@ -85,14 +120,14 @@ export function chestFrame(
   hipRoll: number,
 ): Frame {
   const spine = turned(WORLD, hip, yaw, lean, roll);
-  const across = 0.32 * Math.sin((hipRoll * Math.PI) / 180);
+  const across = 0.32 * Math.sin(hipRoll * rad);
   return { ...spine, o: at(spine, [across, -0.012, 0.405]) };
 }
 
 export type Skeleton = ReturnType<typeof skeleton>;
 export function skeleton(pose: Pose, spec: Proportions) {
-  const shoulder = shoulderWidth(spec),
-    hipWide = spec.woman ? 0.098 : 0.094;
+  const shoulder = shoulderOffset(spec),
+    hipWide = hipOffset(spec);
   const lean = pose.lean ?? 0;
   const hipRoll = pose.hipRoll ?? 0;
   const pelvis = turned(WORLD, pose.hip, pose.hipYaw ?? 0, lean * 0.45, hipRoll);
@@ -143,8 +178,8 @@ export function skeleton(pose: Pose, spec: Proportions) {
     } = bend(
       from,
       hand,
-      0.285,
-      0.262,
+      UPPER,
+      FORE,
       pole ?? [side * 0.55, -0.55, -1],
       pose.bent?.[side > 0 ? "ar" : "al"],
     );
@@ -159,8 +194,8 @@ export function skeleton(pose: Pose, spec: Proportions) {
     } = bend(
       from,
       foot,
-      0.435,
-      0.425,
+      THIGH,
+      SHIN,
       pole ?? [side * 0.14, 1, 0],
       pose.bent?.[side > 0 ? "lr" : "ll"],
     );

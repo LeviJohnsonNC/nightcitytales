@@ -24,6 +24,7 @@ const PARTS = [
   ["aim", [0, 1, 0]],
   ["both", [0]],
   ["grab", [0.3]],
+  ["pocket", [0]],
 ] as const satisfies readonly (readonly [keyof Pose, readonly number[]])[];
 export type Channel = (typeof PARTS)[number][0];
 const WAYS = new Set<Channel>([
@@ -81,6 +82,7 @@ export function poseOf(row: Row): Pose {
     aim: v3(row, AT.aim),
     both: Math.max(0, Math.min(1, row[AT.both]!)),
     grab: row[AT.grab]!,
+    pocket: row[AT.pocket]!,
   };
 }
 export function mixRows(a: Row, b: Row, t: number): Row {
