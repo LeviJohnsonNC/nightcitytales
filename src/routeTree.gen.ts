@@ -18,6 +18,7 @@ import { Route as StyleRouteImport } from './routes/style'
 import { Route as TestCreateRouteImport } from './routes/test-create'
 import { Route as TestFightRouteImport } from './routes/test-fight'
 import { Route as TestHomeRouteImport } from './routes/test-home'
+import { Route as TestNetrunRouteImport } from './routes/test-netrun'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
 import { Route as AuthenticatedRosterRouteImport } from './routes/_authenticated/roster'
 import { Route as ApiGameRevisionRouteImport } from './routes/api/game-revision'
@@ -69,6 +70,11 @@ const TestHomeRoute = TestHomeRouteImport.update({
   path: '/test-home',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TestNetrunRoute = TestNetrunRouteImport.update({
+  id: '/test-netrun',
+  path: '/test-netrun',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCreateRoute = AuthenticatedCreateRouteImport.update({
   id: '/create',
   path: '/create',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/test-create': typeof TestCreateRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
+  '/test-netrun': typeof TestNetrunRoute
   '/create': typeof AuthenticatedCreateRoute
   '/roster': typeof AuthenticatedRosterRoute
   '/api/game-revision': typeof ApiGameRevisionRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/test-create': typeof TestCreateRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
+  '/test-netrun': typeof TestNetrunRoute
   '/create': typeof AuthenticatedCreateRoute
   '/roster': typeof AuthenticatedRosterRoute
   '/api/game-revision': typeof ApiGameRevisionRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/test-create': typeof TestCreateRoute
   '/test-fight': typeof TestFightRoute
   '/test-home': typeof TestHomeRoute
+  '/test-netrun': typeof TestNetrunRoute
   '/_authenticated/create': typeof AuthenticatedCreateRoute
   '/_authenticated/roster': typeof AuthenticatedRosterRoute
   '/api/game-revision': typeof ApiGameRevisionRoute
@@ -162,6 +171,7 @@ export interface FileRouteTypes {
     | '/test-create'
     | '/test-fight'
     | '/test-home'
+    | '/test-netrun'
     | '/create'
     | '/roster'
     | '/api/game-revision'
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/test-create'
     | '/test-fight'
     | '/test-home'
+    | '/test-netrun'
     | '/create'
     | '/roster'
     | '/api/game-revision'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/test-create'
     | '/test-fight'
     | '/test-home'
+    | '/test-netrun'
     | '/_authenticated/create'
     | '/_authenticated/roster'
     | '/api/game-revision'
@@ -213,6 +225,7 @@ export interface RootRouteChildren {
   TestCreateRoute: typeof TestCreateRoute
   TestFightRoute: typeof TestFightRoute
   TestHomeRoute: typeof TestHomeRoute
+  TestNetrunRoute: typeof TestNetrunRoute
   ApiGameRevisionRoute: typeof ApiGameRevisionRoute
   ApiGeneratePortraitRoute: typeof ApiGeneratePortraitRoute
 }
@@ -280,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/test-home'
       fullPath: '/test-home'
       preLoaderRoute: typeof TestHomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/test-netrun': {
+      id: '/test-netrun'
+      path: '/test-netrun'
+      fullPath: '/test-netrun'
+      preLoaderRoute: typeof TestNetrunRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/create': {
@@ -354,6 +374,7 @@ const rootRouteChildren: RootRouteChildren = {
   TestCreateRoute: TestCreateRoute,
   TestFightRoute: TestFightRoute,
   TestHomeRoute: TestHomeRoute,
+  TestNetrunRoute: TestNetrunRoute,
   ApiGameRevisionRoute: ApiGameRevisionRoute,
   ApiGeneratePortraitRoute: ApiGeneratePortraitRoute,
 }
