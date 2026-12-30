@@ -22,8 +22,10 @@
   color: var(--nr-mint);
 }
 .netrun .nr-relay svg {
-  width: 29%;
-  height: auto;
+  position: absolute;
+  width: 31%;
+  height: 31%;
+  z-index: 1;
   padding: 6%;
   aspect-ratio: 1;
   border: 2px solid currentColor;
@@ -168,6 +170,7 @@
   margin-bottom: 5px;
 }
 .netrun .nr-camera img {
+  width: 100%;
   height: auto;
   aspect-ratio: 2;
   object-fit: cover;
@@ -537,13 +540,6 @@
 .nr-face:last-child > span {
   color: #ff98c6;
 }
-.netrun .nr-relay svg {
-  position: absolute;
-  width: 31%;
-  height: 31%;
-  z-index: 1;
-  padding: 6%;
-}
 .nr-race[data-outcome="loss"] .nr-verdict {
   animation: nr-glitch 0.32s steps(4);
 }
@@ -556,5 +552,53 @@
   }
   45% {
     translate: -5px;
+  }
+}
+.nr-scan-ring {
+  position: absolute;
+  z-index: -2;
+  top: 45%;
+  left: 50%;
+  translate: -50% -50%;
+  height: 81%;
+  max-width: 75%;
+  aspect-ratio: 1;
+  color: #64faff;
+  filter: drop-shadow(0 0 4px #03d9ff);
+  animation: nr-rotate 26s linear infinite;
+}
+.nr-scan-ring circle:nth-child(3) {
+  transform-origin: center;
+  animation: nr-rotate 11s linear infinite reverse;
+}
+.nr-scan-ring.nr-worm {
+  color: #fff472;
+  animation-duration: 6s;
+}
+.nr-scan-ring.nr-copy {
+  color: #fff3bd;
+  rotate: x 65deg;
+  top: 63%;
+  height: 72%;
+}
+@keyframes nr-rotate {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.nr-mask.nr-recoil {
+  animation:
+    nr-recoil 0.46s ease-out,
+    nr-float 3.5s 0.46s ease-in-out infinite;
+}
+@keyframes nr-recoil {
+  20% {
+    translate: 6% -4%;
+    rotate: 7deg;
+    filter: brightness(2.7);
+  }
+  55% {
+    translate: -3% 0;
+    rotate: -3deg;
   }
 }

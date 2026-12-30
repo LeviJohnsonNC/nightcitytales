@@ -99,7 +99,6 @@
 .nr-outcome,
 .nr-receipt span,
 .nr-camera span,
-.nr-feed p,
 .nr-rez span,
 .nr-caption strong,
 .nr-move-art {
@@ -438,39 +437,8 @@
   color: #041213;
   box-shadow: 0 0 15px #5dffda70;
 }
-.nr-feed {
-  right: var(--nr-pad);
-  width: 180px;
-  padding-bottom: 8px;
-  background: #06141cec;
-  border: 1px solid #416270;
-}
-.nr-camera {
-  position: relative;
-  width: 100%;
-  margin-bottom: 8px;
-  animation: nr-reveal 0.42s ease-out;
-}
-.nr-camera img {
-  width: 100%;
-  height: 90px;
-  object-fit: cover;
-}
-.nr-camera .nr-mono {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  background: #06141ce0;
-  color: #fff;
-  font-size: 11px;
-  padding: 4px 12px;
-}
 .nr-camera svg {
   color: var(--nr-red);
-}
-.nr-feed p {
-  font-size: 14px;
-  padding: 3px 12px;
 }
 .nr-caption {
   width: 100%;
@@ -648,13 +616,6 @@
 .nr-rez b {
   margin-left: auto;
   color: #fff;
-}
-.nr-rez progress {
-  display: block;
-  margin-top: 4px;
-  width: 100%;
-  height: 6px;
-  accent-color: var(--nr-red);
 }
 .nr-impact {
   /* Keep the sweep and diagonal slash inside the viewport after they fade. */
@@ -870,9 +831,6 @@
   .nr-brief .nr-kicker {
     font-size: 11px;
   }
-  .nr-feed {
-    width: 156px;
-  }
   .nr-mask {
     max-width: 50vw;
     height: auto;
@@ -1014,24 +972,8 @@
     height: 26px;
   }
   .nr-route li::after,
-  .nr-route b,
-  .nr-camera {
+  .nr-route b {
     display: none;
-  }
-  .nr-feed {
-    top: 8px;
-    width: auto;
-    padding: 0;
-    background: none;
-    border: none;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    text-shadow: 0 1px 4px #000;
-  }
-  .nr-feed p {
-    font-size: 11px;
-    padding: 0;
   }
   .nr-caption {
     flex-direction: column;

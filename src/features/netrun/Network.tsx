@@ -175,8 +175,30 @@ export function Network({ run, act, log }: { log: () => void } & Play) {
           src={"/images/netrun/" + run.floor + ".webp"}
           alt=""
         />
+        {(run.floor === "vault" || run.floor === "archive") && (
+          <svg
+            aria-hidden="true"
+            className={
+              "nr-scan-ring " + (run.floor === "archive" ? "nr-copy" : run.worm ? "nr-worm" : "")
+            }
+            viewBox="0 0 320 320"
+            fill="none"
+            stroke="currentColor"
+          >
+            <circle cx="160" cy="160" r="146" strokeDasharray="88 14 2 5 2 5 18 96" />
+            <circle cx="160" cy="160" r="139" strokeDasharray="2 7" strokeWidth="5" />
+            <circle cx="160" cy="160" r="131" strokeDasharray="26 180" strokeWidth="3" />
+            {Array.from({ length: 12 }, (_, i) => (
+              <path key={i} transform={"rotate(" + i * 30 + " 160 160)"} d="M154 5h12m-6 0v13" />
+            ))}
+          </svg>
+        )}
         {run.floor === "aisle" && (
-          <Hunter ready={run.left === 1} strike={last.damage ? run.history.length : 0} />
+          <Hunter
+            hit={last.hit ? run.history.length : 0}
+            ready={run.left === 1}
+            strike={last.damage ? run.history.length : 0}
+          />
         )}
         {run.floor === "node" && <Relay run={run} />}
         <div className="nr-frame" />
