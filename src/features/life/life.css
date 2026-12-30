@@ -1710,7 +1710,7 @@
     padding-right: 3.25rem;
   }
   .life-spread .life-location :is(h1, h2) {
-    font-size: clamp(1.85rem, 7.5vw, 3rem);
+    font-size: clamp(1.5rem, 7.5vw, 3rem);
   }
   .life-spread .life-hero-kicker {
     display: none;

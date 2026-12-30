@@ -6,6 +6,7 @@ import {
   readPurchaseEventData,
   resolveItemKind,
   shopsAt,
+  type Mission,
 } from "@/engine";
 import { inventoryRequestOf } from "@/features/campaign/chatInventory";
 import { keeperOf, type Dead } from "@/features/campaign/theDead";
@@ -191,6 +192,8 @@ export function lifeSceneMoment(input: {
   localPerson?: { key: string; name: string } | null;
   player: string | null;
   atHome?: boolean;
+  homePicture?: string | null;
+  mission?: Mission | undefined;
   blocked: boolean;
   checking: boolean;
 }): { scene: SceneArt; portrait: ScenePortrait | null; item: ItemMoment | null } {
@@ -206,7 +209,22 @@ export function lifeSceneMoment(input: {
   const reported = reportedWhereabouts(location, notes, atHome);
   const previous = lastSceneWhereabouts(events, location, atHome, current?.seq);
   const where = currentWhereabouts(location, reported, previous);
-  const scene = sceneAt(location, input.minute, where, !!notes?.where);
+  const place = sceneAt(location, input.minute, where, !!notes?.where);
+  // The street outside, an arrival and a saved apartment can all have the
+  // same address. The photo is only the default view at home.
+  const scene: SceneArt =
+    atHome && input.homePicture && (!where || "indoors" in where)
+      ? {
+          ...place,
+          title: "Home",
+          subtitle: [place.title, place.subtitle].filter(Boolean).join(", "),
+          artwork: { src: input.homePicture, srcSet: "" },
+          alt: "Your own room, as you last left it",
+          viewCaption: "As you left it",
+          focalPoint: undefined,
+          fallback: place,
+        }
+      : place;
   const plain = { scene, portrait: null, item: null };
   if (blocked) return plain;
   const item = itemMoment(events, location, input.day, current);
@@ -215,14 +233,21 @@ export function lifeSceneMoment(input: {
   const start = [...events]
     .reverse()
     .find((event) => boundaries.has(event.type) || event.type === "player_input");
-  const arrival = arrivalScene(location, input.minute, start, scene);
+  const arrival = arrivalScene(location, input.minute, start, place);
   if (!current) return arrival ? { ...plain, scene: arrival } : plain;
-  const result = pilotOutcome({ events, start, narration: current, scene, day: input.day });
+  const result = pilotOutcome({
+    events,
+    start,
+    narration: current,
+    scene,
+    day: input.day,
+    mission: input.mission,
+  });
   if (result) return { ...plain, scene: result };
   // Establish a newly pictured setting before focusing on someone in it.
-  if (reported && scene.artwork) {
+  if (reported && place.artwork) {
     const prior = sceneAt(location, input.minute, previous);
-    if (prior.title !== scene.title || prior.artwork?.src !== scene.artwork.src) return plain;
+    if (prior.title !== place.title || prior.artwork?.src !== place.artwork.src) return plain;
   }
   if (arrival && !notes?.view?.speaker && (!where || "ground" in where))
     return { ...plain, scene: arrival };
@@ -261,6 +286,7 @@ export function lifeSceneMoment(input: {
       );
       if (portrait) return { ...plain, portrait };
     }
+    if (speaker.kind !== "walkon") return plain;
     const walkon = faces.find((face) => face.kind === "walkon" && face.subject === speaker.id);
     return { ...plain, portrait: walkon ? portraitOfFace(walkon, true, input.day) : null };
   }

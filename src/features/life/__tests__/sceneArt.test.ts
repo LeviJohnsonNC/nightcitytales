@@ -46,6 +46,11 @@ describe("the picture for where the character is standing", () => {
     expect(sceneArt(district.key).subtitle).not.toContain(district.name);
   });
 
+  it("keeps the danger label without repeating it at the Underground", () => {
+    expect(sceneArt("l4").subtitle).toBe("Old Combat Zone");
+    expect(sceneArt("i1").subtitle).toBe("South Night City · Combat Zone");
+  });
+
   it("resolves something for every district on the map", () => {
     for (const key of ["little_europe", "watson", "pacifica", "santo_domingo"]) {
       const scene = sceneArt(key);

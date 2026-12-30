@@ -61,7 +61,6 @@ import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
 import type { LifeProposedAction } from "../lifeResponse";
 import {
-  confirmedSceneGround,
   matchSceneArea,
   plannedSceneAreas,
   sceneAreaWords,
@@ -549,17 +548,8 @@ function sceneView(
   const { written, people } = whoAndWhat(ask);
   if (!room) {
     const areas = written?.areas ?? plannedSceneAreas(ask.location, !!ask.job?.here);
-    const described = matchSceneArea(turn.where, ask.place.name, areas);
-    const where = sceneAreaWords(turn.where, ask.place.name);
-    // Prefer explicitly named whereabouts. A validated authored ID also
-    // handles replies whose short description uses only local landmarks.
-    const declared =
-      !confirmedSceneGround(turn.where, ask.place.name) &&
-      !/^(?:outside|near|leaving)\b/.test(where)
-        ? areas.find(({ id }) => id === turn.area?.trim())
-        : undefined;
-    const area = described ?? declared;
-    if (area) view.area = { id: area.id, name: area.name };
+    const area = matchSceneArea(turn.where, ask.place.name, areas, turn.area);
+    if (area) view.area = area;
   }
   // These three visual anchors are not new rooms or exits. They are narrowly
   // matched to the GM's confirmed where description at the exact atlas place.

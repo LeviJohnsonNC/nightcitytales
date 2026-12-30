@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { venueProfile } from "@/engine/venueProfile";
 import { getPlace } from "@/engine";
-import { savedPilotArea } from "../../sceneArea";
+import { plannedSceneAreas, savedPilotArea } from "../../sceneArea";
 import { ONE_GM } from "../prompt";
 import { answerGm, gmPacket, type Reply } from "../answer.server";
 import { askSchema, type GmAsk, type GmTurn } from "../schema";
@@ -120,6 +120,73 @@ describe("reading the GM's reply", () => {
         ),
       );
     }
+  });
+
+  it("uses the extra floor plan only when casing the job site", async () => {
+    const place = { name: getPlace("h4")!.name, district: "Old Japantown", visits: 1 };
+    const here = { location: "h4", place };
+    const turn = { where: "inside the stockroom", area: "reception" };
+    expect((await answer(turn, here)).notes.view?.area).toBeUndefined();
+    const job = {
+      here: true as const,
+      after: "a recording",
+      the: "the drive",
+      from: place.name,
+      broker: "Kit",
+      brokerId: "kit",
+      pays: "500eb",
+    };
+    expect((await answer(turn, { ...here, job })).notes.view?.area).toEqual({
+      id: "service",
+      name: "the stockroom",
+    });
+    for (const where of [
+      "outside the building",
+      "at the stockroom door",
+      "the entrance to the stockroom",
+      "by the stockroom door",
+      "in front of the stockroom",
+      "just outside the stockroom",
+      "approaching the stockroom",
+    ]) {
+      expect(
+        (await answer({ where, area: "service" }, { ...here, job })).notes.view?.area,
+      ).toBeUndefined();
+    }
+    const clinic = { location: "s5", place: { ...place, name: getPlace("s5")!.name }, job };
+    for (const where of ["at the front door", "at the front of the building"]) {
+      expect((await answer({ where, area: "reception" }, clinic)).notes.view?.area).toBeUndefined();
+    }
+    expect((await answer({ where: "at the front desk" }, clinic)).notes.view?.area?.id).toBe(
+      "reception",
+    );
+  });
+
+  it("offers and recognizes all 34 additional rooms only while casing the right site", async () => {
+    let count = 0;
+    for (const location of ["e4", "g14", "h4", "n9", "r5", "s1", "s3", "s5"]) {
+      const place = { name: getPlace(location)!.name, district: "Night City", visits: 1 };
+      const job = {
+        here: true as const,
+        after: "a recording",
+        the: "the drive",
+        from: place.name,
+        broker: "Kit",
+        brokerId: "kit",
+        pays: "500eb",
+      };
+      const site = { location, place, job };
+      const rooms = gmPacket(ask(site)).place.rooms;
+      expect(gmPacket(ask({ location, place })).place.rooms).toBeUndefined();
+      for (const area of plannedSceneAreas(location, true)) {
+        expect(rooms, location).toContainEqual(expect.objectContaining(area));
+        const reply = { where: "Inside " + area.name, area: area.id };
+        expect((await answer(reply, site)).notes.view?.area).toEqual(area);
+        expect((await answer(reply, { location, place })).notes.view?.area).toBeUndefined();
+        count++;
+      }
+    }
+    expect(count).toBe(34);
   });
 
   it("exposes and validates real floor-plan areas at expanded venues", async () => {

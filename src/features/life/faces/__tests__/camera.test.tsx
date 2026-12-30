@@ -68,6 +68,17 @@ const met = {
 } as unknown as CampaignNpc;
 
 describe("the conversation camera", () => {
+  it("prints the venue just once on an illustrated room while keeping the clock", () => {
+    const scene = roomScene("g6", earlier, false, 1315);
+    const markup = renderToStaticMarkup(
+      <SceneHero illustrated locationKey="g6" clock={{ day: 1, minute: 1315 }} scene={scene} />,
+    );
+    const words = markup.replace(/<[^>]+>/g, " ");
+    expect(words.match(/Club Atlantis/g)).toHaveLength(1);
+    expect(words).toContain("Downstairs bar");
+    expect(words).toContain("9:55 PM");
+  });
+
   it("shows only the name the player earned, including in the expand control", () => {
     for (const [words, label] of [
       ["He answers.", "Bartender"],
