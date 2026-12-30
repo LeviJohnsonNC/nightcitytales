@@ -695,8 +695,17 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   same way as play: `lifeOps.ts` is the turn, `useLife.ts` binds it to React.
   `lifeOps.ts` re-exports the `life*Ops.ts` modules beside it (bundle, context,
   oracle, apply, turn, hook), which hold the code.
-- `src/features/gm/` owns two small calls that are not turns: the I.P. judgement and
-  reading an idea typed into a pitch. The game's GM is `features/life/gm/`.
+- `src/features/gm/` owns one small call that is not a turn: reading an idea typed into a pitch. The game's GM is `features/life/gm/`.
+- `src/features/climb/` is getting better, on screen ([the plan](docs/leveling-plan.md)): the scene after a job, the
+  strip under their face in Life and the cards in both. `src/engine/climb.ts` over `climb.json` (`houseRule: true`)
+  decides all of it from plain rows: what a job was worth, the Rank that comes of it by itself, how somebody plays and
+  which two cards a Rank deals. `campaign/climbing.ts` writes points, then the Rank, then the card (`card_taken`), so
+  stopping after any of them leaves something the next load finishes. What is owed is never stored, nobody judges
+  anything, and a Rank is never for sale. A card is a new thing to do or a rule bent, never a bigger number, and it has
+  to do what its one sentence says: in a fight it is `skirmish/cards.ts` and one line in the rule it bends, and outside
+  one it is read off `bundle.cards`. Measure a new one with `tools/pacing/fights.ts --cards none,<card>` (no kind of
+  fight won more than about 10 in 100 more often). A card that only helps when something fails hardly ever comes up for
+  somebody good at it. Ranks stop at `top` until there is harder work to meet them, and only a Fixer is dealt cards so far.
 - `src/features/narration/` owns the prompt text Life's two prompts SHARE (the GM's, and the
   older narrator's behind "Suggest actions"); what follows was learned when there was a Job
   prompt as well.
@@ -737,7 +746,7 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   growth and commitments as three chips whose detail opens in a popover) and an
   action dock of `DockTile`s that trigger the Within reach, Record, Home, Shop,
   Ripperdoc and Bench sheets. Within reach is `engine/goals.ts` on screen: the
-  next rung of every Skill, the Rank, installable chrome and each faction's next
+  next rung of every Skill, installable chrome and each faction's next
   band, priced by the engine, with up to three pins stored as a `goals_pinned`
   ledger event. The Growth chip follows the first pin. It is a price list, not
   a quest board — nothing on it is generated or offered, and people are kept
@@ -976,12 +985,11 @@ The service-role client bypasses RLS and is for trusted server-only operations.
 
 ## AI contract
 
-Paid AI calls run in seven authenticated handlers:
+Paid AI calls run in six authenticated handlers:
 
 - Handle ideas, through `src/lib/background.functions.ts`: a named job on the
   closed list in `background.jobs.ts`.
-- Life's turns (which are a job's too), the cold open, and the end-of-session I.P. judgement through
-  their respective server functions.
+- Life's turns (which are a job's too) and the cold open through their respective server functions.
 - Reading what the player typed to get out of a fight, through
   `src/features/life/gm/ideaTurn.server.ts`.
 - Character portraits through `src/routes/api/generate-portrait.ts`.

@@ -3,9 +3,8 @@
  *
  * The player asked to know, at all times, what they could be working on and
  * how close they are. This answers that from prices the engine already owns —
- * a Skill's next Level and a Role Ability's next Rank in I.P., a piece of chrome
- * in eurobucks, the next band of a faction's opinion in standing — and nothing
- * else. Nothing here is generated, offered or dangled: it is a price list the
+ * a Skill's next Level in I.P., a piece of chrome in eurobucks, the next band of a faction's opinion in standing — and nothing
+ * else. A Rank is not on it: that comes by itself (`climb.ts`). Nothing here is generated, offered or dangled: it is a price list the
  * player aims, not a quest board. People are deliberately not on it; how
  * somebody feels about you is meant to be felt, not tracked to a number.
  *
@@ -20,14 +19,7 @@
  *
  * Pure: plain state in, plain progress out.
  */
-import {
-  ROLE_RANK_MAX,
-  roleRankRaiseCost,
-  skillLineKey,
-  skillRaiseTotal,
-  MAX_SKILL_LEVEL,
-  type SkillLine,
-} from "./advancement";
+import { skillLineKey, skillRaiseTotal, MAX_SKILL_LEVEL, type SkillLine } from "./advancement";
 import { CYBERWARE, getCyberware } from "./catalog";
 import {
   installQuantity,
@@ -43,8 +35,6 @@ import {
   type FactionId,
   type FactionStanding,
 } from "./factions";
-import { roleAbilityOf } from "./roleAbility";
-import { roleOpening } from "./roleOpening";
 import { skillEntryName } from "./skillAllocation";
 
 /** The most goals a player can pin at once. Three is a focus; ten is a to-do list. */
@@ -52,7 +42,6 @@ export const MAX_PINNED_GOALS = 3;
 
 export type Goal =
   | { kind: "skill"; skillId: string; specialization: string | null; level: number }
-  | { kind: "rank"; rank: number }
   /** `owned` is how many were installed when it was pinned: done means one more. */
   | { kind: "chrome"; itemId: string; owned: number }
   /** `atLeast` is the bottom of the band being climbed into. */
@@ -91,9 +80,6 @@ export type GoalState = {
   ip: number;
   eurobucks: number;
   skills: SkillLine[];
-  roleId: string | null;
-  /** The Rank on file, or null when the Role has no ability. */
-  rank: number | null;
   installed: InstalledCyberware[];
   standings: FactionStanding[];
   homeDistrictKey?: string | null;
@@ -103,8 +89,6 @@ export function goalKey(goal: Goal): string {
   switch (goal.kind) {
     case "skill":
       return `skill:${skillLineKey(goal.skillId, goal.specialization)}:${goal.level}`;
-    case "rank":
-      return `rank:${goal.rank}`;
     case "chrome":
       return `chrome:${goal.itemId}:${goal.owned + 1}`;
     case "standing":
@@ -151,39 +135,6 @@ function skillProgress(goal: Extract<Goal, { kind: "skill" }>, state: GoalState)
     gap,
     status: status(gap),
     note: current + 1 < goal.level ? `${goal.level - current} Levels from ${current}` : null,
-  };
-}
-
-function rankProgress(goal: Extract<Goal, { kind: "rank" }>, state: GoalState): GoalProgress {
-  const ability = roleAbilityOf(state.roleId);
-  const current = state.rank ?? ability?.startingRank ?? 0;
-  const label = `${ability?.abilityName ?? "Role Ability"} Rank ${goal.rank}`;
-  if (current >= goal.rank) {
-    return {
-      key: goalKey(goal),
-      goal,
-      label,
-      currency: "ip",
-      need: 0,
-      have: state.ip,
-      gap: 0,
-      status: "done",
-      note: null,
-    };
-  }
-  let need = 0;
-  for (let rank = current + 1; rank <= goal.rank; rank += 1) need += roleRankRaiseCost(rank);
-  const gap = Math.max(0, need - state.ip);
-  return {
-    key: goalKey(goal),
-    goal,
-    label,
-    currency: "ip",
-    need,
-    have: state.ip,
-    gap,
-    status: status(gap),
-    note: null,
   };
 }
 
@@ -265,8 +216,6 @@ export function goalProgress(goal: Goal, state: GoalState): GoalProgress {
   switch (goal.kind) {
     case "skill":
       return skillProgress(goal, state);
-    case "rank":
-      return rankProgress(goal, state);
     case "chrome":
       return chromeProgress(goal, state);
     case "standing":
@@ -282,8 +231,6 @@ export function nextBandFloor(standing: number): number | null {
 }
 
 export type ReachList = {
-  /** The next Rank of the Role Ability, when it is for sale. */
-  rank: GoalProgress | null;
   /** Every trained Skill's next Level, cheapest first. */
   skills: GoalProgress[];
   /** Chrome that could go in now if it were paid for, cheapest first. */
@@ -299,15 +246,6 @@ export type ReachList = {
  * player can see the next rung of everything at once; a pin can aim further.
  */
 export function reachList(state: GoalState): ReachList {
-  const ability = roleAbilityOf(state.roleId);
-  const rankNow = state.rank ?? ability?.startingRank ?? null;
-  const rankForSale =
-    ability &&
-    rankNow !== null &&
-    rankNow < ROLE_RANK_MAX &&
-    !(roleOpening(state.roleId, rankNow)?.unbuilt ?? false);
-  const rank = rankForSale ? goalProgress({ kind: "rank", rank: rankNow + 1 }, state) : null;
-
   const skills = state.skills
     .filter((line) => line.level > 0 && line.level < MAX_SKILL_LEVEL)
     .map((line) =>
@@ -346,7 +284,7 @@ export function reachList(state: GoalState): ReachList {
     })
     .sort((a, b) => a.gap - b.gap || a.label.localeCompare(b.label));
 
-  return { rank, skills, chrome, standing };
+  return { skills, chrome, standing };
 }
 
 /** Pin a goal, keeping the list unique and capped. Returns the list unchanged when full. */

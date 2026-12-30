@@ -18,6 +18,7 @@ import {
   platingSp,
   woundStateFor,
   type Arena,
+  type CardId,
   type Combatant,
   type CombatantRoleEffects,
   type CoverPiece,
@@ -362,6 +363,8 @@ export function openFight(input: {
   /** Whoever of the player's own side they know, by the key they have in the scene. */
   known?: readonly KnownBeside[];
   learned?: Taught | null;
+  /** What they picked as they got better. */
+  cards?: readonly CardId[];
   /** The ripperdoc whose work is in their chest. */
   kick?: { from: string } | null;
 }): SavedFight {
@@ -424,6 +427,7 @@ export function openFight(input: {
     ...(voices.length && { voices }),
     ...(input.learned && { learned: input.learned }),
     ...(input.kick && { kick: input.kick }),
+    ...(input.cards && { cards: input.cards }),
   });
   return savedOf(state, arena, {
     sp: player.spBody,

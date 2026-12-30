@@ -6,7 +6,15 @@
  * only change here when the round that did it lands, so what is on the screen is always as
  * far as the story has got (`told`). */
 import { dockLock } from "../dockWeather";
-import { centreOf, tileKey, tileOf, type CoverPiece, type Point, type Tile } from "@/engine";
+import {
+  cardOf,
+  centreOf,
+  tileKey,
+  tileOf,
+  type CoverPiece,
+  type Point,
+  type Tile,
+} from "@/engine";
 import {
   bladeOf,
   dangerAt,
@@ -24,6 +32,7 @@ import {
   type Impact,
   type Skirmish,
   type SkirmishEvent,
+  spent,
 } from "@/engine/skirmish";
 import type { Stage, StageBoard, StageFrame } from "@/features/play/courtyard/boardStage";
 import { battlefieldProjection } from "@/features/play/battlefieldProjection";
@@ -74,6 +83,7 @@ const QUICK: ReadonlySet<SkirmishEvent["type"]> = new Set([
   "down",
   "stagger",
   "rush",
+  "card",
   "freed",
 ]);
 type Shot = Extract<SkirmishEvent, { type: "shot" }>;
@@ -162,7 +172,7 @@ export class Director implements Stage {
   private gather() {
     // A lost initiative check can start a room with a forced end turn.
     // Label that opening correctly even during the first camera move.
-    this.theirs = !this.told.outcome && this.told.actions < 1 && !mateReady(this.told);
+    this.theirs = !this.told.outcome && spent(this.told) && !mateReady(this.told);
     this.troupe.actors.clear();
     for (const id of this.told.order) this.troupe.enter(this.told.fighters[id]!);
     for (const actor of this.troupe.actors.values()) this.settle(actor);
@@ -974,6 +984,11 @@ export class Director implements Stage {
           this.sound.play("rush");
           this.pop(event.id, "+1 action", "good");
           yield 200;
+          break;
+        case "card":
+          this.sound.play("rush");
+          this.pop(event.id, cardOf(event.card).name, "good");
+          yield 260;
           break;
         case "boost":
           yield* this.boost(event.id);

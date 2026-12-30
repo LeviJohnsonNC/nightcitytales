@@ -1,0 +1,103 @@
+{
+  "houseRule": true,
+  "note": "How a character gets better at the way they do things. Not in the book, which is far slower and has the Rank bought. `points`: what a job is worth. `finish` for seeing it to an end, `quit` for walking out, being too late or dying on it, and `each` for every kind of thing in `kinds` that happened since the last one, once each, to `most` in all. `ranks`: the points earned in all that each Rank comes at, by itself. Nothing past `top` comes yet. `ways`: how somebody goes about things. `least` is the share of what they do that makes it one, `guns` which guns count as it, `skills` which Skills say so of somebody who has done too little to tell. The order is the one used when nothing else decides it. `cards`: what is dealt. At an `odd` Rank there is one only their Role gets and one for how they play, at any other two for how they play. `by` is the Role or the way it belongs to. `does` is one sentence, and all of it is true: every one is a rule the engine bends, by name.",
+  "points": {
+    "finish": 20,
+    "quit": 10,
+    "each": 10,
+    "most": 50,
+    "kinds": {
+      "won": "You won a fight",
+      "talked": "You talked your way out of one",
+      "clean": "Nobody ever knew you were there",
+      "word": "You kept your word to somebody",
+      "home": "Whoever was with you went home",
+      "found": "You found out something hidden",
+      "idea": "An idea of your own worked"
+    },
+    "finished": "You saw the job through",
+    "left": "You left the job unfinished"
+  },
+  "ranks": { "5": 20, "6": 80, "7": 160, "8": 260, "9": 390, "10": 550 },
+  "top": 7,
+  "ways": {
+    "far": {
+      "says": "You shoot from far off",
+      "least": 0.6,
+      "skills": ["handgun", "shoulder_arms", "archery"]
+    },
+    "company": {
+      "says": "You bring somebody along",
+      "least": 0.4,
+      "skills": ["first_aid", "paramedic", "human_perception"]
+    },
+    "talk": {
+      "says": "You talk to people",
+      "least": 0.4,
+      "skills": ["persuasion", "trading", "bribery", "conversation", "streetwise"]
+    },
+    "close": {
+      "says": "You get in close",
+      "least": 0.4,
+      "guns": ["shotgun", "hurricane", "flamethrower"],
+      "skills": ["melee_weapon", "brawling", "martial_arts"]
+    },
+    "unseen": {
+      "says": "You go unseen",
+      "least": 0.25,
+      "skills": ["stealth", "pick_lock", "electronics_security_tech"]
+    },
+    "blast": {
+      "says": "You blow things up",
+      "least": 0.15,
+      "guns": ["grenade", "rocket"],
+      "skills": ["demolitions", "heavy_weapons"]
+    }
+  },
+  "cards": {
+    "within_reach": {
+      "name": "Within reach",
+      "by": "fixer",
+      "does": "You can get to your stash in the first turn of a fight."
+    },
+    "made_calls": {
+      "name": "I made some calls",
+      "by": "fixer",
+      "does": "You start every job already knowing one thing about it.",
+      "things": 1
+    },
+    "still_looking": {
+      "name": "Still looking",
+      "by": "far",
+      "does": "Overwatch takes one more shot than you kept actions for.",
+      "shots": 1
+    },
+    "next": {
+      "name": "Next",
+      "by": "close",
+      "does": "Everybody you put down by hand gives you the action back.",
+      "actions": 1
+    },
+    "easy_throw": {
+      "name": "Easy throw",
+      "by": "blast",
+      "does": "The first grenade you throw in a fight costs no action."
+    },
+    "heads_up": {
+      "name": "Heads up",
+      "by": "company",
+      "does": "The first shot at whoever is with you misses, in every fight."
+    },
+    "one_more_word": {
+      "name": "One more word",
+      "by": "talk",
+      "does": "Before a fight, they will put up with one more failed try than anybody else gets.",
+      "tries": 1
+    },
+    "slip_away": {
+      "name": "Slip away",
+      "by": "unseen",
+      "does": "Hiding in a fight never costs you an action."
+    }
+  }
+}

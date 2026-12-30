@@ -9,8 +9,9 @@ import {
   seededRng,
   slotFor,
   type AuthoredScene,
+  type CardId,
 } from "@/engine";
-import { CHARACTERS, type FriendRole } from "@/engine/skirmish";
+import { CARDS, CHARACTERS, type FriendRole } from "@/engine/skirmish";
 import { partnerKind } from "@/engine/stories/partner";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { readReviewQuery } from "@/features/dev/sceneReviewQuery";
@@ -153,6 +154,9 @@ export function reviewFight(p: URLSearchParams, scene: AuthoredScene, jump?: "fi
   // `learned=wirehead:Sam` is what somebody once showed them how to do.
   const [taught, from = "Sam"] = (p.get("learned") ?? "").split(":") as [FriendRole, string?];
   if (taught) saved.state.learned = { as: taught, from };
+  // `cards=easy_throw,slip_away` is what they picked as they got better.
+  const cards = (p.get("cards") ?? "").split(",").filter((c): c is CardId => c in CARDS);
+  if (cards.length) saved.state.cards = cards;
   // `kick=Ana` is whose work is in their chest, and `hp=5` is how little they have left.
   const work = p.get("kick");
   if (work) saved.state.kick = { from: work };

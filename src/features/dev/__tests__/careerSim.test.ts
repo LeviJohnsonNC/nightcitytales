@@ -12,14 +12,21 @@
  */
 import { describe, expect, it } from "vitest";
 import { JOB_TIERS, ROLE_OPENING_IDS } from "@/engine";
-import { PLAYSTYLES, median, playCareer, roleFor, sweep, type Playstyle } from "../careerSim";
+import {
+  PLAYSTYLES,
+  median,
+  playCareer,
+  ranksOver,
+  roleFor,
+  sweep,
+  type Playstyle,
+} from "../careerSim";
 
 const base = {
   playstyle: PLAYSTYLES[1]!,
   daysBetweenJobs: 7,
   horizon: 120,
   startingEb: 500,
-  spend: "rank" as const,
 };
 
 describe("a career", () => {
@@ -46,21 +53,18 @@ describe("a career", () => {
 
 describe("the soak", () => {
   for (const style of PLAYSTYLES) {
-    it(`breaks no rule over 30 ${style.id} careers, half saving for the Rank and half for Skills`, () => {
+    it(`breaks no rule over 30 ${style.id} careers`, () => {
       const broken: string[] = [];
-      for (const spend of ["rank", "skills"] as const) {
-        const { careers } = sweep({
-          ...base,
-          playstyle: style,
-          spend,
-          careers: 15,
-          horizon: 100,
-          // A different set of careers per playstyle, so the gate is not the same fifteen each time.
-          seed: PLAYSTYLES.indexOf(style) + 11,
-        });
-        for (const c of careers) {
-          for (const v of c.violations) broken.push(`${c.params.roleId}/${c.params.seed}: ${v}`);
-        }
+      const { careers } = sweep({
+        ...base,
+        playstyle: style,
+        careers: 30,
+        horizon: 100,
+        // A different set of careers per playstyle, so the gate is not the same thirty each time.
+        seed: PLAYSTYLES.indexOf(style) + 11,
+      });
+      for (const c of careers) {
+        for (const v of c.violations) broken.push(`${c.params.roleId}/${c.params.seed}: ${v}`);
       }
       expect(broken).toEqual([]);
     });
@@ -106,12 +110,11 @@ describe("what the climb is made of", () => {
     expect(JOB_TIERS).toHaveLength(3);
   });
 
-  it("charges the Role Rank its printed price: the first Rank takes more I.P. than a Skill Level", () => {
-    const saver = sweep({ ...base, careers: 10, spend: "rank" }).row;
-    const spender = sweep({ ...base, careers: 10, spend: "skills" }).row;
-    expect(saver.endSkillLevels).toBe(0);
-    expect(spender.endRank).toBe(4);
-    expect(saver.endRank).toBeGreaterThan(4);
+  it("brings a Rank after the first job, and the third by the sixth nearly every time", () => {
+    const careers = Array.from({ length: 600 }, (_, n) => ranksOver(n + 1, 6));
+    expect(careers.every((came) => came[5] === 1)).toBe(true);
+    const third = careers.filter((came) => came[7] !== undefined).length;
+    expect(third / careers.length).toBeGreaterThanOrEqual(0.9);
   });
 
   it("does not let the rent catch a character who works", () => {

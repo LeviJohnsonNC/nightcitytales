@@ -1,5 +1,5 @@
 /**
- * How a job ends: settling it, the I.P. award and the return to Life. No React and no TanStack Query in here.
+ * How a job ends: settling it and the return to Life. No React and no TanStack Query in here.
  */
 import {
   LEDGER_EVENTS,
@@ -10,14 +10,13 @@ import {
   nextPhase,
   phaseOf,
   type FactionId,
-  type IpPlaystyle,
   type JobClosing,
   type Mission,
   type MissionRuntime,
 } from "@/engine";
 import { settleAftermath } from "@/features/campaign/aftermath";
 import { climbNews, milestoneWritten } from "@/features/campaign/climbNews";
-import { judgeAndAward, type IpTally } from "@/features/campaign/ipAward";
+import { loadClimbing } from "@/features/campaign/climbing";
 import {
   appendCampaignEvent,
   closeAftermath,
@@ -96,52 +95,18 @@ function missionFaction(mission: Mission): FactionId | null {
 }
 
 /**
- * The end-of-session I.P. award. The GM judges everything since the last award
- * against the printed table; the engine turns that judgement into the number,
- * and `award_improvement_points` writes it to the ledger, the campaign and the
- * character's permanent total in one transaction (`features/campaign/ipAward.ts`).
- */
-export type { IpTally } from "@/features/campaign/ipAward";
-
-export async function settleIp(
-  bundle: PlayBundle,
-  playstyles: { primary: IpPlaystyle; secondary: IpPlaystyle },
-): Promise<IpTally> {
-  if (bundle.campaign.ip_awarded !== null && bundle.campaign.ip_awarded !== undefined) {
-    throw new Error("This job's Improvement Points have already been awarded.");
-  }
-  const missionFinished = bundle.runtime?.status === "completed";
-  const outcome =
-    bundle.campaign.status === "lost"
-      ? `${bundle.character.character.name} died in Night City; the job was left unfinished.`
-      : missionFinished
-        ? "The job was seen through to its resolution."
-        : "The session ended with the job unfinished.";
-
-  return judgeAndAward({
-    playerName: bundle.character.character.name,
-    campaignId: bundle.campaign.id,
-    kind: "job",
-    day: bundle.campaign.day,
-    title: bundle.mission?.title ?? bundle.campaign.name,
-    finished: missionFinished,
-    outcome,
-    objectives: (bundle.runtime?.objectives ?? []).map((o) => ({ text: o.text, status: o.status })),
-    playstyles,
-  });
-}
-
-/**
  * Back to the street.
  *
  * Wrap-up is done, so the campaign returns to Life. The run continues:
  * eurobucks, HP, wounds and inventory all carry over, which is the whole point
- * of the campaign outliving the job. The mission pointer is cleared and
- * ip_awarded reset, so the next session is judged on its own merits — and the
+ * of the campaign outliving the job. The mission pointer is cleared — and the
  * next job has to arrive as an offer the player accepts, never as a screen they
  * are dropped into.
  */
 export async function returnToLife(bundle: PlayBundle): Promise<void> {
+  // What the job was worth is counted before the job is put away. The page has nearly always
+  // done it by now, and Life would, so a failure here is no reason to keep anybody waiting.
+  await loadClimbing(bundle.campaign.id).catch(() => null);
   await closeAftermath(bundle.campaign.id, luckPoolMax(statsRecord(bundle.character)));
   // What the job did for their name, kept in the Life log rather than only
   // flashed: Reputation and the tier of work move at settlement, where no Life

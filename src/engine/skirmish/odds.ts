@@ -112,6 +112,7 @@ export function shotOdds(
   const held = as.how === "burst" || as.how === "pin";
   const skill =
     (held ? shooter.bursts?.[which] : undefined) ?? shooter.aims?.[which] ?? shooter.skill;
+  const practice = (held ? shooter.keenBursts : shooter.keens)?.[which];
   const ground = groundOf(state.arena, state.cover);
   const from = as.from ?? shooter.tile;
   const at = as.at ?? target.tile;
@@ -188,7 +189,9 @@ export function shotOdds(
     if (ready) add(ready.label, helps(ready, parts));
     add("Luck", as.luck ?? 0);
   }
-  const tenths = settle(parts.reduce((sum, p) => sum + p.tenths, 0));
+  const all = parts.reduce((sum, p) => sum + p.tenths, 0);
+  const tenths = settle(all);
+  const keen = keenly(practice, all);
   return {
     tenths,
     need: 11 - tenths,
@@ -196,9 +199,14 @@ export function shotOdds(
     coverId: shield.coverId,
     metres: Math.round(metres),
     parts,
+    ...(keen && { keen }),
   };
 }
 
+/** A tenth more than a sure thing is no use for hitting, so it goes where the odd points go:
+ * a better shot is never the worse for being better. */
+const keenly = (practice: number | undefined, all: number) =>
+  practice === undefined ? 0 : Math.max(practice, all > 10 ? 1 : 0);
 /** Only as much of it as there is room for: a shot that could not miss anyway does not use it. */
 const helps = (ready: Sure | undefined, parts: readonly { tenths: number }[]) =>
   ready?.left
@@ -249,7 +257,9 @@ export function strikeOdds(
   if (you && sure?.hands && helps(sure, parts))
     parts.push({ label: sure.label, tenths: helps(sure, parts) });
   if (luck) parts.push({ label: "Luck", tenths: luck });
-  const tenths = settle(parts.reduce((sum, p) => sum + p.tenths, 0));
+  const all = parts.reduce((sum, p) => sum + p.tenths, 0);
+  const tenths = settle(all);
+  const keen = keenly(striker.keenHand, all);
   return {
     tenths,
     need: 11 - tenths,
@@ -257,15 +267,17 @@ export function strikeOdds(
     coverId: null,
     metres: 2,
     parts,
+    ...(keen && { keen }),
   };
 }
 
-/** `hard` is somebody making themselves hard to hurt: head down, or never quite there. */
+/** What the die has to come up as for a bad one. `hard` is somebody making themselves hard to
+ * hurt: head down, or never quite there. */
+export const bitesFrom = ({ shield, keen = 0 }: Pick<Odds, "shield" | "keen">, hard: boolean) =>
+  (shield === "none" && !hard ? SKIRMISH.critical.openFrom : SKIRMISH.critical.from) - keen;
 export function gradeOf(roll: number, odds: Odds, hard: boolean): Grade {
   if (roll < odds.need) return roll >= odds.need - SKIRMISH.graze.short ? "graze" : "miss";
-  const bites =
-    odds.shield === "none" && !hard ? SKIRMISH.critical.openFrom : SKIRMISH.critical.from;
-  return roll >= bites ? "critical" : "hit";
+  return roll >= bitesFrom(odds, hard) ? "critical" : "hit";
 }
 
 /** The least and most a gun does to somebody on an ordinary hit, armor taken off. */

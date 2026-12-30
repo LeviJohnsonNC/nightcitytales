@@ -2,7 +2,7 @@
  * What a game turn may cost: how long its packet may be and how often one
  * caller may ask.
  *
- * The four game-turn functions (Job, Life, the cold open, the I.P. judgement)
+ * The four game-turn functions (Life, its suggestions, the cold open, a typed idea)
  * authenticated their callers and stopped there. Every one took a
  * caller-built `userPrompt` with no ceiling, and none was metered, so any
  * signed-in account could loop the GM as a free general-purpose model or push
@@ -31,8 +31,6 @@ export const TURN_LIMITS = {
   life: { limit: 60, windowMs: 5 * 60_000 },
   // Written once a campaign; a retry or two is all an honest caller needs.
   opening: { limit: 10, windowMs: 5 * 60_000 },
-  // Once per job or life award.
-  ip: { limit: 20, windowMs: 5 * 60_000 },
 } as const satisfies Record<string, RateLimit>;
 
 export type TurnKind = keyof typeof TURN_LIMITS;

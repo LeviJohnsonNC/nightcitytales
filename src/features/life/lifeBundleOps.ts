@@ -33,7 +33,6 @@ import {
   DEFAULT_START,
   type PlaceState,
   resolvePosition,
-  daysUntilLifeAward,
   goalsPinnedEventData,
   LEDGER_EVENTS,
   MAX_PINNED_GOALS,
@@ -43,6 +42,7 @@ import {
   type Goal,
   nextStory,
   type StoryEnd,
+  type CardId,
   type FactionId,
   type WantNow,
 } from "@/engine";
@@ -82,6 +82,7 @@ import {
   settleHomeBill,
   type LivedIn,
 } from "@/features/campaign/homeRoom";
+import { cardsOf } from "@/features/campaign/climbing";
 import { petsOf, type AtHomePets } from "@/features/campaign/homePet";
 import { guestsIn, guestsNow, type AtHomeGuests } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
@@ -128,12 +129,6 @@ import { CLOSER_EVENTS, closerNow, leftBy, type Closeness } from "@/features/cam
 import { tiesNow, type Ties } from "@/features/campaign/ties";
 import { homeTurf } from "@/features/campaign/you";
 import { wantsNow } from "./wantOps";
-import {
-  judgeAndAward,
-  readLastAward,
-  type IpTally,
-  type Playstyles,
-} from "@/features/campaign/ipAward";
 import {
   notableFrom,
   standingsFrom,
@@ -250,12 +245,6 @@ export type LifeBundle = {
    * it always did, the other means the character has not looked yet.
    */
   truthsAvailable: boolean;
-  /**
-   * Where the life since the last Improvement Point award stands: how many
-   * in-world days until it is judged (0: now), and what the player declared
-   * last time, so the pickers open on it.
-   */
-  ipAward: { daysUntil: number; lastPlaystyles: Playstyles | null };
   /** The goals the player has pinned, in the order they pinned them. */
   pinnedGoals: Goal[];
   /** Who has heard of the character, and the work that brings them. */
@@ -276,6 +265,8 @@ export type LifeBundle = {
   ties: Ties;
   /** What they have for good from whoever they were there for. */
   left: ReturnType<typeof leftBy>;
+  /** What they picked as they got better (`engine/climb.ts`). */
+  cards: CardId[];
   /** Whoever wants them dead, and what has come of it so far. */
   feud: Feud | null;
 };
@@ -308,7 +299,6 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     factionRows,
     places,
     truths,
-    lastAward,
     pinsEvent,
     settledJobs,
     newsRows,
@@ -318,6 +308,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     closerRows,
     jobRows,
     incomeRows,
+    cards,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
     listSituations(campaignId),
@@ -325,7 +316,6 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     listCampaignFactions(campaignId),
     loadPlaceStates(campaignId),
     listCampaignTruths(campaignId),
-    readLastAward(campaignId),
     lastCampaignEventOfType(campaignId, LEDGER_EVENTS.goalsPinned),
     listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.jobSettled]),
     // What the Screamsheet is made from besides the receipts: a flag a place
@@ -351,6 +341,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
         ])
       : [],
     lifeIncomeDay(campaignId, full.campaign.day),
+    cardsOf(campaignId),
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
@@ -602,6 +593,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     closer: closer.now,
     ties: tiesNow({ campaignId, npcs: cast.npcs, closer: closer.now, rows: closer.rows }),
     left: leftBy(settledJobs),
+    cards,
     feud,
     want: wants.now,
     insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,
@@ -646,10 +638,6 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     dead,
     discoveredTruths: truths.rows.map((row) => row.truth_key),
     truthsAvailable: truths.available,
-    ipAward: {
-      daysUntil: daysUntilLifeAward({ day: clock.day, lastAwardDay: lastAward.day }),
-      lastPlaystyles: lastAward.playstyles,
-    },
     pinnedGoals: pinsEvent ? readGoalsPinnedEventData(pinsEvent.data) : [],
     climb,
     lastFrame: latestClosingFrame(settledJobs),
@@ -702,36 +690,6 @@ export async function setPinnedGoals(bundle: LifeBundle, goals: Goal[]): Promise
       ? `Working toward ${goals.length} ${goals.length === 1 ? "thing" : "things"}.`
       : "Nothing pinned.",
     data: goalsPinnedEventData(goals) as unknown as Json,
-  });
-}
-
-/**
- * The life since the last award, judged once enough of it has been lived.
- *
- * House rule (`ip-awards.json` `_houseRules`): a solo game has no session to end
- * but a job, and a week of life with no job in it would otherwise earn nothing.
- * It is judged on the playstyle columns — no job finished — over everything
- * since the last award, through the same transaction a job's award uses.
- */
-export async function settleLifeIp(bundle: LifeBundle, playstyles: Playstyles): Promise<IpTally> {
-  if (bundle.phase !== "life") {
-    throw new Error("Improvement Points for a stretch of life are judged between jobs.");
-  }
-  if (bundle.ipAward.daysUntil > 0) {
-    throw new Error(
-      `Not yet: ${bundle.ipAward.daysUntil} more ${bundle.ipAward.daysUntil === 1 ? "day" : "days"} of life before it is judged.`,
-    );
-  }
-  return judgeAndAward({
-    playerName: bundle.character.character.name,
-    campaignId: bundle.campaign.id,
-    kind: "life",
-    day: bundle.clock.day,
-    title: "Life between jobs",
-    finished: false,
-    outcome: "No job closed in this stretch. It is judged on how the character lived it.",
-    objectives: [],
-    playstyles,
   });
 }
 

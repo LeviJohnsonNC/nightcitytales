@@ -839,8 +839,8 @@ What it found, 100 careers a row, 180 days, 500eb to start, every Role evenly:
   and serious work by about day 40, and from there nothing new arrives in
   work or name. The cap was 6 and is 7 since character creation's part 3: a second big
   night, for somebody already at 6. Nothing earns 8 or more. What is
-  left to climb is the Role Rank (a Rank every 10–20 awards at 300–600 I.P.) and
-  Skills.
+  left to climb is Skills, and the Ranks and cards past 7
+  that [the leveling plan](docs/leveling-plan.md) has as its parts 2 and 3.
 - **The first Role Rank takes about nine weeks of weekly jobs** (day 63 at a job
   every 7 days, 84 at 14), and a Skill Level about three jobs (day 21). Saving
   for the Rank means no Skill raises at all in that time; buying Skills means no
@@ -1363,7 +1363,10 @@ Graded on what a player experiences, not on what the engine models somewhere.
 - `ip_awarded` has a contract in `ledger.ts` that reads both its new shape
   (`kind`, `day`) and every award written before it.
 
-**3. Role Rank — shipped.**
+**3. Role Rank — shipped, and since replaced.** Ranks are no longer bought. They come by
+themselves from the points a job was worth, with a card to pick at each
+([the plan](docs/leveling-plan.md), part 1 built 2026-12-30, up to Rank 7 and with cards for
+a Fixer). `spend_ip_on_role_rank` is still what writes one, at a cost of 0. What follows is how it was.
 
 - `spend_ip_on_role_rank` (migration `20261002030000`) buys one Rank at 60 I.P.
   times the new Rank (`ip-costs.json`, so Rank 4 → 5 is 300), up to 10. It
@@ -1545,7 +1548,7 @@ Still owed:
 
 - Seeing the whole loop in a browser: nothing from steps 4–8 has been watched
   rendering.
-- A pacing check: a simulated run of jobs that states when the first raise, the
+- (The Rank half of what follows is history: see step 3.) A pacing check: a simulated run of jobs that states when the first raise, the
   first tier and the first Rank arrive. The price half is now
   `bun run tools/pacing/climb.ts`, which reads the data files and the engine's
   own price functions and prints the awards each rung takes at 20, 30, 40 and 50

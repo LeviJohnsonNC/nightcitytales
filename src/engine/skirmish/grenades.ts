@@ -1,5 +1,6 @@
 /** Things that are thrown. `skirmish.json`'s `grenades` says what each kind does; this does it,
  * to whoever is there, the player and their own side included. */
+import { holds } from "./cards";
 import { coverMaxHp } from "../cover";
 import { centreOf, tileKey, type Tile } from "../grid";
 import { cloudsIn } from "./clouds";
@@ -23,8 +24,13 @@ export const inBag = (bag: Bag) => bagged(bag).reduce((n, g) => n + g.n, 0);
 export const rangeOf = (state: Pick<Skirmish, "launcher">, id: GrenadeId) =>
   grenadeOf(id).range ?? (state.launcher ? G.far : G.range);
 /** One that holds more than one puts the first of them out for nothing, once a turn. */
-export const costOfThrow = (state: Pick<Skirmish, "launcher" | "quick">, id: GrenadeId) =>
-  grenadeOf(id).actions ?? (state.launcher?.twice && !state.quick ? 0 : 1);
+export const costOfThrow = (
+  state: Pick<Skirmish, "launcher" | "quick" | "cards" | "threw">,
+  id: GrenadeId,
+) => grenadeOf(id).actions ?? (easily(state) || (state.launcher?.twice && !state.quick) ? 0 : 1);
+/** The first one of a fight, for somebody who has got good at them. */
+export const easily = (state: Pick<Skirmish, "cards" | "threw">) =>
+  holds(state, "easy_throw") && !state.threw;
 /** Which of them a throw is of: the one asked for, or the first there is. */
 export const thrown = (state: Pick<Skirmish, "grenades">, what?: GrenadeId): GrenadeId | null =>
   what ?? bagged(state.grenades)[0]?.id ?? null;

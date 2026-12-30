@@ -1,6 +1,7 @@
 /** The moment before a fight in Life, over an in-memory campaign: every way out of it, what
  * each costs and leaves behind, and how the fight begins when none of them works. The model
  * is scripted; everything between is the shipping code. */
+import { cardTakenEventData } from "@/engine/ledger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { centreOf, lifeFightExit } from "@/engine";
 import { SKIRMISH } from "@/engine/skirmish";
@@ -237,6 +238,28 @@ describe("getting out of a fight on a roll", () => {
     await startLifeFight(CAMPAIGN_ID);
     const live = (await loadLiveEncounter())!;
     expect(resume(live, savedFight(live)!).actions).toBe(0);
+  });
+
+  it("hears somebody who picked One more word out for longer", async () => {
+    db.events.push({
+      ...{ id: "card", campaign_id: CAMPAIGN_ID, summary: "", beat_id: null, seq: 0 },
+      ...{
+        type: "card_taken",
+        data: cardTakenEventData({ rank: 6, took: "one_more_word", left: "next" }),
+      },
+      created_at: "",
+    } as never);
+    await stop();
+    await roll("stare", LOW);
+    let { now } = await facing();
+    expect(now.standoff).toMatchObject({ patience: 3, left: 2, edge: null });
+    await roll("talk", LOW);
+    ({ now } = await facing());
+    expect(now.standoff).toMatchObject({ left: 1, edge: null });
+    await startLifeFight(CAMPAIGN_ID);
+    const live = (await loadLiveEncounter())!;
+    // What they hold goes into the fight with them, and is kept with it.
+    expect(resume(live, savedFight(live)!).cards).toEqual(["one_more_word"]);
   });
 
   it("hits first, and has a move more to do it with", async () => {

@@ -3,12 +3,11 @@
  * `playSettleOps.ts`, which knows nothing about React.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { luckPoolMax, luckRemaining, type IpPlaystyle } from "@/engine";
-import type { IpTally } from "@/features/campaign/ipAward";
+import { luckPoolMax, luckRemaining } from "@/engine";
 import { rollHistory } from "./checkPrompt";
 import { loadPlay, type PlayBundle } from "./playBundleOps";
 import { statsRecord } from "./playModel";
-import { returnToLife, settleIp } from "./playSettleOps";
+import { returnToLife } from "./playSettleOps";
 
 export function usePlay(campaignId: string) {
   const queryClient = useQueryClient();
@@ -17,7 +16,7 @@ export function usePlay(campaignId: string) {
 
   const invalidate = () =>
     Promise.all(
-      ["play", "campaign-phase", "life"].map((key) =>
+      ["play", "campaign-phase", "life", "climb"].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key, campaignId] }),
       ),
     );
@@ -26,11 +25,6 @@ export function usePlay(campaignId: string) {
     return bundle;
   };
 
-  const ip = useMutation({
-    mutationFn: (playstyles: { primary: IpPlaystyle; secondary: IpPlaystyle }) =>
-      settleIp(loaded(), playstyles),
-    onSuccess: invalidate,
-  });
   const street = useMutation({ mutationFn: () => returnToLife(loaded()), onSuccess: invalidate });
 
   return {
@@ -46,14 +40,6 @@ export function usePlay(campaignId: string) {
     },
     rolls: bundle ? rollHistory(bundle.events) : [],
 
-    /** Tally the session's Improvement Points once the job is over. */
-    tallyIp: (playstyles: { primary: IpPlaystyle; secondary: IpPlaystyle }) =>
-      ip.mutate(playstyles),
-    ipTally: (ip.data as IpTally | undefined) ?? null,
-    ipBusy: ip.isPending,
-    ipError: (ip.error as Error | null) ?? null,
-    /** The I.P. this job already paid, if it has been tallied. */
-    ipAwarded: bundle?.campaign.ip_awarded ?? null,
     /** How it is over: the character died, or the job is done. */
     finished: !bundle
       ? null

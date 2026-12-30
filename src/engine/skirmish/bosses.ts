@@ -45,7 +45,7 @@ export const boxed = (who: Fighter) => (who.boss?.box ?? 0) > 0;
 export const isPuppet = (who: Fighter) => who.role === "puppet" || who.role === "marionette";
 
 /** They have been taken through one. */
-export function nextBar(turn: Turn, who: Fighter, by: Fighter) {
+export function nextBar(turn: Turn, who: Fighter, by: Fighter, byHand = false) {
   const { state } = turn;
   who.boss = { ...who.boss!, bar: who.boss!.bar + 1 };
   delete who.boss.spent;
@@ -57,7 +57,7 @@ export function nextBar(turn: Turn, who: Fighter, by: Fighter) {
     state.rushed = true;
     state.actions += SKIRMISH.rush.actions;
     turn.say({ type: "rush", id: by.id });
-  }
+  } else if (by.id === "you" && byHand) turn.another();
 }
 /** One more good hit on what is on their back. */
 export function hitTheBox(turn: Turn, who: Fighter, hard: boolean) {

@@ -59,7 +59,6 @@ import {
   loadLife,
   pushHook,
   setPinnedGoals,
-  settleLifeIp,
   getReadyAtHome,
   sleepAtHome,
 } from "./lifeOps";
@@ -70,7 +69,6 @@ import { homeOf } from "@/features/campaign/home";
 import { pickDoor } from "@/features/campaign/wants";
 import { keepPets, petsNow } from "@/features/campaign/homePet";
 import { noteHome, saveHome } from "@/features/campaign/homeRoom";
-import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
 import { askTagFrom } from "./hookOffer";
 import {
@@ -250,14 +248,6 @@ export function useLife(campaignId: string) {
       if (!bundle) throw new Error("Still loading.");
       if (bundle.phase !== "life") throw new Error("Not with a job on the table.");
       return commitMove(bundle, target);
-    },
-    onSuccess: invalidate,
-  });
-
-  const lifeIp = useMutation({
-    mutationFn: (playstyles: Playstyles) => {
-      if (!bundle) throw new Error("Still loading.");
-      return settleLifeIp(bundle, playstyles);
     },
     onSuccess: invalidate,
   });
@@ -655,15 +645,6 @@ export function useLife(campaignId: string) {
     acceptHook: () => accept.mutate(),
     declineHook: (reason: string) => decline.mutate(reason),
     pushHook: (ask: HookAsk) => push.mutate(ask),
-    /** In-world days until the life since the last award is judged; 0 means now. */
-    ipDaysUntil: bundle?.ipAward.daysUntil ?? null,
-    ipLastPlaystyles: bundle?.ipAward.lastPlaystyles ?? null,
-    /** Judge the life since the last award. Only offered once it is due. */
-    tallyLifeIp: (playstyles: Playstyles) => lifeIp.mutate(playstyles),
-    lifeIpTally: (lifeIp.data as IpTally | undefined) ?? null,
-    lifeIpBusy: lifeIp.isPending,
-    lifeIpError: (lifeIp.error as Error | null) ?? null,
-    dismissLifeIp: () => lifeIp.reset(),
     /** Everything one step out, priced, for the Within Reach sheet. */
     reach: goalState ? reachList(goalState) : null,
     /** The pinned goals' progress, in pin order. */

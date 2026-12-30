@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import {
   bagged,
+  bitesFrom,
   bladeOf,
   bleeding,
   dealt,
@@ -55,6 +56,9 @@ import {
   youIn,
   type Odds,
   type SkirmishAction,
+  costOfHiding,
+  easily,
+  holds,
 } from "@/engine/skirmish";
 import { useMinWidth } from "@/hooks/use-min-width";
 import { faceOf, nameOf, partOf } from "./skirmishCast";
@@ -465,6 +469,7 @@ export function SkirmishHud({
                 {
                   tip: `Nobody can see you here. Slip away, and they go looking where they last saw you. What you do next is ${SKIRMISH.hide.tenths * 10}% surer and hits half as hard again, or puts somebody down without a sound.`,
                   hot: true,
+                  ...(!costOfHiding(state) && { cost: "Free" }),
                 },
               )
             : null}
@@ -515,7 +520,7 @@ export function SkirmishHud({
               { kind: "watch" },
               {
                 cost: "The turn",
-                tip: "Hold your fire, and shoot whoever moves first on their turn.",
+                tip: `Hold your fire, and shoot whoever moves first on their turn.${holds(state, "still_looking") ? " You get one shot more than the actions you keep." : ""}`,
               },
             )}
           {button(
@@ -551,6 +556,7 @@ export function SkirmishHud({
             button("5", "Grenade", Bomb, null, {
               on: at.mode === "throw",
               count: bombs,
+              ...(easily(state) && { cost: "Free, the first time" }),
               tip: "Goes over cover, never misses, and is not fussy about who. What it does depends on the kind.",
               do: () =>
                 bombs ? setMode(at.mode === "throw" ? "move" : "throw") : game.say("None left."),
@@ -943,7 +949,7 @@ function Aiming({ game }: { game: Controller }) {
             : odds
               ? state.lit
                 ? "Lit up, nowhere to hide"
-                : SHIELD[odds.shield]
+                : showing(odds, foe)
               : "No line to them from here"}
           {foe.staggered && " · Staggered"}
         </p>
@@ -1156,7 +1162,12 @@ function Using({ game, gear }: { game: Controller; gear: Gear }) {
 const told = (state: Controller["state"], foe: Controller["state"]["fighters"][string]) =>
   `${foe.hp} HP, ${Math.round(metresOf(youIn(state).tile, foe.tile))} metres away`;
 const SHIELD = {
-  none: `In the open: critical on ${SKIRMISH.critical.openFrom} or better`,
+  none: "In the open",
   half: "Behind half cover",
   full: "Behind full cover",
 } as const;
+/** How much of them there is to hit, and what makes a bad hit of it where that is worth saying. */
+const showing = (odds: Odds, { hunkered, dodging }: { hunkered: boolean; dodging: boolean }) => {
+  const from = bitesFrom(odds, hunkered || dodging);
+  return `${SHIELD[odds.shield]}${from < 10 ? `: critical on ${from} or better` : ""}`;
+};

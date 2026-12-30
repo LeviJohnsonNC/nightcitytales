@@ -11,6 +11,7 @@ import type {
   SkirmishEvent,
 } from "@/engine/skirmish";
 import { bladeOf, grenadeOf, gunOf, roundOf } from "@/engine/skirmish";
+import { cardOf, type CardId } from "@/engine/climb";
 import { crowdLine } from "@/engine/bystanders";
 import { goalSaid, thing } from "./goalWords";
 import { nameOf } from "./skirmishCast";
@@ -38,6 +39,14 @@ const HIT: Record<Blade["kind"], readonly [you: string, they: string]> = {
   knife: ["stab", "stabs"],
   sword: ["cut", "cuts"],
   claws: ["cut", "cuts"],
+};
+/** What a card did, after its name. */
+const CARD_SAYS: Partial<Record<CardId, (whom: string) => string>> = {
+  still_looking: () => "you wait with one more shot than you kept actions for.",
+  next: () => "you have the action back.",
+  easy_throw: () => "that one cost you nothing.",
+  slip_away: () => "that cost you nothing.",
+  heads_up: (whom) => `${whom} is down before the shot gets there.`,
 };
 /** People nobody has a name for are counted: strangers never get a line each. */
 function crowd(e: Extract<SkirmishEvent, { type: "scatter" }>, after: Skirmish): string[] {
@@ -203,6 +212,8 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         ];
       case "rush":
         return ["You have one more action."];
+      case "card":
+        return [`${cardOf(e.card).name}: ${CARD_SAYS[e.card]?.(whom(e.id)) ?? ""}`];
       case "warning":
         return [`Somebody is at the ${waysIn(after).door}. More of them are coming.`];
       case "arrive":

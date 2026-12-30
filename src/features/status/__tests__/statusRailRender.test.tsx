@@ -44,8 +44,6 @@ const goalState: GoalState = {
   ip: 3,
   eurobucks: 4350,
   skills: [{ skillId: "handgun", level: 4, specialization: null }],
-  roleId: "solo",
-  rank: 4,
   installed: [],
   standings: [],
 };
@@ -153,7 +151,10 @@ describe("the collapsed strip", () => {
 describe("the growth detail with something pinned", () => {
   it("lists the pins, in their own currency, above the next raise", () => {
     const pinned = [
-      goalProgress({ kind: "rank", rank: 5 }, goalState),
+      goalProgress(
+        { kind: "skill", skillId: "handgun", specialization: null, level: 6 },
+        goalState,
+      ),
       goalProgress({ kind: "chrome", itemId: "neural_link", owned: 0 }, goalState),
     ];
     const status = statusView({
@@ -165,9 +166,9 @@ describe("the growth detail with something pinned", () => {
       pinned,
     });
     const html = renderToStaticMarkup(<GrowthDetail status={status.growth} />);
-    expect(html).toContain("Combat Awareness Rank 5");
-    expect(html).toContain("297 IP to go");
+    expect(html).toContain("Handgun 6");
+    expect(html).toContain("217 IP to go");
     expect(html).toContain("Neural Link");
-    expect(html.indexOf("Neural Link")).toBeLessThan(html.indexOf("Handgun"));
+    expect(html.indexOf("Neural Link")).toBeLessThan(html.indexOf("Handgun 4"));
   });
 });

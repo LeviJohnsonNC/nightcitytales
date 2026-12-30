@@ -10,6 +10,7 @@ import {
   type PlanNow,
 } from "@/engine";
 import { createLiveEncounter, type LiveEncounter } from "@/features/campaign/encounterState";
+import { cardsOf } from "@/features/campaign/climbing";
 import { readLoads } from "@/features/campaign/gunLoads";
 import { readyToFight } from "@/features/campaign/homeReady";
 import { readInjury } from "@/features/campaign/injury";
@@ -69,6 +70,7 @@ export async function beginFight(input: {
   }
   const state = orderOf(combatants);
   const ready = readyToFight(full, character);
+  const cards = await cardsOf(full.campaign.id);
   player.data.skirmish = openFight({
     character,
     vitals,
@@ -87,6 +89,7 @@ export async function beginFight(input: {
     ...(about?.known && { known: about.known }),
     ...(about?.learned && { learned: about.learned }),
     ...(about?.kick && { kick: about.kick }),
+    ...(cards.length && { cards }),
     profiles: new Map(actors.flatMap((a) => (a.profile ? [[a.id, a.profile] as const] : []))),
     toKill: goal === "kill",
   }) as unknown as Json;

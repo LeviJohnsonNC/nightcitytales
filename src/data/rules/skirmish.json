@@ -2067,9 +2067,11 @@
     },
     "scopes": ["targeting_scope"],
     "skill": {
+      "note": "STAT + Skill as a chance to hit: every second point of it is a tenth, between `least` and `most`. The player's own goes down to `leastOwn`, and every point that is not a tenth, or is past the top, makes a hit a bad one from one lower on the die instead (`practised`). `aim` is what a printed enemy is short of that.",
       "at": 12,
       "share": 0.5,
       "least": 9,
+      "leastOwn": 7,
       "most": 15,
       "aim": 1
     },

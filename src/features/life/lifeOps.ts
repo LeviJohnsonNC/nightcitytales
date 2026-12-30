@@ -32,7 +32,6 @@ export {
   climbFrom,
   loadLife,
   setPinnedGoals,
-  settleLifeIp,
   type LifeBundle,
   type LifeHook,
   type TurnOptions,

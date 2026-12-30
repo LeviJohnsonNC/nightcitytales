@@ -16,10 +16,12 @@ import {
   missionOffer,
   jobFile,
   jobIdForSeed,
+  type CardId,
   type Mission,
 } from "@/engine";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
+import { cardTakenEventData } from "@/engine/ledger";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
 import { NEXT_JOB_SEED_FLAG, offerThrough } from "../../hookOffer";
@@ -84,6 +86,7 @@ const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFig
 const { commitStandoffRoll, endStandoff, standoffCheck } = await import("../standoffOps");
 const { loadLiveEncounter } = await import("../../__tests__/fightHarness");
 const { saveLiveEncounter } = await import("@/features/campaign/encounterState");
+const { loadClimbing } = await import("@/features/campaign/climbing");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
@@ -248,6 +251,36 @@ beforeEach(() => {
   turns = [];
   packets = [];
   ground = { scene: null, fight: null };
+});
+
+/** One they picked as they got better. */
+const holding = (took: CardId) =>
+  void db.events.push({
+    ...{ id: `card-${took}`, campaign_id: CAMPAIGN_ID, summary: took, beat_id: null },
+    ...{
+      seq: 0,
+      type: "card_taken",
+      data: cardTakenEventData({ rank: 5, took, left: "next" }),
+      created_at: "",
+    },
+  } as never);
+
+describe("a card they hold", () => {
+  it("has them on the job knowing one thing about it, and says how", async () => {
+    holding("made_calls");
+    await onIt();
+    expect(moves()[0]).toMatchObject({ job: { learned: ["eyes"] } });
+    expect(db.events.map((e) => e.summary)).toContainEqual(
+      `You made some calls first. ${file.parts.eyes.knack}`,
+    );
+  });
+
+  it("is one more thing, on top of what they read up on", async () => {
+    holding("made_calls");
+    readied("read");
+    await onIt();
+    expect(moves()[0]).toMatchObject({ job: { learned: ["eyes", "way"] } });
+  });
 });
 
 describe("taking it", () => {
@@ -577,6 +610,9 @@ describe("the people keeping it", () => {
   });
 });
 
+/** What the game says the job was worth, once it is over. */
+const worth = async () => (await loadClimbing(CAMPAIGN_ID)).last!.lines.map((l) => l.says);
+
 describe("how it ends", () => {
   const cash = () => db.vitals.eurobucks;
   async function gotIt() {
@@ -615,6 +651,7 @@ describe("how it ends", () => {
     expect(cash()).toBe(before + pays);
     expect(db.campaign.phase).toBe("aftermath");
     expect(receipt().findings).toMatchObject([{ observation: "clean" }]);
+    expect(await worth()).toEqual(["You saw the job through", "Nobody ever knew you were there"]);
     await settleOpenJob(CAMPAIGN_ID);
     expect(cash()).toBe(before + pays);
   });
@@ -629,6 +666,7 @@ describe("how it ends", () => {
     const clocks = structuredClone(db.clocks);
     await settleOpenJob(CAMPAIGN_ID);
     expect(receipt().findings.map((f) => f.observation)).toEqual(["seen"]);
+    expect(await worth()).toEqual(["You saw the job through"]);
     expect(db.clocks).toEqual(clocks);
   });
 
@@ -662,5 +700,6 @@ describe("how it ends", () => {
     await settleOpenJob(CAMPAIGN_ID);
     expect(cash()).toBe(had);
     expect(db.campaign.phase).toBe("aftermath");
+    expect(await worth()).toEqual(["You left the job unfinished"]);
   });
 });

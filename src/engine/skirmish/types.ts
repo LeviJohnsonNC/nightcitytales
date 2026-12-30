@@ -1,3 +1,4 @@
+import type { CardId } from "../climb";
 import type { Arena } from "../battlefield";
 import type { Own } from "./mate";
 import type { CoverDamage } from "../cover";
@@ -41,6 +42,11 @@ export type Fighter = {
   hand?: number;
   /** And for each of those guns with the trigger held down. */
   bursts?: number[];
+  /** How much lower the die may land and still be a bad hit, for each gun, with the trigger
+   * held down, and by hand. Only the player's own practice does this. */
+  keens?: number[];
+  keenBursts?: number[];
+  keenHand?: number;
   /** What everybody's chance of hitting them is worse by, in tenths. */
   evade?: number;
   /** Squares one action covers. */
@@ -285,6 +291,12 @@ export type Skirmish = {
   learned?: { as: FriendRole; from: string; used?: true };
   /** What a ripperdoc left in the player's chest, whose work it is, and the round it went off. */
   kick?: { from: string; used?: number };
+  /** What they picked as they got better (`cards.ts`). */
+  cards?: readonly CardId[];
+  /** They have thrown something, so the next one is an ordinary throw. */
+  threw?: true;
+  /** They have shouted at whoever is with them to get down (`heads_up`). */
+  warned?: true;
   /** Whoever has something to say while it goes on, what they have said, and when they last did. */
   voices?: Voice[];
   said?: string[];
@@ -298,7 +310,7 @@ export type Skirmish = {
 export type Voice = { id: string; as: FriendRole; knows: string[] };
 
 /** Something to hit people with, and how good they are with it. */
-export type Arm = { blade: BladeId; hand: number };
+export type Arm = { blade: BladeId; hand: number; keen?: number };
 export type Aware = { spot: number; deflect: number; spotted?: boolean; deflected?: boolean };
 
 export type Tally = {
@@ -473,6 +485,8 @@ export type SkirmishEvent =
       hurt: Hurt[];
     }
   | { type: "rush"; id: string }
+  /** Something they picked as they got better, doing what it does. */
+  | { type: "card"; id: string; card: CardId }
   | { type: "stood"; id: string }
   | { type: "kick"; id: string; from: string; hp: number }
   | { type: "trouble"; id: string; what: Trouble }
@@ -609,6 +623,8 @@ export type Odds = {
   coverId: string | null;
   metres: number;
   parts: { label: string; tenths: number }[];
+  /** How much lower than usual the die may land and still be a bad hit (`Fighter.keens`). */
+  keen?: number;
 };
 
 export type SkirmishAction =

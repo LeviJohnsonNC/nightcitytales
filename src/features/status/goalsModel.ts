@@ -30,8 +30,6 @@ export function goalStateFrom(input: {
       level: s.level,
       specialization: s.specialization,
     })),
-    roleId: input.character.character.role ?? null,
-    rank: input.character.roleAbility?.rank ?? null,
     // A legacy row can hold a printed label rather than a catalog id; the
     // ripperdoc drops those too, rather than crash on them.
     installed: input.cyberware

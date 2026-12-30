@@ -1,0 +1,258 @@
+# Leveling up, all the way up
+
+A plan, written 2026-12-30 at the owner's request and revised the same day after a critical review. **Part 1 is built** and waits for
+the owner to play it ([what came of it](#part-1-as-built)). Parts 2 and 3 are not. The tables of what is wrong are from before, at
+`c4b4b8f5`.
+
+## What it is for
+
+Of the game's reward loops, leveling up is the weakest of the main ones: a 4 out of 10 today. The aim is that a player finishes
+a job, picks one of two things to be better at, and takes the next job because they want to use it.
+
+You do things. You get better at the way you do them. You choose how. The next job is where you try it.
+
+**Settled by the owner on 2026-12-30:** much faster than the book, with Ranks for free. The game counts the points, not a model. A
+card you turn down is gone until past Rank 10. The Fixer comes first.
+
+## What is wrong with it today
+
+| Found                                                                                                                                                                                        | So                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **It is far too slow.** Saving every point for it, Rank 5 comes after about 9 jobs and Rank 10 after about 80.                                                                               | Rank 5 after the first job, Rank 10 after about 17.                  |
+| **Every second weapon Level does nothing in a fight.** STAT + Skill of 13 and 14 play out exactly the same, fight for fight, and so do 15 and 16. Past 18 nothing counts.                    | Every weapon Level does something the player can point to.           |
+| **A Netrunner can't go up at all.** Their Rank is "not for sale yet", though their move already has four better versions waiting.                                                            | Everybody goes up.                                                   |
+| **There is nothing to choose.** Each Role's move gets better at Ranks 5, 6, 8 and 10, in one order. Two Solos of the same Rank have the same one.                                            | At every Rank, two cards, and you take one.                          |
+| **Ranks and Skills fight over the same points.** Saving for one means going without the other for months.                                                                                    | Ranks come by themselves. Points are for Skills.                     |
+| **The reward is a form, and it stands in the door.** After a job the player says how they played, from two lists, and a paid model picks a number. They can't leave until they have done it. | It is counted for them, from what happened, and they see it at once. |
+
+What is good and stays: a Skill Level is worth about 10% on a roll outside a fight, any Skill can be learned, and each Role's move
+already grows.
+
+## What the review changed
+
+| The first plan                                                    | What was wrong                                                                                                                                                                                                                                                                                       | Now                                                                                                           |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Rank 8 by job 8                                                   | **It would have finished off the danger.** At Rank 8 four of the ten moves, the Solo's and the Fixer's among them, work twice a fight. Against three armed people and an enforcer a Solo goes from winning 24 in 100 to 93, and against the worst enemy from 61 to 96. Fine at job 46. Not at job 8. | Ranks stop at 7 until part 3. "Twice a fight" and Rank 10's step change places: 63 and 81 in the same fights. |
+| The Role upgrades there already are would be half of every choice | **It wasn't a choice.** They are nearly all bigger numbers ("hits for 2 more"), dealt against cards that do something new. And turning one down would make a Role worse than it is today.                                                                                                            | They still come with the Rank, for everybody. Both cards are new things on top.                               |
+| The cards are seen once the Rank is there                         | **Nothing to look forward to.** Wanting the next one is the whole point.                                                                                                                                                                                                                             | The next two cards are on the screen all the time, with how far off they are.                                 |
+| Everybody at once, and Role cards only in part 2                  | **Part 1 wouldn't have tested the idea.** Nobody would have had a card only their Role gets.                                                                                                                                                                                                         | Part 1 is the Fixer, done properly, with eight cards. Everybody else's Ranks wait for them and none are lost. |
+| About sixty Role cards                                            | More than anybody would notice, and most would be filler.                                                                                                                                                                                                                                            | Three for each Role, twelve for ways to play. Forty-two in all.                                               |
+| Cards measured by letting the computer play                       | **It never uses a Role's move,** so it would have measured nothing. Outside a fight there is no computer player at all.                                                                                                                                                                              | It is taught to first. Cards for outside a fight are held to how often they come up.                          |
+| Three of the six example cards                                    | An Overwatch shot is only 10% worse than any other, so that card was a small number. "The first thing noticed" hardly counts on two jobs out of three. And everybody already gets an action back for the first one they drop in a turn.                                                              | All replaced.                                                                                                 |
+| Points for a quiet week too                                       | With nobody judging, sleeping would pay.                                                                                                                                                                                                                                                             | Points come when a job ends, and count everything since the last one.                                         |
+| "Every Skill does something at every Level"                       | Evasion, Stealth and First Aid count in steps of three. Changing that is another job.                                                                                                                                                                                                                | Weapons are fixed. The others say which Level is the next to count in a fight.                                |
+
+Those numbers are 80 fights each, played by a simple stand-in that uses the move when it can. They are good for comparing and no more.
+
+## The climb
+
+**Rank comes by itself,** from all the Improvement Points a character has ever earned. Spending them doesn't slow it down.
+
+| Rank | Points earned in all | About which job | In the book | What comes                                                     |
+| ---- | -------------------- | --------------- | ----------- | -------------------------------------------------------------- |
+| 5    | 20                   | 1               | 9           | Your move grows. A card.                                       |
+| 6    | 80                   | 3               | 20          | Your move grows. A card.                                       |
+| 7    | 160                  | 5               | 32          | A card.                                                        |
+| 8    | 260                  | 8               | 46          | Your move grows. A card.                                       |
+| 9    | 390                  | 12              | 62          | A card.                                                        |
+| 10   | 550                  | 17              | 80          | Your move at its best, twice a fight or more for some. A card. |
+
+The jobs come from the awards the pacing simulator assumes, 20 to 50 a job. With Skill raises beside them there is something new after
+about nine of the first seventeen jobs, and usually no more than three jobs apart. Real players will differ.
+
+**At every Rank there are two cards, and you take one.**
+
+- At Ranks 5, 7 and 9: **one only your Role gets**, and one from how you have been playing since the last one.
+- At Ranks 6, 8 and 10: two from how you have been playing, for the two things you do most.
+
+The game reads how you play off what happened: shooting from far off, close up, throwing things, having somebody along, talking, not
+being seen. When there is too little to go on, it goes by the way they work, picked when they were made.
+
+**You always know what's next.** On the Life screen, beside the bar: the next two cards, face up, and about how far. The one for how you
+play changes as you play, so doing something else gets you something else. It is settled when the Rank comes.
+
+**It is a scene.** After the job, over their own picture: what they did, the bar filling, then the two cards. It waits if they close the
+game, and nothing else has to be pressed before they can leave.
+
+**What points are for.** Skills, at today's prices. Next to each: what the next Level does for this character, in a fight and out
+of one, before they pay.
+
+**How points are earned.** 20 for finishing the job. Then 10 for each kind of thing that really happened since the last one, up to 50 in
+all: a fight won, a fight talked down, nobody ever knew, a word kept, everybody brought home, something hidden found out, an idea of
+their own that worked. Each kind counts once. Walking out on a job is 10. The list is shown, so they know what counted.
+
+**What makes it a choice.** Both cards say exactly what they do. The one you turn down is gone until past Rank 10. From there you go on,
+about every four jobs, and get back what you turned down.
+
+## The first eight cards
+
+These are the ones that were built. Three changed on the way ([why](#part-1-as-built)).
+
+| Card                  | Whose      | What it does                                                                              | What it leans on                                        |
+| --------------------- | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Within reach**      | Fixer      | You can get to the stash in the first turn, instead of the second                         | `state.stash`                                           |
+| **I made some calls** | Fixer      | Every job starts with something already found out                                         | What reading up at home does (`learn`, `readUpOnStory`) |
+| **Still looking**     | Far off    | One more Overwatch shot than you have actions for                                         | `watching`                                              |
+| **Next**              | Up close   | Everybody you put down by hand gives you an action back, not only the first one each turn | `rush`, which is once a turn today                      |
+| **Easy throw**        | Blowing up | The first grenade in a fight costs no action                                              | What a throw costs                                      |
+| **Heads up**          | Not alone  | The first shot at whoever is with you misses, in every fight                              | `fire`                                                  |
+| **One more word**     | Talking    | Before a fight, they put up with one more failed try                                      | `standoffPatience`                                      |
+| **Slip away**         | Not seen   | Hiding in a fight never costs an action                                                   | `hide`                                                  |
+
+## Rules for the cards
+
+1. **A new thing to do, or a rule bent. Never just a bigger number.**
+2. **It uses something the game already does,** looked up before it is written. No card promises what the Game Master would have to make
+   true.
+3. **It comes up.** Somebody who plays that way gets to use it on at least one job in two. If not, it is the wrong card.
+4. **No new buttons in part 1, and two at most in all.** A Solo with one piece of chrome can already have a dozen across the screen.
+5. **One good sentence each,** and the same picture and name everywhere: the scene, the fight, their sheet.
+6. **The game deals them.** The Game Master can't give one or take one.
+
+## The parts
+
+### Part 1: a Fixer, three Ranks
+
+In this order, so that each thing can be checked before the next:
+
+1. **Something to measure with.** The computer player learns the ten Roles' moves, and what is true today is written down.
+2. **Weapon Levels all count.** The Level that doesn't make you surer makes a good hit more likely instead, past the top as well.
+3. **The game counts the points,** when the job ends. The form goes, after a job and in Life, and so does its paid call.
+4. **Ranks come by themselves,** up to 7, for everybody. The Netrunner too. Buying them goes, everywhere it is offered.
+5. **The cards:** the eight above, the scene, and what's next on the Life screen. Dealt to a Fixer. Anybody else is owed theirs, and
+   gets them one after another when part 2 brings them.
+
+**Done when**
+
+- Played 600 times with the game's own numbers, the first card comes after the first finished job every time, and the third by job 6 in
+  nine out of ten.
+- Every weapon Level from 1 to 10 changes something in a fight, for every REF and DEX.
+- Without a card, at Ranks 4 to 7, fights are won within 5 in 100 of what they are now, over four kinds of fight and 200 fights each.
+- With a card they are won no more than 10 in 100 more often, with a pistol, a rifle and a shotgun. Neither card of a pair is more than
+  10 ahead of the other.
+- Each card changes the game where it says it does, tested through the real turns, and passes rule 3 over a few dozen made-up jobs.
+- Sleeping for a month earns nothing.
+- Two tabs, a reload, or a save that fails halfway give nothing twice and lose nothing. The scene comes back.
+- An older campaign opens with its Rank, points and Skills as they were. One with points already earned gets its cards one after another.
+  Starting the adventure over keeps the Rank and lets them pick again.
+- The scene, the bar and the cards look right at desktop and phone width, looked at and not only tested.
+- **The owner plays three jobs as a Fixer.** Did you stop and think about a card? Did you use it? Did you take a job to get the next one?
+  If not, it is fixed here, or stopped here, before thirty-four more are written.
+
+### Part 1, as built
+
+Built 2026-12-30. Everything on the list above holds, except where this says otherwise, and except the last line, which is the owner's.
+
+**Three cards changed.**
+
+- **Within reach** put the stash one step away. That won 22 in 100 more of the hardest fights, so it is now one walk away instead of two.
+- **Hold on** came up in 1 fight in 5 against the hardest people, and almost never otherwise. **Heads up** took its place, and comes up in
+  a third to four fifths of fights with somebody along.
+- **Look again** only helped when a Stealth roll failed, and the people it was for hardly fail: with STAT + Skill of 12 that is about one
+  job in four. **Slip away** took its place. The turn no longer ends by itself while somebody with it could still hide.
+- **One more word** was "the first failure is free". It is now one more try for everybody to see, which comes to the same and always shows.
+
+**Before a card**, in 200 fights each, won out of 100. The same dice before and after the weapon Levels changed: a Fixer and a Solo at
+Ranks 4 to 7 came out the same to within 1.
+
+| Rifle, STAT + Skill 13 | Three gangers | Four armed | An enemy, second time | An enemy, third time |
+| ---------------------- | ------------- | ---------- | --------------------- | -------------------- |
+| Fixer, Rank 4          | 88            | 23         | 88                    | 65                   |
+| Fixer, Rank 5          | 91            | 61         | 94                    | 76                   |
+| Fixer, Rank 7          | 93            | 55         | 93                    | 79                   |
+| Solo, Rank 4           | 97            | 8          | 88                    | 53                   |
+| Solo, Rank 7           | 100           | 23         | 92                    | 59                   |
+
+**What a card is worth**, at Rank 5: how many more in 100 are won with it, by somebody who fights that way. 150 to 200 fights each.
+
+| Card          | Rifle   | Pistol   | Shotgun      | Fights it comes up in     |
+| ------------- | ------- | -------- | ------------ | ------------------------- |
+| Within reach  | -2 to 9 | -3 to 8  | -3 to **12** | The stash is always there |
+| Still looking | -1 to 4 | -2 to 2  | 0 to 1       | 4 to 7 in 10              |
+| Next          | 0 to 4  | 1 to 6   | 0 to 3       | 4 to 8 in 10              |
+| Easy throw    | 0 to 6  | -1 to 8  | -3 to 7      | 8 to 10 in 10             |
+| Heads up      | 0 to 2  | 0 to 3   | -1 to 0      | 4 to 8 in 10              |
+| Slip away     | 0 to 8  | -1 to 10 | -3 to 1      | 3 to 7 in 10              |
+
+- **One is over the line.** Within reach with a shotgun wins 100 of 100 against three gangers instead of 88. That is the easiest of the
+  four and it can't go higher. The other three are within 3.
+- **Still looking hardly changes who wins.** It is seen and it is used, and that is all. If nobody wants it, it is the first to replace.
+- The two that work outside a fight: "I made some calls" counts on every job. Something to talk about before a fight comes up in nearly
+  every made-up job, and with STAT + Skill of 10 to 12 the first try fails about half the time.
+
+**Not checked:** the signed-in game, a phone, and how any of it feels.
+
+### Part 2: everybody else
+
+Two cards for each of the other nine Roles, and six more for ways to play. Two pull requests: Solo, Netrunner, Tech and Medtech, then the
+other five. For each Role, one card changes the move and one works outside a fight.
+
+**Done when**
+
+- Every check from part 1 holds for every Role, and nobody is owed a card they can't get.
+- The two cards of a Role make it play differently: they need another place to stand, or something else in the bag.
+- Two characters of one Role who play differently have at most one card in common by Rank 7, over a few thousand made-up ones.
+
+### Part 3: the top, and past it
+
+- Ranks 8 to 10, with "twice a fight" at 10. A third card for each Role.
+- **Harder work comes with Rank as well as with a name.** Today only Reputation brings it, so somebody who is never noticed would be at
+  Rank 10 and still on street work.
+- Past Rank 10, what was turned down.
+- **The city notices.** What they are known for is on the Rap Sheet, the enemy gets ready for it, and people can mention it.
+
+**Done when**
+
+- Going up one Rank never adds more than 20 in 100 to a kind of fight. At Rank 10, alone, against the hardest work, they still lose at
+  least one in ten.
+- No mix of cards wins everything. A few thousand made-up characters with random cards are played to look for one.
+- A career of 40 jobs always has another card less than six jobs away.
+- The money still works out, over the pacing simulator's careers.
+
+## Not known yet
+
+- **How long a job takes a real player.** Everything here counts in jobs. If one takes three evenings, one card a job is still too slow.
+  Part 1's play answers it.
+- **How fights go for a person.** The stand-in plays worse than one and doesn't think ahead.
+- **Whether anybody gets to job 17** before they die or stop. Part 3 waits for a sign that they do.
+
+## What could go wrong
+
+| Risk                                    | What is done about it                                                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Fights get easy                         | Measured at every step, before and after. Ranks stop at 7 until harder work is there to meet them                  |
+| A shotgun up close beats nearly anybody | Cards are measured with three kinds of gun, so it can't hide one that is too good. Changing the gun is its own job |
+| People play for the points              | Each kind counts once, and quiet pays what loud does                                                               |
+| A dull job and a great one pay the same | They can: the game only knows what happened. If the owner misses being told how they did, one line can come back   |
+
+## Kept out
+
+- Streaks, daily rewards, and anything that is lost by staying away.
+- Skills that rise by using them. That rewards doing the same thing a hundred times.
+- More Hit Points, or better STATs. A shotgun should stay frightening.
+- Levels for other people. How close they are is their climb.
+- A skill tree. Two cards, one choice.
+
+## How we will know
+
+1. **Free, every part:** the checks above, a run through the real turns with written replies, and screenshots at desktop and phone width.
+2. **No paid runs in parts 1 and 2.** The Game Master isn't told anything new in them. Part 3 may ask for one, with a price.
+3. **The owner's play** decides whether part 2 is built.
+4. **Other people,** after part 2. Whether it brings anybody back can't be shown by tests.
+
+## How it is made
+
+- The deal is decided in `src/engine/` from plain rows, over one data file (`houseRule: true`). What was taken is one ledger row, filed
+  once under an id of its own (`fileStartingEvent`). What is owed is worked out from the `ip_awarded` rows and never stored.
+- **No migration.** `spend_ip_on_role_rank` takes a cost of 0, one Rank at a time. `award_improvement_points` takes any ten from 10 to
+  80, once for a job, and refuses a second one judged from the same place.
+- Points are written, then the Rank, then the card. Stopping after any of them leaves something the next load finishes.
+- Rank never goes down. Somebody ahead of their points, from buying it or from starting over, goes on from their own Rank's mark.
+- Ranks live on the character and cards on the campaign.
+- Ways to play start from what `habitOf` and `foughtSoFar` read (`engine/feud.ts`, `campaign/feud.ts`), with checks added for talking and
+  not being seen, which leave no fight behind.
+- Role upgrades stay as they are in `roleMoves.ranks`. Only part 3 moves any.
+- A fight takes its cards in through `pocketsOf` and keeps them with the fight, as it does what a friend taught them (`learned.ts`).
+- Weapon Levels are `skilled` (`skirmish/enlist.ts`) and `gradeOf` (`odds.ts`). Enemies use `skilled` too, and must not change.
+- Buying a Rank is offered in `SpendIpCard`, `WithinReachSheet`, `ClimbPanel` and `engine/goals.ts`. `careerSim.ts` learns the new climb.
+- `PRODUCT.md` ("real, slow"), `ROADMAP.md` ("The climb") and `AGENTS.md` change with part 1.

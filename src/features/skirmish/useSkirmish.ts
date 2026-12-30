@@ -31,6 +31,7 @@ import {
   type SkirmishAction,
   type SkirmishEvent,
   type Way,
+  spent,
 } from "@/engine/skirmish";
 import { askFor, gearOf, itemGear, kitOf, type Gear, type GearId } from "./skirmishGear";
 import {
@@ -91,7 +92,7 @@ export type Lead = "you" | "mate";
 /** The fight as whoever is being told what to do sees it. With one of them out of actions it is
  * the other's turn to be told. */
 function seenBy(state: Skirmish, lead: Lead): Skirmish {
-  const theirs = mateReady(state) && (lead === "mate" || state.actions < 1);
+  const theirs = mateReady(state) && (lead === "mate" || spent(state));
   return theirs && !state.outcome ? lend(state) : state;
 }
 
@@ -204,7 +205,7 @@ export function useSkirmish(
         next =
           !result.state.outcome &&
           next.kind !== "end" &&
-          result.state.actions < 1 &&
+          spent(result.state) &&
           !mateReady(result.state)
             ? { kind: "end" }
             : null;
@@ -237,7 +238,7 @@ export function useSkirmish(
   // They were caught flat-footed, or left before their turn was finished: it is not theirs.
   useEffect(() => {
     const now = current.current;
-    if (!working.current && !now.outcome && now.actions < 1 && !mateReady(now))
+    if (!working.current && !now.outcome && spent(now) && !mateReady(now))
       void act_({ kind: "end" });
   }, [act_]);
 

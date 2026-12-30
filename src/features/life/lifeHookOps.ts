@@ -7,6 +7,7 @@
  */
 
 import {
+  CARD_DOES,
   calledBy,
   canAsk,
   getSkill,
@@ -138,7 +139,8 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
   // A fixer who is family has asked around. Nobody has to when it is one of their own nights.
   const ahead = readTheirId(hook.missionId) ? null : asksAround(bundle);
   // Read up before there was a job, it was this one they were reading about.
-  const most = (ahead ? 1 : 0) + (ready?.learn ? 1 : 0);
+  const calls = bundle.cards.includes("made_calls") ? CARD_DOES.made_calls.things : 0;
+  const most = (ahead ? 1 : 0) + calls + (ready?.learn ? 1 : 0);
   /** What they set out knowing, for as long as there is anything to know. */
   const knows: string[] = [];
   const used = async () => {
@@ -148,6 +150,14 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
         type: "life_action",
         summary: `${calledBy(ahead.name)} had already asked around. ${knows[0]}`,
         data: { ahead: ahead.key, day: clock.day },
+      });
+    const heard = knows.slice(ahead ? 1 : 0, (ahead ? 1 : 0) + calls);
+    if (heard.length)
+      await appendCampaignEvent({
+        campaign_id: campaign.id,
+        type: "life_action",
+        summary: `You made some calls first. ${heard.join(" ")}`,
+        data: { card: "made_calls", day: clock.day },
       });
     if (ready?.learn && knows.length === most) await spendReady(campaign.id, ready, hook.missionId);
   };

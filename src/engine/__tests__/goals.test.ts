@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roleRankRaiseCost, skillRaiseTotal } from "../advancement";
+import { skillRaiseTotal } from "../advancement";
 import { getCyberware } from "../catalog";
 import { installQuantity } from "../cyberwareInstall";
 import {
@@ -19,8 +19,6 @@ function state(over: Partial<GoalState> = {}): GoalState {
     ip: 0,
     eurobucks: 0,
     skills: [{ skillId: "handgun", level: 4, specialization: null }],
-    roleId: "solo",
-    rank: 4,
     installed: [],
     standings: [],
     ...over,
@@ -46,14 +44,6 @@ describe("a Skill goal", () => {
     expect(goalProgress(goal, at5).status).not.toBe("done");
     const at6 = state({ skills: [{ skillId: "handgun", level: 6, specialization: null }] });
     expect(goalProgress(goal, at6)).toMatchObject({ status: "done", gap: 0, need: 0 });
-  });
-});
-
-describe("a Rank goal", () => {
-  it("sums each Rank's printed price", () => {
-    const p = goalProgress({ kind: "rank", rank: 6 }, state({ ip: 100 }));
-    expect(p.need).toBe(roleRankRaiseCost(5) + roleRankRaiseCost(6));
-    expect(p.label).toBe("Combat Awareness Rank 6");
   });
 });
 
@@ -120,7 +110,6 @@ describe("reachList", () => {
         ],
       }),
     );
-    expect(list.rank?.label).toBe("Combat Awareness Rank 5");
     expect(list.skills.map((s) => s.label)).toEqual(["Athletics 3", "Handgun 7"]);
     expect(list.standing).toHaveLength(1); // nobody with no opinion, nobody at zero
     expect(list.chrome.length).toBeGreaterThan(0);
@@ -129,14 +118,10 @@ describe("reachList", () => {
       expect(list.chrome[i]!.need).toBeGreaterThanOrEqual(list.chrome[i - 1]!.need);
     }
   });
-
-  it("does not offer the Rank of an ability that is not built", () => {
-    expect(reachList(state({ roleId: "netrunner" })).rank).toBeNull();
-  });
 });
 
 describe("pinning", () => {
-  const a: Goal = { kind: "rank", rank: 5 };
+  const a: Goal = { kind: "standing", factionId: "tyger_claws", atLeast: 0 };
   const b: Goal = { kind: "skill", skillId: "handgun", specialization: null, level: 5 };
   const c: Goal = { kind: "chrome", itemId: "cybereye", owned: 0 };
   const d: Goal = { kind: "standing", factionId: "ncpd", atLeast: 2 };

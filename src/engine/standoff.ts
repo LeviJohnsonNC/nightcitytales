@@ -5,6 +5,7 @@
  * which of those there are, what each is rolled against and what became of everybody after
  * the rolls so far. Nothing here is stored: `standoffAfter` folds it out of the rolls
  * themselves. The figures are standoff.json, a house rule from end to end. Pure. */
+import climb from "@/data/rules/climb.json";
 import data from "@/data/rules/standoff.json";
 import { listed, stepsIn, type FighterKind, type LifeFight, type LifeFighter } from "./lifeFight";
 import { resistSkill } from "./lifeGm";
@@ -94,7 +95,8 @@ const nerveOf = (kind: FighterKind) => data.nerve[kind];
 const toKill = (fight: Pick<LifeFight, "wants">) => fight.wants === "kill";
 
 export const standoffPatience = (fight: LifeFight): number =>
-  toKill(fight) ? data.killers.patience : nerveOf(fight.against[0]!.kind).patience;
+  (toKill(fight) ? data.killers.patience : nerveOf(fight.against[0]!.kind).patience) +
+  (fight.patient ? climb.cards.one_more_word.tries : 0);
 
 /** Where things stand after so many rolls. */
 export function standoffAfter(fight: LifeFight, tries: readonly StandoffTry[]): Standoff {

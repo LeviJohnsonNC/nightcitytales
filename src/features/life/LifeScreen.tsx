@@ -103,7 +103,6 @@ import {
   type StatusView,
 } from "@/features/status/statusModel";
 import { ReceiptBar } from "@/features/status/ReceiptBar";
-import { IpTallyCard } from "@/features/play/IpTallyCard";
 import { snapshotOf } from "@/features/status/receipts";
 import { useReceipts } from "@/features/status/useReceipts";
 import { MobileStatusBar } from "@/features/play/mobileShell";
@@ -133,6 +132,7 @@ import { homeOf } from "@/features/campaign/home";
 import { pictureOf } from "@/features/home/homePicture";
 import { ClimbIntro } from "./ClimbIntro";
 import { climbLogLine } from "@/features/campaign/climbNews";
+import { ClimbStrip } from "@/features/climb/ClimbScene";
 import { WantStrip } from "./WantCard";
 import { WithinReachSheet } from "./WithinReachSheet";
 import type { LifeActionCard } from "./lifeResponse";
@@ -829,6 +829,7 @@ function LifeRail({
         injury={bundle.injury ? injuryName(bundle.injury) : undefined}
         cash={compact ? formatMoney(status.money.eurobucks) : undefined}
       />
+      <ClimbStrip bundle={bundle} />
       {bundle.want && <WantStrip want={bundle.want} onOpen={() => setReachOpen(true)} />}
 
       {compact ? (
@@ -1861,17 +1862,6 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         browse={openShop}
                       />
                     )}
-                  {life.phase === "life" && (life.ipDaysUntil === 0 || life.lifeIpTally) && (
-                    <IpTallyCard
-                      heading="a week on the street, since the last award"
-                      tally={life.lifeIpTally}
-                      busy={life.lifeIpBusy}
-                      error={life.lifeIpError}
-                      defaults={life.ipLastPlaystyles}
-                      onTally={life.tallyLifeIp}
-                      onDismiss={life.dismissLifeIp}
-                    />
-                  )}
                   {life.hook && !lucyHook && <HookCard life={life} />}
                   {life.job && (
                     <LifeJobCard

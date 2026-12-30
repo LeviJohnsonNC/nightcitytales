@@ -57,6 +57,8 @@ import { isObservation, type Observation } from "./clocks";
 import { isOpeningChoice, type OpeningChoice } from "./opening";
 import { isFactionId } from "./factions";
 import { isHeard, type Heard } from "./ties";
+import climb from "@/data/rules/climb.json";
+import type { CardId } from "./climb";
 import type { Goal } from "./goals";
 import { readFeudMeeting, type FeudMeeting } from "./feud";
 import {
@@ -78,6 +80,7 @@ export const LEDGER_EVENTS = {
   skillRaised: "skill_raised",
   ipAwarded: "ip_awarded",
   roleRankRaised: "role_rank_raised",
+  cardTaken: "card_taken",
   goalsPinned: "goals_pinned",
   jobSettled: "job_settled",
   lifeFightSettled: "life_fight_settled",
@@ -484,8 +487,24 @@ export function readRoleRankRaisedEventData(raw: unknown): RoleRankRaisedEventDa
 }
 
 // ---------------------------------------------------------------------------
+// card_taken — which of the two cards a Rank dealt was picked. Filed once for a Rank, under an
+// id of its own, and it is all there is: what they hold and what is owed are read off these.
+// ---------------------------------------------------------------------------
+
+export type CardTaken = { rank: number; took: CardId; left: CardId };
+export const cardTakenEventData = ({ rank, took, left }: CardTaken) => ({
+  card: { rank, took, left },
+});
+export function readCardTaken(raw: unknown): CardTaken | null {
+  const d = payloadOf({ data: payloadOf({ data: raw })["card"] });
+  const [rank, took, left] = [num(d["rank"]), d["took"], d["left"]];
+  return rank !== null && isCardId(took) && isCardId(left) ? { rank, took, left } : null;
+}
+const isCardId = (id: unknown): id is CardId => typeof id === "string" && id in climb.cards;
+
+// ---------------------------------------------------------------------------
 // ip_awarded — read back to find where the next award's window starts, and
-// what the player last declared. Written through `award_improvement_points`,
+// what it was for. Written through `award_improvement_points`,
 // which stores `data` as given, so the builder here is the whole contract.
 // ---------------------------------------------------------------------------
 
@@ -494,70 +513,47 @@ export type IpAwardKind = "job" | "life";
 
 export type IpAwardedEventData = {
   ip: number;
-  /** "group" or a playstyle id: the column the award was read from. */
-  source: string;
-  descriptor: string;
-  fromStandout: boolean;
   kind: IpAwardKind;
   /** The in-world day of the award; null on an award written before it was kept. */
   day: number | null;
-  playstyles: { primary: string; secondary: string } | null;
+  /** What the points were for, when it was the game that counted them, and whether the job was
+   * seen through. Null on one somebody judged. */
+  counted: { finished: boolean; kinds: string[] } | null;
 };
 
-type IpAwardedWire = {
-  award: { ip: number; source: string; descriptor: string; fromStandout: boolean };
-  judgement: unknown;
-  playstyles: { primary: string; secondary: string };
-  kind: IpAwardKind;
+/** What a job was worth and why, as `whatCounted` (climb.ts) found it. */
+export const ipAwardedEventData = (input: {
+  ip: number;
+  finished: boolean;
+  kinds: readonly string[];
   day: number;
-};
-
-export function ipAwardedEventData(input: {
-  award: { ip: number; source: string; descriptor: string; fromStandout: boolean };
-  judgement: unknown;
-  playstyles: { primary: string; secondary: string };
-  kind: IpAwardKind;
-  day: number;
-}): IpAwardedWire {
-  return {
-    award: {
-      ip: input.award.ip,
-      source: input.award.source,
-      descriptor: input.award.descriptor,
-      fromStandout: input.award.fromStandout,
-    },
-    judgement: input.judgement,
-    playstyles: { primary: input.playstyles.primary, secondary: input.playstyles.secondary },
-    kind: input.kind,
-    day: input.day,
-  };
-}
+}) => ({
+  award: { ip: input.ip },
+  counted: { finished: input.finished, kinds: [...input.kinds] },
+  kind: "job" as const,
+  day: input.day,
+});
 
 /**
- * Reads both shapes: the one above, and the one every award before it wrote —
- * the same `award` and `playstyles`, with no `kind` (all of them were jobs) and
- * no `day`.
+ * Reads every shape there has been: the one above, the ones a model used to judge (the same
+ * `award`, with a column and a playstyle beside it), and the oldest, with no `kind` (all of them
+ * were jobs) and no `day`.
  */
 export function readIpAwardedEventData(raw: unknown): IpAwardedEventData | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const d = raw as RawPayload;
-  const award = d["award"];
-  if (!award || typeof award !== "object" || Array.isArray(award)) return null;
-  const a = award as RawPayload;
-  const ip = num(a["ip"]);
-  const source = str(a["source"]);
-  if (ip === null || source === null) return null;
-  const ps = d["playstyles"];
-  const primary = ps && typeof ps === "object" ? str((ps as RawPayload)["primary"]) : null;
-  const secondary = ps && typeof ps === "object" ? str((ps as RawPayload)["secondary"]) : null;
+  const d = payloadOf({ data: raw });
+  const ip = num(payloadOf({ data: d["award"] })["ip"]);
+  if (ip === null) return null;
+  const counted = payloadOf({ data: d["counted"] });
   return {
     ip,
-    source,
-    descriptor: str(a["descriptor"]) ?? "",
-    fromStandout: a["fromStandout"] === true,
     kind: d["kind"] === "life" ? "life" : "job",
     day: num(d["day"]),
-    playstyles: primary && secondary ? { primary, secondary } : null,
+    counted: Array.isArray(counted["kinds"])
+      ? {
+          finished: counted["finished"] === true,
+          kinds: counted["kinds"].filter((k): k is string => typeof k === "string"),
+        }
+      : null,
   };
 }
 
@@ -964,10 +960,6 @@ function readGoal(raw: unknown): Goal | null {
       const level = num(d["level"]);
       if (skillId === null || level === null) return null;
       return { kind: "skill", skillId, specialization: str(d["specialization"]), level };
-    }
-    case "rank": {
-      const rank = num(d["rank"]);
-      return rank === null ? null : { kind: "rank", rank };
     }
     case "chrome": {
       const itemId = str(d["itemId"]);
@@ -1878,6 +1870,7 @@ function readLifeFight(value: unknown): LifeFight | null {
     ...(mate && beside.some((p) => p.id === mate) && { mate }),
     ...(story && { story }),
     ...(d["typed"] === true && { typed: true as const }),
+    ...(d["patient"] === true && { patient: true as const }),
     ...(num(d["feud"]) && { feud: num(d["feud"])! }),
   };
 }

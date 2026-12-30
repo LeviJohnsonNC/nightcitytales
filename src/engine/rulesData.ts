@@ -6,7 +6,6 @@ import creationRules from "@/data/rules/creation-rules.json";
 import dvTable from "@/data/rules/dv-table.json";
 import recovery from "@/data/rules/recovery.json";
 import hpTable from "@/data/rules/hp-table.json";
-import ipAwards from "@/data/rules/ip-awards.json";
 import lifepathGeneral from "@/data/rules/lifepath-general.json";
 import lifepathRoles from "@/data/rules/lifepath-roles.json";
 import roleSkillPackages from "@/data/rules/role-skill-packages.json";
@@ -190,28 +189,10 @@ export const IMPROVEMENT_POINTS = creationRules.improvementPoints;
 
 /** What advancement costs in I.P., read from ip-costs.json. */
 export const IP_COSTS = ipCosts as unknown as {
-  _rules: { skill: string; levelling: string; maximum: string; roleRank: string };
+  _rules: { skill: string; levelling: string; maximum: string };
   skillCostPerLevel: number;
   doubleCostMultiplier: number;
-  roleRankCostPerRank: number;
   roleRankMax: number;
-};
-
-export type IpTier = {
-  ip: number;
-  group: string;
-  warrior: string;
-  socializer: string;
-  explorer: string;
-  roleplayer: string;
-};
-
-/** The end-of-session I.P. award table, read from ip-awards.json. */
-export const IP_AWARDS = ipAwards as unknown as {
-  _rules: { finished: string; unfinished: string };
-  _houseRules: { houseRule: true; lifeAwardEveryDays: number; note: string };
-  playstyles: { id: string; name: string }[];
-  tiers: IpTier[];
 };
 
 /** Reputation starting value, recognition rule, and the 10-level ladder. */
