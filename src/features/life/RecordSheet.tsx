@@ -170,6 +170,7 @@ export function RecordSheet({
               standings: bundle.standings,
               tally: bundle.tally,
               reputation: bundle.climb.reputation,
+              known: bundle.known,
               dead: false,
             })}
           />

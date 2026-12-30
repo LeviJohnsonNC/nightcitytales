@@ -6,6 +6,7 @@
  * next load finishes what was left. No React in here. */
 import {
   CLIMB_ROWS,
+  KNOWN_RANK,
   LEDGER_EVENTS,
   climbOf,
   countLines,
@@ -13,6 +14,7 @@ import {
   ipAwardedEventData,
   isCard,
   isDue,
+  knownFor,
   markOf,
   pointsFor,
   readIpAwardedEventData,
@@ -177,6 +179,12 @@ export async function takeCard(campaignId: string, rank: number, took: CardId): 
     summary: `${card.name}. ${card.does}`,
     data: cardTakenEventData({ rank, took, left: left.id }) as unknown as Json,
   });
+}
+
+/** What people who have never met them say they do. Nothing is read before anybody would. */
+export async function knownIn(campaignId: string, rank: number): Promise<string | null> {
+  if (rank < KNOWN_RANK) return null;
+  return knownFor(rank, await listCampaignEventsOfTypes(campaignId, [...CLIMB_ROWS]));
 }
 
 /** The cards a campaign's character holds, for whatever they change. */

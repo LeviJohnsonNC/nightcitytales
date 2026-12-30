@@ -1,6 +1,7 @@
 /** What the climb says: what a Rank brings, how far the next one is, why a card is on the table. */
 import {
   ROLE_RANK_MAX,
+  KNOWN_RANK,
   TOP_RANK,
   roleRankPreview,
   waySays,
@@ -30,6 +31,14 @@ export function rankBrings(role: string | null, rank: number): { name: string; d
           {
             name: work.name,
             does: "Better paid, and harder to walk away from. You're good enough.",
+          },
+        ]
+      : []),
+    ...(rank === KNOWN_RANK
+      ? [
+          {
+            name: "Word gets round",
+            does: "People have heard how you work. So has anybody who wants you dead.",
           },
         ]
       : []),

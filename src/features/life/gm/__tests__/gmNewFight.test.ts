@@ -549,6 +549,19 @@ describe("one of the new fights", () => {
     ).toHaveLength(1);
   });
 
+  it("is a reward for everybody left breathing, once, for a Lawman who hands them in", async () => {
+    const had = db.vitals.eurobucks;
+    await wonWith("reward_money");
+    const paid = db.events.filter(
+      (e) => e.type === "life_action" && JSON.stringify(e.data).includes("reward_money"),
+    );
+    expect(paid).toHaveLength(1);
+    const { amount } = paid[0]!.data as { amount: number };
+    expect(amount % 60).toBe(0);
+    expect(amount).toBeGreaterThan(0);
+    expect(db.vitals.eurobucks).toBe(had + amount);
+  });
+
   const shots = (s: Skirmish) =>
     [1, 2].map(
       () =>

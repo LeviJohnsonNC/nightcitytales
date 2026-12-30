@@ -16,12 +16,13 @@ import {
   reachOf,
   refusal,
   shaken,
+  shotOdds,
   spent,
   turretSpots,
   youIn,
   type Skirmish,
 } from "..";
-import type { CardId } from "../../climb";
+import { CARD_DOES, type CardId } from "../../climb";
 import { seededRng } from "../../dice";
 import { tilesFor } from "../../grid";
 import { fightAt } from "./anywhere";
@@ -376,6 +377,169 @@ describe("Who was that", () => {
       if (!cards) continue;
       expect(act(one.state, { kind: "shoot", targetId }, SURE).state.hidden).toBeFalsy();
     }
+  });
+});
+
+describe("And a vest", () => {
+  it("is the first time the stash is fired and no other, and goes before anything else", () => {
+    let wore = 0;
+    for (let n = 0; n < 20; n++) {
+      const { state, events } = playedOut(asA("fixer", n, ["and_a_vest"]), seededRng(n), {
+        role: true,
+      });
+      const fired = events.filter((e) => e.type === "blast" && e.by === "launcher").length;
+      expect(told(events)).toHaveLength(Math.min(1, fired));
+      if (!fired) continue;
+      expect(state.vest).toBeLessThanOrEqual(CARD_DOES.and_a_vest.takes);
+      if (state.vest! < CARD_DOES.and_a_vest.takes) wore++;
+    }
+    expect(wore).toBeGreaterThan(0);
+  });
+});
+
+describe("Never empty", () => {
+  it("loads the gun again when somebody goes down, and not when nobody does", () => {
+    const left = (hp: number, cards?: CardId[]) => {
+      const s = asA("solo", 0, cards);
+      Object.assign(youIn(s), { aims: [40, 40] });
+      // One of them stays up whatever happens, so that there is a next turn to be loaded for.
+      foesOf(s).forEach((id, i) =>
+        Object.assign(s.fighters[id]!, { hp: i ? hp : 200, hpMax: 200, armor: 0 }),
+      );
+      const { state } = act(s, { kind: "role" }, SURE);
+      return youIn(state).loaded[0]! - youIn(s).loaded[0]!;
+    };
+    expect(left(1)).toBeLessThan(0);
+    expect(left(1, ["never_empty"])).toBe(0);
+    expect(left(200, ["never_empty"])).toBeLessThan(0);
+  });
+});
+
+describe("In their hands", () => {
+  it("hurts the first one whose gun is jammed, and nobody after that", () => {
+    const s = asA("netrunner", 0, ["in_their_hands"]);
+    s.special = 4;
+    s.actions = 4;
+    const jam = (x: Skirmish) => {
+      const targetId = foesOf(x).find(
+        (id) => !refusal(x, { kind: "role", how: "jam", targetId: id }),
+      )!;
+      return act(x, { kind: "role", how: "jam", targetId }, SURE);
+    };
+    const first = jam(s);
+    const [burst] = first.events.filter((e) => e.type === "burst");
+    expect(burst).toMatchObject({ type: "burst" });
+    expect(told(first.events)).toHaveLength(1);
+    expect(jam(first.state).events.some((e) => e.type === "burst")).toBe(false);
+  });
+});
+
+describe("Second opinion", () => {
+  it("is the turret at whoever was missed, once a turn, and never at whoever was hit", () => {
+    let had = 0;
+    for (let n = 0; n < 40; n++) {
+      const start = asA("tech", n, ["second_opinion"]);
+      const { events } = playedOut(start, seededRng(n), { role: true });
+      let turn = 0;
+      events.forEach((e, i) => {
+        if (e.type === "turn") turn = 0;
+        if (e.type !== "card") return;
+        had++;
+        expect(++turn).toBe(1);
+        const before = events
+          .slice(0, i)
+          .filter((x) => x.type === "shot")
+          .at(-1)!;
+        const after = events[i + 1]!;
+        expect(before).toMatchObject({ id: "you", targetId: e.id });
+        expect(after).toMatchObject({ type: "shot", targetId: e.id });
+        if (before.type === "shot") expect(before.impacts.every((x) => !x.damage)).toBe(true);
+      });
+    }
+    expect(had).toBeGreaterThan(5);
+  });
+});
+
+describe("No hands", () => {
+  it("is patching up for nothing, and a dose for what a dose costs", () => {
+    const s = asA("medtech", 0, ["no_hands"]);
+    youIn(s).hp = 5;
+    const patch = { kind: "role", how: "patch" } as const;
+    expect(act(s, patch, SURE).state.actions).toBe(s.actions);
+    expect(act({ ...s, cards: [] }, patch, SURE).state.actions).toBe(s.actions - 1);
+    expect(refusal({ ...s, actions: 0 }, patch)).toBeNull();
+    expect(refusal({ ...s, actions: 0, cards: [] }, patch)).toBeTruthy();
+  });
+});
+
+describe("Always a fan", () => {
+  it("is one of them, badly hurt, on their way out, and never whoever can't be bought", () => {
+    let fans = 0;
+    for (let n = 0; n < PLACES.length; n++)
+      for (const loyal of [0, 3]) {
+        const s = asA("rockerboy", n, ["always_a_fan"], { loyal });
+        for (const id of foesOf(s))
+          Object.assign(s.fighters[id]!, { hp: 45, hpMax: 100, armor: 0 });
+        if (refusal(s, { kind: "role" })) continue;
+        const { state, events } = act(s, { kind: "role" }, SURE);
+        const gone = foesOf(state).filter((id) => state.fighters[id]!.broken).length;
+        expect(gone).toBe(told(events).length);
+        expect(gone).toBeLessThanOrEqual(loyal ? 0 : 1);
+        fans += gone;
+      }
+    expect(fans).toBeGreaterThan(0);
+  });
+});
+
+describe("Not on camera", () => {
+  it("is the first shot at them once they go live, and only the first", () => {
+    let missed = 0;
+    for (let n = 0; n < 25; n++) {
+      const start = asA("media", n, ["not_on_camera"]);
+      const { events } = playedOut(start, seededRng(n), { role: true });
+      const at = events.findIndex((e) => e.type === "card");
+      if (at < 0) continue;
+      const shot = events.slice(at).find((e) => e.type === "shot")!;
+      expect(shot).toMatchObject({ targetId: "you" });
+      if (shot.type === "shot") expect(shot.impacts.every((i) => !i.damage)).toBe(true);
+      expect(told(events)).toHaveLength(1);
+      missed++;
+    }
+    expect(missed).toBeGreaterThan(10);
+  });
+});
+
+describe("They talk", () => {
+  it("is one shot that can't miss, after somebody is bought out", () => {
+    const s = asA("exec", 0, ["they_talk"]);
+    const targetId = foesOf(s).find((id) => !refusal(s, { kind: "role", targetId: id }))!;
+    const { state } = act(s, { kind: "role", targetId }, SURE);
+    const ready = { ...state, actions: 2 };
+    const odds = (x: Skirmish, id: string) => shotOdds(x, youIn(x), x.fighters[id]!);
+    const next = foesOf(ready).find((id) => id !== targetId && odds(ready, id))!;
+    expect(odds(ready, next)!.tenths).toBeGreaterThanOrEqual(10);
+    const after = act(ready, { kind: "shoot", targetId: next }, SURE).state;
+    expect(after.tip).toBeUndefined();
+  });
+});
+
+describe("High beams", () => {
+  it("is nobody near where the car stops seeing straight, and whoever is far off as before", () => {
+    let lit = 0;
+    for (let n = 0; n < PLACES.length; n++) {
+      const s = asA("nomad", n, ["high_beams"]);
+      for (const id of foesOf(s)) Object.assign(s.fighters[id]!, { hp: 200, hpMax: 200 });
+      const at = tilesFor(s.arena).find((t) => !refusal(s, { kind: "role", at: t }));
+      if (!at) continue;
+      const { state } = act(s, { kind: "role", at }, SURE);
+      for (const id of foesOf(state)) {
+        const f = state.fighters[id]!;
+        const near = metresOf(f.tile, at) <= CARD_DOES.high_beams.metres;
+        expect(f.dazed === "blind", id).toBe(near);
+        if (near) lit++;
+      }
+    }
+    expect(lit).toBeGreaterThan(0);
   });
 });
 

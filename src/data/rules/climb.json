@@ -21,35 +21,42 @@
   "ranks": { "5": 20, "6": 80, "7": 160, "8": 260, "9": 380, "10": 500 },
   "top": 10,
   "past": 120,
+  "known": 8,
   "ways": {
     "far": {
       "says": "You shoot from far off",
+      "known": "Shoots people from a long way off",
       "least": 0.6,
       "skills": ["handgun", "shoulder_arms", "archery"]
     },
     "company": {
       "says": "You bring somebody along",
+      "known": "Never turns up alone",
       "least": 0.4,
       "skills": ["first_aid", "paramedic", "human_perception"]
     },
     "talk": {
       "says": "You talk to people",
+      "known": "Talks people out of things",
       "least": 0.4,
       "skills": ["persuasion", "trading", "bribery", "conversation", "streetwise"]
     },
     "close": {
       "says": "You get in close",
+      "known": "Does it from close enough to touch",
       "least": 0.4,
       "guns": ["shotgun", "hurricane", "flamethrower"],
       "skills": ["melee_weapon", "brawling", "martial_arts"]
     },
     "unseen": {
       "says": "You go unseen",
+      "known": "Is gone before anybody looks up",
       "least": 0.25,
       "skills": ["stealth", "pick_lock", "electronics_security_tech"]
     },
     "blast": {
       "says": "You blow things up",
+      "known": "Blows things up",
       "least": 0.15,
       "guns": ["grenade", "rocket"],
       "skills": ["demolitions", "heavy_weapons"]

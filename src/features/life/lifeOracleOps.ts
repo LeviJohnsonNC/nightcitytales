@@ -59,6 +59,7 @@ export async function consultOracles(
     ties: bundle.ties,
     enemy: {
       feud: bundle.feud,
+      known: !!bundle.known,
       busy: bundle.campaign.phase === "job",
       foundAt: (key) =>
         people.find((p) => p.key === key)?.haunts.filter((at) => at !== home && getPlace(at)) ?? [],

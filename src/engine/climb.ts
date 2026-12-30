@@ -357,6 +357,13 @@ export function waysOf(rows: readonly ClimbRow[]): Way[] {
   // Something done once is not a way of doing things.
   return PLAY_WAYS.filter((w) => often(w) >= 0.4).sort((a, b) => often(b) - often(a));
 }
+/** The Rank from which people who have never met somebody know how they go about it. */
+export const KNOWN_RANK: number = data.known;
+/** What they are known for, in the third person, off what they really do. */
+export function knownFor(rank: number, rows: readonly ClimbRow[]): string | null {
+  const way = rank < data.known ? undefined : waysOf(rows)[0];
+  return way ? data.ways[way].known : null;
+}
 /** What the way they work says of somebody who has not done enough yet to tell. */
 export function waysAsMade(roleId: string | null, way: string | null): Way[] {
   const preset = presetsFor(roleId).find((p) => p.id === way);

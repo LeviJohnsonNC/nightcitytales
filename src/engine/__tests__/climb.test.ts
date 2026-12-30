@@ -11,6 +11,7 @@ import {
   countLines,
   dealsTo,
   handOf,
+  knownFor,
   isDue,
   ipAwardedEventData,
   markOf,
@@ -175,7 +176,7 @@ describe("the climb", () => {
     expect(climbOf(4, [award(20)]).due).toBe(5);
     expect(climbOf(4, [award(50), award(20)]).due).toBe(5);
     expect(climbOf(4, [award(50), award(30)]).due).toBe(6);
-    const long = Array.from({ length: 16 }, () => award(50));
+    const long = Array.from({ length: 13 }, () => award(50));
     expect(climbOf(4, long)).toMatchObject({ due: TOP_RANK, past: 1, next: { rank: 12 } });
   });
 
@@ -204,6 +205,13 @@ describe("how somebody goes about things", () => {
     expect(waysOf([fight(true, pal()), fight(true, pal())])).toContain("company");
     expect(waysOf([check("persuasion"), check("trading"), check("stealth")])[0]).toBe("talk");
     expect(waysOf([check("stealth"), check("stealth"), check("persuasion")])[0]).toBe("unseen");
+  });
+
+  it("is what people say they do from Rank 8, and nobody says anything before that", () => {
+    const rows = [fight(true), fight(true), shot("Assault rifle"), shot("Heavy pistol")];
+    expect(knownFor(7, rows)).toBeNull();
+    expect(knownFor(8, rows)).toMatch(/long way off/);
+    expect(knownFor(10, [])).toBeNull();
   });
 
   it("says nothing on one night's evidence, or on rolls that failed", () => {
