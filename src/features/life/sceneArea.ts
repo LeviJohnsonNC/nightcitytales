@@ -54,16 +54,21 @@ const groundNames: readonly [OutdoorSceneGround, RegExp][] = [
   ["lot", /^(?:parking lot|car park|junkyard|scrapyard|lot)\b/],
 ];
 
+/** Match the same position for a specific venue and the general ground. */
+export function sceneGroundWords(where: string, venueName: string): string {
+  return sceneAreaWords(where, venueName).replace(
+    /^(?:back |out |up |down )?(?:on |in |at |by |along |between |among )/,
+    "",
+  );
+}
+
 /** Only classify the position at the start of saved whereabouts. Looking at
  * an alley, or being by the door to it, does not put the player there. */
 export function confirmedSceneGround(
   where: string,
   venueName: string,
 ): OutdoorSceneGround | undefined {
-  const position = sceneAreaWords(where, venueName).replace(
-    /^(?:back |out |up |down )?(?:on |in |at |by |along |between |among )/,
-    "",
-  );
+  const position = sceneGroundWords(where, venueName);
   const venue = roomKey(venueName);
   if (
     /^(?:(?:just |right )?outside|out front|outside (?:building|venue|front entrance))$/.test(
@@ -108,7 +113,11 @@ export function matchSceneArea(
   declaredId?: string,
 ): SceneArea | undefined {
   const text = sceneAreaWords(where, venueName);
-  if (/^(?:outside|near|leaving|(?:door|doorway|entrance) (?:to|of))\b/.test(text))
+  if (
+    /^(?:(?:just |right |back )?outside|near|leaving|approaching|front of)\b/.test(text) ||
+    /^(?:by )?(?:door|doorway|entrance|threshold) (?:to|of)\b/.test(text) ||
+    /^(?:by|beside|next to) .+ (?:door|doorway|entrance|threshold)\b/.test(text)
+  )
     return undefined;
   const matches = areas.filter(({ name }) => {
     const named = roomKey(name);
@@ -120,7 +129,6 @@ export function matchSceneArea(
     const after = text.slice(roomKey(named.name).length).trimStart();
     if (/^(?:door|doorway|entrance|threshold|window|facing|seen|view)\b/.test(after))
       return undefined;
-    if (roomKey(named.name) === "front" && after.startsWith("of ")) return undefined;
   }
   // A known ID can still identify a spot described by a local landmark.
   const area =

@@ -144,6 +144,10 @@ describe("reading the GM's reply", () => {
       "outside the building",
       "at the stockroom door",
       "the entrance to the stockroom",
+      "by the stockroom door",
+      "in front of the stockroom",
+      "just outside the stockroom",
+      "approaching the stockroom",
     ]) {
       expect(
         (await answer({ where, area: "service" }, { ...here, job })).notes.view?.area,

@@ -608,8 +608,10 @@ describe("street, travel and hour illustrations", () => {
     const see = (place: string, where: string, minute = 660) =>
       roomScene(place, narration({ where }, 2, place), false, minute);
     expect(see("i1", "in the cemetery among the tents").artwork?.src).toContain("i1-day");
+    expect(see("i1", "back in the graveyard").artwork?.src).toContain("i1-day");
     expect(see("i1", "the park", 1320).artwork?.src).toContain("park-night");
     expect(see("i10", "on the dock").artwork?.src).toContain("i10-day");
+    expect(see("i10", "by the dock beside the crates").artwork?.src).toContain("i10-day");
     expect(see("i10", "on the waterfront").artwork?.src).toContain("waterfront-day");
     expect(see("l4", "inside the Underground")).toMatchObject({
       artwork: { src: "/images/life-jobs-v1/l4-night.webp" },
@@ -617,6 +619,10 @@ describe("street, travel and hour illustrations", () => {
     });
     expect(see("q4", "inside Seral Grove").viewCaption).toBe("Sheltered view");
     expect(see("l4", "inside the maintenance office").artwork?.src).not.toContain("l4-night");
+    expect(see("x6", "inside Doc Moss’s Greenhouse").artwork?.src).toContain("x6-day");
+    expect(see("x6", "inside the greenhouse", 1240).artwork?.src).toContain("x6-night");
+    expect(see("x5", "inside the mall").artwork?.src).toContain("x5-day");
+    expect(see("x5", "inside a storage office").artwork?.src).not.toContain("x5-day");
   });
 
   it("keeps a saved home photo off confirmed outdoor, arrival and named room views", () => {

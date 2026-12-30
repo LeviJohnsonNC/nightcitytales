@@ -1,6 +1,6 @@
 import { statSync } from "node:fs";
 import { expect, it } from "vitest";
-import { DISTRICTS, placeOpenGround, gmNotesEventData, type GmNotes } from "@/engine";
+import { DISTRICTS, STORIES, placeOpenGround, gmNotesEventData, type GmNotes } from "@/engine";
 import { generateJob } from "@/engine/missions/generator";
 import { sceneArt } from "@/features/chargen/art";
 import art from "../../../../docs/life-screen/life-jobs/catalog.json";
@@ -82,6 +82,28 @@ it("covers every room at all 14 generated retrieval sites, including plans revea
   }
   expect(sites.size).toBe(14);
   expect(added.size).toBe(34);
+});
+
+it("matches authored story rooms to their conditions or labels the wider location", () => {
+  for (const story of STORIES) {
+    for (const { placeKey, room } of story.spots) {
+      if (!room) continue;
+      const slot = `life.room.${room.kind}.${room.light}.${room.state}`;
+      const exact = sceneArt(slot, room.name).src;
+      const saved = savedView(placeKey, { where: room.name, room, view: { at: placeKey, room } });
+      for (const minute of [660, 1320]) {
+        const scene = roomScene(placeKey, saved, false, minute);
+        expect(scene.title).toBe(room.name);
+        expect(scene.artwork?.src).toBeTruthy();
+        if (exact) {
+          expect(scene.artwork?.src).toBe(exact);
+          expect(scene.viewCaption).toBe("Room illustration");
+        } else {
+          expect(scene.viewCaption).toMatch(/^View of /);
+        }
+      }
+    }
+  }
 });
 
 it("uses the actual ground and clock at all 42 authored outdoor locations", () => {

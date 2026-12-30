@@ -14,7 +14,7 @@ import {
   isOutdoorSceneArea,
   reportsIndoors,
   savedPilotArea,
-  sceneAreaWords,
+  sceneGroundWords,
   type OutdoorSceneGround,
   type SceneArea,
 } from "./sceneArea";
@@ -41,13 +41,21 @@ export function reportedWhereabouts(
   const ground = confirmedSceneGround(notes.where, venue);
   const open = placeOpenGround(key);
   if (open) {
-    const position = sceneAreaWords(notes.where, venue);
+    const position = sceneGroundWords(notes.where, venue);
     // The Boneyard is a camp in a cemetery. The Slammer's dock is for
-    // loading, well away from the sea. A named shelter can itself be indoors.
+    // loading, well away from the sea.
     if (
       (key === "i1" && ground === "park" && /^(?:cemetery|graveyard)\b/.test(position)) ||
-      (key === "i10" && position === "dock") ||
-      (open.hour && !position && reportsIndoors(notes.where, venue))
+      (key === "i10" && ground === "waterfront" && /^dock\b/.test(position))
+    )
+      return { ground: open.at };
+    // The shelter, open-roof mall and collapsed greenhouse are themselves
+    // the pictured spaces. A distinct office inside still takes precedence.
+    if (
+      reportsIndoors(notes.where, venue) &&
+      ((open.hour && !position) ||
+        (key === "x5" && (!position || position === "mall")) ||
+        (key === "x6" && (!position || position === "greenhouse")))
     )
       return { ground: open.at };
   }
