@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { sighted } from "../models/sight";
 import { gripUp, type Bones } from "@/features/play/people/bones";
 import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
 import { dot, len, sub, at, unit, along, mix, type Frame } from "@/features/play/people/frames";
@@ -299,6 +300,61 @@ describe("visible grips", () => {
       expect(body.fingers?.every((n) => n > 0)).toBe(true);
       expect(body.bones.handR.o[2]).toBeLessThan(1.05);
     }
+  });
+  it("fits a cheek and a visor to the same shot without changing its frame", () => {
+    for (const kind of ["rifle", "shotgun", "sniper", "rail", "launcher", "smg"] as const)
+      for (const woman of [false, true])
+        for (const mode of ["aim", "lowAim"] as const) {
+          const body = actor(kind, "runner", woman);
+          body.quiet = true;
+          body.mode = mode;
+          body.brace = 1;
+          body.settle();
+          const part = "held-" + kind;
+          expect(body.sight).toBe(1);
+          const original = body.bones;
+          const bare = fit(body).bones;
+          const armed = supporting(original, part, false, body.sight).bones;
+          const lean = sighted(armed, part, body.sight, false);
+          const visor = sighted(armed, part, body.sight, true);
+          check(original, lean);
+          expect(lean.grip).toBe(original.grip);
+          expect(lean.foreR.o[2]).toBeLessThan(bare.foreR.o[2] - 0.018);
+          expect(dot(lean.handR.y, lean.foreR.y), kind).toBeGreaterThan(0.17);
+          // The first finger stays by the trigger as the elbow drops.
+          const knuckle = (p: Bones) => at(p.handR, [0, 0.075, 0]);
+          expect(len(sub(knuckle(lean), knuckle(bare)))).toBeLessThan(0.008);
+          if (kind !== "smg") {
+            const clearance = (b: Bones) => -dot(sub(b.head.o, b.grip.o), b.grip.x);
+            expect(clearance(lean)).toBeGreaterThan(0.087);
+            expect(clearance(visor)).toBeGreaterThanOrEqual(clearance(lean));
+            expect(visor.head.o[2]).toBeGreaterThanOrEqual(lean.head.o[2]);
+            if (kind === "rifle") {
+              expect(clearance(lean)).toBeLessThan(clearance(visor) - 0.02);
+              expect(lean.head.o[2]).toBeLessThan(original.head.o[2] - 0.01);
+            }
+            expect(len(lean.head.x)).toBeCloseTo(len(original.head.x), 8);
+            expect(lean.head.y).toBe(original.head.y);
+          }
+          expect(sighted(bare, part, 0, false)).toBe(bare);
+        }
+  });
+  it("eases off the stock for movement, cover and a shield", () => {
+    const body = actor("rifle");
+    body.update(100);
+    expect(body.sight).toBeCloseTo(1);
+    body.mode = "hunker";
+    body.update(50);
+    expect(body.sight).toBeGreaterThan(0);
+    expect(body.sight).toBeLessThan(1);
+    body.settle();
+    expect(body.sight).toBe(0);
+    body.mode = "aim";
+    body.pace = 4;
+    body.settle();
+    expect(body.sight).toBe(0);
+    const shield = actor("smg", "shield");
+    expect(shield.sight).toBe(0);
   });
   it("braces the two-handled pieces but keeps a knife in one hand", () => {
     for (const kind of ["gatling", "flame", "sword", "club", "knife", "bow"] as const) {

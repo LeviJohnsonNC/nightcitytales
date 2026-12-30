@@ -124,9 +124,10 @@ export function gripFingers(part: string, fit: Fitting, out: Float32Array) {
 /** Match both palms to their own contact in the prop's frame. Leave the
  * combat pose, grip frame and trajectory intact. A reaching hand blends
  * out of the support, so a shield, reload or free arm can move away. */
-export function supporting(bones: Bones, part: string, shielded = false): Fitting {
+export function supporting(bones: Bones, part: string, shielded = false, sight = 0): Fitting {
   const grip = bones.grip;
   const { x, y, z } = grip;
+  const shouldered = !shielded && cradle[part] ? Math.max(0, Math.min(1, sight)) : 0;
   const sidearm = part === "held-heavyPistol" || part === "held-pistol" || part === "held-zap";
   const wrap = (right: boolean, target: V, dir: V, out: V, ahead: V) => {
     const [arm, fore, hand] = right
@@ -154,7 +155,11 @@ export function supporting(bones: Bones, part: string, shielded = false): Fittin
       len(pole) < 0.9
     )
       return [arm, fore, hand, 0] as const;
-    const { joint, end, side } = bend(arm.o, o, first, last, pole);
+    // Once the stock is in the shoulder, bring the shooting elbow
+    // down under the sleeve. Keep the trigger hand and barrel fixed.
+    const elbow =
+      right && shouldered ? mix(pole, unit(sub(mul(x, 0.56), z)), shouldered * hold * 0.76) : pole;
+    const { joint, end, side } = bend(arm.o, o, first, last, elbow);
     const up = add(mul(out, Math.sin(0.39)), mul(ahead, -Math.cos(0.39)));
     const palm = along(end, mix(hand.y, dir, hold), mix(hand.z, up, hold));
     return [
@@ -218,11 +223,14 @@ export function supporting(bones: Bones, part: string, shielded = false): Fittin
   }
   // Index at the trigger guard. The other fingers descend along the rake
   // of the handle. Coordinates are local to the original grip, in metres.
-  const rake = -0.243;
+  // Pivot the wrist around the index knuckle as the stock lifts.
+  // The trigger stays put while the wrist sinks under the grip.
+  const pivot = shouldered * (part === "held-smg" ? 0.469 : 0.344);
+  const rake = -0.243 + pivot;
   const drop = part === "held-rail" ? 0.022 : part === "held-launcher" ? 0.014 : 0;
   const [armR, foreR, handR, r] = wrap(
     true,
-    [0.031, -0.092, -0.013 - drop],
+    [0.031, -0.092, -0.013 - drop - 0.075 * pivot],
     add(y, mul(z, rake)),
     x,
     add(z, mul(y, -rake)),

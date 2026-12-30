@@ -1,3 +1,4 @@
+import { sighted } from "./sight";
 import { mountFrame } from "../mounts";
 import { remainingBodySp } from "@/engine/skirmish/enlist";
 import { BONES, type Bones } from "@/features/play/people/bones";
@@ -275,11 +276,15 @@ export class Models {
             bones,
             held.part,
             who.parts.some((p) => p.part === "held-shield"),
+            who.sight,
           )
         : undefined;
     const pose =
-      fitting?.bones ??
-      (fingers && !who.clenched && !held ? restingWrists(bones, who.pocket) : bones);
+      fitting && held
+        ? sighted(fitting.bones, held.part, who.sight ?? 0, outfit.visor || !!outfit.headFit[2])
+        : fingers && !who.clenched && !held
+          ? restingWrists(bones, who.pocket)
+          : bones;
     transforms(this.skin, bind, pose, heading);
     gl.useProgram(program);
     gl.uniform1i(u("rigid"), 0);

@@ -31,3 +31,8 @@
 - Walking saved at `c2ccb8f6`. Reworked ready guards and the unarmed stand-down, including two-handed sidearms, rotary and blade grips, heavy carry, bow, claws and boxing. The target for a resting grip follows the jacket through a turn. The head counters that turn. Attack, aim, shield and hit clips remain intact.
 - The first animated sweep found the stock crossing a sleeve during a glance. The next covered 171,200 samples of 214 unshielded variants across 15 weapon grips and bare hands. Minimum rifle clearance in that sampled check was 12 mm. Adjusted tight elbow positions for the sword and bare-handed guard after that sweep.
 - The previous grip test relied on the old, fully extended arm. Kept that low pose as a separate regression case, also checking support and elbow bend on the raised carry. Skirmish, likeness and home passed 920 tests, plus typecheck and targeted lint. Next, running, cover, live close-ups, gesture review and final gates. No blockers.
+
+## 2026-12-30 01:08 UTC
+
+- Guards saved at `6bc868a5`. The aim spring now brings the fitted cheek towards the stock with separate scope, launcher and visor clearances. The trigger wrist pivots around the first knuckle while the elbow tucks. The action, recoil skeleton, muzzle, camera and hit coordinates keep their original frames.
+- Checked local fight inserts on Koa and Ember, four study looks across eight weapon types, standing and half-cover, including helmets and close finger views. All 34 grip and physical tests, targeted lint and typecheck passed. A 60 Hz sprint probe caught elbow flips in lowered runs. Next, address the sprint and cover, then inspect the remaining gestures and rerun the full gates.

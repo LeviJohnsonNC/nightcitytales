@@ -137,6 +137,9 @@ export class Body {
   sleeping = false;
   private lived = 0;
   fingers: Float32Array | undefined;
+  get sight() {
+    return this.rag ? 0 : this.now[AT.sight]!;
+  }
   get pocket() {
     return this.now[AT.pocket]!;
   }
@@ -650,6 +653,9 @@ export class Body {
       }
       if (!this.quiet) this.breathe(row);
       if (guard) carryGuard(row, guard);
+      if (!this.as && !this.behind && (this.mode === "aim" || this.mode === "lowAim")) {
+        row[AT.sight] = 1;
+      }
       if (this.brace && !this.behind && (this.mode === "aim" || this.mode === "lowAim")) {
         const stock = holdIt(this.kind) === "long";
         // Draw the stock into the shoulder and meet it with the cheek.

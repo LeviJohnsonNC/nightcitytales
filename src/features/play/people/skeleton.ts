@@ -42,6 +42,8 @@ export type Pose = {
   palms?: boolean;
   /** Signed contact of a free hand with the pocket, right positive. */
   pocket?: number;
+  /** Contact with a shouldered sight, blended by the pose springs. */
+  sight?: number;
   /** Which way whatever is in the right hand points. */
   aim?: V;
   /** Held in both hands, or on the way there, and how far along it the other one is. */
