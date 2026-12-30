@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { modelFile } from "../models/library";
 import { opponents } from "@/features/play/people/opponents";
 import { buildForce, FORCES, FORCE_SIZES } from "@/engine/threats";
 import { findNpc } from "@/features/cast/npcDirectory";
@@ -56,6 +57,31 @@ function namesIn(tier: string) {
   return namesByTier.get(tier)!;
 }
 describe("the models packed for Studio", () => {
+  it("shares the body while two renderers start, then releases it and retries failures", async () => {
+    vi.useFakeTimers();
+    const fetchModel = vi
+      .fn(async () => new Response(bytes("board")))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchModel);
+    try {
+      await expect(modelFile("board")).rejects.toThrow("Missing character surfaces");
+      const first = modelFile("board");
+      expect(modelFile("board")).toBe(first);
+      const body = await first;
+      vi.advanceTimersByTime(300);
+      expect((await modelFile("board")) === body).toBe(true);
+      expect(fetchModel).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(1000);
+      // Compare identity, not all ten million bytes of the two buffers.
+      expect((await modelFile("board")) === body).toBe(false);
+      expect(fetchModel).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.runOnlyPendingTimers();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps the high resolution materials in portrait and the focal surfaces in phone inserts", () => {
     for (const name of ROOM_SHEETS) {
       expect(compactSheet(name, "room", 1024)).toBe(true);

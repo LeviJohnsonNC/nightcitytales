@@ -16,7 +16,22 @@ export const sheets = {
   whiskersMap: "whiskers",
 } as const;
 
-async function file(name: string) {
+// The badge and the board can ask for the same 10 MB of unpacked body
+// data a shader compilation apart. Share that read-only model just through
+// startup. Each GL context still owns its buffers. Never cache a failure.
+let sharedBody: Promise<Model> | undefined;
+export function modelFile(name: string) {
+  if (name !== "board") return readFile(name);
+  if (sharedBody) return sharedBody;
+  sharedBody = readFile(name);
+  const release = () => {
+    sharedBody = undefined;
+  };
+  void sharedBody.then(() => setTimeout(release, 1000), release);
+  return sharedBody;
+}
+
+async function readFile(name: string) {
   // The shared body, each fitted lip line, hair and clothing all use
   // the new vertex channels. Keep the whole rig together on a cached visit.
   const rig = isMachine(name)
@@ -287,7 +302,7 @@ class Library {
     for (const id of packs) {
       jobs.push(
         this.once(id + ".bin", async () => {
-          const shape = await file(id);
+          const shape = await modelFile(id);
           if (this.gl.isContextLost()) throw Error("Character context lost");
           if (this.light.kind === "portrait" && needsEquipment(shape.vertices))
             this.include("mixed");

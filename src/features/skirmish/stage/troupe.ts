@@ -41,7 +41,7 @@ import { GATLING_AXIS, type Mode } from "../figures/moves";
 import type { Solid } from "../figures/ragdoll";
 import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
-import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
+import { KEY, Studio, type Dressed, type SheetBudget, type Sitter } from "../figures/studio";
 import {
   charging,
   duelAngle,
@@ -52,6 +52,9 @@ import {
 } from "./closeUp";
 import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
 import { unit, type Effects } from "./effects";
+import type { PlanView } from "./planning";
+
+type Idle = { at: number; plan: PlanView | null; x: number; y: number };
 
 export type Actor = {
   id: string;
@@ -182,16 +185,21 @@ export class Troupe {
       throw error;
     }
     if (this.closed) studio.dispose();
-    else this.studio = studio;
+    else {
+      this.studio = studio;
+      studio.canvas.addEventListener("webglcontextlost", this.forgetPicture);
+      studio.canvas.addEventListener("webglcontextrestored", this.forgetPicture);
+    }
   }
   begin(board: StageBoard) {
+    this.forgetPicture();
     this.board = board;
   }
 
   // One request from the selected target. Only borrow the stage between
   // frames, when neither the shot insert nor the board needs its pixels.
   private target: { id: string; canvas: HTMLCanvasElement } | null = null;
-  private readonly photos = new WeakMap<Actor, { turned: boolean; photo: HTMLCanvasElement }>();
+  private photos = new WeakMap<Actor, { turned: boolean; photo: HTMLCanvasElement }>();
   poseForTarget(id: string, canvas: HTMLCanvasElement) {
     const request = { id, canvas };
     this.target = request;
@@ -230,6 +238,7 @@ export class Troupe {
   }
 
   dispose() {
+    this.forgetPicture();
     this.target = null;
     this.closed = true;
     this.glass?.remove();
@@ -239,6 +248,7 @@ export class Troupe {
   }
 
   enter(f: Fighter, at?: Point): Actor {
+    this.forgetPicture();
     const part = this.cast(f, this.told().who);
     const { body } = figureOf(part.look, null);
     const { manner, look } = part;
@@ -658,6 +668,18 @@ export class Troupe {
       effects.spurt(at, { x: (on.x - x) * 5, y: (on.y - y) * 5, z: (on.z - at.z) * 5 }, much, ms);
     }
   }
+  private idle:
+    | (Idle & {
+        state: Skirmish;
+        lean: boolean;
+        density: number;
+        people: Record<string, StagePerson>;
+        metre: number;
+      })
+    | null = null;
+  readonly forgetPicture = () => {
+    this.idle = null;
+  };
   /** Draw everybody, and say where each of them is. */
   picture(
     now: number,
@@ -665,6 +687,8 @@ export class Troupe {
       zoom: number;
       seen: number;
       lean: boolean;
+      idle?: Idle | undefined;
+      sheetBudget?: SheetBudget | undefined;
       perMetre: number;
       inside: (p: Point) => boolean;
     },
@@ -679,6 +703,37 @@ export class Troupe {
       composedUnitMetrics(this.room, camera.zoom).top / (SCENE_PERSON_HEIGHT * camera.perMetre);
     const metre = Math.min(420, camera.seen * ratio * grown);
     this.ghosts = this.ghosts.filter((g) => now - g.born < LINGER);
+    // The board already has the texture. Keep its matching cutouts and scale
+    // for about 1/30 s at most, and always redraw after leaving this state.
+    const previous = this.idle;
+    this.idle = null;
+    const idle =
+      camera.idle &&
+      !insert &&
+      !this.target &&
+      !this.ghosts.length &&
+      !this.trail.length &&
+      !this.props.has("drone") &&
+      !studio?.canvas.parentElement &&
+      !Array.from(this.actors.values()).some(
+        (actor) => actor.busy || actor.thing || actor.pieces.length,
+      )
+        ? camera.idle
+        : null;
+    if (
+      idle &&
+      previous &&
+      idle.at - previous.at < 31 &&
+      previous.state === this.told() &&
+      previous.plan === idle.plan &&
+      previous.x === idle.x &&
+      previous.y === idle.y &&
+      previous.lean === camera.lean &&
+      previous.density === metre
+    ) {
+      this.idle = previous;
+      return { people: previous.people, sheet: null, metre: previous.metre };
+    }
     const sitters: Sitter[] = [];
     const shades = new Map<string, number>();
     const light = (at: Point): StageLight =>
@@ -883,10 +938,24 @@ export class Troupe {
     const patches = studio.draw(
       sitters.filter((s) => camera.inside(whose(s.id).at)),
       metre,
+      camera.sheetBudget,
     );
     for (const [id, patch] of patches)
       if (people[id]) people[id].patch = patch;
       else whose(id).shade = { patch, alpha: shades.get(id.slice(0, -6))! };
-    return { people, sheet: studio.canvas, metre: metre * studio.scale };
+    // The first board is already drawn. Upgrade subsequent target pictures
+    // between shots without invalidating a card the player is reading.
+    if (studio.streamDetails()) this.photos = new WeakMap();
+    const scale = metre * studio.scale;
+    if (idle)
+      this.idle = {
+        ...idle,
+        state: this.told(),
+        lean: camera.lean,
+        density: metre,
+        people,
+        metre: scale,
+      };
+    return { people, sheet: studio.canvas, metre: scale };
   }
 }

@@ -4,7 +4,8 @@ import { act, plans, startSkirmish, type Skirmish } from "@/engine/skirmish";
 import { lookAt } from "../skirmishModel";
 import { SkirmishSound } from "../sound/skirmishSound";
 import { Director } from "../stage/director";
-import { FrameBudget } from "../stage/frameBudget";
+import { FrameBudget, foregroundTime, motionSteps } from "../stage/frameBudget";
+import { smallScreen } from "@/lib/sceneGraphics";
 import { meleeRisk } from "../stage/planning";
 
 vi.mock("@/assets/neon-storm-front.mp3.asset.json", () => ({ default: { url: "music.mp3" } }));
@@ -35,7 +36,8 @@ function scene(calm = false) {
     () => calm,
   );
   let now = performance.now();
-  const tick = (ms = 1000 / 60, width = 390) => d.frame((now += ms), { width, height: 844 });
+  const tick = (ms = 1000 / 60, width = 390, ratio = 1) =>
+    d.frame((now += ms), { width, height: 844 }, ratio);
   tick();
   d.hudHeight(220);
   d.rest(0);
@@ -43,6 +45,42 @@ function scene(calm = false) {
 }
 
 describe("reading the room", () => {
+  it("holds only the matching idle sheet, never a new selection, aim, pan or shot", async () => {
+    const { state, d, rng, tick } = scene();
+    const canvas = {};
+    let paints = 0;
+    const draw = () => new Map([["you", { x: ++paints }]]);
+    const studio = { canvas, draw, scale: 0.8, tip: () => 0.4, streamDetails: () => false };
+    Reflect.set(d.troupe, "studio", studio);
+    const first = tick();
+    expect(first.sheet).toBe(canvas);
+    studio.scale = 0.7;
+    const held = tick();
+    expect(held.sheet).toBeNull();
+    expect(held.people).toBe(first.people);
+    expect(held.metre).toBe(first.metre);
+    expect(paints).toBe(1);
+    expect(tick().people["you"]?.patch?.x).toBe(2);
+    d.show(floor(state));
+    expect(tick().sheet).toBe(canvas);
+    d.resetClock();
+    expect(tick().sheet).toBe(canvas);
+    expect(tick(16, 390, 2).sheet).toBe(canvas);
+    expect(tick(16, 400, 2).sheet).toBe(canvas);
+    expect(tick(33).sheet).toBe(canvas);
+    d.aim("foe_1");
+    for (let i = 0; i < 40; i++) expect(tick().sheet).toBe(canvas);
+    d.aim(null);
+    d.camera.pan(42, 0);
+    expect(tick().sheet).toBe(canvas);
+    expect(tick().sheet).toBe(canvas);
+    const shot = act(state, { kind: "shoot", targetId: "foe_1" }, rng);
+    const story = d.play(shot.events, shot.state);
+    for (let i = 0; d.busy && i < 200; i++) expect(tick().sheet).toBe(canvas);
+    expect(d.busy).toBe(false);
+    await story;
+    expect(d.told).toEqual(shot.state);
+  });
   it("reserves the blade warning for an actual attack on you", () => {
     const { state } = scene();
     const attacks = plans(state).filter(meleeRisk);
@@ -124,6 +162,7 @@ describe("reading the room", () => {
   it.each([
     [390, 16, false],
     [1440, 60, false],
+    [390, 116, false],
     [390, 16, true],
   ] as const)(
     "shows the result beside the target at %i px, %i ms, calm %s",
@@ -192,6 +231,62 @@ describe("reading the room", () => {
 });
 
 describe("rendering under load", () => {
+  it("bounds catch-up, splits long frames and ignores suspended time", () => {
+    expect(foregroundTime(-3)).toBe(0);
+    expect(foregroundTime(116)).toBe(116);
+    expect(foregroundTime(420)).toBe(120);
+    expect(foregroundTime(2000)).toBe(0);
+    for (const ms of [0, 16, 33, 50, 60, 116, 120]) {
+      const steps = motionSteps(ms);
+      expect(ms / steps).toBeLessThanOrEqual(50);
+      expect(steps).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("keeps the same phone budget in landscape and needs headroom to recover", () => {
+    const budget = new FrameBudget();
+    for (const [width, height] of [
+      [390, 844],
+      [844, 390],
+    ] as const)
+      expect(smallScreen({ width, height })).toBe(true);
+    expect(smallScreen({ width: 1440, height: 700 })).toBe(false);
+    for (let i = 0; i < 7; i++) expect(budget.sample(38, true)).toBe(false);
+    expect(budget.sample(38, true)).toBe(true);
+    for (let i = 0; i < 100; i++) expect(budget.sample(33, true)).toBe(true);
+    for (let i = 0; i < 89; i++) expect(budget.sample(22, true)).toBe(true);
+    expect(budget.sample(22, true)).toBe(false);
+  });
+
+  it("respects manual selections immediately and starts Auto with a fresh budget", () => {
+    const budget = new FrameBudget();
+    for (let i = 0; i < 100; i++) expect(budget.sample(16, true, "performance")).toBe(true);
+    for (let i = 0; i < 100; i++) expect(budget.sample(58, true, "quality")).toBe(false);
+    expect(budget.sample(58, true, "auto")).toBe(false);
+  });
+
+  it.each([false, true])(
+    "returns control after one shot at 116 ms intervals, hurry %s",
+    async (hurry) => {
+      const { state, rng, d, tick } = scene();
+      const shot = act(state, { kind: "shoot", targetId: "foe_1" }, rng);
+      d.aim("foe_1");
+      const story = d.play(shot.events, shot.state);
+      d.hurried = hurry;
+      tick(5000);
+      expect(d.busy).toBe(true);
+      let frames = 0;
+      while (d.busy && frames < 40) {
+        tick(116);
+        frames++;
+      }
+      expect(d.busy).toBe(false);
+      await story;
+      expect(d.told).toEqual(shot.state);
+      expect(frames * 116).toBeLessThan(hurry ? 800 : 1750);
+    },
+  );
+
   it("ignores isolated stalls and long gaps, and waits for a sustained recovery", () => {
     const b = new FrameBudget();
     expect(b.sample(300, false)).toBe(false);

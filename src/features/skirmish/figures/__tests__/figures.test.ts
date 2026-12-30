@@ -9,7 +9,7 @@ import { PLACE, readMesh } from "@/features/play/people/meshFile";
 import { MADE } from "@/features/play/people/peopleSheet";
 import { wardrobeOf } from "../../skirmishCast";
 import { Body } from "../body";
-import { nextSheetHeight } from "../studio";
+import { fitSheet, nextSheetHeight } from "../studio";
 import { Flying } from "../flying";
 import { changeHands } from "../handling";
 import * as moves from "../moves";
@@ -94,6 +94,51 @@ describe("something flying", () => {
 });
 
 describe("fitting moving figures on the combat sheet", () => {
+  it("fits short shadows between tall rows without reassigning their cutouts", () => {
+    const previous = { width: 512, height: 512 };
+    const patches = Array.from({ length: 8 }, (_, i) => [
+      { width: 54, height: 22 + i },
+      { width: 100 + i, height: 182 + i },
+    ]).flat();
+    const fit = fitSheet(patches, previous, "phone");
+    expect(fit).toMatchObject({ ...previous, scale: 1 });
+    expect(fit.spots.map(({ width, height }) => [width, height])).toEqual(
+      patches.map(({ width, height }) => [width + 2, height + 2]),
+    );
+    expect(fit.spots[0]!.y).toBeGreaterThan(fit.spots[1]!.y);
+  });
+  it.each(["phone", "compact"] as const)(
+    "bounds an enlarged sheet on %s and keeps every patch inside with a gutter",
+    (budget) => {
+      const big = { width: 2048, height: 1024 };
+      const group = Array.from({ length: 12 }, (_, i) => ({
+        width: i % 2 ? 206 + i * 5 : 89 + i * 2,
+        height: i % 2 ? 395 + i * 9 : 70,
+      }));
+      for (const sizes of [group, [{ width: 1400, height: 45 }], [...group, ...group]]) {
+        const fit = fitSheet(sizes, big, budget);
+        expect(fit.width).toBeLessThanOrEqual(1024);
+        expect(fit.height).toBeLessThanOrEqual(budget === "compact" ? 640 : 768);
+        expect(fit.scale).toBeGreaterThan(0);
+        expect(fit.scale).toBeLessThan(1);
+        expect(fit.spots).toHaveLength(sizes.length);
+        for (const [i, a] of fit.spots.entries()) {
+          expect(a.x + a.width).toBeLessThanOrEqual(fit.width);
+          expect(a.y + a.height).toBeLessThanOrEqual(fit.height);
+          expect(a.width).toBe(Math.ceil(sizes[i]!.width * fit.scale) + 2);
+          expect(a.height).toBe(Math.ceil(sizes[i]!.height * fit.scale) + 2);
+          for (const b of fit.spots.slice(i + 1))
+            expect(
+              a.x + a.width < b.x ||
+                b.x + b.width < a.x ||
+                a.y + a.height < b.y ||
+                b.y + b.height < a.y,
+            ).toBe(true);
+        }
+      }
+      expect(fitSheet(group, big)).toMatchObject({ ...big, scale: 1 });
+    },
+  );
   it("allows for a raised boot or elbow without doubling the upload", () => {
     expect(nextSheetHeight(512, 516)).toBe(640);
     expect(nextSheetHeight(512, 721)).toBe(1024);

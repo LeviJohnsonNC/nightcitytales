@@ -8,6 +8,11 @@ addictive". Asked which part of The Sims they love most: decorating. No hunger o
 Use the shield button to [inspect equipment](player-equipment.md). The figure wears the same
 gear as in combat, with weapons secured so their hands are free.
 
+The gauge next to sound opens [Graphics](mobile-performance/REVIEW.md). Auto uses
+smaller lighting layers while the room turns on a phone, then brings back the detail.
+Performance keeps those layers smaller. Quality keeps the full lighting budget.
+Changing this setting also changes combat on this device.
+
 Four steps, each on the owner's word:
 
 1. **The test home.** One container at `/test-home`, play money, no account. Played and liked.

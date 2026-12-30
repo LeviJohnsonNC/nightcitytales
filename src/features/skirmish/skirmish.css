@@ -2589,7 +2589,7 @@ b.sk-own {
   background: var(--sk-panel);
 }
 @media (max-width: 510px) {
-  .sk-corner:has(.sk-map) {
+  .sk-corner {
     gap: 4px;
     right: max(8px, env(safe-area-inset-right));
   }
@@ -2605,18 +2605,22 @@ b.sk-own {
     height: 19px;
   }
 }
-@media (max-width: 374px) {
-  .sk-screen:has(.sk-map) .sk-top {
+@media (max-width: 410px) {
+  .sk-corner .sk-leave {
+    padding-inline: 7px;
+  }
+  .sk-top {
     left: max(6px, env(safe-area-inset-left));
   }
-  .sk-screen:has(.sk-map) .sk-round {
-    gap: 6px;
+  .sk-round {
+    flex-direction: column;
+    gap: 0;
     padding-inline: 6px;
   }
 }
 @media (max-width: 900px) and (max-height: 520px) {
   .sk-screen:has(.sk-map) .sk-boss {
-    right: 206px;
+    right: 250px;
   }
 }
 

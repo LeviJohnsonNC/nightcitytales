@@ -1,0 +1,13 @@
+scene,order,build,open_ms,first_1500_max_ms,muted_effect_requests,preparation_max_ms,turn_p95_ms,close_turn_p95_ms,day_change_p95_ms,full_run_max_ms,full_run_over_100_ms_count
+Corporate,1,base,854,58,12,159,18,17,21,159,1
+Corporate,2,auto,873,61,0,23,19,18,30,61,0
+Corporate,3,auto,875,165,0,20,20,17,27,165,1
+Corporate,4,base,854,99,12,143,21,15,19,143,1
+Corporate,5,base,866,58,12,145,31,17,20,145,1
+Corporate,6,auto,868,161,0,19,26,18,19,161,1
+Studio,1,base,772,44,12,173,19,16,20,175,2
+Studio,2,auto,767,45,0,30,18,19,17,45,0
+Studio,3,auto,802,47,0,22,16,17,20,181,1
+Studio,4,base,778,45,12,154,17,16,18,161,2
+Studio,5,base,820,48,12,157,17,17,18,165,2
+Studio,6,auto,809,48,0,20,18,18,20,159,1

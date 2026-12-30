@@ -119,12 +119,13 @@ export type Fur = {
 export type Coat = { mesh: Mesh; bones: Uint8Array; weights: Float32Array; rest: ArrayBuffer };
 
 /** Its skin, wherever the lumps have one, in squares about `cell` across. */
-export function grown(
+export async function grown(
   lumps: Lumps,
   box: readonly [V3, V3],
   cell: number,
   fur: (at: V3, out: V3, bone: BoneName) => Fur,
-): Coat {
+  pause?: () => Promise<void>,
+): Promise<Coat> {
   const [lo, hi] = box;
   const n = [0, 1, 2].map((i) => Math.ceil((hi[i as 0] - lo[i as 0]) / cell) + 1) as [
     number,
@@ -143,7 +144,8 @@ export function grown(
     lo[1] + (j + B / 2) * cell,
     lo[2] + (k + B / 2) * cell,
   ];
-  for (let k = 0; k < nz; k += B)
+  for (let k = 0; k < nz; k += B) {
+    if (pause) await pause();
     for (let j = 0; j < ny; j += B)
       for (let i = 0; i < nx; i += B) {
         const mid = middle(i, j, k);
@@ -157,6 +159,7 @@ export function grown(
                 ? m
                 : some.far(lo[0] + a * cell, lo[1] + b * cell, lo[2] + c * cell);
       }
+  }
   const at = new Int32Array(nx * ny * nz).fill(-1);
   const points: V3[] = [];
   const by: Lumps[] = [];
@@ -168,7 +171,8 @@ export function grown(
     if (!some) blocks.set(key, (some = lumps.near(...middle(a, b, c), half)));
     return some;
   };
-  for (let k = 0; k < nz - 1; k++)
+  for (let k = 0; k < nz - 1; k++) {
+    if (pause) await pause();
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
         const v: number[] = [];
@@ -204,13 +208,15 @@ export function grown(
         points.push(p);
         by.push(some);
       }
+  }
   const tris: number[] = [];
   const quad = (a: number, b: number, c: number, e: number, flip: boolean) => {
     if (Math.min(a, b, c, e) < 0) return;
     if (flip) tris.push(a, c, b, a, e, c);
     else tris.push(a, b, c, a, c, e);
   };
-  for (let k = 1; k < nz - 1; k++)
+  for (let k = 1; k < nz - 1; k++) {
+    if (pause) await pause();
     for (let j = 1; j < ny - 1; j++)
       for (let i = 1; i < nx - 1; i++) {
         const here = d[id(i, j, k)]! < 0;
@@ -222,10 +228,12 @@ export function grown(
         if (here !== d[id(i, j, k + 1)]! < 0)
           quad(g(1, 1, 0), g(0, 1, 0), g(0, 0, 0), g(1, 0, 0), !here);
       }
+  }
   const data = new ArrayBuffer(points.length * STRIDE);
   const [f, s, u] = [new Float32Array(data), new Int8Array(data), new Uint8Array(data)];
   const coat = empty(points.length);
-  points.forEach((p, i) => {
+  for (const [i, p] of points.entries()) {
+    if (pause && i % 256 === 0) await pause();
     const o = by[i]!.out(...p);
     const w = by[i]!.weights(...p);
     bind(coat, i, w);
@@ -239,7 +247,7 @@ export function grown(
     u[i * STRIDE + 28] = byte((skin.metal ?? 0) * 255);
     u[i * STRIDE + 29] = byte(((skin.glow ?? 0) / 8) * 255);
     u[i * STRIDE + 30] = 255;
-  });
+  }
   return {
     ...coat,
     mesh: { data, index: Uint32Array.from(tris), corners: points.length },

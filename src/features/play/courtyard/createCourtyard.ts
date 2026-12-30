@@ -296,7 +296,9 @@ export function createCourtyard(
     /** Put everybody where whoever is running the board says. */
     private follow(stage: Stage) {
       const size = { width: host.clientWidth, height: host.clientHeight };
+      const compact = staged?.compact;
       staged = stage.frame(performance.now(), size, pixelRatio);
+      if (!!staged.compact !== !!compact) resize();
       paintCover(this, staged.cover);
       point(size, staged.camera);
       const { sheet, metre } = staged;
@@ -514,7 +516,7 @@ export function createCourtyard(
       texture &&
       (texture.source[0]!.width !== sheet.width || texture.source[0]!.height !== sheet.height)
     ) {
-      // It only ever grows, and hardly ever.
+      // Growth or a smaller graphics budget can change the backing size.
       for (const thing of things.values()) thing.destroy();
       things.clear();
       for (const unit of units.values()) unit.container.destroy();
@@ -827,7 +829,7 @@ export function createCourtyard(
   function resize() {
     if (disposed || !ready || model.paused || !host.clientWidth || !host.clientHeight) return;
     const { clientWidth: w, clientHeight: h } = host;
-    pixelRatio = scenicPixelRatio(w, h, window.devicePixelRatio);
+    pixelRatio = scenicPixelRatio(w, h, window.devicePixelRatio, staged?.compact);
     const width = Math.round(w * pixelRatio);
     const height = Math.round(h * pixelRatio);
     if (game.scale.width !== width || game.scale.height !== height) {
@@ -867,6 +869,8 @@ export function createCourtyard(
   observer.observe(host);
   // Browser zoom and phone viewport changes can alter backing density while
   // the CSS box stays the same. Re-read it even when ResizeObserver is quiet.
+  const resetClock = () => model.stage?.resetClock?.();
+  document.addEventListener("visibilitychange", resetClock);
   window.addEventListener("resize", resize);
   window.visualViewport?.addEventListener("resize", resize);
   return {
@@ -877,13 +881,17 @@ export function createCourtyard(
         if (!wasPaused) game.loop.sleep();
         return;
       }
-      if (wasPaused) game.loop.wake();
+      if (wasPaused) {
+        resetClock();
+        game.loop.wake();
+      }
       resize();
     },
     destroy() {
       if (disposed) return;
       disposed = true;
       observer.disconnect();
+      document.removeEventListener("visibilitychange", resetClock);
       window.removeEventListener("resize", resize);
       window.visualViewport?.removeEventListener("resize", resize);
       if (model.paused) game.loop.wake();
