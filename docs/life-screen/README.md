@@ -1,6 +1,6 @@
 # Life play screen review
 
-[Life and Job gallery](life-jobs/gallery.md) · [Image selection and coverage](life-jobs/README.md)
+[Day and night at 144 venues](life-jobs-two/gallery.md) · [56 room paintings](life-jobs-two/rooms.md) · [Image selection and coverage](life-jobs-two/README.md) · [First 100 paintings](life-jobs/gallery.md)
 
 See [Illustrated Life — Phase 1](phase-one.md) for the December 23 redesign. The captures below document the earlier layout.
 

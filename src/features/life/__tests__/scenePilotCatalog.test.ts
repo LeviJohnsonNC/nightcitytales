@@ -195,7 +195,9 @@ describe("Life wave three artwork", () => {
     expect(pilotRoomArt({ ...workshop, state: "ruined" })?.src).toBe(
       "/images/life-wave-three-v1/workshop-dark-ruined.webp",
     );
-    expect(pilotRoomArt({ ...workshop, light: "white", state: "ruined" })).toBeUndefined();
+    expect(pilotRoomArt({ ...workshop, light: "white", state: "ruined" })?.src).toBe(
+      "/images/life-jobs-v2/workshop-white-ruined.webp",
+    );
   });
 });
 
@@ -286,7 +288,9 @@ describe("Life wave four artwork", () => {
     expect(pilotRoomArt({ ...flat, light: "lamps", state: "filthy" })?.src).toBe(
       "/images/life-wave-four-v1/flat-lamps-filthy.webp",
     );
-    expect(pilotRoomArt({ ...flat, light: "white", state: "ruined" })).toBeUndefined();
+    expect(pilotRoomArt({ ...flat, light: "white", state: "ruined" })?.src).toBe(
+      "/images/life-jobs-v2/flat-white-ruined.webp",
+    );
     expect(pilotRoomArt(flat)?.src).toBe("/images/life-refresh-v1/flat-lamps-worn.webp");
   });
 });
@@ -387,7 +391,9 @@ describe("Life wave five artwork", () => {
     expect(pilotRoomArt({ ...flat, light: "lamps", state: "ruined" })?.src).toBe(
       "/images/life-wave-five-v1/flat-lamps-ruined.webp",
     );
-    expect(pilotRoomArt({ ...flat, light: "white", state: "ruined" })).toBeUndefined();
+    expect(pilotRoomArt({ ...flat, light: "neon", state: "ruined" })?.src).toBe(
+      "/images/life-jobs-v2/flat-neon-ruined.webp",
+    );
   });
 });
 

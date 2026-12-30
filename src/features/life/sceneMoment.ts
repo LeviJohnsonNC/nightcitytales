@@ -69,6 +69,13 @@ function sceneAt(
     indoors: !exactArea || !isOutdoorSceneArea(location, where.area.id),
     described: true,
   });
+  // A time-of-day caption alone would label the whole venue as this room.
+  // Keep the room heading, but identify the wider view even after a load error.
+  const wider =
+    base.artwork &&
+    (!base.viewCaption || (base.precision === "place" && !base.viewCaption.startsWith("View of ")))
+      ? { ...base, viewCaption: `View of ${base.title}` }
+      : base;
   const name = exactArea
     ? where.area.name[0]!.toUpperCase() + where.area.name.slice(1)
     : where.room.name;
@@ -81,7 +88,7 @@ function sceneAt(
     ? timed
     : (!exactArea && pilotRoomArt(where.room)) || catalogArt(slot, name);
   return {
-    ...base,
+    ...wider,
     title: name,
     subtitle: base.title,
     ...(picture.src
@@ -90,12 +97,9 @@ function sceneAt(
           alt: picture.alt,
           focalPoint: picture.focalPoint,
           viewCaption: exactArea ? undefined : "Room illustration",
-          fallback: base,
+          fallback: wider,
         }
-      : {
-          viewCaption: base.artwork ? (base.viewCaption ?? `View of ${base.title}`) : undefined,
-          fallback: base.fallback,
-        }),
+      : {}),
   };
 }
 

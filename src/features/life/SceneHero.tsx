@@ -2,7 +2,7 @@ import { Expand } from "lucide-react";
 import { useId, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatLifeClock, placeKeyOf, type GameClock } from "@/engine";
-import { sceneArt, type SceneArt } from "./sceneArt";
+import { sceneArt, sceneObjectPosition, type SceneArt } from "./sceneArt";
 import type { ItemMoment } from "./sceneMoment";
 import type { ScenePortrait } from "./scenePortrait";
 import { conversationShot } from "./faces/shot";
@@ -112,11 +112,7 @@ export function SceneHero({
           art={room}
           alt={scene.alt}
           sizes={sizes}
-          position={
-            scene.focalPoint
-              ? scene.focalPoint.map((value) => `${value * 100}%`).join(" ")
-              : focalPoints[placeKeyOf(locationKey) ?? ""]
-          }
+          position={sceneObjectPosition(scene) ?? focalPoints[placeKeyOf(locationKey) ?? ""]}
           behind={!!shot}
           onFail={onFail}
         />

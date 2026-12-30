@@ -43,6 +43,11 @@ export type SceneArt = {
   focalPoint?: readonly [number, number] | undefined;
 };
 
+/** Both the arrival shot and the scene use the same normalized focal point. */
+export function sceneObjectPosition({ focalPoint }: SceneArt): string | undefined {
+  return focalPoint?.map((value) => `${value * 100}%`).join(" ");
+}
+
 /** The dossier picture for a key, when a dossier exists and has one. */
 function artFor(key: string | undefined): PlaceArtwork | undefined {
   if (!key) return undefined;

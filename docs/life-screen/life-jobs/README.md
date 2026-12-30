@@ -1,5 +1,7 @@
 # Life and Job art
 
+This page records the first 100 paintings. [The second collection](../life-jobs-two/README.md) adds 200 and updates the room and venue counts below.
+
 [Browse all 100 new paintings](gallery.md) · [Generation prompts, references, focal points and file sizes](catalog.json)
 
 ## Where the new paintings appear

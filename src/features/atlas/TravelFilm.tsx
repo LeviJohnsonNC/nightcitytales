@@ -9,6 +9,7 @@ import {
 import { CarFront, CarTaxiFront, Footprints, SkipForward } from "lucide-react";
 import { describePosition, modeLabel } from "@/engine/geography";
 import { clockDigits } from "@/engine/mapTravel";
+import { sceneObjectPosition } from "@/features/life/sceneArt";
 import { environmentScene } from "@/features/life/sceneEnvironment";
 import { stopName } from "./directory";
 import { journeyShot, type Journey } from "./journey";
@@ -99,11 +100,7 @@ export function TravelFilm({ journey, frame, paint, paper, onSkip }: Props) {
             alt=""
             className="nc-film-art"
             sizes="100vw"
-            style={
-              shotArt.focalPoint
-                ? { objectPosition: shotArt.focalPoint.join("% ") + "%" }
-                : undefined
-            }
+            style={{ objectPosition: sceneObjectPosition(shotArt) }}
             onError={() => setBroken(true)}
           />
         </div>
