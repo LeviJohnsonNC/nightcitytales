@@ -214,3 +214,33 @@ describe("The Hunter", () => {
     }
   });
 });
+
+describe("NET roll playback", () => {
+  it("shows the rolled faces, bonuses and actual critical die with no added dice", () => {
+    const gate = perform(vault, "backdoor").history.at(-1)!.checks;
+    expect(gate).toMatchObject([
+      { player: { base: 7, modifier: 4, total: 11 }, dv: 7, playerWon: true, enemy: null },
+    ]);
+    expect(hunter.history.at(-1)!.checks).toMatchObject([
+      { move: "descend", player: { total: 6 }, enemy: { total: 14 }, playerWon: false },
+    ]);
+    const attack = perform(hunter, "sword");
+    expect(attack.history.at(-1)!.checks).toMatchObject([
+      {
+        move: "sword",
+        player: { base: 8, modifier: 6, total: 14 },
+        enemy: { base: 1, critical: "failure", criticalDie: 10, total: -6 },
+        playerWon: true,
+      },
+    ]);
+    expect(attack.dice).toBe(hunter.dice + 1);
+  });
+  it("records an end-turn counterattack from the runner’s perspective", () => {
+    const counter = perform({ ...hunter, left: 1 }, "zap", () => 0.5).history.at(-1)!;
+    expect(counter.checks).toMatchObject([
+      { move: "zap", playerWon: true },
+      { move: "bite", player: { modifier: 4 }, enemy: { modifier: 6 }, playerWon: false },
+    ]);
+    expect(counter.damage).toBe(8);
+  });
+});

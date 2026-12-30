@@ -43,6 +43,7 @@ export function useSound() {
   }
   return {
     enabled,
+    play,
     toggle() {
       if (enabled) stop();
       else {

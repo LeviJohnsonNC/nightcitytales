@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   AudioLines,
@@ -37,7 +37,9 @@ import { Network } from "./Network";
 import { Wordmark } from "./Wordmark";
 import { useSound } from "./sound";
 import { objective } from "./commands";
+import { Showdown } from "./Showdown";
 import "./netrun.css";
+import "./signal.css";
 
 const titles = {
   help: "Field guide",
@@ -63,7 +65,7 @@ function Street({
   const inside = job.inside;
   const canSlip = options(run).includes("slip");
   const safe = end === "safe";
-  const shot = scan || (end && !inside) ? "reception" : "service";
+  const shot = job.door ? "service" : "reception";
   const art =
     !scan && !end ? "/images/netrun/entry.webp" : "/images/life-jobs-v1/h4-" + shot + ".webp";
   const limit = cutoff(run);
@@ -201,6 +203,28 @@ export function AfterHours() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [saved, setSaved] = useState<Run | null>(null);
   const sound = useSound();
+  const [pending, setPending] = useState<Run | null>(null);
+  const limit = cutoff(run);
+  const warning =
+    online(run) && limit && sound.enabled
+      ? run.turn === limit
+        ? "heart"
+        : run.turn > 1
+          ? "tick"
+          : null
+      : null;
+  useEffect(() => {
+    if (!warning || pending || panel) return;
+    const t = setTimeout(() => sound.play(warning), 800);
+    return () => clearTimeout(t);
+  }, [warning, pending, panel, sound]);
+  function deliver(next: Run) {
+    setPending(null);
+    const record = next.history.at(-1)!;
+    if (record.hit && !next.rez) sound.play("crash");
+    else sound.cue(record);
+    update(next);
+  }
   const main = useRef<HTMLElement>(null);
   const last = run.history[run.history.length - 1];
   const active = online(run);
@@ -220,8 +244,12 @@ export function AfterHours() {
       return;
     }
     const next = perform(run, action);
-    sound.cue(next.history[next.history.length - 1]!);
-    update(next);
+    if (
+      next.history.at(-1)!.checks.length &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      setPending(next);
+    else deliver(next);
   }
 
   return (
@@ -296,6 +324,13 @@ export function AfterHours() {
           className={
             "nr-impact nr-" + last.action + (last.damage ? " nr-damage" : last.hit ? " nr-hit" : "")
           }
+        />
+      )}
+      {pending && (
+        <Showdown
+          checks={pending.history.at(-1)!.checks}
+          play={sound.play}
+          finish={() => deliver(pending)}
         />
       )}
       {panel && (

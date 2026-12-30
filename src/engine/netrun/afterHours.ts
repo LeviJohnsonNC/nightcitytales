@@ -38,7 +38,22 @@ export type Action =
   | "pull"
   | "slip";
 
+export type NetDie = {
+  base: number;
+  modifier: number;
+  total: number;
+  critical: "success" | "failure" | null;
+  criticalDie: number | null;
+};
+export type Reveal = {
+  move: Action | "bite";
+  player: NetDie;
+  enemy: NetDie | null;
+  dv: number;
+  playerWon: boolean;
+};
 export type RecordOfAction = {
+  checks: Reveal[];
   action: Action;
   turn: number;
   message: string;

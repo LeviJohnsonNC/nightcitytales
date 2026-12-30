@@ -44,7 +44,7 @@ test("netrun · a quiet exit, then the same dice through the Hunter and back int
   await press(page, "Run settings", "Restore");
   await moves(page, "Go deeper");
   await expect(page.getByRole("progressbar", { name: "Hunter REZ" })).toHaveAttribute(
-    "value",
+    "aria-valuenow",
     "10",
   );
   await expect(page.locator(".nr-vitals")).toContainText("10 HP");
@@ -142,4 +142,35 @@ test("netrun · motion leaves no extra page below a scan or beside a slash", asy
   await door(page);
   await moves(page, "Go deeper", "Sword");
   await checkBounds();
+});
+
+test("netrun · reveal lands on the real roll, skip spends only one action, shutters follow the lock", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await scan(page);
+  await moves(page, "Backdoor");
+  const roll = page.getByRole("dialog", { name: "NET roll" });
+  await expect(roll).toBeVisible();
+  await expect(roll.locator(".holo-svg")).toHaveCSS("width", "122px");
+  await expect(roll.locator(".nr-equation strong")).toHaveText("11");
+  await expect(roll.locator(".nr-verdict")).toHaveText("Success");
+  await moves(page, "Control");
+  await page.getByRole("button", { name: /Skip reveal/ }).click();
+  await expect(page.locator(".nr-pips .nr-lit")).toHaveCount(3);
+  await expect(page.locator(".nr-camera")).toHaveAttribute("data-open", "false");
+  await moves(page, "Unlock door");
+  await page.getByRole("button", { name: /Expand shop feed/ }).click();
+  await expect(page.locator("dialog .nr-camera")).toHaveAttribute("data-open", "true");
+  await press(page, "Close");
+  await moves(page, "Go deeper");
+  await expect(roll.locator(".holo-svg")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".nr-vitals")).toContainText("10 HP");
+  await moves(page, "Sword");
+  await expect(roll).toContainText("Fumble");
+  await expect(page.getByRole("button", { name: /Sword Recharges/ })).toBeDisabled();
+  await expect(page.locator(".nr-segments [data-lit=true]")).toHaveCount(1);
+  await moves(page, "Zap");
+  await expect(page.locator(".nr-fracture")).toBeAttached();
 });

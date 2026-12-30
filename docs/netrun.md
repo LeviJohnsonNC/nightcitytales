@@ -7,7 +7,14 @@ A checkpoint in Run settings lasts until you reload or leave the page.
 [Desktop opening](netrun/bodega.webp) · [Phone encounter](netrun/hunter-phone.webp)
 from the production build in Chromium.
 
-## Five-minute playtest
+## Milestone 1.5 playtest
+
+The first run scored 9/10. Clarity lost the point. Try the same three runs
+below and check whether you can explain Armor before taking damage. Watch
+the shutters and expand the feed. In the fight, try Sword followed by Zap.
+Did you see which die won and why? Did the reveal earn its time?
+Use Escape or Skip reveal to hurry a roll. If your device requests reduced
+motion, you get the outcome immediately. The log keeps all the dice.
 
 Start at Rank 4, seed 42, with pressure on. Leave the guide closed at first.
 
@@ -48,7 +55,11 @@ tuning. The rules live in `src/data/rules/netrun.json`.
 - `src/features/netrun` renders that state. Six original illustrations in
   `public/images/netrun` use the project's backdrop and character art direction.
   A segmented canvas fan moves behind the Hunter mask. Reduced motion freezes it.
-  The shop feed uses the existing bodega room paintings.
+  The control node uses a projected relay over a new cyberspace painting.
+  The camera keeps the stockroom in frame as the shutters open.
+- `Showdown.tsx` plays the engine's check records in order using the shared
+  holographic d10. The pending result is fixed before playback starts.
+  Skipping reveals that same result, including any counterattack.
 - No account, campaign writes, live combat, new inventory, GM calls or deployment
   are required. Replaying reuses the dice seed. The temporary checkpoint copies
   the complete state, including the dice cursor.
