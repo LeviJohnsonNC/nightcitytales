@@ -1,3 +1,4 @@
+import type { Salvage } from "../panelSalvage";
 import type { CoverPiece } from "../battlefield";
 import { coverDestroyed } from "../cover";
 import { centreOf, gridExtent, tileKey, TILE_METRES, type Tile } from "../grid";
@@ -14,6 +15,14 @@ export const panelsLeft = (s: Pick<Skirmish, "arena" | "cover" | "outcome">) =>
         .filter((p) => isPanel(p.id) && !coverDestroyed(p, s.cover))
         .map((p) => ({ id: p.id, damage: s.cover[p.id] ?? 0 }))
     : [];
+
+export const takeHome = (
+  state: Skirmish,
+  encounterId: string,
+  day: number,
+  place: string,
+): Salvage[] =>
+  panelsLeft(state).map(({ id, damage }) => ({ encounterId, id, day, place, damage }));
 
 export function panelAt(s: Skirmish, tile: Tile): CoverPiece {
   const { x, y } = centreOf(tile);

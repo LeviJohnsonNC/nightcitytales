@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  RECOVERED_EVENT,
+  waitingAtSteve,
+  priceStock,
+  shopQuote,
   PLACE_SHOPS,
   VENDORS,
   GEAR,
@@ -15,6 +19,10 @@ import {
 } from "@/engine";
 import {
   tryAtHome,
+  pack,
+  rehouse,
+  readHome,
+  unpack,
   moveIn,
   cabOccupied,
   hiredCab,
@@ -131,5 +139,62 @@ describe("trying the pieces at home", () => {
     expect(trial.home.items.at(-1)?.glow).toBe(0);
     expect(flip(trial.home, trial.home.items.at(-1)!.id).items.at(-1)?.glow).toBe(1);
     expect(goodOf("borrowed_sun")?.pet?.naps).toHaveLength(1);
+  });
+});
+
+describe("Steve's bench", () => {
+  const vendor = getVendor("home@h3");
+  const a = { id: "last_stop_0", encounterId: "first", damage: 7, day: 8, place: "Medway" };
+  const b = { ...a, id: "last_stop_1", damage: 0 };
+  const c = { ...a, encounterId: "second" };
+  it("uses exactly one panel at the quoted price, even on a second visit in one week", () => {
+    const events = [{ type: RECOVERED_EVENT, data: { panels: [a, b, c, null] } }];
+    const shelf = {
+      vendor,
+      day: 12,
+      seed,
+      operatorRank: 10,
+      had: ["last_stop_table"],
+      bought: { "home:last_stop_table": 1 },
+    };
+    const table = shopStock({ ...shelf, panel: a }).find((i) => i.panel)!;
+    const quote = shopQuote(vendor, priceStock(table, 99, 25), {
+      day: 12,
+      cash: 99,
+      charged: true,
+      inventory: [],
+    });
+    expect(quote).toMatchObject({
+      cost: 50,
+      panel: a,
+      saved: 0,
+      quantity: 1,
+      stockKey: "conversion",
+    });
+    const receipts = [
+      ...events,
+      { type: "purchase", data: { itemId: quote.itemId, panel: quote.panel } },
+    ];
+    expect(waitingAtSteve(receipts)).toEqual([b, c]);
+    expect(shopStock({ ...shelf, panel: b }).find((i) => i.panel)?.panel).toEqual(b);
+    expect(shopStock(shelf).some((i) => i.itemId === "last_stop_table")).toBe(false);
+  });
+  it.each([a, b])("keeps damage $damage on the box and on the table through a move", (panel) => {
+    const id = "last_stop_table";
+    const preview = tryAtHome(moveIn(), id, panel)!;
+    const table = preview.home.items.at(-1)!;
+    expect(table.mark).toMatchObject({ panel, kind: panel.damage });
+    expect(table.mark?.says).toContain("Day 8 at Medway");
+    expect(table.mark?.says).toContain(panel.damage ? "scars" : "without a scratch");
+    const room = delivered(moveIn(), id, panel);
+    const actual = unpack(room, room.next - 1, firstFit(room, id)!);
+    if (!actual.ok) throw Error(actual.reason);
+    const boxed = pack(actual.home, room.next - 1);
+    if (!boxed.ok) throw Error(boxed.reason);
+    const moved = readHome(JSON.parse(JSON.stringify(rehouse(boxed.home, "cube", "next"))))!;
+    expect(moved.boxes.find((i) => i.good === id)?.mark).toEqual(table.mark);
+    expect(
+      readHome(rehouse(actual.home, "cube", "next"))?.boxes.find((i) => i.good === id)?.mark,
+    ).toEqual(table.mark);
   });
 });

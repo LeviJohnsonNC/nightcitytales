@@ -1,3 +1,4 @@
+import { readPanel, type Salvage } from "../panelSalvage";
 import { readWardrobe, type Wardrobe } from "./wardrobe";
 /** A home as it stands: what is in it, what it is painted, and what is still on the floor.
  *
@@ -20,6 +21,7 @@ import {
 export type Turn = 0 | 1 | 2 | 3;
 /** What is on the plate of something given, and what makes this one not like another. */
 export type Mark = {
+  panel?: Salvage;
   says: string;
   /** Written on the thing itself. */
   words?: string;
@@ -413,10 +415,12 @@ function readMark({ mark, ...rest }: Boxed): Boxed;
 function readMark({ mark, ...rest }: Item | Boxed): Item | Boxed {
   if (!mark || typeof mark.says !== "string") return rest;
   const { says, words, kind } = mark;
+  const panel = readPanel(mark.panel);
   return {
     ...rest,
     mark: {
       says,
+      ...(panel && { panel }),
       ...(typeof words === "string" ? { words } : {}),
       ...(Number.isSafeInteger(kind) && kind! >= 0 ? { kind: kind! } : {}),
     },

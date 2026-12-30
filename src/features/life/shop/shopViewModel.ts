@@ -79,6 +79,12 @@ export type StockMark = {
 /** What a row says about its stock, in a word. Null for staple stock, which is simply there. */
 export function stockMark(item: StockedItem): StockMark | null {
   switch (item.key) {
+    case "conversion":
+      return {
+        text: "Your panel",
+        tone: "held",
+        title: "Made to order from the panel you brought back.",
+      };
     case "special":
       return { text: "One in the shop", title: "Only here, while it lasts.", tone: "theirs" };
     case "fixture":

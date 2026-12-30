@@ -37,6 +37,7 @@
  * Pure. No React, no backend, no dice except seeded ones.
  */
 import local from "@/data/rules/counter-finds.json";
+import type { Salvage } from "./panelSalvage";
 import { piecesAt } from "./homeRoom/goods";
 import placeShops from "@/data/atlas/place-shops.json";
 import { seededRng } from "./dice";
@@ -109,11 +110,13 @@ export type StockKey =
   | "resold"
   | "piece"
   | "special"
+  | "conversion"
   | "fixture"
   | "held";
 
 export type ShelfStock = ShelfItem & {
   layer: StockLayer;
+  panel?: Salvage;
   key: StockKey;
   /** True when one can be bought right now. */
   available: boolean;
@@ -125,6 +128,7 @@ export type ShelfStock = ShelfItem & {
 
 export type ShopStockInput = {
   vendor: Vendor;
+  panel?: Salvage;
   /** Anything stable per campaign: its id. */
   seed: string;
   /** The in-world day the shelf is looked at. */
@@ -214,6 +218,22 @@ function localStock(input: ShopStockInput, period: number): ShelfStock[] {
   };
   if (gear) offer("gear", gear.id, gear.name, gear.cost);
   for (const g of pieces) offer("home", g.id, g.name, g.price, g.offer === "always");
+  if (input.panel && vendor.id === "home@h3") {
+    const table = piecesAt(vendor.place).find((g) => g.id === "last_stop_table")!;
+    rows.push({
+      kind: "home",
+      itemId: table.id,
+      name: table.name,
+      price: table.price,
+      panel: input.panel,
+      tier: "unusual",
+      key: "conversion",
+      layer: "local",
+      available: true,
+      left: 1,
+      roll: null,
+    });
+  }
   return rows;
 }
 
@@ -380,7 +400,9 @@ export function shopStock(input: ShopStockInput): ShelfStock[] {
  */
 export function newSinceLastVisit(now: ShelfStock[], before: ShelfStock[]): ShelfStock[] {
   const had = new Set(before.filter((i) => i.available).map(stockItemKey));
-  return now.filter((i) => i.layer !== "staple" && i.available && !had.has(stockItemKey(i)));
+  return now.filter(
+    (i) => i.layer !== "staple" && !i.panel && i.available && !had.has(stockItemKey(i)),
+  );
 }
 
 /**

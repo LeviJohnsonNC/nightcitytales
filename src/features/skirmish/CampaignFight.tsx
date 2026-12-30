@@ -3,10 +3,17 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { mateIn, type Skirmish } from "@/engine/skirmish";
+import { goodOf } from "@/engine/homeRoom/goods";
+import { mateIn, takeHome, type Skirmish } from "@/engine/skirmish";
 import { portraitArt, portraitById } from "@/features/chargen/art";
 import { usePortraitUrl } from "@/features/chargen/usePortraitUrl";
-import { FightKeeper, loadFight, type CampaignFightData, type Keeping } from "./fightOps";
+import {
+  recoverPanels,
+  FightKeeper,
+  loadFight,
+  type CampaignFightData,
+  type Keeping,
+} from "./fightOps";
 import { whatHappened } from "./fightReport";
 import { resume } from "./fightState";
 import { lifeCast } from "./lifeCast";
@@ -148,6 +155,7 @@ function Kept({
           <Aftermath
             state={state}
             fight={fight}
+            recovery={{ campaignId, day }}
             where={where}
             status={status}
             trouble={trouble}
@@ -189,6 +197,7 @@ export function Aftermath({
   state,
   fight,
   where,
+  recovery,
   status = "kept",
   trouble,
   onOver,
@@ -196,11 +205,28 @@ export function Aftermath({
   state: Skirmish;
   fight: Pick<CampaignFightData, "live" | "saved">;
   where: string;
+  recovery?: { campaignId: string; day: number };
   status?: Keeping;
   trouble?: ReactNode;
   onOver: () => void;
 }) {
   const go = useRef<HTMLButtonElement>(null);
+  const [taking, setTaking] = useState<"offer" | "busy" | "failed">("offer");
+  const panels = recovery ? takeHome(state, fight.live.id, recovery.day, where) : [];
+  const collecting = useRef(false);
+  const take = async () => {
+    if (!recovery || status !== "kept" || collecting.current) return;
+    collecting.current = true;
+    setTaking("busy");
+    try {
+      await recoverPanels(recovery.campaignId, panels);
+    } catch {
+      collecting.current = false;
+      setTaking("failed");
+      return;
+    }
+    onOver();
+  };
   useEffect(() => go.current?.focus({ preventScroll: true }), []);
   const { title, people, tally, injury, after } = whatHappened(state, fight);
   return (
@@ -231,9 +257,53 @@ export function Aftermath({
           </p>
         )}
         {trouble}
+        {!!panels.length && (
+          <p className="sk-memo-line">
+            {panels.length === 1
+              ? "Your Last Stop panel held."
+              : panels.length + " Last Stop panels held."}{" "}
+            Steve at the Shed can turn {panels.length === 1 ? "it" : "each one"} into a table for{" "}
+            {goodOf("last_stop_table")!.price}eb.
+          </p>
+        )}
+        {taking === "failed" && (
+          <p role="alert" className="sk-memo-hurt">
+            Couldn’t confirm pickup. Try again to check the same receipt.
+          </p>
+        )}
         <div className="sk-memo-go">
-          <button ref={go} type="button" data-first disabled={status !== "kept"} onClick={onOver}>
-            <strong>{status === "keeping" ? "Saving…" : "Continue"}</strong>
+          {!!panels.length && (
+            <button
+              type="button"
+              disabled={status !== "kept" || taking === "busy"}
+              onClick={() => void take()}
+            >
+              <strong>
+                {taking === "busy"
+                  ? "Packing…"
+                  : taking === "failed"
+                    ? "Check pickup"
+                    : panels.length === 1
+                      ? "Recover panel"
+                      : "Recover panels"}
+              </strong>
+              <span>Take to Steve’s Shed</span>
+            </button>
+          )}
+          <button
+            ref={go}
+            type="button"
+            data-first
+            disabled={status !== "kept" || taking === "busy"}
+            onClick={onOver}
+          >
+            <strong>
+              {status === "keeping"
+                ? "Saving…"
+                : panels.length && taking === "offer"
+                  ? "Leave behind"
+                  : "Continue"}
+            </strong>
           </button>
         </div>
       </article>

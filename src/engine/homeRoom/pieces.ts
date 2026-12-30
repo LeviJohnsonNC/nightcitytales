@@ -1,3 +1,4 @@
+import { panelStory, type Salvage } from "../panelSalvage";
 /** Pieces that one place in the city sells and nobody will send you: getting one home, and
  * whether there is anywhere at home for it to go. */
 import { unpack } from "./change";
@@ -25,9 +26,22 @@ export function piecesFrom(home: HomeRoom, place: string): Good[] {
   return piecesAt(place).filter((g) => have.has(g.id));
 }
 /** Home, in a box by the door. */
-export const delivered = (home: HomeRoom, good: string): HomeRoom => ({
+export const delivered = (home: HomeRoom, good: string, panel?: Salvage): HomeRoom => ({
   ...home,
-  boxes: [...home.boxes, { id: home.next, good, color: 0, second: 0, glow: 0 }],
+  boxes: [
+    ...home.boxes,
+    {
+      id: home.next,
+      good,
+      color: 0,
+      second: 0,
+      glow: 0,
+      ...(panel &&
+        good === "last_stop_table" && {
+          mark: { panel, kind: panel.damage, says: panelStory(panel) },
+        }),
+    },
+  ],
   next: home.next + 1,
 });
 
@@ -56,10 +70,10 @@ export function firstFit(home: HomeRoom, id: string) {
   if (good) for (const wish of wishes(home, good)) if (fitOf(home, wish).ok) return wish;
   return null;
 }
-export function tryAtHome(home: HomeRoom, id: string) {
+export function tryAtHome(home: HomeRoom, id: string, panel?: Salvage) {
   const at = firstFit(home, id);
   if (!at) return null;
-  const trial = unpack(delivered(home, id), home.next, at);
+  const trial = unpack(delivered(home, id, panel), home.next, at);
   return trial.ok ? trial : null;
 }
 /** Whether it would go anywhere as the place is now, or would if something were moved. */

@@ -3,7 +3,7 @@
  * It is one flag, `home_room`, with its bill in it (`engine/homeRoom/kept.ts`), and it says which
  * address it is the room at. Living anywhere else means having moved, and then their things are
  * in boxes there: nothing is written for it until something is unpacked. */
-import { addressOf, readHousingText, type Home } from "@/engine";
+import { addressOf, readHousingText, type Salvage, type Home } from "@/engine";
 import {
   delivered,
   firstHome,
@@ -92,13 +92,14 @@ export function sendHome(
   good: string,
   cost: number,
   requestId: string,
+  panel?: Salvage,
 ): Saved | { ok: false; reason: "no_home" } {
   const here = livedIn(full, character);
   if (!here) return { ok: false, reason: "no_home" };
   const kept = keptIn(full.flags);
   if (kept?.bill) return { ok: false, reason: "behind" };
   const written = writeKept(kept, here.room.eurobucks, {
-    room: delivered(here.room, good),
+    room: delivered(here.room, good, panel),
     spent: cost,
     rev: here.rev,
     at: here.at,

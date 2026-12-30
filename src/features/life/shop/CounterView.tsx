@@ -15,6 +15,7 @@ import { ArrowLeft, ChevronDown, DoorClosed, MapPin, Phone, Store, X } from "luc
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
+  panelStory,
   heldBalance,
   formatDuration,
   getFaction,
@@ -744,7 +745,8 @@ function ItemDetail({
   const choices = forms.filter((f) => f !== "rocket");
   const card = findCard(item.itemId);
   const mark = stockMark(item);
-  const stackable = stacksInInventory(item.kind as never) && item.layer !== "find";
+  const stackable =
+    stacksInInventory(item.kind as never) && item.layer !== "find" && item.left !== 1;
   const most = item.left ?? 99;
   const [wear, setWear] = useState<boolean | undefined>(undefined);
   const quote = shop.payment.quote(item, {
@@ -758,7 +760,12 @@ function ItemDetail({
     if (await shop.payment.submit(deal)) onBack();
   };
   const canHold =
-    shop.knowsYou && !shop.hold && item.available && item.layer !== "staple" && item.key !== "held";
+    shop.knowsYou &&
+    !shop.hold &&
+    !item.panel &&
+    item.available &&
+    item.layer !== "staple" &&
+    item.key !== "held";
   const printed = card ? null : printedText(item.kind, item.itemId);
   const fights = card || item.kind === "home" ? null : worthInAFight(item.itemId);
   const piece = item.kind === "home" ? pieceCard(item.itemId) : null;
@@ -788,7 +795,14 @@ function ItemDetail({
 
           {piece ? (
             <div className="space-y-2">
-              <p className="text-base text-text">{piece.line}</p>
+              {item.panel && (
+                <p className="font-mono text-xs text-accent">{panelStory(item.panel)}</p>
+              )}
+              <p className="text-base text-text">
+                {item.panel
+                  ? "Steve will build the table from this panel. You keep the transit number under glass."
+                  : piece.line}
+              </p>
               {piece.does && (
                 <p className="text-sm text-text-muted">
                   <span className="font-semibold text-text">At home:</span> {piece.does}

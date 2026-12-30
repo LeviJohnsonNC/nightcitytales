@@ -778,6 +778,43 @@ export async function commitShopDeal(plan: ShopDeal): Promise<"saved" | "changed
   return unwrap(res) ? "saved" : "changed";
 }
 
+/** Sparse, durable shop facts outside the usual read window. Omit ordinary
+ * shelf visits and combat history, even for a very long campaign. */
+export async function olderShopRecords(campaignId: string, before: number) {
+  const result: Pick<CampaignEvent, "id" | "seq" | "type" | "data">[] = [];
+  let cursor = before;
+  for (;;) {
+    const page =
+      unwrap(
+        await backendClient
+          .from("campaign_events")
+          .select("id,seq,type,data")
+          .eq("campaign_id", campaignId)
+          .lt("seq", cursor)
+          .or(
+            "type.in.(panel_recovered,hold_placed,hold_ended,shop_interests),and(type.eq.purchase,data->>itemId.eq.last_stop_table)",
+          )
+          .order("seq", { ascending: false })
+          .limit(400),
+      ) ?? [];
+    result.push(...page);
+    if (page.length < 400) return result.reverse();
+    cursor = page.at(-1)!.seq;
+  }
+}
+
+export async function recoveryFiled(campaignId: string, id: string) {
+  const res = await backendClient
+    .from("campaign_events")
+    .select("id")
+    .eq("campaign_id", campaignId)
+    .eq("id", id)
+    .eq("type", "panel_recovered")
+    .maybeSingle();
+  if (res.error) throw new Error(res.error.message);
+  return !!res.data;
+}
+
 /** Also works when the original receipt has left the shelf's history window. */
 export async function shopReceipt(campaignId: string, requestId: string) {
   const res = await backendClient

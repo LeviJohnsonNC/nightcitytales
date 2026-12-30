@@ -82,4 +82,66 @@ BEGIN
     OR (SELECT minute FROM public.campaigns WHERE id=cid)<>10
  THEN RAISE EXCEPTION 'lost response or stale tab'; END IF;
 END $$;
+-- Lose the reply on a conversion, then try the same panel with a new
+-- transaction id, fresh balance, room revision and ledger position.
+RESET ROLE;
+INSERT INTO public.encounters(id,campaign_id,status,order_ids,origin,layout)
+VALUES ('00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000003','friendlies_won',
+ '["00000000-0000-0000-0000-000000000006"]','{"version":1,"phase":"life"}',
+ '{"version":1,"arena":{"key":"scene:fixture","label":"Intersection","extent":{"width":24,"height":24},"playerStart":{"x":9,"y":19},"hostileSlots":[],"cover":[]}}');
+INSERT INTO public.encounter_combatants(id,encounter_id,is_player,name,side,ref,body,hp_max,hp_current,seriously_wounded_threshold,data)
+VALUES ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000005',true,'Player','friendly',6,6,40,40,20,
+ '{"skirmish":{"salvage":[{"encounterId":"00000000-0000-0000-0000-000000000005","id":"last_stop_0","damage":4,"place":"Intersection","day":2}]}}');
+UPDATE public.campaigns SET location_key='h3' WHERE id='00000000-0000-0000-0000-000000000003';
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+ cid uuid := '00000000-0000-0000-0000-000000000003';
+ panel jsonb := '{"encounterId":"00000000-0000-0000-0000-000000000005","id":"last_stop_0","damage":4,"place":"Intersection","day":2}';
+ receipt uuid := gen_random_uuid();
+ p jsonb := '{
+   "visit":"shed","place":"h3","before":{"phase":"life","location_key":"h3","day":3,"minute":10,"cash":415,"regulars":["gun_shop@d3"],"room":null},
+   "after":{"day":3,"minute":30},"quote":{"vendorId":"home@h3","itemId":"last_stop_table","kind":"home","slot":"home",
+     "minutes":20,"after":365,"cost":50,"quantity":1,"equip":false,"got":{"quantity":1}},
+   "receipt":{"type":"purchase","summary":"Table receipt","data":{"day":3,"vendorId":"home@h3",
+      "kind":"home","slot":"home","itemId":"last_stop_table","quantity":1,"cost":50,"minutes":20,"visit":"shed"}},
+   "events":[]
+ }';
+ room jsonb;
+BEGIN
+ SELECT p||jsonb_build_object('campaign',cid,'request',receipt,'before',p->'before'||
+   jsonb_build_object('housing_id',c.housing_id,'home_place_key',c.home_place_key,
+      'seq',(SELECT max(seq) FROM public.campaign_events WHERE campaign_id=cid)))
+ INTO p FROM public.campaigns c WHERE c.id=cid;
+ room := jsonb_build_object('by',receipt,'rev',1,'bill',null,'room',jsonb_build_object('boxes',
+   jsonb_build_array(jsonb_build_object('good','last_stop_table','mark',jsonb_build_object('panel',panel)))));
+ p := jsonb_set(jsonb_set(p,'{receipt,data,panel}',panel),'{quote,panel}',panel)||jsonb_build_object('room',room);
+ IF public.apply_shop_deal(p) THEN RAISE EXCEPTION 'uncollected panel'; END IF;
+ INSERT INTO public.campaign_events(campaign_id,id,type,summary,data)
+   VALUES(cid,(panel->>'encounterId')::uuid,'panel_recovered','Recovered a panel',jsonb_build_object('panels',jsonb_build_array(panel)));
+ p := jsonb_set(p,'{before,seq}',to_jsonb((SELECT max(seq) FROM public.campaign_events WHERE campaign_id=cid)));
+ IF public.apply_shop_deal(jsonb_set(p,'{room,room,boxes,0,mark,panel,damage}','20'))
+ THEN RAISE EXCEPTION 'changed scars'; END IF;
+ PERFORM set_config('test.cut','campaign_events',true);
+ BEGIN
+   PERFORM public.apply_shop_deal(p);
+   RAISE EXCEPTION 'no injected failure';
+ EXCEPTION WHEN SQLSTATE 'P0420' THEN NULL; END;
+ PERFORM set_config('test.cut','',true);
+ IF EXISTS(SELECT 1 FROM public.campaign_flags WHERE campaign_id=cid AND flag='home_room')
+    OR (SELECT eurobucks FROM public.campaign_vitals WHERE campaign_id=cid)<>415
+ THEN RAISE EXCEPTION 'charged or shipped before receipt'; END IF;
+ IF NOT public.apply_shop_deal(p) THEN RAISE EXCEPTION 'table refused'; END IF;
+ IF NOT public.apply_shop_deal(p) THEN RAISE EXCEPTION 'retry refused'; END IF;
+ receipt := gen_random_uuid();
+ p := p || jsonb_build_object('request',receipt,'visit','second',
+    'before',p->'before'||jsonb_build_object('room',room,'minute',30,'cash',365,
+      'seq',(SELECT max(seq) FROM public.campaign_events WHERE campaign_id=cid)),
+    'after','{"day":3,"minute":50}'::jsonb,'room',room||jsonb_build_object('by',receipt,'rev',2));
+ p := jsonb_set(jsonb_set(p,'{receipt,data,visit}','"second"'),'{quote,after}','315');
+ IF public.apply_shop_deal(p) OR
+   (SELECT eurobucks FROM public.campaign_vitals WHERE campaign_id=cid)<>365 OR
+   (SELECT value FROM public.campaign_flags WHERE campaign_id=cid AND flag='home_room') IS DISTINCT FROM room
+ THEN RAISE EXCEPTION 'panel converted twice'; END IF;
+END $$;
 ROLLBACK;

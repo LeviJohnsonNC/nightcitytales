@@ -55,7 +55,7 @@ BEGIN
 
   -- Shelf bookmarks and wish lists never reserve stock or change a price.
   SELECT coalesce(max(seq),0) INTO latest FROM public.campaign_events WHERE campaign_id = cid
-    AND type IN ('purchase','sold','hold_placed','hold_ended','haggle','job_settled','place_changed','life_fight_settled');
+    AND type IN ('purchase','panel_recovered','sold','hold_placed','hold_ended','haggle','job_settled','place_changed','life_fight_settled');
   IF latest IS DISTINCT FROM (b->>'seq')::bigint THEN RETURN false; END IF;
   IF buying AND (mins = 0) IS DISTINCT FROM EXISTS(
     SELECT 1 FROM public.campaign_events WHERE campaign_id = cid AND type = 'purchase'
@@ -80,6 +80,31 @@ BEGIN
       OR (buying AND (payload#>>'{room,by}' IS DISTINCT FROM req::text
         OR payload#>'{room,bill}' IS DISTINCT FROM 'null'::jsonb
         OR (payload#>>'{room,rev}')::integer IS DISTINCT FROM coalesce((old->>'rev')::integer,0)+1))
+    THEN RETURN false; END IF;
+  END IF;
+  -- Steve needs the very panel in the saved victory and in the player's
+  -- pickup receipt. The engine decides survival. Here we compare identities
+  -- and prevent a second redemption, even on a different day or after a move.
+  IF q->>'itemId' = 'last_stop_table' OR q ? 'panel' OR d ? 'panel' THEN
+    IF NOT buying OR q->>'kind' IS DISTINCT FROM 'home'
+      OR q->>'itemId' IS DISTINCT FROM 'last_stop_table' OR q->>'vendorId' IS DISTINCT FROM 'home@h3'
+      OR at_place IS DISTINCT FROM 'h3' OR qty <> 1
+      OR d->'panel' IS DISTINCT FROM q->'panel'
+      OR payload#>'{room,room,boxes,-1,mark,panel}' IS DISTINCT FROM d->'panel'
+      OR payload#>>'{room,room,boxes,-1,good}' IS DISTINCT FROM 'last_stop_table'
+      OR NOT EXISTS (
+        SELECT 1 FROM public.campaign_events e JOIN public.encounters enc
+          ON e.id=enc.id AND enc.campaign_id=e.campaign_id
+        JOIN public.encounter_combatants ec ON ec.encounter_id=enc.id AND ec.is_player
+        WHERE e.campaign_id=cid AND e.type='panel_recovered' AND e.id::text=d#>>'{panel,encounterId}'
+          AND enc.status='friendlies_won'
+          AND e.data->'panels' @> jsonb_build_array(d->'panel')
+          AND ec.data#>'{skirmish,salvage}' @> jsonb_build_array(d->'panel')
+      ) OR EXISTS (
+        SELECT 1 FROM public.campaign_events e WHERE e.campaign_id=cid AND e.type='purchase'
+          AND e.data#>>'{panel,encounterId}'=d#>>'{panel,encounterId}'
+          AND e.data#>>'{panel,id}'=d#>>'{panel,id}'
+      )
     THEN RETURN false; END IF;
   END IF;
   IF buying AND q->>'kind' = 'armor' THEN

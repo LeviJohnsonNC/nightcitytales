@@ -5,7 +5,17 @@ import { act, panelRefusal, enlist, SKIRMISH, wardOf, type Skirmish } from "@/en
 import { fightAt } from "@/engine/skirmish/__tests__/anywhere";
 import { seededRng, tilesFor } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { pocketsOf, resume, savedOf, spent, thrown, usedUp, type SavedFight } from "../fightState";
+import {
+  writtenOn,
+  savedFight,
+  pocketsOf,
+  resume,
+  savedOf,
+  spent,
+  thrown,
+  usedUp,
+  type SavedFight,
+} from "../fightState";
 
 const STATS = ["int", "ref", "dex", "tech", "cool", "will", "luck", "move", "body", "emp"];
 type Row = { item_id: string } & Record<string, unknown>;
@@ -162,6 +172,25 @@ describe("a fight that was saved", () => {
     const back = again(saved, s);
     expect(back.arena.cover?.filter((p) => p.id === id)).toHaveLength(1);
     expect(back.cover[id]).toBe(7);
+    const live = {
+      id: "game",
+      layout: { version: 2, arena: s.arena },
+      cover: {},
+      data: { player: {} },
+      state: {
+        order: ["player"],
+        combatants: {
+          player: { id: "player", isPlayer: true, hpMax: 40, seriouslyWoundedThreshold: 20 },
+        },
+      },
+    } as unknown as LiveEncounter;
+    const save = (outcome: Skirmish["outcome"]) =>
+      savedFight(writtenOn(live, { ...back, outcome }, saved.from, 11));
+    expect(save(null)?.salvage).toBeUndefined();
+    expect(save("left")?.salvage).toBeUndefined();
+    expect(save("won")?.salvage).toEqual([
+      { encounterId: "game", day: 11, place: s.arena.label, id, damage: 7 },
+    ]);
     expect(back.items).toMatchObject({ panel: 0, rabbit: 1 });
     expect(usedUp(saved.from, back).left).toEqual([{ id: "row_last_stop", now: 0 }]);
     const after = { ...back, items: { ...back.items, rabbit: 0 } };

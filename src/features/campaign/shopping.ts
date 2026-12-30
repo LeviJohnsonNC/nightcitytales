@@ -49,6 +49,8 @@ import {
   interestsFrom,
   HOLD_ENDED_EVENT,
   HOLD_PLACED_EVENT,
+  RECOVERED_EVENT,
+  waitingAtSteve,
   SHOP_INTERESTS_EVENT,
   type Hold,
   sellPrice,
@@ -87,6 +89,7 @@ import {
   getCampaign,
   getCharacter,
   listCampaignFlags,
+  olderShopRecords,
   listLatestCampaignEventsOfTypes,
   setInventoryAmmo,
   setInventoryEquipped,
@@ -117,6 +120,7 @@ export const SOLD_EVENT = LEDGER_EVENTS.sold;
  */
 export const SHOP_EVENT_TYPES = [
   PURCHASE_EVENT,
+  RECOVERED_EVENT,
   SHOP_SEEN_EVENT,
   SOLD_EVENT,
   SHOP_INTERESTS_EVENT,
@@ -273,6 +277,13 @@ export async function loadShopContext(campaignId: string): Promise<Omit<ShopCont
     listCampaignFlags(campaignId),
     listLatestCampaignEventsOfTypes(campaignId, KIT_HISTORY_TYPES, 600),
   ]);
+  // A player can leave a panel on the bench for years. Never infer it was
+  // redeemed because the recovery slid out of the recent activity window.
+  const oldest = events[0]?.seq;
+  if (events.length >= 400 && oldest) {
+    const older = await olderShopRecords(campaignId, oldest);
+    return { events: [...older, ...events], flags, history };
+  }
   return { events, flags, history };
 }
 
@@ -341,6 +352,7 @@ export function shopShelf(input: {
     operatorRank: input.operatorRank ?? 0,
     had: vendor.place ? piecesKept(context.flags, vendor.place) : [],
   };
+  const panel = vendor.id === "home@h3" ? waitingAtSteve(context.events)[0] : null;
   const stock = shopStock({
     ...base,
     day,
@@ -349,6 +361,7 @@ export function shopShelf(input: {
     supply: citySupply,
     resold: resoldAt(context.events, vendor.id, day),
     held: heldHere,
+    ...(panel && { panel }),
   });
   const last = lastLookedBefore(context.events, vendor.id, day);
   const fresh = last
@@ -364,11 +377,11 @@ export function shopShelf(input: {
         }),
       )
     : [];
-  // A seller who knows you sets aside the find that answers what you asked for.
+  // A seller who knows you points out what you asked for. Only the deposit reserves it.
   const mark = (items: StockedItem[]) =>
     knowsYou && interests.length
       ? items.map((i) =>
-          i.available && i.key !== "held" && answersInterest(i.itemId, interests)
+          i.available && !i.panel && i.key !== "held" && answersInterest(i.itemId, interests)
             ? { ...i, forYou: true }
             : i,
         )
@@ -604,7 +617,8 @@ async function checkout(
       item.key === "sold_out" ? "you have bought all they had this week" : "not in this week";
     return refuse(`${vendor.label}: ${why}. They restock ${when}.`, item.key);
   }
-  if (holding && item.layer === "staple") return refuse("That is not something they will put by.");
+  if (holding && (item.layer === "staple" || item.panel))
+    return refuse("That is not something they will put by.");
   const charged = context.events.some(
     (e) =>
       e.type === PURCHASE_EVENT &&
@@ -672,12 +686,13 @@ async function checkout(
             visit,
             minutes: quote.minutes,
             ...(got.form && { form: got.form }),
+            ...(quote.panel && { panel: quote.panel }),
           } as Json,
         },
     events: [],
   };
   if (kind === "home") {
-    const sent = character && sendHome(full, character, itemId, cost, request);
+    const sent = character && sendHome(full, character, itemId, cost, request, quote.panel);
     if (!sent || !sent.ok)
       return refuse(
         sent && sent.reason !== "no_home"

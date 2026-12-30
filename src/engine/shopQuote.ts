@@ -30,7 +30,10 @@ export function priceStock(
   const asking = item.price;
   const price = pickup
     ? heldBalance(pickup)
-    : haggledPrice(asking, item.key === "last_one" || item.key === "held" ? 0 : percent);
+    : haggledPrice(
+        asking,
+        item.key === "last_one" || item.key === "held" || item.panel ? 0 : percent,
+      );
   return { ...item, asking, price, affordable: cash >= price, ...(pickup && { pickup }) };
 }
 
@@ -98,6 +101,7 @@ export function shopQuote(
     itemId,
     day,
     stockKey: item.key,
+    ...(item.panel && { panel: item.panel }),
     left: item.left,
     quantity,
     what,
