@@ -304,7 +304,9 @@ function Over({
       >
         {seen.hint?.words}
       </p>
-      {seen.picked !== null && !clear && <HomeCard key={seen.picked} stage={stage} seen={seen} />}
+      {seen.picked !== null && !clear && (
+        <HomeCard key={seen.picked} stage={stage} seen={seen} does={good} />
+      )}
       {seen.pet && !decorating && !clear && <PetCard key={seen.pet} stage={stage} seen={seen} />}
       {seen.guest && !decorating && !clear && (
         <GuestCard key={seen.guest} stage={stage} seen={seen} />
@@ -461,7 +463,7 @@ function Over({
             <p
               className="hm-said"
               data-bad={seen.said.bad || undefined}
-              data-inline={(!decorating && !seen.doing) || undefined}
+              data-inline={!decorating || undefined}
               key={seen.said.at}
               aria-hidden
             >
@@ -524,6 +526,7 @@ function Over({
                 data-done={(good.ready && !good.had) || undefined}
                 title="One thing before a job"
                 onClick={() => {
+                  stage.pick(null);
                   setAsking(false);
                   setGetting(!getting);
                 }}

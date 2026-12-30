@@ -182,7 +182,8 @@ The numbers are `home-ready.json` (`houseRule: true`); the rules are `engine/hom
   container, half in the best home there is, at 1 to 3 a night. `humanityAt` works it out from the chrome fitted
   and the room's rank, so nothing about it is stored but the last morning that counted (`home_morning`): sleeping
   twice before noon is one night. A worse home takes nothing back off anybody. A night typed at home counts the same.
-- **Get ready**, beside Decorate, does one thing at home for an hour. It helps once, on the next job:
+- **Get ready** beside Decorate and the actions on the furniture do the same thing. Spend an hour
+  at home for one benefit on a job.
 
   | What                      | With                  | Does                                                                      |
   | ------------------------- | --------------------- | ------------------------------------------------------------------------- |
@@ -192,6 +193,12 @@ The numbers are `home-ready.json` (`houseRule: true`); the rules are `engine/hom
   | Coffee, wash, bag, arcade | One of each           | +2 on the first roll of any of a few Skills                               |
   | The Role's own piece      | That piece            | The same kinds of thing, half as big again and more with Rank             |
 
+- **Using the furniture.** Select a piece to see the time, benefit and any bonus it would replace.
+  The menu picks the best available piece. Using a shower directly still works if you own a better
+  bath. Both routes count when the character reaches the piece and starts. Closing the card,
+  walking away before arrival, switching the power and idle animations cost nothing. Repeating
+  a preparation you already have plays the action without charging again. At a Tech's bench,
+  Workshop still opens fabrication separately.
 - **Better furniture opens more choices, not bigger ones.** Each that can't be done yet says what it wants and links
   to the shelf. Skipping it costs nothing, and nothing anywhere is harder for not having done it.
 - **One at a time.** One flag (`home_ready`): what it is and the job it helped with. Doing another replaces it, and

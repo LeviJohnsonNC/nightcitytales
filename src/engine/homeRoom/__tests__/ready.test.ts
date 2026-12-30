@@ -10,7 +10,9 @@ import {
   humanityAt,
   inHand,
   moveIn,
+  offersPreparation,
   readReady,
+  readyAt,
   readyChoices,
   readyForCheck,
   readyOf,
@@ -127,6 +129,53 @@ describe("one thing before a job", () => {
     expect(drill).toMatchObject({ ready: { id: "role" }, how: { use: "punch" } });
     expect(rest.find((c) => c.ready.id === "bag")!.how).toBeNull();
     expect(drill!.ready.sure).toMatchObject({ left: 2, hands: true });
+  });
+  it("uses the furnishing they clicked even if the menu would pick another", () => {
+    const items = [
+      ["shower", "shower", "clean"],
+      ["tub", "soak", "clean"],
+      ["hottub", "soak", "clean"],
+      ["hotplate", "cook", "meal"],
+      ["cooker", "cook", "meal"],
+      ["books", "read", "read"],
+      ["bookcase", "read", "read"],
+      ["coffee_maker", "drink", "coffee"],
+      ["bag", "punch", "bag"],
+      ["arcade", "game", "game"],
+      ["claw", "game", "game"],
+      ["gun_rack", "clean", "guns"],
+      ["r_solo", "punch", "role"],
+    ] as const;
+    const home = withIn(...items.map(([good]) => good), "bar", "fridge", "vending", "r_tech");
+    const choices = readyChoices(home, { role: "solo", rank: 5, guns: true });
+    const by = (good: string) => home.items.find((it) => it.good === good)!;
+    expect(choices.find((c) => c.ready.id === "clean")?.how?.item).toBe(by("hottub").id);
+    for (const [good, use, id] of items) {
+      const item = by(good);
+      expect(offersPreparation(goodOf(good)!), good).toBe(true);
+      expect(readyAt(choices, item, use), good).toEqual({
+        ...choices.find((c) => c.ready.id === id),
+        how: { item: item.id, use },
+      });
+    }
+    for (const good of ["fridge", "bar", "vending"]) {
+      expect(offersPreparation(goodOf(good)!)).toBe(false);
+      expect(readyAt(choices, by(good), "drink")).toBeNull();
+    }
+    expect(readyAt(choices, by("shower"), "soak")).toBeNull();
+    expect(readyAt(choices, by("sink"), "wash")).toBeNull();
+    expect(readyAt(choices, by("r_tech"), "build")).toBeNull();
+    const unarmed = readyChoices(home, { role: "solo", rank: 5, guns: false });
+    expect(readyAt(unarmed, by("gun_rack"), "clean")?.short).toBeTruthy();
+  });
+  it.each(roles)("matches only the %s's own preparation on their Role piece", (role) => {
+    const home = withIn(`r_${role}`);
+    const item = home.items.at(-1)!;
+    const choices = readyChoices(home, { role, rank: 7, guns: true });
+    const use = goodOf(item.good)!.uses![0]!;
+    const direct = readyAt(choices, item, use);
+    expect(direct?.ready.id).toBe("role");
+    expect(direct).toEqual(choices[0]);
   });
   it("can be done with something anybody could save up for", () => {
     for (const id of THINGS) {
