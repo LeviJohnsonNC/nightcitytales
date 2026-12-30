@@ -4,6 +4,9 @@ Open `/test-netrun` on the branch build, signed out. Use the speaker if you want
 the game's Black Ice track and effects. Only actions advance the clock.
 A checkpoint in Run settings lasts until you reload or leave the page.
 
+[Desktop opening](netrun/bodega.webp) · [Phone encounter](netrun/hunter-phone.webp)
+from the production build in Chromium.
+
 ## Five-minute playtest
 
 Start at Rank 4, seed 42, with pressure on. Leave the guide closed at first.
@@ -12,7 +15,7 @@ Start at Rank 4, seed 42, with pressure on. Leave the guide closed at first.
 2. Replay the same seed. Go deeper, take on the Hunter and try to get something
    useful back to your body. What made you stay or leave?
 3. Try a different approach. Scout or sneak, spend the last action, or pull the
-   cable. Could you predict the cost? Optional comparison: raise Interface to 7.
+   cable. Could you predict the cost? For a comparison, raise Interface to 7.
 
 Give each question 0 for no, 1 for partly or 2 for yes. Score the experience,
 even if you lost.
