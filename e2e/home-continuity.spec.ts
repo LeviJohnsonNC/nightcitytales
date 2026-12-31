@@ -18,6 +18,13 @@ test("the same container, two people and a draft survive switching views", async
   await button("Your place").click();
   await expect(button("Sal")).toBeVisible({ timeout: 90_000 });
   await expect(button("Yuri")).toBeVisible({ timeout: 45_000 });
+  // This visit is late enough in the campaign for a stray to arrive.
+  // Its appearance must not put a line in the player's mouth.
+  await page.waitForFunction(() => window.homeStage.read().stray !== null, null, {
+    timeout: 30_000,
+  });
+  await expect(button("A cat at your door")).toBeVisible();
+  expect(await page.evaluate(() => window.homeStage.read().bubble)).toBeNull();
   await page.screenshot({ path: test.info().outputPath("apartment.png") });
   const foot = page.locator(".hm-foot");
   await expect(foot).toContainText("did you touch the building line?");

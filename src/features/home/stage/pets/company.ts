@@ -68,7 +68,7 @@ export type Host = {
 
 export class Company {
   constructor(
-    private readonly host: Host,
+    private readonly host: Host & { readonly guests: { readonly inConversation: boolean } },
     private house: Household,
     private readonly still: boolean,
   ) {}
@@ -165,7 +165,7 @@ export class Company {
       window.setTimeout(() => {
         if (this.host.closed) return;
         this.host.tell(`${pet.name} brought you something. It's in a box by the door.`);
-        this.host.say(LINES.pets.found);
+        if (!this.host.guests.inConversation) this.host.say(LINES.pets.found);
       }, 5200);
     }
     const { kept, seed } = this.house;
@@ -447,7 +447,9 @@ export class Company {
     this.host.set({ stray: is.pet.coat });
     this.host.noise("scratch");
     this.host.tell("There's a cat at your door. It has come in to look at you.");
-    this.host.say(LINES.pets.stray);
+    // The cat can still turn up while someone is speaking. Leave the
+    // player's side of that conversation for them to write.
+    if (!this.host.guests.inConversation) this.host.say(LINES.pets.stray);
   }
   takeIn(name: string) {
     const is = this.animals.get("stray");
