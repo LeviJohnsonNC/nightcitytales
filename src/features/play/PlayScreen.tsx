@@ -339,6 +339,7 @@ function SettlementReport({ events }: { events: CampaignEvent[] }) {
           {view.payment?.text && <p>{view.payment.text}</p>}
           <p>{view.account.transfer}eb credited at settlement</p>
           {!!view.account.sale && <p>{view.account.sale}eb from the separate sale</p>}
+          {!!view.account.fightPay && <p>{view.account.fightPay}eb received after fights</p>}
           {!!view.account.spent && <p>{view.account.spent}eb spent during the job</p>}
           {view.account.change !== null && (
             <p>

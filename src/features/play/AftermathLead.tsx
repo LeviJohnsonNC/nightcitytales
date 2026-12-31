@@ -28,6 +28,7 @@ function Costs({ view }: { view: SettlementView }) {
       {payment?.text && payment.agreed !== payment.paid && <p>{payment.text}</p>}
       {!!account?.sale && <p>+{account.sale}eb from the sale, already in hand</p>}
       {sold && <p>+{sold.eb}eb for the story</p>}
+      {!!account?.fightPay && <p>+{account.fightPay}eb already collected after fights</p>}
       {!!account?.spent && <p>−{account.spent}eb spent along the way</p>}
       {!!account?.other && <p>{signed(account.other)}eb from other activity</p>}
       {!!hurt && <p>Lost {hurt} HP</p>}

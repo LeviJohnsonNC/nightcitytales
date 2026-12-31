@@ -10,7 +10,8 @@ import {
   counted,
   besideNow,
   ALARM,
-  CARD_DOES,
+  fightBalance,
+  recoverAfterFight,
   FIGHT_MINUTES,
   gunsLeft,
   aimGoal,
@@ -44,7 +45,6 @@ import {
   standoffAftermath,
   whatWasTried,
   stableKey,
-  woundStateFor,
   type FightAftermath,
   type LifeFight,
   type LifeFightResult,
@@ -89,7 +89,7 @@ import {
   saveCampaignNpc,
   setNpcDisposition,
   updateCampaign,
-  updateCampaignVitals,
+  type CampaignEventInsert,
   upsertSituations,
   type CampaignEvent,
   type CampaignNpc,
@@ -98,7 +98,8 @@ import {
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { cityNotices, moveClock } from "../lifeApplyOps";
 import { fightBoundary } from "../jobHistory";
-import { fightOnJob } from "../lifeJobOps";
+import { recordFightReturn } from "./fightReturn";
+import { planJobFight } from "../lifeJobOps";
 import { goodAtOf } from "@/features/campaign/fromBefore";
 import { partnerNow } from "../lifeStory";
 import { enemyKeyOf, noteHunt } from "../wantOps";
@@ -528,7 +529,7 @@ const lostIn = (events: LifeBundle["events"]): number =>
 async function settle(
   bundle: LifeBundle,
   pending: Extract<PendingFight, { stage: "settle" }>,
-): Promise<string> {
+): Promise<string | null> {
   const campaignId = bundle.campaign.id;
   const recap = readBattlefieldRecap(pending.result);
   if (!recap) throw new Error("The fight’s result could not be read. Reload the campaign.");
@@ -574,18 +575,20 @@ async function settle(
         : undefined;
   const wokeAt = to ?? fight.at;
   // Half of what the fight took goes back in, for a Medtech who sees to it on the way out.
-  const took = loss || !bundle.cards.includes("stitches") ? 0 : lostIn(events) - vitals.hp_current;
-  const sewn = Math.max(0, Math.ceil(took * CARD_DOES.stitches.share));
-  const hp = loss ? Math.max(1, vitals.hp_current) : vitals.hp_current + sewn;
+  const { hp, sewn } = recoverAfterFight(
+    vitals.hp_current,
+    !!loss,
+    bundle.cards.includes("stitches") ? lostIn(events) : undefined,
+  );
   const guns =
     result.ending === "won" && bundle.cards.includes("for_parts")
       ? gunsLeft(fight.fight, [...result.dead, ...result.down])
       : 0;
-  const parts = guns * CARD_DOES.for_parts.each;
   // Somebody the police would like a word with, whoever they were.
   const alive =
     result.ending === "won" && bundle.cards.includes("reward_money") ? result.down.length : 0;
-  const reward = alive * CARD_DOES.reward_money.each;
+  const balance = fightBalance(vitals.eurobucks, loss?.cash ?? 0, guns, alive);
+  const { parts, reward } = balance;
   // What is gone out of their pockets was put back as the fight closed (`usedUp`).
   const restocked =
     bundle.cards.includes("in_the_trunk") &&
@@ -636,7 +639,7 @@ async function settle(
     await layUp(campaignId, spared, { at: fight.at, day: bundle.clock.day, saved: false });
   const abandoned = await leftThere(bundle, feudIs, fight, [...result.dead, ...result.down]);
   const hurt = beds.filter((b) => !result.down.some((p) => p.id === b.id));
-  const onJob = await fightOnJob(bundle, fight.at, fight.fight, {
+  const onJob = planJobFight(bundle, fight.at, fight.fight, {
     ...result,
     down: [...result.down, ...hurt.map(({ id, name }) => ({ id, name }))],
   });
@@ -668,19 +671,11 @@ async function settle(
     ),
     ...(foe ? [fateSays(foe.name)[fate!.kill ? "killed" : "spared"]] : []),
     ...(abandoned ? [abandoned] : []),
-    ...(onJob ? [onJob] : []),
+    ...(onJob?.report ? [onJob.report] : []),
   ].join(" ");
-  // On their feet first, so a failure past here can never leave them on the floor. Then
-  // the receipt, before the costs it names: whatever fails after it is in their favour.
-  if (hp !== vitals.hp_current)
-    await updateCampaignVitals(campaignId, {
-      hp_current: hp,
-      wound_state: woundStateFor(hp, vitals.hp_max, vitals.seriously_wounded_threshold),
-      mortal_save_failures: 0,
-    });
   await facedThem(bundle, fight, result.ending === "won" ? result.ran : null);
   await settlePeople(bundle, fight, after);
-  await appendCampaignEvent({
+  const resolution: CampaignEventInsert = {
     campaign_id: campaignId,
     type: "life_fight_settled",
     summary: loss
@@ -694,12 +689,10 @@ async function settle(
       day: bundle.clock.day,
       marks: after.marks,
     }) as unknown as Json,
-  });
-  if (loss?.cash)
-    await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks - loss.cash });
+  };
+  const actions: CampaignEventInsert[] = [];
   if (parts) {
-    await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks + parts });
-    await appendCampaignEvent({
+    actions.push({
       campaign_id: campaignId,
       type: "life_action",
       summary: `Stripped ${guns === 1 ? "a gun" : `${guns} guns`} for parts: ${parts}eb.`,
@@ -707,8 +700,7 @@ async function settle(
     });
   }
   if (reward) {
-    await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks + reward });
-    await appendCampaignEvent({
+    actions.push({
       campaign_id: campaignId,
       type: "life_action",
       summary: `The reward for ${alive === 1 ? "one of them" : `${alive} of them`}, alive: ${reward}eb.`,
@@ -716,12 +708,26 @@ async function settle(
     });
   }
   if (restocked)
-    await appendCampaignEvent({
+    actions.push({
       campaign_id: campaignId,
       type: "life_action",
       summary: "There was more of all of it in the trunk. You are not a round short.",
       data: { card: "in_the_trunk", day: bundle.clock.day },
     });
+  const clock = advanceClock(bundle.clock, loss ? loss.hours * 60 : FIGHT_MINUTES);
+  if (
+    !(await recordFightReturn(bundle, {
+      source: fight.id,
+      resolution,
+      move: onJob?.move,
+      actions,
+      balance,
+      hp,
+      clock,
+      to,
+    }))
+  )
+    return null;
   for (const { who, by } of after.marks.warmer) {
     const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === who);
     if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));
@@ -738,10 +744,9 @@ async function settle(
   const broker = bundle.hook?.offer.brokerKey;
   if (after.deaths.some((d) => d.id === broker))
     await passOnHook(bundle, "The person offering it is dead.");
-  const clock = advanceClock(bundle.clock, loss ? loss.hours * 60 : FIGHT_MINUTES);
-  await moveClock(bundle, clock);
+  if (!bundle.job && !bundle.story) await moveClock(bundle, clock);
   if (to && to !== fight.at) {
-    await updateCampaign(campaignId, { location_key: to });
+    if (!bundle.job && !bundle.story) await updateCampaign(campaignId, { location_key: to });
     await notePlaceVisit({ campaignId, placeKey: to, day: clock.day, known: bundle.places });
   }
   return report;
@@ -752,7 +757,7 @@ export async function settleStandoff(
   bundle: LifeBundle,
   pending: Extract<PendingFight, { standoff: Standoff }>,
   over: StandoffOver,
-): Promise<void> {
+): Promise<boolean> {
   const campaignId = bundle.campaign.id;
   const { vitals, clock } = bundle;
   const { at, fight, room, standoff } = pending;
@@ -784,7 +789,7 @@ export async function settleStandoff(
   const onJob =
     over.how === "undo"
       ? null
-      : await fightOnJob(
+      : planJobFight(
           bundle,
           at,
           fight,
@@ -810,8 +815,7 @@ export async function settleStandoff(
     "was stared down by you",
   );
   const abandoned = await leftThere(bundle, feudIs, pending);
-  // The receipt goes before the costs it names, as it does after a fight.
-  await appendCampaignEvent({
+  const resolution: CampaignEventInsert = {
     campaign_id: campaignId,
     type: "life_fight_settled",
     summary: after.summary,
@@ -822,33 +826,46 @@ export async function settleStandoff(
         to && `They are at ${describePosition(to)} now.`,
         `They have ${vitals.hp_current} of ${vitals.hp_max} HP.`,
         abandoned,
-        onJob,
+        onJob?.report,
       ]
         .filter(Boolean)
         .join(" "),
       day: clock.day,
       marks: after.marks,
     }) as unknown as Json,
-  });
-  if (after.cash)
-    await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks - after.cash });
+  };
+  const actions: CampaignEventInsert[] = [];
   if (over.how === "pay" && over.company)
-    await appendCampaignEvent({
+    actions.push({
       campaign_id: campaignId,
       type: "life_action",
       summary: `You put ${over.paid}eb down as a business lunch.`,
       data: { card: "expenses", day: clock.day, amount: over.paid },
     });
+  const now = advanceClock(clock, after.minutes);
+  if (
+    !(await recordFightReturn(bundle, {
+      source: pending.id,
+      resolution,
+      move: onJob?.move,
+      actions,
+      balance: fightBalance(vitals.eurobucks, after.cash),
+      hp: vitals.hp_current,
+      clock: now,
+      to,
+    }))
+  )
+    return false;
   for (const { who, by } of after.marks.warmer) {
     const npc = bundle.npcs.find((n) => keyOf(n) === who);
     if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));
   }
-  const now = advanceClock(clock, after.minutes);
-  if (after.minutes) await moveClock(bundle, now);
+  if (!bundle.job && !bundle.story && after.minutes) await moveClock(bundle, now);
   if (to && to !== at) {
-    await updateCampaign(campaignId, { location_key: to });
+    if (!bundle.job && !bundle.story) await updateCampaign(campaignId, { location_key: to });
     await notePlaceVisit({ campaignId, placeKey: to, day: now.day, known: bundle.places });
   }
+  return true;
 }
 
 /** It is over: what it cost, and then the minute after it. */
@@ -859,13 +876,14 @@ export async function settleLifeFight(campaignId: string): Promise<void> {
   if (!pending || pending.stage === "start" || bundle.campaign.status !== "active") return;
   if (fateDue(bundle)) return;
   if (pending.stage === "calm") {
-    await settleStandoff(bundle, pending, pending.standoff.end!);
+    if (!(await settleStandoff(bundle, pending, pending.standoff.end!))) return;
     return settleLifeFight(campaignId);
   }
   const { report, rolled } =
     pending.stage === "tell"
       ? pending
       : { report: await settle(bundle, pending), rolled: null as string | null };
+  if (!report) return;
   await liveTurn({ ...(await loadLife(campaignId)), inScene: true }, "", {
     minutes: 0,
     resolved: report,

@@ -343,19 +343,22 @@ export async function endStandoff(
     if (input.move === "idea") {
       // Nobody talks a killer round for nothing.
       if (standoff.edge || fight.wants === "kill") throw new Error("That is not going to work.");
-      await settleStandoff(bundle, facing, { how: "idea", idea: input.idea });
+      if (!(await settleStandoff(bundle, facing, { how: "idea", idea: input.idea }))) return;
     } else {
       if (!standoffMoves(fight, standoff, cash).includes(input.move))
         throw new Error("It is too late for that.");
       if (input.move === "pay") {
         const price = payOff(fight, standoff.against, cash)!;
         if (!price.can) throw new Error(`They want ${price.ask}eb. You have ${cash}eb.`);
-        await settleStandoff(bundle, facing, {
-          how: "pay",
-          paid: price.ask,
-          ...(price.free && { company: true as const }),
-        });
-      } else await settleStandoff(bundle, facing, { how: input.move });
+        if (
+          !(await settleStandoff(bundle, facing, {
+            how: "pay",
+            paid: price.ask,
+            ...(price.free && { company: true as const }),
+          }))
+        )
+          return;
+      } else if (!(await settleStandoff(bundle, facing, { how: input.move }))) return;
     }
   }
   await settleLifeFight(campaignId);

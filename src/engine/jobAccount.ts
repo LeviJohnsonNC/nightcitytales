@@ -7,6 +7,8 @@ import { eventsForThisJob, type SettlementEvent } from "./settlement";
 export type JobAccount = {
   sale: number;
   spent: number;
+  /** Salvage and other awards already received on the street. */
+  fightPay?: number;
   transfer: number;
   /** Balance change across the whole interval. Omit for older saves. */
   change: number | null;
@@ -31,10 +33,21 @@ export function jobAccount(
   const settled = new Set<number>();
   let sale = 0;
   let spent = 0;
+  let fightPay = 0;
+  const paidFights = new Set<string>();
   const after = started + 1 + inScope.length;
   for (const [i, event] of events.entries()) {
-    if (i <= started || event.type !== "life_action") continue;
+    if (i <= started) continue;
     const data = payloadOf(event);
+    if (event.type === "life_fight_settled" && i < after) {
+      const id = data["encounterId"];
+      if (typeof id !== "string" || !id || paidFights.has(id)) continue;
+      paidFights.add(id);
+      const cash = payloadOf({ data: data["fightCash"] });
+      fightPay += amount(cash["earned"]) ?? 0;
+      spent += amount(cash["spent"]) ?? 0;
+    }
+    if (event.type !== "life_action") continue;
     const move = data["moveSeq"],
       delta = data["jobCash"];
     if (integer(move) && integer(delta)) {
@@ -63,9 +76,10 @@ export function jobAccount(
   return {
     sale,
     spent,
+    ...(fightPay && { fightPay }),
     transfer,
     change,
-    other: change === null ? null : change - transfer - sale + spent,
+    other: change === null ? null : change - transfer - sale - fightPay + spent,
   };
 }
 
@@ -74,10 +88,12 @@ export function readJobAccount(data: unknown): JobAccount | null {
   const sale = amount(a["sale"]),
     spent = amount(a["spent"]),
     transfer = amount(a["transfer"]);
+  const fightPay = amount(a["fightPay"]) ?? 0;
+  const pay = fightPay ? { fightPay } : {};
   const change = a["change"],
     other = a["other"];
   if (sale === null || spent === null || transfer === null) return null;
-  if (integer(change) && integer(other) && change === transfer + sale - spent + other)
-    return { sale, spent, transfer, change, other };
-  return { sale, spent, transfer, change: null, other: null };
+  if (integer(change) && integer(other) && change === transfer + sale + fightPay - spent + other)
+    return { sale, spent, ...pay, transfer, change, other };
+  return { sale, spent, ...pay, transfer, change: null, other: null };
 }

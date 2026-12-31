@@ -31,7 +31,7 @@ import { commitJobAction } from "./jobAction";
 import type { LifeStory } from "./lifeStory";
 import { WIPED, WIPED_SAYS, wipes } from "./wiped";
 import {
-  fightOnStory,
+  planStoryFight,
   readUpOnStory,
   settleStory,
   planStoryRoll,
@@ -202,16 +202,16 @@ export function planJobScene(bundle: LifeBundle, did: NonNullable<GmAnswer["job"
 
 /** What a fight did to the job, and what the Game Master is told of it. Only one with the
  * people keeping the thing counts, or one the player lost with it in their pocket. */
-export async function fightOnJob(
+export function planJobFight(
   bundle: LifeBundle,
   at: string,
   { against, story, beside }: Pick<LifeFight, "against" | "story" | "beside">,
   result: LifeFightResult,
   /** How much noise it made, when nobody swung. A fight always makes the same. */
   noise: number | null = null,
-): Promise<string | null> {
+): { move?: CampaignEventInsert | undefined; report: string } | null {
   if (bundle.story)
-    return fightOnStory(
+    return planStoryFight(
       bundle,
       { against, ...(beside && { beside }), ...(story && { story }) },
       result,
@@ -224,23 +224,26 @@ export async function fightOnJob(
   const { now } = on;
   const { guards: theirs, onSite, atRisk } = pickupFight(job.file, now, at, against);
   const lost = result.ending === "lost" && atRisk;
-  if (!onSite && !lost) return atRisk ? `The player got away with ${job.file.the}.` : null;
+  if (!onSite && !lost) return atRisk ? { report: `The player still has ${job.file.the}.` } : null;
   const gone = [...result.dead, ...result.down, ...result.ran].map((p) => p.id);
   const out = theirs.map((g) => g.id).filter((id) => result.ending === "won" || gone.includes(id));
-  const after = await step(bundle, job, {
+  const { job: after, move } = planStep(bundle, job, {
     ...(at === job.file.placeKey && heard && { alarm: heard }),
     ...(out.length && { out }),
     ...(lost && { lost: true as const }),
   });
   const { mood } = jobNow(job.file, after.moves, bundle.clock.day);
-  return [
-    lost && `They took ${job.file.the} back, and it is where it was, at the site.`,
-    !lost && now.inHand && `The player still has ${job.file.the}.`,
-    !now.inHand && `${job.file.the} is still where it was.`.replace(/^./, (c) => c.toUpperCase()),
-    at === job.file.placeKey && mood,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  return {
+    move,
+    report: [
+      lost && `They took ${job.file.the} back, and it is where it was, at the site.`,
+      !lost && now.inHand && `The player still has ${job.file.the}.`,
+      !now.inHand && `${job.file.the} is still where it was.`.replace(/^./, (c) => c.toUpperCase()),
+      at === job.file.placeKey && mood,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
 }
 
 /**

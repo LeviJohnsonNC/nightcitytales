@@ -266,13 +266,13 @@ export async function bringAlong(campaignId: string, id: string): Promise<void> 
 }
 
 /** What a fight did to the story, and what the Game Master is told of it. */
-export async function fightOnStory(
+export function planStoryFight(
   bundle: LifeBundle,
   { story: id, against, beside }: Pick<LifeFight, "story" | "against" | "beside">,
   result: LifeFightResult,
   /** It was got out of without a blow. */
   calm: boolean,
-): Promise<string | null> {
+) {
   const { story: run } = bundle;
   const on = onTheStory(bundle);
   if (!run || !on) return null;
@@ -291,7 +291,7 @@ export async function fightOnStory(
   // Whoever is beaten is out of it. Whoever was talked round may yet be back.
   const out = theirs([...(ending === "won" ? against : result.down), ...(home ? [home] : [])]);
   if (!known && !dead.length && !out.length && !home) return null;
-  const after = await step(bundle, run, {
+  const { story: after, move } = planStep(bundle, run, {
     ...(known && { fight: { id, ending, ...(goal && { goal }) } }),
     ...(home && { crew: home }),
     dead: some(dead),
@@ -305,11 +305,12 @@ export async function fightOnStory(
     ...came,
     ...(hurt ? [`${home.name} is alive, needs a ripperdoc, and is out of this job.`] : []),
   ];
-  if (now.over) return [...said, `That is the end of the job. ${now.over.over}`].join(" ");
+  if (now.over)
+    return { move, report: [...said, `That is the end of the job. ${now.over.over}`].join(" ") };
   const fresh = now.notes.slice(on.now.notes.length).map((n) => n.note);
   // Somewhere they were about to be sent is somewhere they can go now.
   const opened = story.spots.filter((s) => spotOpen(s, now) && !spotOpen(s, on.now));
-  return [...said, ...fresh, ...opened.map((s) => s.why)].join(" ") || null;
+  return { move, report: [...said, ...fresh, ...opened.map((s) => s.why)].join(" ") };
 }
 
 /** It is over: what it paid, what became of everybody, and the wrap-up every job has. */

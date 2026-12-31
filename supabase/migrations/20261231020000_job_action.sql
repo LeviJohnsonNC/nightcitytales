@@ -10,6 +10,16 @@ DECLARE
   kind text := payload->>'kind';
   req text := payload->>'request';
   scene jsonb := payload->'scene';
+  result jsonb := payload->'resolution';
+  details jsonb := result->'data';
+  encounter text := details->>'encounterId';
+  opening bigint;
+  finish jsonb := payload->'after';
+  restored jsonb := payload->'recovered';
+  adjustment integer := (payload->>'adjustment')::integer;
+  bonus integer;
+  charge integer;
+  extra jsonb;
   prompt jsonb := payload->'prompt';
   die jsonb := payload->'check';
   pid uuid := coalesce(payload->>'retract',die#>>'{data,prompt_event_id}')::uuid;
@@ -27,7 +37,8 @@ DECLARE
 BEGIN
   SELECT * INTO c FROM public.campaigns WHERE id=cid AND user_id=auth.uid() FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'campaign not found'; END IF;
-  IF kind IS NULL OR kind NOT IN ('scene','check','retract','recruit')
+  IF kind IS NULL OR kind NOT IN ('scene','check','retract','recruit','fight')
+    OR (kind='fight') <> (result IS NOT NULL)
     OR (kind='scene') <> (scene IS NOT NULL)
     OR (kind='check') <> (die IS NOT NULL)
     OR (kind='retract') <> (payload ? 'retract')
@@ -46,6 +57,14 @@ BEGIN
       THEN RAISE EXCEPTION 'invalid job scene'; END IF;
     IF EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND type='life_narration'
                AND data->>'jobRequest'=req) THEN RETURN 0; END IF;
+  END IF;
+  IF kind='fight' THEN
+    IF result->>'type' IS DISTINCT FROM 'life_fight_settled'
+       OR coalesce(length(encounter),0) NOT BETWEEN 1 AND 200 OR payload->>'source' IS NULL
+       OR coalesce(length(details->>'report'),0)=0 OR delta<>0
+      THEN RAISE EXCEPTION 'invalid fight return'; END IF;
+    IF EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND type='life_fight_settled'
+                AND data->>'encounterId'=encounter) THEN RETURN 0; END IF;
   END IF;
   IF pid IS NOT NULL AND EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid
     AND type IN ('skill_check','check_retracted') AND data->>'prompt_event_id'=pid::text)
@@ -88,6 +107,63 @@ BEGIN
         OR v.eurobucks+delta<0 OR (delta<0 AND move->>'type' IS DISTINCT FROM 'story_moved')))
     THEN RAISE EXCEPTION 'invalid job payment or changed balance'; END IF;
 
+  -- Combat and a resolved standoff both lead back through the same saved report.
+  -- Bind it to the actual opening, not just the campaign's active job.
+  IF kind='fight' THEN
+    SELECT seq INTO opening FROM public.campaign_events WHERE campaign_id=cid
+      AND id=(payload->>'source')::uuid AND type='life_narration'
+      AND jsonb_typeof(data#>'{gm_notes,fight}')='object' AND seq>coalesce(started,0);
+    IF opening IS NULL OR details->'day' IS DISTINCT FROM to_jsonb(c.day)
+       OR EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND seq>opening
+          AND (type IN ('life_fight_settled','travelled')
+           OR (type='life_narration' AND data->>'sceneId' IS NULL)))
+      THEN RAISE EXCEPTION 'fight changed'; END IF;
+    IF encounter='standoff-'||(payload->>'source') THEN
+      IF EXISTS(SELECT FROM public.campaign_events WHERE campaign_id=cid AND seq>opening
+                AND type IN ('encounter_started','encounter_ended'))
+        THEN RAISE EXCEPTION 'fight already started'; END IF;
+    ELSIF NOT EXISTS (
+      SELECT FROM public.campaign_events WHERE campaign_id=cid AND seq>opening
+        AND type='encounter_ended' AND data->>'encounterId'=encounter
+        AND data#>>'{origin,source,manifest,scene,anchor}'='life-fight:'||(payload->>'source')
+        AND data->>'calledOff' IS DISTINCT FROM 'true'
+    ) THEN RAISE EXCEPTION 'fight not over'; END IF;
+    bonus:=coalesce((details#>>'{fightCash,earned}')::integer,0);
+    charge:=coalesce((details#>>'{fightCash,spent}')::integer,0);
+    IF v.hp_current IS DISTINCT FROM (payload->>'expected_hp')::integer
+       OR v.eurobucks IS DISTINCT FROM (payload->>'expected_cash')::integer
+       OR adjustment IS DISTINCT FROM bonus-charge OR least(bonus,charge)<0
+       OR (bonus>0 AND charge>0) OR v.eurobucks+adjustment<0
+       OR jsonb_typeof(payload->'actions') IS DISTINCT FROM 'array'
+       OR EXISTS(SELECT FROM jsonb_array_elements(payload->'actions') a WHERE a->>'type' IS DISTINCT FROM 'life_action')
+       OR bonus<>(SELECT coalesce(sum((a#>>'{data,amount}')::integer),0)
+                  FROM jsonb_array_elements(payload->'actions') a
+                  WHERE a#>>'{data,card}' IN ('for_parts','reward_money'))
+       OR (restored IS NOT NULL AND ((restored->>'hp_current')::integer IS NULL
+           OR (restored->>'hp_current')::integer NOT BETWEEN greatest(1,v.hp_current) AND v.hp_max
+           OR restored->>'wound_state' IS NULL OR restored->>'mortal_save_failures' IS DISTINCT FROM '0'))
+      THEN RAISE EXCEPTION 'invalid fight cost or changed vitals'; END IF;
+    IF (finish->>'day')::integer IS NULL OR (finish->>'minute')::integer IS NULL
+       OR (finish->>'day')::integer NOT BETWEEN c.day AND c.day+1
+       OR (finish->>'minute')::integer NOT BETWEEN 0 AND 1439
+       OR ((finish->>'day')::integer=c.day AND (finish->>'minute')::integer<c.minute)
+       OR NOT (finish ? 'place')
+       OR ((finish->>'day')::integer>c.day AND payload#>>'{morning,type}' IS DISTINCT FROM 'day_began')
+      THEN RAISE EXCEPTION 'invalid fight return time'; END IF;
+    UPDATE public.campaign_vitals SET eurobucks=v.eurobucks+adjustment,
+      hp_current=coalesce((restored->>'hp_current')::integer,v.hp_current),
+      wound_state=coalesce(restored->>'wound_state',v.wound_state),
+      mortal_save_failures=coalesce((restored->>'mortal_save_failures')::integer,v.mortal_save_failures)
+      WHERE campaign_id=cid;
+    UPDATE public.campaigns SET day=(finish->>'day')::integer,minute=(finish->>'minute')::integer,
+      location_key=finish->>'place' WHERE id=cid;
+    INSERT INTO public.campaign_events(campaign_id,type,summary,data)
+      VALUES(cid,'life_fight_settled',result->>'summary',details) RETURNING seq INTO latest;
+    FOR extra IN SELECT value FROM jsonb_array_elements(payload->'actions') LOOP
+      INSERT INTO public.campaign_events(campaign_id,type,summary,data)
+        VALUES(cid,'life_action',extra->>'summary',extra->'data');
+    END LOOP;
+  END IF;
   IF scene IS NOT NULL THEN
     INSERT INTO public.campaign_events(campaign_id,type,summary,data) VALUES
       (cid,'life_narration',scene->>'summary',(scene->'data') || jsonb_build_object('jobRequest',req));
@@ -133,6 +209,10 @@ BEGIN
     UPDATE public.campaign_vitals SET eurobucks=v.eurobucks+delta WHERE campaign_id=cid;
     INSERT INTO public.campaign_events(campaign_id,type,summary,data) VALUES
       (cid,'life_action',payload->>'receipt',jsonb_build_object('amount',abs(delta),'jobCash',delta,'moveSeq',latest));
+  END IF;
+  IF kind='fight' AND (finish->>'day')::integer>c.day THEN
+    INSERT INTO public.campaign_events(campaign_id,type,summary,data)
+      VALUES(cid,'day_began',payload#>>'{morning,summary}',payload#>'{morning,data}');
   END IF;
   RETURN latest;
 END $$;

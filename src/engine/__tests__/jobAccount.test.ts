@@ -92,3 +92,24 @@ describe("cash between agreement and settlement", () => {
     });
   });
 });
+
+it("separates a payoff from two combat awards and ignores a repeated receipt and a later fight", () => {
+  const fight = (encounterId: string, spent: number, earned: number) => ({
+    type: "life_fight_settled",
+    data: { encounterId, fightCash: { spent, earned } },
+  });
+  const money = jobAccount(
+    [
+      start,
+      fight("standoff-a", 90, 0),
+      fight("b", 0, 60),
+      fight("b", 0, 60),
+      ending("delivered", 44),
+      fight("old", 0, 90),
+    ],
+    370,
+    500,
+  );
+  expect(money).toEqual({ sale: 0, spent: 90, fightPay: 60, transfer: 500, change: 470, other: 0 });
+  expect(readJobAccount({ account: money })).toEqual(money);
+});

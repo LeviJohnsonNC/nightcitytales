@@ -751,7 +751,7 @@ describe("the people keeping it", () => {
     expect(packets.at(-1)!["happened"]).toContain("is still where it was");
   });
 
-  it("take it back from somebody they put down", async () => {
+  async function carrying() {
     for (const past of [["way", "eyes"], ["hold"]] as const) {
       await say(
         "I go for it",
@@ -762,6 +762,52 @@ describe("the people keeping it", () => {
     }
     expect((await card())!.goal).toContain("You have");
     await say("I hit her", said({ fight: swing(guard!.id) }));
+  }
+  it("keeps the item in hand when the player gets out with it", async () => {
+    await carrying();
+    db.character.stats!.dex = 10;
+    db.character.stats!.ref = 10;
+    db.character.skills = db.character.skills.map((s) => ({ ...s, level: 10 }));
+    turns = [said()];
+    await trySomething("run", 0.95);
+    expect(packets.at(-1)!["happened"]).toContain("still has");
+    expect((await card())!.goal).toContain("You have");
+    const receipt = db.events.filter((e) => e.type === "life_fight_settled");
+    expect(receipt).toHaveLength(1);
+    expect(db.events.some((e) => e.type === "encounter_started")).toBe(false);
+  });
+
+  it("resumes from the receipt if a paid exit saves but its response is lost", async () => {
+    await say("I hit her", said({ fight: swing(guard!.id) }));
+    const { id } = pendingFight(db.events) as { id: string };
+    db.vitals.eurobucks = 1500;
+    const storage = await import("@/lib/backend");
+    const save = storage.saveJobAction;
+    const request = vi.spyOn(storage, "saveJobAction").mockImplementationOnce(async (p) => {
+      expect(p.kind).toBe("fight");
+      await save(p);
+      throw new Error("connection lost");
+    });
+    try {
+      await expect(endStandoff(CAMPAIGN_ID, { fight: id, move: "pay" })).rejects.toThrow(
+        "connection lost",
+      );
+    } finally {
+      request.mockRestore();
+    }
+    const balance = db.vitals.eurobucks;
+    expect(balance).toBeLessThan(1500);
+    expect(pendingFight((await loadLife(CAMPAIGN_ID)).events)?.stage).toBe("tell");
+    const before = db.events.filter((e) => e.type === "job_moved").length;
+    turns = [said()];
+    await endStandoff(CAMPAIGN_ID, { fight: id, move: "pay" });
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(db.events.filter((e) => e.type === "life_fight_settled")).toHaveLength(1);
+    expect(db.events.filter((e) => e.type === "job_moved")).toHaveLength(before);
+    expect(db.vitals.eurobucks).toBe(balance);
+  });
+  it("take it back from somebody they put down", async () => {
+    await carrying();
     const { now } = onTheJob(await loadLife(CAMPAIGN_ID))!;
     const objective = pickupFight(file, now, file.placeKey, file.guards);
     expect(objective.stakes).toContain("they take it back");

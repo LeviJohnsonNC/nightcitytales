@@ -888,6 +888,19 @@ export type JobAction =
       ready?: string;
     }
   | { kind: "retract"; retract: string }
+  | {
+      kind: "fight";
+      /** The narration that put them face to face. */
+      source: string;
+      resolution: CampaignEventInsert;
+      move?: CampaignEventInsert;
+      actions: CampaignEventInsert[];
+      after: { day: number; minute: number; place: string | null };
+      morning?: CampaignEventInsert;
+      expected_hp: number;
+      recovered?: { hp_current: number; wound_state: string; mortal_save_failures: number };
+      adjustment: number;
+    }
   | ({ kind: "recruit"; move: CampaignEventInsert } & Transfer);
 
 /** Returns the job move sequence, or zero when already committed. */

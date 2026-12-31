@@ -570,6 +570,16 @@ export function fakeBackend(db: () => Db) {
     recordLifeCheck,
     saveJobAction: async (p: JobActionSave) => {
       const { events, vitals, campaign } = db();
+      if (
+        p.kind === "fight" &&
+        events.some(
+          (e) =>
+            e.type === "life_fight_settled" &&
+            (e.data as { encounterId: string }).encounterId ===
+              (p.resolution.data as { encounterId: string }).encounterId,
+        )
+      )
+        return 0;
       const row = p.kind === "check" ? p.check : null;
       const data = row?.data as
         | { prompt_event_id?: string; luck_spent?: number; standoff?: { fight: string; n: number } }
@@ -656,6 +666,25 @@ export function fakeBackend(db: () => Db) {
       if (p.kind === "retract")
         event({ campaign_id: p.campaign, type: "check_retracted", data: { prompt_event_id: pid } });
       if (row) event(row);
+      if (p.kind === "fight") {
+        if (
+          vitals.hp_current !== p.expected_hp ||
+          vitals.eurobucks !== p.expected_cash ||
+          vitals.eurobucks + p.adjustment < 0
+        )
+          throw new Error("fight changed");
+        Object.assign(vitals, p.recovered ?? {}, { eurobucks: vitals.eurobucks + p.adjustment });
+        Object.assign(campaign, {
+          day: p.after.day,
+          minute: p.after.minute,
+          location_key: p.after.place,
+        });
+        event(p.resolution);
+        for (const action of p.actions) event(action);
+        if (p.move) event(p.move);
+        if (p.morning) event(p.morning);
+        return events.at(-1)!.seq;
+      }
       const seq = "move" in p && p.move ? event(p.move).seq : p.seq;
       if ("cash" in p && p.cash) {
         vitals.eurobucks += p.cash;
