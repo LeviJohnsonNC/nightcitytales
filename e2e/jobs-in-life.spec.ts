@@ -294,10 +294,21 @@ for (const pilot of ["opera", "quick"] as const) {
       await expect(page.getByLabel("Character status", { exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(status).toBeFocused();
-      const sheet = page.locator(".after-title button");
+      const sheet = page.getByRole("button", { name: "Character sheet", exact: true });
       await sheet.click();
-      await expect(page.getByRole("dialog", { name: "Vincent Kang" })).toBeVisible();
+      const character = page.getByRole("dialog", { name: /Vincent Kang.*Character sheet/ });
+      const memory = character.getByRole("button", { name: /History/ });
+      await expect(memory).toContainText("Job 1");
+      await expect(memory).toContainText("+600 eb");
+      await memory.click();
+      const history = page.getByRole("dialog", { name: /Vincent Kang.*History/ });
+      await expect(history).toBeVisible();
+      await expect(history).toContainText("+600 eb");
       await page.keyboard.press("Escape");
+      await expect(history).toBeHidden();
+      await expect(memory).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(character).toBeHidden();
       await expect(sheet).toBeFocused();
       const radio = mast.getByRole("button", { name: "Radio", exact: true });
       await radio.click();
@@ -391,6 +402,32 @@ for (const reply of ["Yes, and I head over.", "Yes, let’s go."]) {
     },
   );
 }
+
+test("the character sheet keeps a Job reply in progress and returns to its caller", async ({
+  page,
+}) => {
+  const clean = await open(page, "opera");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  const intent = page.locator("#life-intent");
+  const draft = "Wait. Can we talk here?";
+  await intent.fill(draft);
+  const before = await ledger(page);
+  const status = page.getByRole("button", { name: /open full status/i });
+  await status.click();
+  const openSheet = page.getByRole("button", { name: "Character", exact: true });
+  await openSheet.click();
+  const sheet = page.getByRole("dialog", { name: /Vincent Kang.*Character sheet/ });
+  await expect(sheet.getByRole("heading", { name: "Hit points 40 / 40" })).toBeVisible();
+  await sheet.getByRole("tab", { name: "Skills" }).click();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(openSheet).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(status).toBeFocused();
+  await expect(intent).toHaveValue(draft);
+  expect(await ledger(page)).toEqual(before);
+  await clean();
+});
 
 test("Opera names the client, lets me withdraw a question and keeps the quote", async ({
   page,

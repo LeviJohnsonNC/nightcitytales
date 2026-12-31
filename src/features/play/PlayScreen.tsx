@@ -604,15 +604,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
 
   const title = bundle.mission?.title ?? bundle.campaign.name;
   const map = <MapButton bundle={bundle} compact />;
-  const sheet = (
-    <SheetDrawer
-      character={bundle.character}
-      cashOnHand={bundle.vitals.eurobucks}
-      inventory={bundle.inventory}
-      cyberware={bundle.cyberware}
-      label="Sheet"
-    />
-  );
+  const sheet = <SheetDrawer bundle={bundle} compact />;
   return (
     <div className={closed ? "aftermath life-play life-shell life-illustrated" : "touch-play"}>
       {closed ? (

@@ -4,6 +4,7 @@
 @import "@fontsource/barlow-condensed/latin-700.css";
 @import "@fontsource/barlow-condensed/latin-800-italic.css";
 @import "./pages.css";
+@import "./living.css";
 
 @media screen {
   .cs-print {
@@ -273,10 +274,15 @@
   min-height: 100svh;
   padding-inline: var(--gap);
 }
-.cs-tabs {
+.cs-nav {
   position: sticky;
   top: 0;
   z-index: 4;
+  display: flex;
+  background: var(--field);
+}
+.cs-tabs {
+  flex: 1;
   height: var(--tab-h);
   background: var(--field);
   display: flex;
@@ -717,8 +723,10 @@
     gap: 0.35em;
     min-height: 32px;
   }
-  .cs-tabs {
+  .cs-nav {
     margin-inline: calc(-1 * var(--gap));
+  }
+  .cs-tabs {
     padding-inline: calc(var(--gap) - 8px);
     gap: 0;
   }

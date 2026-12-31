@@ -244,12 +244,12 @@ run, snapshots the saved character into a new adventure, and opens the four
 first-night choices directly. Past adventures keeps recent events from earlier
 runs visible on the roster.
 
-The [saved character sheet](docs/character-sheet/REVIEW.md) at `/character/$id`
-has six tabs. Overview opens the selected skill, gear or home. Cyberware links
-the anatomical scan, installed items and option slots in both directions.
-The sheet reads the saved character. Equipment acquired during an adventure
-stays with that campaign. Review the full sheet and the implant close-ups
-on a phone before release.
+The [living character sheet](docs/character-sheet/LIVING.md) at `/character/$id`
+opens on the current adventure when one exists. Life and Aftermath use the
+same six tabs. The first key opens job receipts and changes since creation.
+Current injuries lead to the scan. In person compares equipment on the same
+figure. Review these on a signed-in phone, including a repaired jacket and
+a healed injury, before release.
 
 ## Life play screen
 

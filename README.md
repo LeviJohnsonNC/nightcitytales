@@ -70,10 +70,12 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   no account and makes no changes to a campaign. In Life, a Netrunner can
   [jack into eligible retrievals](docs/netrun.md#milestone-2--one-live-retrieval).
   Each move saves HP, job consequences and progress before showing the dice.
-- Open a [saved character sheet](docs/character-sheet/REVIEW.md) from the roster.
-  Pin skills to Overview, inspect gear or turn the anatomical scan and select an implant.
-  Lifepath holds the character's history and home. Rap sheet makes an image to keep or share.
-  The menu beside Start Adventure includes print and JSON export.
+- Open the [living character sheet](docs/character-sheet/LIVING.md) from the roster,
+  Life or Aftermath. The keyring opens the character's first address, job history and
+  changes since creation. Follow an injury or implant into the anatomical scan.
+  In person compares the starting kit with what the character wears today.
+  On the roster, select the day to switch between the adventure and the saved character.
+  Print follows the displayed sheet. Copies and JSON export use the saved character.
 - [Character appearance](docs/character-likeness.md) carries a player's face, hair, complexion and
   build into the apartment and the moving combat board. Create a look during character creation
   or edit it from an existing character's sheet without starting another adventure.

@@ -59,6 +59,26 @@ and as a wide 16:10 crop on a desktop: keep the whole object inside the middle b
 Painterly cyberpunk item illustration for a game shop UI, rendered as a digital oil painting with visible brush texture and a matte-painting finish. Not photorealistic, not a 3D render, not a product photo, not anime cel shading. High-end cinematic concept art quality, late-1980s and 1990s cyberpunk and Blade Runner-style neon noir, grounded, used and lived-in. A single object is the whole subject, shown as if it has just been set down on a scuffed shop counter or workbench, three-quarter view from slightly above, filling the middle of the frame with a little breathing room on every side. Keep the entire object inside the middle horizontal band of the frame, because the image will also be cropped to a wide strip. The background is a dark, softly out-of-focus shop interior with one or two coloured neon glows (magenta, violet or cyan) and a warm work light on the object, so its silhouette reads instantly at thumbnail size. Show wear, repairs, tape, scratches and stickers where they make sense: this thing has had owners. No hands, no people, no text, no readable labels, no logos, no watermarks, no captions, no collage. DO NOT let previous images influence the composition of this one. Square format. Item: [fill in]
 ```
 
+## The first key
+
+The [living character sheet](character-sheet/LIVING.md) uses three wide
+vignettes under `public/images/sheet/`. Keep the brass key and chipped yellow
+204 tag recognizable in all three. The number is painted on the prop. The UI
+reads the actual address from the save. Keep the right edge dark where the
+image fades into the job summary. At phone widths the whole image is visible.
+
+- `first-key.webp` shows the key on a wet dark counter, lit by cool reflections
+  and a warm strip of light.
+- `job-file.webp` keeps the key with the paperwork from a job. The player sees
+  this when a receipt records no spent ammunition or lost armor.
+- `after-a-fight.webp` puts the key beside torn black leather, yellow stitching
+  and spent brass. The receipt supplies the amounts, all typeset by the UI.
+
+For `worn-armorjack.webp` use the Light Armorjack item picture as the reference.
+Preserve the silhouette, seams and front opening. Fray the leather around the
+shoulder and add a line of bright yellow repair stitches. Export the jacket with
+transparency so it can replace the original art while the body piece is damaged.
+
 ## Requested images
 
 Each prompt below is complete. Copy one block, paste it, and save the result

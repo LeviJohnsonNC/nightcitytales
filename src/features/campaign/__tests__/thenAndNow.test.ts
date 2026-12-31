@@ -60,6 +60,16 @@ describe("then and now", () => {
     expect(thenAndNow(dayOne)).toEqual([]);
   });
 
+  it("recognizes the same kit in a legacy inventory with generic gear labels", () => {
+    expect(
+      thenAndNow({
+        ...dayOne,
+        character: { ...character, gear: character.gear.map((g) => ({ ...g, slot: null })) },
+        inventory: [inv("gear", WEAPON), { ...inv("gear", ARMOR), slot: "body" }],
+      }),
+    ).toEqual([]);
+  });
+
   it("joins a Skill's raises into one line, first Level to last", () => {
     const sections = thenAndNow({
       ...dayOne,
