@@ -51,9 +51,11 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
                 ? "Behind the desk a woman taps the same spot on her monitor twice.\n\n“Got a name for me?”"
                 : job
                   ? "Your Agent buzzes. A pin lands on the map.\n\n“Keep the seal on it, all right?”"
-                  : data.location === "u2"
-                    ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
-                    : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.",
+                  : !data.story && !data.offered
+                    ? "The train clears the crossing. People start to move again."
+                    : data.location === "u2"
+                      ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
+                      : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.",
     after: player,
     minutes: 0,
     costs: [],

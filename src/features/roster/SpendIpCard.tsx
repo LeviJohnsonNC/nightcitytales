@@ -272,14 +272,24 @@ export function SpendIpCard({
         </ul>
       )}
       {raises.length > affordable.length && (
-        <Button size="sm" variant="ghost" onClick={() => setShowAll((v) => !v)}>
+        <Button
+          className="min-h-11 h-auto max-w-full whitespace-normal"
+          size="sm"
+          variant="ghost"
+          onClick={() => setShowAll((v) => !v)}
+        >
           {showAll ? "Show only what I can afford" : `Show all ${raises.length} skills`}
         </Button>
       )}
 
       {untrained.length > 0 && (
         <div className="space-y-2 border-t border-border pt-3">
-          <Button size="sm" variant="ghost" onClick={() => setShowNew((v) => !v)}>
+          <Button
+            className="min-h-11 h-auto max-w-full whitespace-normal"
+            size="sm"
+            variant="ghost"
+            onClick={() => setShowNew((v) => !v)}
+          >
             {showNew
               ? "Hide Skills you have never trained"
               : `Learn something new · ${untrained.length} Skills from Level 0`}

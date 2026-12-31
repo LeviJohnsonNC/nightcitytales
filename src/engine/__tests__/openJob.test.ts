@@ -189,7 +189,8 @@ describe("a job from the beat graph’s side", () => {
   it("has something to say about every way it can end", () => {
     for (const over of [...JOB_ENDINGS, "late"] as const) {
       const said = jobClosing(file, over, "Padre");
-      expect(said.summary === null).toBe(over === "delivered");
+      expect(said.summary).toBeTruthy();
+      if (over === "delivered") expect(said.summary).toContain(`Padre has ${file.item}`);
       expect(JSON.stringify(said)).not.toMatch(/[{}]\w|undefined/);
       expect(said.brokerStanding).toBeLessThanOrEqual(0);
     }

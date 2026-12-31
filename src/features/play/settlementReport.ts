@@ -13,6 +13,8 @@ import {
   LEDGER_EVENTS,
   OBSERVATION_MEANINGS,
   readJobApproach,
+  readJobAccount,
+  type JobAccount,
   eventsForThisJob,
   isObservation,
   type JobMechanicalCost,
@@ -35,6 +37,10 @@ export type SettlementLine = {
 
 export type SettlementView = {
   approach: string | null;
+  account: JobAccount | null;
+  broker: string | null;
+  outcome: string | null;
+  brokerKey: string | null;
   lines: SettlementLine[];
   payment: { key: string; agreed: number; paid: number; text?: string } | null;
   /** What the story of it sold for, and how many things were in it. */
@@ -168,6 +174,7 @@ const foughtInLife = (events: readonly CampaignEvent[]): boolean => {
 export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const event = events[i];
+    if (event?.type === "mission_started") return null;
     if (event?.type !== SETTLED) continue;
     const data = bag(event.data);
 
@@ -197,7 +204,14 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
     const sale = bag(data["sold"]);
     const [things, eb] = [number(sale["things"]), number(sale["eb"])];
 
+    const broker = data["brokerName"],
+      brokerKey = data["brokerKey"],
+      outcome = data["outcome"];
     return {
+      account: readJobAccount(data),
+      broker: typeof broker === "string" ? broker : null,
+      brokerKey: typeof brokerKey === "string" ? brokerKey : null,
+      outcome: typeof outcome === "string" ? outcome : null,
       lines,
       approach: readJobApproach(data),
       payment:

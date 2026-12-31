@@ -32,6 +32,25 @@ const FULL = {
 };
 
 describe("settlementFrom", () => {
+  it("keeps agreement, transfer and separate posts with the right job", () => {
+    const account = { transfer: 1200, sale: 0, spent: 300, change: 900, other: 0 };
+    const paid = settled({
+      ...FULL,
+      account,
+      brokerName: "Lee",
+      brokerKey: "l",
+      outcome: "Done.",
+      payment: { key: "forgone", paid: 1200, agreed: 600, text: "Another party paid." },
+    });
+    expect(settlementFrom([paid])).toMatchObject({
+      broker: "Lee",
+      brokerKey: "l",
+      outcome: "Done.",
+      account,
+      payment: { key: "paid", paid: 1200, agreed: 600, text: "Another party paid." },
+    });
+    expect(settlementFrom([paid, ev("mission_started")])).toBeNull();
+  });
   it("reads personal credit after refresh without attributing scene totals on old receipts", () => {
     expect(settlementFrom([settled(FULL)])?.approach).toBeNull();
     const approach = "You made no attacks.";

@@ -177,6 +177,10 @@ export type ThreadInput = {
   people: { key: string; name: string; before: number | null; after: number }[];
   /** Who brought the job. */
   brokerKey: string | null;
+  /** People kept in the campaign after this story. */
+  known?: readonly string[];
+  /** They showed up for a personal request. */
+  wasThere?: boolean;
 };
 
 /**
@@ -204,6 +208,16 @@ export function openThread(input: ThreadInput): ClosingFrame["thread"] {
   if (broker && broker.before !== null && broker.after < broker.before) {
     return { kind: "cold", text: `${broker.name} did not like how that went.` };
   }
+  if (broker && input.wasThere && broker.before !== null && broker.after > broker.before) {
+    return { kind: "contact", text: `You came through for ${broker.name}. They trust you more.` };
+  }
+  const known = input.people.find((p) => input.known?.includes(p.key) && p.before === null);
+  if (known) return { kind: "contact", text: `You have ${known.name}’s number now.` };
+  const companion = input.people.find(
+    (p) => input.known?.includes(p.key) && p.before !== null && p.after > p.before,
+  );
+  if (companion)
+    return { kind: "contact", text: `${companion.name} trusts you more after that job.` };
   return null;
 }
 

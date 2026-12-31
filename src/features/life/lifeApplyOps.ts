@@ -540,7 +540,7 @@ export async function applyResponse(
           campaign_id: campaignId,
           type: "life_action",
           summary: `Paid ${amount}eb — ${turn.spend.reason}`,
-          data: { amount } as unknown as Json,
+          data: { amount, ...(onJob && { spent: true }) } as unknown as Json,
         });
       }
     }
@@ -620,7 +620,7 @@ export async function applyResponse(
         campaign_id: campaignId,
         type: "life_action",
         summary: `Paid ${amount}eb — ${action.reason}`,
-        data: { amount } as unknown as Json,
+        data: { amount, ...(onJob && { spent: true }) } as unknown as Json,
       });
     } else if (action.kind === "reload" || reloadAsItemUse) {
       recoveredReload = true;

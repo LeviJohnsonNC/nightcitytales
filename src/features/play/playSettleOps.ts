@@ -122,6 +122,6 @@ export async function returnToLife(bundle: PlayBundle): Promise<void> {
       type: LEDGER_EVENTS.milestone,
       summary: news.milestone,
       data: milestoneEventData({ settledEventId: news.settledEventId }) as unknown as Json,
-    });
+    }).catch(() => null);
   }
 }

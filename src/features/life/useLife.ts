@@ -413,7 +413,10 @@ export function useLife(campaignId: string) {
   // A new location or authored beat retires the last passage and its options.
   // Its history stays in the Journal, including when travel has no new prose.
   const endsPassage = (type: string | undefined) =>
-    type === "neighborhood_action" || type === "travelled";
+    type === "neighborhood_action" ||
+    type === "travelled" ||
+    type === "job_settled" ||
+    type === "mission_started";
 
   /**
    * Options, when the player last asked for them. Empty on an ordinary turn:
@@ -504,6 +507,7 @@ export function useLife(campaignId: string) {
   return {
     bundle,
     isPending: query.isPending,
+    refreshing: query.isFetching,
     error: query.error as Error | null,
     phase: bundle?.phase ?? "life",
     clock: bundle?.clock ?? { day: 1, minute: 1080 },

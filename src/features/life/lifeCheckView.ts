@@ -58,6 +58,8 @@ export function currentLifeRoll(events: CampaignEvent[]): SavedLifeRoll | null {
         "travelled",
         "neighborhood_action",
         "phase_changed",
+        "mission_started",
+        "job_settled",
         "encounter_ended",
       ].includes(event.type)
     )

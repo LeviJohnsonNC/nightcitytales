@@ -366,6 +366,12 @@ export function fakeBackend(db: () => Db) {
       const over = { phase: "life", current_mission_id: null, ip_awarded: null };
       Object.assign(db().campaign, over);
       db().vitals.luck_current = luck;
+      event({
+        campaign_id: CAMPAIGN_ID,
+        type: "phase_changed",
+        summary: "Back on the street.",
+        data: { phase: "life" },
+      });
     },
     listCurrentJobEvents: async () =>
       clone(

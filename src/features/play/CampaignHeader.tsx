@@ -25,12 +25,14 @@ export function CampaignHeader({
 }) {
   return (
     <header className={cn("lg:-mx-4 lg:border-b lg:border-border lg:px-4 lg:py-3", className)}>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_14rem]">
+          <h1 className="break-words text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
           {subtitle}
         </div>
-        <div className="flex items-center gap-2">{actions}</div>
+        <div className="campaign-actions flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          {actions}
+        </div>
       </div>
       <PlayerStrip />
     </header>

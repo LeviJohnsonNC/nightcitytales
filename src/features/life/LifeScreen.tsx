@@ -94,7 +94,12 @@ import {
   readLifeRoll,
 } from "./lifeCheckView";
 import { PreviouslyCard } from "@/features/play/ClosingFrameCard";
-import { previouslyFor, readDismissed, writeDismissed } from "@/features/campaign/previously";
+import {
+  lastWorkTogether,
+  previouslyFor,
+  readDismissed,
+  writeDismissed,
+} from "@/features/campaign/previously";
 import { useCityMap } from "@/features/atlas/useCityMap";
 import { carriedKit } from "@/features/play/carriedKit";
 import { SheetDrawer } from "@/features/play/SheetDrawer";
@@ -1126,7 +1131,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // Open the first moment automatically, once, so Life is never a blank page.
   const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (!bundle || lucyHook || life.busy || life.actionError) return;
+    // A cached terminal scene can mount briefly during the return to Life.
+    // Never start a paid turn off the old phase or an unanswered agreement.
+    if (!bundle || life.refreshing || lucyHook || life.busy || life.actionError) return;
+    if (bundle.phase === "aftermath" || bundle.phase === "job") return;
     if (life.narration || life.held) return;
     if (life.atNeighborhoodScene || atArrival(bundle.events)) return;
     const key = `${bundle.campaign.id}:${bundle.clock.day}`;
@@ -1219,6 +1227,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // Who is in the scene, as faces: the people this passage names (when the
   // engine has them here) and the walk-ons it tagged. A place's usual roles
   // that the passage never brings in are not shown.
+  const sharedJob = call && !working ? lastWorkTogether(bundle.mapEvents, call.contactKey) : null;
   const speaker = call?.name ?? readAgentCallEventData(life.narration?.event.data)?.name;
   const localPerson = castHere(bundle);
   const faces = sceneFaces({
@@ -1798,6 +1807,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                             }
                           />
                         )}
+                        {sharedJob && <p className="text-sm text-muted-foreground">{sharedJob}</p>}
                         {agreement && broker && (
                           <div className="job-speaker">
                             <DoorArt

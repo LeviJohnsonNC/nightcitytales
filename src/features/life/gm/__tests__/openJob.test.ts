@@ -727,6 +727,11 @@ describe("how it ends", () => {
     expect(cash()).toBe(before + pays);
     expect(db.campaign.phase).toBe("aftermath");
     expect(receipt().findings).toMatchObject([{ observation: "clean" }]);
+    expect(receipt()).toMatchObject({
+      brokerName: expect.any(String),
+      outcome: expect.stringContaining(file.item),
+      account: { transfer: pays, spent: 0, sale: 0, change: pays, other: 0 },
+    });
     expect(await worth()).toEqual(["You saw the job through", "Nobody ever knew you were there"]);
     await settleOpenJob(CAMPAIGN_ID);
     expect(cash()).toBe(before + pays);
@@ -755,6 +760,15 @@ describe("how it ends", () => {
     expect((await card())!.over).toBe("sold");
     await settleOpenJob(CAMPAIGN_ID);
     expect(cash()).toBe(before + file.worth.buyer);
+    expect(receipt()).toMatchObject({
+      account: {
+        sale: file.worth.buyer,
+        transfer: 0,
+        spent: 0,
+        change: file.worth.buyer,
+        other: 0,
+      },
+    });
     const [broker] = receipt().people;
     expect(broker!.after).toBe(broker!.before - 2);
   });

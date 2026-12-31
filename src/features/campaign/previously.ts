@@ -25,7 +25,7 @@ import {
   type StoryEnd,
   type SheetItem,
 } from "@/engine";
-import { readStoryEnd } from "@/engine/ledger";
+import { payloadOf, readStoryEnd } from "@/engine/ledger";
 import type { CampaignEvent } from "@/lib/backend";
 
 export type LatestFrame = {
@@ -107,6 +107,10 @@ export function previouslyFor(input: {
 }): ClosingFrame | null {
   const { latest } = input;
   if (!latest) return null;
+  // The roll itself stays in the receipt. Leave the new scene to the
+  // player when a die was the only thing worth recapping.
+  if (!latest.frame.thread && ["critical", "hardest_check"].includes(latest.frame.peak?.kind ?? ""))
+    return null;
   if (input.dismissedId === latest.settledId) return null;
   const acted = input.events.some((e) => e.type === "player_input" && e.seq > latest.settledSeq);
   return acted ? null : latest.frame;
@@ -151,4 +155,38 @@ export function clippingsFor(input: {
   return screamsheet({ events: input.settled, handle: input.handle }).filter(
     (item) => item.seq === seq,
   );
+}
+
+/** A single thing a person on the line or in the room remembers. Only
+ * this person's entry on a settled receipt qualifies. A later job with
+ * the same person supersedes it, even if that job went quietly. */
+export function lastWorkTogether(
+  events: readonly Pick<CampaignEvent, "type" | "seq" | "data">[] | undefined,
+  key: string,
+): string | null {
+  if (!events || !key) return null;
+  let seq = -1;
+  let text: string | null = null;
+  for (const e of events) {
+    if (e.type !== LEDGER_EVENTS.jobSettled || e.seq <= seq) continue;
+    const data = payloadOf(e);
+    const people = data["people"];
+    const person = (Array.isArray(people) ? people : [])
+      .map((p) => payloadOf({ data: p }))
+      .find((p) => p["key"] === key);
+    if (!person && data["brokerKey"] !== key) continue;
+    seq = e.seq;
+    text = null;
+    if (!person) continue;
+    const before = person["before"],
+      after = person["after"],
+      name = person["name"];
+    if (typeof name !== "string" || typeof after !== "number" || before === after) continue;
+    const known = readClosingFrameEventData(e.data)?.title;
+    const when = known ? `After ${known}` : "After your last job together";
+    if (typeof before === "number")
+      text = `${when}, ${name} trusted you ${after > before ? "more" : "less"}.`;
+    if (before === null) text = `${when}, you kept ${name}’s number.`;
+  }
+  return text;
 }

@@ -256,7 +256,7 @@ export function finishOpenJob(
 }
 
 export type JobClosing = {
-  /** How the wrap-up tells it. Null when it was delivered, which tells itself. */
+  /** How the wrap-up tells it, before the separate payment receipt. */
   summary: string | null;
   payment: string | null;
   /** What it does to the broker's opinion of them. */
@@ -271,7 +271,7 @@ export function jobClosing(file: JobFile, over: JobEnding | "late", broker: stri
   const ending = data.endings[over] as { standing: number; line?: string; paid?: string };
   const slots = { the: file.the, item: file.item, broker };
   return {
-    summary: ending.line ? fill(ending.line, slots) : null,
+    summary: ending.line ? fill(ending.line, slots) : `${broker} has ${file.item}.`,
     payment: ending.paid ? fill(ending.paid, slots) : null,
     brokerStanding: ending.standing,
   };

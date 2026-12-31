@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_START, STORIES, type Story } from "@/engine";
 import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { STAYING_VIGILANT as story } from "@/engine/stories/stayingVigilant";
-import { cardTakenEventData, readStoryEnd } from "@/engine/ledger";
+import { cardTakenEventData, readFinishedWith, readStoryEnd } from "@/engine/ledger";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import type { Ground } from "../../__tests__/fightHarness";
@@ -581,6 +581,7 @@ describe("how it ends", () => {
       at("camp");
       await say("I walk her in through the gate", doing("camp.air"));
       await settleOpenJob(CAMPAIGN_ID);
+      expect(readFinishedWith(receipt())).toEqual(friend ? ["ada"] : []);
       return readStoryEnd(receipt())!.home;
     };
     expect(await end(true)).toBe(true);

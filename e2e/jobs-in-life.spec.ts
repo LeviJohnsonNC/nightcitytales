@@ -76,9 +76,17 @@ async function open(page: Page, pilot: "opera" | "quick") {
     });
   return async () => {
     expect(failures).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-      width,
-    );
+    const size = await page.evaluate(() => document.documentElement.scrollWidth);
+    const overflow =
+      size > width
+        ? await page.evaluate(() =>
+            Array.from(document.querySelectorAll("body *"))
+              .filter((node) => node.getBoundingClientRect().right > innerWidth)
+              .map((node) => node.tagName + "." + node.className)
+              .slice(0, 8),
+          )
+        : [];
+    expect(size, overflow.join(", ")).toBeLessThanOrEqual(width);
   };
 }
 
@@ -187,6 +195,30 @@ for (const pilot of ["opera", "quick"] as const) {
       await expect.poll(async () => (await ledger(page)).phase).toBe("aftermath");
       await expect(page.getByText("Back to the street", { exact: false }).first()).toBeVisible();
       await capture(page, "quick-paid");
+      await fits(page, ".after-return");
+      await clean();
+      await expect(
+        page.locator(".after-panel > summary").filter({ hasText: "Pick a card" }),
+      ).toBeVisible();
+      for (const summary of await page.locator(".after-content .after-panel > summary").all()) {
+        await summary.click();
+        await clean();
+      }
+      await capture(page, "quick-open");
+      await page.getByRole("button", { name: "Back to the street" }).click();
+      await expect(page.locator("#life-intent")).toBeEditable();
+      await capture(page, "quick-life");
+      const returned = await page.evaluate(() => {
+        const entries = (window as unknown as { jobsDb: Db }).jobsDb.events.map((e) => e.type);
+        return entries.slice(entries.lastIndexOf("job_settled") + 1);
+      });
+      expect(returned).toContain("phase_changed");
+      expect(returned).not.toContain("life_narration");
+      await page.reload();
+      await page.locator(".life-status-trigger").click({ timeout: 65000 });
+      await expect(page.locator(".climb-strip")).toContainText("A card to pick");
+      await page.keyboard.press("Escape");
+      expect(await ledger(page)).toMatchObject({ phase: "life", luck: 5 });
       expect(await ledger(page)).toMatchObject({ cash: 1300, settled: 1, travel: 2, checks: 1 });
     }
     await clean();

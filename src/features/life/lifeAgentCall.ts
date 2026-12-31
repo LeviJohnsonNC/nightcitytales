@@ -14,6 +14,7 @@ const callBoundaries = new Set([
   "neighborhood_action",
   "mission_started",
   "mission_completed",
+  "job_settled",
   "phase_changed",
   "encounter_started",
   "encounter_ended",

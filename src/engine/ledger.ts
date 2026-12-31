@@ -606,7 +606,7 @@ export function readJobSettledEventData(raw: unknown): JobSettledEventData | nul
 // ---------------------------------------------------------------------------
 
 export type PeakKind = "death_save" | "close_call" | "critical" | "hardest_check" | "big_hit";
-export type ThreadKind = "survivor" | "clock" | "cold";
+export type ThreadKind = "survivor" | "clock" | "cold" | "contact";
 
 export type ClosingFrame = {
   /** The job it closes, as the offer called it. Null when the registry cannot say. */
@@ -624,7 +624,7 @@ const PEAK_KINDS: readonly string[] = [
   "hardest_check",
   "big_hit",
 ];
-const THREAD_KINDS: readonly string[] = ["survivor", "clock", "cold"];
+const THREAD_KINDS: readonly string[] = ["survivor", "clock", "cold", "contact"];
 
 /** The frame stored in a settlement receipt, or null when there is none to read. */
 export function readClosingFrameEventData(raw: unknown): ClosingFrame | null {
@@ -883,8 +883,7 @@ export function readGrewCloser(raw: unknown): GrewCloser | null {
   return isStep(shown) ? { who, day, shown } : null;
 }
 
-/** What a finished job says was done beside the player, by id: whoever they brought. Anybody
- * else a story leaves in their life is on the same list, under an id the story made up. */
+/** Who finished a job beside the player. Older stories can also include new contacts. */
 export function readFinishedWith(raw: unknown): string[] {
   const { keeps } = payloadOf({ data: payloadOf({ data: raw })["story"] });
   return Array.isArray(keeps) ? keeps.flatMap((k) => str(payloadOf({ data: k })["id"]) ?? []) : [];

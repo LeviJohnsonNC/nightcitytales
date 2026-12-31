@@ -119,6 +119,7 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
     data: {
       missionId,
       payout: hook.terms.payout,
+      openingCash: bundle.vitals.eurobucks,
       brokerKey: hook.offer.brokerKey,
       brokerName: hook.offer.brokerName,
     } as unknown as Json,

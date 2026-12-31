@@ -45,6 +45,7 @@ import {
   type Json,
 } from "@/lib/backend";
 import { listSceneItems } from "@/lib/backend/chatInventory";
+import { lastWorkTogether } from "@/features/campaign/previously";
 import { arcSituationKey, arcTruthFor } from "@/features/campaign/arcs";
 import { receiveItem } from "@/features/campaign/chatInventory";
 import { flavorSubjectLabel } from "@/features/cast/flavorArt";
@@ -347,7 +348,15 @@ async function askFor(
         tie: p.tie,
         known: some(
           [
-            ...withinBudget(p.known ?? [], PACKET_BUDGET.npcKnown),
+            ...withinBudget(
+              [
+                ...(together(p.key) || isNamed(player, p.name)
+                  ? [lastWorkTogether(bundle.mapEvents, p.key)].flatMap((memory) => memory ?? [])
+                  : []),
+                ...(p.known ?? []),
+              ],
+              PACKET_BUDGET.npcKnown,
+            ),
             ...tiesForGm(
               bundle.ties,
               bundle.npcs.find((n) => keyOf(n) === p.key),

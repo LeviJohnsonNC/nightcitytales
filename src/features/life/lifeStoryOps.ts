@@ -286,6 +286,7 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
       .flatMap((f) => f.who.map((w) => w.who));
     const lost = story.people.some((p) => now.flags.has(`${p.id}.dead`) && !came.includes(p.id));
     if (!lost) closing.story.home = true;
+    closing.story.beside = partner.id;
     closing.story.keeps.push({
       id: partner.id,
       name: partner.name,
