@@ -368,10 +368,13 @@ export const GRAND: Record<string, Make> = {
       );
     for (const sx of TWICE)
       for (const sy of TWICE) {
+        const joint = at(3, Math.atan2(sy, sx));
+        b.ball(...joint, 0.032, BRASS);
         b.tube(
           curve([
-            [sx * 0.2, sy * 0.5, 0.17],
-            [sx * 0.28, sy * 0.56, 0.13],
+            joint,
+            [sx * 0.229, sy * 0.52, 0.264],
+            [sx * 0.268, sy * 0.56, 0.13],
             [sx * 0.25, sy * 0.56, 0.05],
           ]),
           0.026,
