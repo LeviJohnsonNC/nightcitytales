@@ -142,13 +142,13 @@ describe("which job comes next", () => {
     const hostile = new Set<FactionId>(["arasaka", "militech"]);
     const taken = ["Yusuf Tarkovic", "Petra Zapata"];
     for (let i = 0; i < 18; i++) {
-      const filter = { tier: JOB_TIERS[i % 3]!, hostile };
+      const filter = { tier: JOB_TIERS[i % JOB_TIERS.length]!, hostile };
       const story = taleStory(drawJob(work({ offered: [QUICK], filter, taken }), rng) as string)!;
       const employer = findFactionIn(story.offer.clientOrg);
       expect(employer && hostile.has(employer)).toBeFalsy();
       for (const { name } of story.people)
         expect(name).not.toMatch(/\b(Yusuf|Tarkovic|Petra|Zapata)\b/);
-      expect(readTaleId(story.id)!.tier).toBe(i % 3);
+      expect(readTaleId(story.id)!.tier).toBe(i % JOB_TIERS.length);
     }
   });
 

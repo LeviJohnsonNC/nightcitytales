@@ -433,6 +433,7 @@ function NameReport({ bundle }: { bundle: PlayBundle }) {
     events: bundle.climbEvents,
     jobsFinished: bundle.tally.jobsFinished,
     npcs: bundle.npcs,
+    rank: bundle.character.roleAbility?.rank,
   });
   if (!news) return null;
   return (

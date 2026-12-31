@@ -1,6 +1,7 @@
 /** What each gun, each piece of chrome and each Role's own move is in words, and what it
  * needs pointing at. What any of it does is the engine's; nothing here is a rule. */
 import {
+  costNow,
   beside,
   bladeOf,
   byHandNow,
@@ -18,10 +19,10 @@ import {
   pairCost,
   pairNeeds,
   pairWith,
+  partNow,
   rabbitTargets,
   ranksOf,
   refusal,
-  roleCostOf,
   roleMoveOf,
   SKIRMISH,
   standing,
@@ -209,7 +210,7 @@ const ROLE_MOVE: { [W in CharacterId]: (move: RoleMoves[W]) => Words } = {
   media: (m) => ({
     label: "Go live",
     needs: "nothing",
-    does: `A camera with a very bright light on it. Nobody has any cover from you for ${m.rounds} turns${m.tenths ? `, and you are ${m.tenths * 10}% surer of them` : ""}.`,
+    does: `A camera with a very bright light on it. Nobody has any cover from you for ${m.rounds} turns${m.tenths ? `, and you are ${m.tenths * 10}% surer of them` : ""}.${m.shakes ? ` They are ${m.shakes * 10}% less sure of you.` : ""}`,
   }),
   lawman: (m) => ({
     label: "Backup",
@@ -249,6 +250,10 @@ function roleNow(state: Skirmish): Words {
       does: "With your gun away: go from one of them to the next, a blow at each, for one action.",
     };
   const more: string[] = [];
+  const part = partNow(state);
+  if (part < 1 && state.who === "tech") more.push("This one is thrown together: it won't last.");
+  else if (part < 1 && state.who !== "exec")
+    more.push(`This one does ${part > 0.5 ? "a third less" : "half the damage"}.`);
   if (holds(state, "it_spreads") && !state.done?.includes("it_spreads"))
     more.push("The first gun you jam, or eyes you kill, whoever is close by gets it too.");
   if (holds(state, "ugly_thing"))
@@ -269,6 +274,19 @@ function roleNow(state: Skirmish): Words {
       does: words.does.replace("through the street door", "in right behind them"),
     };
   if (holds(state, "notice_period")) more.push("They shoot one of the others on the way out.");
+  if (holds(state, "and_a_vest") && !state.done?.includes("and_a_vest"))
+    more.push(`There is a vest in it, for the next ${CARDS.and_a_vest.takes} damage.`);
+  if (holds(state, "in_their_hands") && !state.done?.includes("in_their_hands"))
+    more.push("The first gun you jam goes off in their hands.");
+  if (holds(state, "second_opinion")) more.push("Once a turn it has a go at whoever you miss.");
+  if (holds(state, "never_empty")) more.push("If anybody goes down, your gun is loaded again.");
+  if (holds(state, "always_a_fan") && !state.done?.includes("always_a_fan"))
+    more.push("The first of them it leaves under half their HP goes home.");
+  if (holds(state, "not_on_camera") && !state.done?.includes("not_on_camera"))
+    more.push("The first shot at you after that misses.");
+  if (holds(state, "they_talk")) more.push("Your next shot after that can't miss.");
+  if (holds(state, "high_beams"))
+    more.push(`Anybody within ${CARDS.high_beams.metres} metres of where it stops is blinded.`);
   if (holds(state, "get_in"))
     more.push(
       "Bring it through where you stand, or right beside you, and you get in, and get out where it stops.",
@@ -290,7 +308,10 @@ export function roleWay(how: RoleWay, state: Skirmish): { name: string; does: st
     jam: { name: "Jam the gun", does: "They spend their next turn clearing it." },
     blind: { name: "Kill the eyes", does: "They can hardly hit anything on their next turn." },
     turn: { name: "Turn them", does: "They go for their own side on their next turn." },
-    patch: { name: "Patch yourself up", does: `${patch.heals} HP, now.` },
+    patch: {
+      name: "Patch yourself up",
+      does: `${patch.heals} HP, now.${holds(state, "no_hands") ? " It takes no action." : ""}`,
+    },
     dose: {
       name: "Give them all of it",
       does: holds(state, "from_over_here")
@@ -580,7 +601,7 @@ export function gearOf(state: Skirmish, id: Exclude<GearId, "item">): Gear {
   const can = all.filter((a) => !refusal(state, a));
   const cost =
     id === "role"
-      ? roleCostOf(state.who, state.rank)
+      ? costNow(state)
       : id === "pair"
         ? pairCost(pairWith(state)!.role)
         : id === "learned"

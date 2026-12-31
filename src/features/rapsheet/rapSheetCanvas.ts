@@ -585,7 +585,8 @@ function identity(
   if (facts.length) y += compact ? 68 : 74;
 
   if (sheet.knownFor) {
-    label(ctx, `REPUTATION ${sheet.knownFor.level}`, x, y, sheet.theme.accent);
+    const { level } = sheet.knownFor;
+    label(ctx, level ? `REPUTATION ${level}` : "KNOWN FOR", x, y, sheet.theme.accent);
     const lines = wrap(
       ctx,
       sheet.knownFor.line,

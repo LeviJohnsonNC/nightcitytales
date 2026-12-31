@@ -56,6 +56,13 @@ describe("the recognition roll", () => {
     expect(heard).toEqual({
       reputation: expect.stringContaining("HAS heard of them"),
     });
+    const known = "Gets in close";
+    const [knows, never] = [true, false].map((heardOf) =>
+      reputationProp(rep(3), { reputation: 3, roll: 2, heardOf }, known),
+    );
+    expect(knows!.reputation).toContain("gets in close");
+    // Somebody who has not heard of them has not heard that either.
+    expect(never!.reputation).not.toContain("gets in close");
     const not = reputationProp(rep(3), { reputation: 3, roll: 7, heardOf: false });
     expect((not as { reputation: string }).reputation).toContain("has NOT heard of them");
     expect((not as { reputation: string }).reputation).not.toContain("7");

@@ -115,6 +115,7 @@ export async function returnToLife(bundle: PlayBundle): Promise<void> {
     events: bundle.climbEvents,
     jobsFinished: bundle.tally.jobsFinished,
     npcs: bundle.npcs,
+    rank: bundle.character.roleAbility?.rank,
   });
   if (news?.milestone && !milestoneWritten(bundle.climbEvents, news.settledEventId)) {
     await appendCampaignEvent({

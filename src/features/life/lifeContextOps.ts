@@ -407,7 +407,9 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
       name: bundle.character.character.name,
       ...(bundle.character.character.handle ? { handle: bundle.character.character.handle } : {}),
       ...appearsAsProp(bundle.character),
-      ...(turn.recognition ? reputationProp(bundle.climb.reputation, turn.recognition) : {}),
+      ...(turn.recognition
+        ? reputationProp(bundle.climb.reputation, turn.recognition, bundle.known)
+        : {}),
       home:
         homeLine(bundle.campaign, bundle.character) +
         // Only while they are standing in it, and never more than there is.

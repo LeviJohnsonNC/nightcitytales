@@ -1,6 +1,16 @@
 /** One card, the same picture and name wherever it turns up. */
 import {
   Bandage,
+  Banknote,
+  CameraOff,
+  Radar,
+  Ear,
+  Hand,
+  Heart,
+  HeartPulse,
+  Lightbulb,
+  Shirt,
+  RefreshCw,
   Bomb,
   Bug,
   Car,
@@ -69,6 +79,16 @@ const PICTURE: Record<CardId, { icon: LucideIcon; hue: number }> = {
   stand_clear: { icon: CircleSlash, hue: 60 },
   your_turn: { icon: Users, hue: 315 },
   hear_me_out: { icon: HeartHandshake, hue: 285 },
+  and_a_vest: { icon: Shirt, hue: 32 },
+  never_empty: { icon: RefreshCw, hue: 8 },
+  in_their_hands: { icon: Hand, hue: 150 },
+  second_opinion: { icon: Radar, hue: 26 },
+  no_hands: { icon: HeartPulse, hue: 355 },
+  always_a_fan: { icon: Heart, hue: 330 },
+  not_on_camera: { icon: CameraOff, hue: 260 },
+  reward_money: { icon: Banknote, hue: 120 },
+  they_talk: { icon: Ear, hue: 50 },
+  high_beams: { icon: Lightbulb, hue: 58 },
   who_was_that: { icon: Ghost, hue: 180 },
 };
 const hueOf = (id: CardId) => ({ "--card-hue": PICTURE[id].hue }) as React.CSSProperties;

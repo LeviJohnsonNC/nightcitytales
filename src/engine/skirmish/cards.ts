@@ -22,6 +22,14 @@ export function headsUp(turn: Turn, who: Fighter): boolean {
   byCard(turn, "heads_up", who.id);
   return true;
 }
+/** Nobody wants to be the one on film, whoever of them fires first. */
+export function offCamera(turn: Turn, who: Fighter): boolean {
+  const { state } = turn;
+  if (who.id !== "you" || !state.shy || !state.lit) return false;
+  delete state.shy;
+  firstTime(turn, "not_on_camera");
+  return true;
+}
 /** What slipping out of sight takes. */
 export const costOfHiding = (state: Pick<Skirmish, "cards">): number =>
   holds(state, "slip_away") ? 0 : 1;

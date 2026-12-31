@@ -8,9 +8,10 @@ import { areaOf, burnable, metal } from "./dangers";
 import { groundOf, lobs } from "./ground";
 import { metresOf, soak } from "./odds";
 import { blaze } from "./room";
-import { GRENADES, grenadeOf, roleMoveOf, SKIRMISH, type GrenadeId, type TraitId } from "./rules";
+import { GRENADES, grenadeOf, SKIRMISH, type GrenadeId, type TraitId } from "./rules";
 import { isFitted, itemsIn } from "./items";
 import { gunIn, type Turn } from "./turn";
+import { ownMove } from "./who";
 import type { Bag, Fighter, Skirmish, SkirmishEvent } from "./types";
 
 const G = SKIRMISH.grenade;
@@ -78,7 +79,7 @@ export function blast(
 ) {
   const { state } = turn;
   const kind = grenadeOf(id);
-  const { damage, radius } = by === "launcher" ? roleMoveOf("fixer", state.rank) : kind;
+  const { damage, radius } = by === "launcher" ? ownMove(state, "fixer") : kind;
   const caught = blastArea(state, at, radius, !!kind.breaks);
   const mine = who.id === "you" && (by === "hand" || by === "tube");
   const clear = mine ? caught.people.filter((id) => clearOf(state, id)) : [];

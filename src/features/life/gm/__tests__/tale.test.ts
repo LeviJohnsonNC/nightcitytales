@@ -171,7 +171,12 @@ const flag = (name: string, value: unknown) =>
 
 vi.setConfig({ testTimeout: 30_000 });
 /** An evening with one of them already on the wire, and somebody they know in it. */
-async function onTheWire(plot: string, n: number, quoted: boolean, feels?: "warm" | "sour") {
+async function onTheWire(
+  plot: string,
+  n: number,
+  quoted: boolean | "highest",
+  feels?: "warm" | "sour",
+) {
   vi.spyOn(Math, "random").mockImplementation(seededRng(700 + n));
   db = freshDb({ location: "e3", day: 5 });
   turns = [];
@@ -195,7 +200,9 @@ async function onTheWire(plot: string, n: number, quoted: boolean, feels?: "warm
     plot,
     seed: 5000 + n * 77,
     tie,
-    ...(quoted ? { tier: (n % 3) as TaleTier, after: "Glass" } : { tier: 0 as const }),
+    ...(quoted
+      ? { tier: (quoted === "highest" ? 3 : n % 3) as TaleTier, after: "Glass" }
+      : { tier: 0 as const }),
   });
   db.flags = db.flags.filter((f) => f.flag !== NEXT_JOB_SEED_FLAG);
   flag(NEXT_JOB_SEED_FLAG, id);
@@ -219,7 +226,7 @@ it("lets the player leave a message unanswered without cashing in the connection
 });
 
 describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (n, plot) => {
-  it.each([false, true])(
+  it.each([false, true, "highest"] as const)(
     "is offered, taken, played to an end and settled (already quoted %s)",
     async (quoted) => {
       const { id, tie } = await onTheWire(plot, n, quoted);

@@ -132,4 +132,5 @@ def main():
     print("Baked", args.out, args.out.stat().st_size, "bytes")
 
 
-main()
+if __name__ == "__main__":
+    main()

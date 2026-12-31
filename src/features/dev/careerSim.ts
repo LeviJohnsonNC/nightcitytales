@@ -137,6 +137,19 @@ export function ranksOver(seed: number, jobs: number): Record<number, number> {
   return came;
 }
 
+/** Which job each card came after, the ones past the top Rank with them. */
+export function cardsOver(seed: number, jobs: number): number[] {
+  const rng = seededRng(seed);
+  const awards: ClimbRow[] = [];
+  const came: number[] = [];
+  for (let job = 1; job <= jobs; job += 1) {
+    awards.push(aJobsWorth(rng, job, job).row);
+    const { due, past } = climbOf(START_RANK, awards);
+    while (came.length < due - START_RANK + past) came.push(job);
+  }
+  return came;
+}
+
 export type CareerParams = {
   seed: number;
   roleId: string;
@@ -280,6 +293,7 @@ export function playCareer(params: CareerParams): Career {
         reputation,
         jobsFinished: receipts.length,
         fixerDisposition: null,
+        rank,
       });
       const tier = standing.tier;
       const seed = pickJobSeed(new Set(), rng, { tier, hostile: new Set() });
@@ -322,6 +336,7 @@ export function playCareer(params: CareerParams): Career {
       reputation,
       jobsFinished: receipts.length,
       fixerDisposition: null,
+      rank,
     });
     const nowIndex = JOB_TIERS.indexOf(nowTier.tier);
     check(nowIndex >= tierIndex, "the work on offer got worse", day);

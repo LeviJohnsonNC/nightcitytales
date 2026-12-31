@@ -79,6 +79,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 }));
 const { commitLifeCheck, liveTurn, loadLife, declineHook, settleOpenJob, takeTheJob } =
   await import("../../lifeOps");
+const { appendCampaignEvent } = await import("@/lib/backend");
 const { friendPage } = await import("../../friendOps");
 const { chooseFate, fateDue, pendingFight, startLifeFight, settleLifeFight } =
   await import("../gmFightOps");
@@ -100,11 +101,19 @@ const now = async () => (await load()).feud!.now;
 const step = async (key: string) => (await load()).closer.find((c) => c.key === key)?.step;
 
 /** A day of the city, as `lifeOracleOps.ts` asks for one. */
-const day = async (on = db.campaign.day) => {
+const day = async (on = db.campaign.day, known = false) => {
   db.campaign.day = on;
   const { feud, npcs, closer, campaign } = await load();
   return feudToday({
-    ...{ campaignId: CAMPAIGN_ID, day: on, npcs, feud, closer, busy: campaign.phase === "job" },
+    ...{
+      campaignId: CAMPAIGN_ID,
+      day: on,
+      npcs,
+      feud,
+      closer,
+      known,
+      busy: campaign.phase === "job",
+    },
     foundAt: () => [THERE],
   });
 };
@@ -305,6 +314,30 @@ describe("being come for", () => {
     // Nobody who was sent is anybody the player has to remember by name.
     expect((await now()).at).toBe("waiting");
     expect((await say("I look at the door")).coming).toBeFalsy();
+  });
+
+  it("is ready for the player the first time, once everybody knows how they work", async () => {
+    for (const known of [false, true]) {
+      await begin(FEUD_NAMES[0]!);
+      for (const n of [1, 2])
+        await appendCampaignEvent({
+          campaign_id: CAMPAIGN_ID,
+          type: LEDGER_EVENTS.lifeFightSettled,
+          summary: "Talked out of it.",
+          data: {
+            ...{ encounterId: `quiet_${n}`, report: "Nobody was hurt.", day: 1 },
+            marks: { at: HERE, quiet: true },
+          },
+        });
+      let coming = null;
+      for (let i = 0; i < 30 && !coming; i++, db.campaign.day++) {
+        await day(db.campaign.day, known);
+        const at = await now();
+        if (at.at === "coming") coming = at.coming;
+      }
+      expect(coming).toMatchObject({ n: 1 });
+      expect(coming!.habit).toBe(known ? "words" : undefined);
+    }
   });
 
   it("goes for whoever is closest, where they said, and only on the day", async () => {

@@ -411,6 +411,7 @@ export function openFight(input: {
           hpMax: c.hpMax,
           sp: c.spBody,
           profile: c.side === "neutral" ? null : (input.profiles.get(data[c.id]!.key) ?? null),
+          ...(plan?.loyal?.includes(data[c.id]!.key) && { loyal: true }),
           ...foughtAs(
             plan?.as?.[data[c.id]!.key] ??
               (close?.key === data[c.id]!.key ? close.as : c.id === mate ? "trigger" : undefined),

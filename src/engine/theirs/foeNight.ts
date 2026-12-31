@@ -3,7 +3,7 @@
  * left between the two of them is what it is really about. House rule from end to end.
  * Whoever plays this game should not read on. */
 import type { StoryStep } from "../stories/storyTypes";
-import { wordsFor, type Deal } from "../tales/deal";
+import { atMost2, wordsFor, type Deal } from "../tales/deal";
 import { by, is, nothing } from "../tales/tale";
 import type { OwnFoe } from "./foes";
 import { WHO, type Night, type Pal } from "./night";
@@ -37,7 +37,7 @@ export function foeNight(
   const boss = crew.boss.first;
   const bar = d.place("meet");
   const den = d.place(d.pick(["stores", "ruin"] as const));
-  const fee = FEE[d.tier]!;
+  const fee = FEE[atMost2(d.tier)]!;
   const before = { not: ["swing", "end", "through"] };
   const lost = ["one.lost"];
 

@@ -17,10 +17,12 @@ import type { RecognitionRoll, ReputationStanding } from "@/engine";
 export function reputationProp(
   reputation: ReputationStanding,
   roll: RecognitionRoll,
+  known: string | null = null,
 ): { reputation: string } | Record<string, never> {
   if (reputation.level <= 0) return {};
   const heard = roll.heardOf
-    ? "Anyone meeting them for the first time this turn HAS heard of them."
+    ? "Anyone meeting them for the first time this turn HAS heard of them." +
+      (known ? ` What they have heard: ${known.toLowerCase()}.` : "")
     : "Anyone meeting them for the first time this turn has NOT heard of them.";
   return {
     reputation: `${reputation.level} — ${reputation.whoKnows ?? ""} ${heard}`.replace(

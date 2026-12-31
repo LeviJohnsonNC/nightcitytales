@@ -7,7 +7,7 @@ import { usePortraitUrl } from "@/features/chargen/usePortraitUrl";
 import type { CampaignEvent, FullCharacter } from "@/lib/backend";
 import { CardMark } from "./CardFace";
 import { ClimbView } from "./ClimbView";
-import { howFar } from "./climbWords";
+import { howFar, nextUp } from "./climbWords";
 import { useClimbing, type ClimbingNow } from "./useClimbing";
 
 type Of = {
@@ -73,9 +73,7 @@ export function ClimbStrip({ bundle }: { bundle: Of }) {
   if (!climbing) return null;
   const { climb, hand } = climbing;
   const owed = hand.owed.length;
-  const share = climb.next
-    ? (climb.points - climb.next.from) / (climb.next.at - climb.next.from)
-    : 1;
+  const share = (climb.points - climb.next.from) / (climb.next.at - climb.next.from);
   return (
     <>
       <button
@@ -92,7 +90,7 @@ export function ClimbStrip({ bundle }: { bundle: Of }) {
                 : `${owed} cards to pick`
               : `Rank ${climb.rank}`}
           </b>
-          {!owed && climb.next && <span>Rank {climb.next.rank}</span>}
+          {!owed && <span>{nextUp(climb)}</span>}
         </span>
         {!owed && (
           <span className="climb-strip-bar" aria-hidden>

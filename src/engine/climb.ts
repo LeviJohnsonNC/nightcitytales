@@ -47,6 +47,7 @@ export const cardOf = (id: CardId): GrowthCard => {
   const { name, by, does } = data.cards[id];
   return { id, name, by, does };
 };
+const isWay = (by: string): by is Way => (PLAY_WAYS as string[]).includes(by);
 export const waySays = (way: Way): string => data.ways[way].says;
 
 export const TOP_RANK: number = data.top;
@@ -251,8 +252,11 @@ export type Climb = {
   points: number;
   /** The Rank all of it comes to. Never below the one they have. */
   due: number;
-  /** What the next one takes, or null when there is no more to be had yet. */
-  next: { rank: number; from: number; at: number } | null;
+  /** How many times they have come to `past` since the top one. Each is a card, and no Rank. */
+  past: number;
+  /** What the next one takes. Past the top one it is a card and nothing else, and they go on
+   * being counted from there: 11 is the first of them. */
+  next: { rank: number; from: number; at: number };
 };
 /** Off every award and every Rank this campaign has seen. */
 export function climbOf(rank: number, rows: readonly ClimbRow[]): Climb {
@@ -260,18 +264,44 @@ export function climbOf(rank: number, rows: readonly ClimbRow[]): Climb {
     r.type === LEDGER_EVENTS.roleRankRaised ? (readRoleRankRaisedEventData(r.data) ?? []) : [],
   );
   const began = raised[0]?.fromRank ?? rank;
-  const earned = rows.reduce(
-    (n, r) =>
-      n + (r.type === LEDGER_EVENTS.ipAwarded ? (readIpAwardedEventData(r.data)?.ip ?? 0) : 0),
-    0,
-  );
-  const points = markOf(began) + earned;
+  const points = markOf(began) + earnedBy(rows);
   let due = rank;
   while (due < TOP_RANK && markOf(due + 1) <= points) due += 1;
-  const next = due < TOP_RANK ? { rank: due + 1, from: markOf(due), at: markOf(due + 1) } : null;
   // Somebody who paid for a Rank before they came by themselves is ahead of their points.
-  return { rank, began, points: Math.max(points, markOf(due)), due, next };
+  if (due < TOP_RANK)
+    return {
+      ...{ rank, began, due, past: 0, points: Math.max(points, markOf(due)) },
+      next: { rank: due + 1, from: markOf(due), at: markOf(due + 1) },
+    };
+  // So what they have done since they got to the top is counted from there, and not from nothing.
+  const top = topAt(rows);
+  const over =
+    top === null ? points - markOf(due) : markOf(began) + earnedBy(rows, top) - markOf(due);
+  const more = Math.max(0, over) + (top === null ? 0 : earnedBy(rows) - earnedBy(rows, top));
+  const past = Math.floor(more / data.past);
+  const from = markOf(due) + past * data.past;
+  return {
+    ...{ rank, began, due, past, points: markOf(due) + more },
+    next: { rank: TOP_RANK + past + 1, from, at: from + data.past },
+  };
 }
+/** Every point there has been, or every one by some row. */
+const earnedBy = (rows: readonly ClimbRow[], seq = Infinity): number =>
+  rows.reduce(
+    (n, r) =>
+      n +
+      (r.type === LEDGER_EVENTS.ipAwarded && r.seq <= seq
+        ? (readIpAwardedEventData(r.data)?.ip ?? 0)
+        : 0),
+    0,
+  );
+/** Which row the top Rank came with. None, for somebody who had it already. */
+const topAt = (rows: readonly ClimbRow[]): number | null =>
+  rows.find(
+    (r) =>
+      r.type === LEDGER_EVENTS.roleRankRaised &&
+      readRoleRankRaisedEventData(r.data)?.toRank === TOP_RANK,
+  )?.seq ?? null;
 
 // ---------------------------------------------------------------------------
 // How they go about things
@@ -327,6 +357,13 @@ export function waysOf(rows: readonly ClimbRow[]): Way[] {
   // Something done once is not a way of doing things.
   return PLAY_WAYS.filter((w) => often(w) >= 0.4).sort((a, b) => often(b) - often(a));
 }
+/** The Rank from which people who have never met somebody know how they go about it. */
+export const KNOWN_RANK: number = data.known;
+/** What they are known for, in the third person, off what they really do. */
+export function knownFor(rank: number, rows: readonly ClimbRow[]): string | null {
+  const way = rank < data.known ? undefined : waysOf(rows)[0];
+  return way ? data.ways[way].known : null;
+}
 /** What the way they work says of somebody who has not done enough yet to tell. */
 export function waysAsMade(roleId: string | null, way: string | null): Way[] {
   const preset = presetsFor(roleId).find((p) => p.id === way);
@@ -343,8 +380,9 @@ export function waysAsMade(roleId: string | null, way: string | null): Way[] {
 // ---------------------------------------------------------------------------
 
 export type Dealt = GrowthCard & {
-  /** What it is for, in a few words: their Role, or the way they have been playing. */
-  because: Way | "role";
+  /** What it is for, in a few words: their Role, the way they have been playing, or that they
+   * turned it down once. */
+  because: Way | "role" | "back";
 };
 export type Deal = { rank: number; cards: [Dealt, Dealt] };
 export type Hand = {
@@ -425,6 +463,32 @@ export function handOf(input: {
     if (pick) gone.add(pick.took).add(pick.left);
     else owed.push(...[deal(rank) ?? []].flat());
   }
-  const next = climb.next && climb.rank === climb.due ? deal(climb.next.rank, true) : null;
-  return { taken, owed, next, waiting: 0 };
+  if (climb.rank < TOP_RANK)
+    return {
+      taken,
+      owed,
+      next: climb.rank === climb.due ? deal(climb.next.rank, true) : null,
+      waiting: 0,
+    };
+  // Past the top one it is what they turned down, the oldest first, then what never came up, and
+  // last whatever they have turned down twice.
+  const times = (id: CardId) => picks.filter((p) => p.left === id).length;
+  const back = (rank: number): Deal | null => {
+    const turned = [...new Set(picks.map((p) => p.left))].filter(isCard);
+    const mine = CARDS.filter((c) => c.by === roleId || isWay(c.by)).map((c) => c.id);
+    const [one, two] = [...new Set([...turned, ...mine])]
+      .filter((id) => !taken.includes(id))
+      .map((id, i) => ({ id, at: (times(id) > 1 ? 200 : times(id) ? 0 : 100) + i }))
+      .sort((a, b) => a.at - b.at)
+      .map(({ id }): Dealt => {
+        const card = cardOf(id);
+        return { ...card, because: times(id) ? "back" : isWay(card.by) ? card.by : "role" };
+      });
+    return one && two ? { rank, cards: [one, two] } : null;
+  };
+  if (owed.length) return { taken, owed, next: null, waiting: 0 };
+  const rank = TOP_RANK + 1 + picks.filter((p) => p.rank > TOP_RANK).length;
+  const on = back(rank);
+  const due = rank <= TOP_RANK + climb.past;
+  return { taken, owed: due && on ? [on] : [], next: due ? null : on, waiting: 0 };
 }
