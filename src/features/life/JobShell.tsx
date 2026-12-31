@@ -1,6 +1,6 @@
 /** Keep the present decision in the scene. All other earned details stay
  * in a native modal, in the same document, with the scene still in place. */
-import { useRef, type ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import { FolderOpen, Navigation, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { JobOnScreen } from "./LifeJobCard";
@@ -90,17 +90,22 @@ export function JobShell({
   onFile,
 }: FileProps) {
   const file = useRef<HTMLDialogElement>(null);
+  const pages = useRef<HTMLDivElement>(null);
   const showing = pays ? "Job file" : "Promise";
   const go = meetingAt
     ? destinations.find((p) => p.placeKey === meetingAt)
     : destinations.length === 1
       ? destinations[0]
       : null;
-  const openFile = () => {
+  const openFile = (event: MouseEvent<HTMLButtonElement>) => {
     if (!file.current) return;
+    // Native dialogs restore the last focused element. Keep the right opener
+    // even on browsers that don't focus a button when it is tapped.
+    event.currentTarget.focus({ preventScroll: true });
     file.current.showModal();
     onFile?.(true);
     file.current.scrollTop = 0;
+    if (pages.current) pages.current.scrollTop = 0;
   };
   return (
     <section className="job-strip" aria-labelledby="life-job">
@@ -150,7 +155,7 @@ export function JobShell({
             <X size={21} aria-hidden />
           </button>
         </header>
-        <div className="job-pages">
+        <div ref={pages} className="job-pages">
           <div>
             <p className="job-terms">
               <strong>{broker}</strong>

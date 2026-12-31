@@ -112,12 +112,9 @@ body:has(.job-file[open]) {
   overflow: hidden;
 }
 .job-file > header {
-  position: sticky;
-  top: 0;
   background: #171f27;
   border-bottom: 1px solid #39454f;
   padding: 0.85rem 1rem;
-  z-index: 2;
 }
 .job-file h2 {
   margin-top: 0.25rem;
@@ -523,7 +520,6 @@ body:has(.job-file[open]) {
     min-width: min(7.5rem, 100%);
   }
   .job-file > header {
-    position: static;
     padding: 0.6rem;
     align-items: start;
   }
@@ -537,9 +533,23 @@ body:has(.job-file[open]) {
     white-space: normal;
   }
 }
+/* Separate the scroller from its heading. A sticky heading can cover
+   buttons when a player tabs back through long notes. On short or very
+   narrow screens let the whole dialog scroll so every line gets room. */
+@media (height > 28rem) {
+  @container assignment (width >= 18rem) {
+    .job-file[open] {
+      display: grid;
+      grid-template-rows: max-content minmax(6rem, 1fr);
+    }
+    .job-pages {
+      overflow: auto;
+      scroll-padding-block: 0.5rem;
+    }
+  }
+}
 @media (max-height: 28rem) {
-  .life-illustrated:has(> .on-job) .life-mast,
-  .job-file > header {
+  .life-illustrated:has(> .on-job) .life-mast {
     position: relative;
   }
 }

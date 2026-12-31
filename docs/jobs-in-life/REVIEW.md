@@ -25,9 +25,13 @@ Use your own words. Leave the rest of this guide closed until you finish.
 - A friend's request starts with that person. The file distinguishes a
   caller from someone actually beside you. Generated stories can also open
   with a person the character already knows.
+- Open your status and **Character** during a job. Read the sheet and close it
+  without losing a half-written reply. In Aftermath, **Sheet** opens the same
+  character. **History** should show the job and the payment you just saw.
 - Aftermath keeps Life’s map, radio and status controls. It leads with the
-  outcome, people affected, pay and costs. Open the receipt or go straight back. Rank choices remain available in Life.
-  A relevant call can recall the job you shared. Quiet work can stay quiet.
+  outcome, people affected, pay and costs. Open the receipt or go straight
+  back. Rank choices remain available in Life. A relevant call can recall
+  the job you shared. Quiet work can stay quiet.
 
 ## A fresh run without coaching
 

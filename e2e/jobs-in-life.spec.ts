@@ -794,13 +794,55 @@ test("the offer, file, composer and check have accessible controls", async ({ pa
   await page.getByRole("button", { name: "Take the job" }).click();
   await expect(page.locator("#life-intent")).toBeEditable();
   await scan(page, ".job-strip, .life-entry");
-  await page.getByRole("button", { name: "Job file" }).click();
+  const file = page.getByRole("button", { name: "Job file" });
+  await file.click();
   await scan(page, ".job-file");
   await page.keyboard.press("Escape");
+  await expect(file).toBeFocused();
   await page.locator(".job-strip > .job-go").click();
   await type(page, "I duck past the guard when she looks down.");
   await page.getByRole("button", { name: "Roll d10" }).waitFor();
   await scan(page, ".life-check");
+  await clean();
+});
+
+test("moving back through a long Job file keeps the focused control visible", async ({
+  page,
+  browserName,
+}) => {
+  const clean = await open(page, "opera");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  const initial = page.viewportSize()!;
+  await page.setViewportSize({ width: 640, height: 540 });
+  await page.addStyleTag({ content: "html {font-size:200% !important}" });
+  const file = page.getByRole("button", { name: "Job file" });
+  await file.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.locator(".job-leave summary").press("Enter");
+  const leave = dialog.getByRole("button", { name: "Confirm and walk away" });
+  await leave.focus();
+  // WebKit on macOS uses Option to include buttons in keyboard traversal.
+  const back =
+    browserName === "webkit" && process.platform === "darwin" ? "Alt+Shift+Tab" : "Shift+Tab";
+  await page.keyboard.press(back);
+  await page.keyboard.press(back);
+  const company = dialog.getByRole("button", { name: "Bring somebody along" });
+  await expect(company).toBeFocused();
+  await expect
+    .poll(() =>
+      company.evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }),
+    )
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(file).toBeFocused();
+  await file.press("Enter");
+  await expect(dialog.locator(".job-terms")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize(initial);
   await clean();
 });
 

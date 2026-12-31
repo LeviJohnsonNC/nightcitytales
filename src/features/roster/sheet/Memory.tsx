@@ -80,7 +80,11 @@ export function Memory({ file }: { file: SheetFile }) {
         type="button"
         className="cs-memory"
         aria-haspopup="dialog"
-        onClick={() => setOpened(true)}
+        onClick={(event) => {
+          // WebKit can leave focus on the panel after a tap. Give the dialog a return target.
+          event.currentTarget.focus({ preventScroll: true });
+          setOpened(true);
+        }}
       >
         <img src={"/images/sheet/" + (latest?.art ?? "first-key") + ".webp"} alt="" />
         <span>
