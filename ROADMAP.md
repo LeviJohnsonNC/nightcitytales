@@ -240,7 +240,8 @@ runs visible on the roster.
 
 The [living character sheet](docs/character-sheet/LIVING.md) at `/character/$id`
 opens on the current adventure when one exists. Life and Aftermath use the
-same six tabs. The first key opens job receipts and changes since creation.
+same [seven tabs](docs/character-sheet/ROLES.md). The second changes with
+the character’s Role. The first key opens job receipts and changes since creation.
 Current injuries lead to the scan. In person compares equipment on the same
 figure. Review these on a signed-in phone, including a repaired jacket and
 a healed injury, before release.

@@ -1,3 +1,5 @@
+import type { ComponentType } from "react";
+import type { RoleTab } from "./tab";
 import { Cyberdeck } from "./Cyberdeck";
 import { Garage } from "./Garage";
 import type { Props } from "./Stage";
@@ -8,30 +10,24 @@ import { Stories } from "./Stories";
 import { Service } from "./Service";
 import { Gigs } from "./Gigs";
 import { Network } from "./Network";
+import { Team } from "./Team";
 import "./roles.css";
 import "./equipment.css";
 
-export default function RolePanel({ file }: Props) {
-  switch (file.data.character.role) {
-    case "netrunner":
-      return <Cyberdeck file={file} />;
-    case "nomad":
-      return <Garage file={file} />;
-    case "solo":
-      return <Armory file={file} />;
-    case "medtech":
-      return <Medkit file={file} />;
-    case "tech":
-      return <Workshop file={file} />;
-    case "media":
-      return <Stories file={file} />;
-    case "lawman":
-      return <Service file={file} />;
-    case "rockerboy":
-      return <Gigs file={file} />;
-    case "fixer":
-      return <Network file={file} />;
-    default:
-      return null;
-  }
+const views: Record<RoleTab, ComponentType<Props>> = {
+  Cyberdeck,
+  Team,
+  Network,
+  Gigs,
+  Stories,
+  Service,
+  Garage,
+  Armory,
+  Medkit,
+  Workshop,
+};
+
+export default function RolePanel({ file, tab }: Props & { tab: RoleTab }) {
+  const View = views[tab];
+  return <View file={file} />;
 }

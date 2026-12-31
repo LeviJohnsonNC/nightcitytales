@@ -11,19 +11,10 @@ import { Skills } from "./Skills";
 import { Gear } from "./Gear";
 import { Lifepath } from "./Lifepath";
 
+import { roleTabFor } from "./roles/tab";
+
 const Cyberware = lazy(() => import("./Cyberware"));
 const RolePanel = lazy(() => import("./roles/RolePanel"));
-const roleTabs: Record<string, string> = {
-  netrunner: "Cyberdeck",
-  fixer: "Network",
-  rockerboy: "Gigs",
-  media: "Stories",
-  lawman: "Service",
-  nomad: "Garage",
-  solo: "Armory",
-  medtech: "Medkit",
-  tech: "Workshop",
-};
 // Radix uses each value as part of the tab and panel IDs.
 const tabs = ["Overview", "Role", "Skills", "Gear", "Cyberware", "Lifepath", "RapSheet"] as const;
 type Tab = (typeof tabs)[number];
@@ -48,7 +39,7 @@ export function SheetTabs({
   inPlay?: boolean;
 }) {
   const [page, setPage] = useState<{ tab: Tab; target: string | undefined }>();
-  const roleTab = roleTabs[file.data.character.role];
+  const roleTab = roleTabFor(file.data.character.role);
   const key = `nct.pins.${userId}.${file.data.character.id}`;
   const [keys, setKeys] = useState(() => readPins(key));
   const pinned = pinnedSkills(file.skills, keys);
@@ -112,7 +103,7 @@ export function SheetTabs({
       </Tabs.Content>
       <Tabs.Content value="Role">
         <Suspense fallback={<p role="status">Opening {roleTab}…</p>}>
-          <RolePanel file={file} />
+          {roleTab && <RolePanel file={file} tab={roleTab} />}
         </Suspense>
       </Tabs.Content>
       <Tabs.Content value="Skills">
