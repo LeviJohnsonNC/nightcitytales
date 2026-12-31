@@ -28,6 +28,11 @@ in-adventure character drawer keep their own views.
 
 ## Cyberware
 
+[Watch the scan rotate and zoom between Sandevistan and Neural Link](cyberware.mp4)
+
+The nine-second clip uses the running sheet and a controlled browser clock.
+It shows the camera path and controls. Actual frame rate depends on the device.
+
 ![Neural Link and its occupied option slot](cyberware.webp)
 
 ![Sandevistan selected, with the spinal unit and the attached Neural Link](sandevistan.webp)
@@ -60,9 +65,18 @@ fixture. A player's own photo, preset or Role art appears on their sheet.
 The production screenshots and the following checks cover `1642ee97` except
 where a previous revision is named.
 
+- Production build, typecheck and formatting passed. Lint reported 14 existing
+  warnings and no errors. All 7,798 unit tests passed across runs. The first
+  run had 7,761 passes and 37 timeouts under load. A single worker with a
+  45-second default cleared 36 of those. The remaining Maestro simulation
+  passed alone in 11.58 seconds under its own 20-second limit.
 - The desktop screenshots show WebGL 2 in Chromium with SwiftShader. The phone
   screenshots show the software renderer at 390 × 844 CSS pixels. For the phone
   Overview the capture continues below the fold.
+- Six Chromium tests passed on the desktop and phone layouts. They include
+  keyboard navigation, accessibility scans of the six tabs, touch selection,
+  pin persistence, print mode, downloads, missing data and recovery after a
+  failed model request. The two roster checks also passed on `62d144d4`.
 - Dropping the WebGL context while inspecting Sandevistan kept the selected
   implant centered. The software renderer reused the downloaded scan.
 - In a synthetic file with all 96 catalog entries on `62d144d4`, every item opened
