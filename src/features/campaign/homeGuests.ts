@@ -81,9 +81,11 @@ export const noteSharedScene = (campaignId: string, name: string, activity: Shar
     summary: `You and ${name} ${TOGETHER[activity]} at home.`,
     data: {},
   });
+export const housemateHere = ({ here, kept }: AtHomeGuests) =>
+  kept.spare?.lives ? here.find((g) => g.key === kept.spare?.key)?.key : undefined;
 export const guestsLine = ({ here, kept }: AtHomeGuests) => {
   if (!here.length) return "";
-  const details = here.flatMap((g) => {
+  const details = here.map((g) => {
     const spare = kept.spare?.key === g.key && kept.spare;
     const status = [
       spare && (spare.lives ? "lives here" : "has a spare key"),
@@ -92,10 +94,12 @@ export const guestsLine = ({ here, kept }: AtHomeGuests) => {
     ]
       .filter(Boolean)
       .join(", ");
-    return status ? [g.name + " (" + status + ")"] : [];
+    return { name: status ? g.name + " (" + status + ")" : g.name };
   });
-  const inside = kept.spare?.lives ? "With them at home" : "Visiting them there now, asked in";
-  return `. ${inside}: ${guestsInWords(here)}` + (details.length ? ". " + details.join(". ") : "");
+  const inside = housemateHere({ here, kept })
+    ? "With them at home"
+    : "Visiting them there now, asked in";
+  return `. ${inside}: ${guestsInWords(details)}`;
 };
 
 /** Somebody came in, or is having a good evening of it. Reads them as they are now: a turn may

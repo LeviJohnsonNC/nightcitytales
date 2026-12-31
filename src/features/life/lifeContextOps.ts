@@ -57,7 +57,7 @@ import { arcTellFor } from "@/features/campaign/arcs";
 import { reputationProp } from "@/features/campaign/recognition";
 import { roomInWords } from "@/engine/homeRoom";
 import { petsLine } from "@/features/campaign/homePet";
-import { guestsLine } from "@/features/campaign/homeGuests";
+import { guestsLine, housemateHere } from "@/features/campaign/homeGuests";
 import { homeLine, homeOf } from "@/features/campaign/home";
 import { pressureLines, standingLines } from "@/features/campaign/pressure";
 import { lifePeople, nearestByKindLines, recentLifeLines, hauntPeople } from "./lifeModel";
@@ -297,14 +297,15 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
             ? (() => {
                 const met = castHere(bundle);
                 if (!met) return {};
-                const visiting = bundle.guests.here.some((g) => g.key === met.key);
+                const present = bundle.guests.here.some((g) => g.key === met.key);
+                const housemate = housemateHere(bundle.guests) === met.key;
                 // Whether they come over is the engine's roll, once an evening:
                 // after they have, the next turn is told they already did.
                 const cameOver = approachedToday(bundle.events, met.key, bundle.clock.day);
                 const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === met.key);
                 const comingOver =
                   !cameOver &&
-                  !visiting &&
+                  !present &&
                   // Nor does a friend wander over in the middle of a burglary.
                   !onTheJob(bundle)?.here &&
                   !onTheStory(bundle)?.here &&
@@ -325,7 +326,8 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
                     name: met.name,
                     key: met.key,
                     ...(comingOver ? { comingOver: true } : {}),
-                    ...(visiting ? { visiting: true } : cameOver ? { cameOver: true } : {}),
+                    ...(!housemate &&
+                      (present ? { visiting: true } : cameOver ? { cameOver: true } : {})),
                     ...(tell ? { tell } : {}),
                   },
                 };
@@ -394,7 +396,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
         homeLine(bundle.campaign, bundle.character) +
         // Only while they are standing in it, and never more than there is.
         (bundle.homeRoom && homeOf(bundle).here
-          ? `. Inside it, and there is nothing else: ${roomInWords(bundle.homeRoom.room, PACKET_BUDGET.homeThings)}${petsLine(bundle.pets)}${guestsLine(bundle.guests)}`
+          ? `${guestsLine(bundle.guests)}. Inside it, and there is nothing else: ${roomInWords(bundle.homeRoom.room, PACKET_BUDGET.homeThings)}${petsLine(bundle.pets)}`
           : ""),
       role: bundle.character.character.role,
       hp: bundle.vitals.hp_current,

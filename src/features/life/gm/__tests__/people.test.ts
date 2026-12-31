@@ -10,7 +10,15 @@ import { acquaintanceOf, peopleRemember } from "@/features/campaign/people";
 import { buryTheDead, readTheDead } from "@/features/campaign/theDead";
 import { runWorldTick } from "@/features/campaign/worldTick";
 import { alsoHereAt, faceOfContact } from "@/features/life/alsoHere";
-import { cameIn, NO_GUESTS, type KeptGuests } from "@/engine/homeRoom";
+import {
+  cameIn,
+  NO_GUESTS,
+  seeOut,
+  sharedWith,
+  welcome,
+  withHousehold,
+  type KeptGuests,
+} from "@/engine/homeRoom";
 import { homeOf } from "@/features/campaign/home";
 import { callersOf, HOME_GUESTS_FLAG, HOME_VISIT, noteVisit } from "@/features/campaign/homeGuests";
 import { hauntPeople, lifePeople } from "../../lifeModel";
@@ -455,6 +463,37 @@ describe("somebody who has come round", () => {
       `asked in: ${friend!.name} and ${fixer!.name}`,
     );
   });
+  it("recognizes a housemate before the apartment opens and respects recovery and time alone", async () => {
+    const [contact] = await home(["friend"]);
+    const friend = { ...contact!, who: contact!.key, trusted: true, disposition: 2 };
+    const npc = row(friend.key);
+    npc.disposition = 2;
+    const { clock, guests, homeVisit } = await load();
+    const now = { ...clock, seed: "s", visit: homeVisit };
+    const key = welcome(guests.kept, friend, now, "key");
+    db.campaign.day++;
+    db.campaign.minute = 1140;
+    const later = { ...now, day: db.campaign.day, minute: db.campaign.minute };
+    const back = withHousehold(key, later, [friend]);
+    const moved = welcome(back, friend, later, "move");
+    const coffee = sharedWith(moved, friend.key, "coffee");
+    const flag = db.flags.find((f) => f.flag === HOME_GUESTS_FLAG)!;
+    flag.value = JSON.parse(JSON.stringify(coffee));
+    const packet = await say("Can you pass the sugar?");
+    expect(packet.contacts.find((p) => p.id === friend.key)?.hereTonight).toBe("yes");
+    const homeDescription = (packet as unknown as GmAsk).you.home;
+    expect(homeDescription).toContain("lives here");
+    expect(homeDescription).toContain("shared coffee");
+    const prior = npc.data;
+    npc.data = { ...(prior as object), laidUp: { at: "g2", day: later.day, until: later.day + 2 } };
+    expect((await load()).guests.here).toEqual([]);
+    npc.data = prior;
+    expect((await load()).guests.here.map((g) => g.key)).toEqual([friend.key]);
+    flag.value = JSON.parse(JSON.stringify(seeOut(coffee, friend.key, later)));
+    expect((await load()).guests.here).toEqual([]);
+    expect(db.events.some((e) => e.type === HOME_VISIT)).toBe(false);
+  });
+
   it("is not there once the player has gone out, or once they are dead", async () => {
     const [friend] = await home(["friend"]);
     expect((await load()).guests.here).toHaveLength(1);
