@@ -3,14 +3,8 @@ import { PlayerStrip } from "@/features/music/PlayerStrip";
 import { cn } from "@/lib/utils";
 
 /**
- * The top of Life and of a job: the campaign's name, where it is, and the map
- * and sheet buttons, with the player in a strip under them.
- *
- * Both screens had their own copy of this, differing only in whether it sticks.
- * `className` carries that (and the background that goes with it); everything
- * else — the desktop's rule under it and its padding, the player — is here, so
- * the two cannot drift. The player sits INSIDE it so that wherever the header
- * stays in view, the player does.
+ * The final record of a closed campaign keeps its own map, sheet and player.
+ * The playable return to Life uses LifeMast, just like the active job.
  */
 export function CampaignHeader({
   title,

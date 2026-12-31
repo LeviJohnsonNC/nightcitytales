@@ -14,7 +14,9 @@ Use your own words. Leave the rest of this guide closed until you finish.
   Accepting by itself leaves you free to stay put.
 - The goal sits beside the scene. Open **Job file** when you want your notes,
   destinations or help. Suggestions go into the reply box for editing. The
-  optional radio and room sound follow their Life settings.
+  optional radio and room sound follow their Life settings. After at least
+  three real hours away, **Where you left off** can recall a change and an
+  unresolved risk. A decision already on screen takes priority.
 - Read the stakes before rolling. **Not what I meant** takes back an unrolled
   check. Once the die lands, recovery uses the result already saved. A miss
   may leave another option if you have a different way to try it.
@@ -23,8 +25,8 @@ Use your own words. Leave the rest of this guide closed until you finish.
 - A friend's request starts with that person. The file distinguishes a
   caller from someone actually beside you. Generated stories can also open
   with a person the character already knows.
-- Aftermath leads with the outcome, people affected, pay and costs. Open
-  the receipt or go straight back. Rank choices remain available in Life.
+- Aftermath keeps Life’s map, radio and status controls. It leads with the
+  outcome, people affected, pay and costs. Open the receipt or go straight back. Rank choices remain available in Life.
   A relevant call can recall the job you shared. Quiet work can stay quiet.
 
 ## A fresh run without coaching

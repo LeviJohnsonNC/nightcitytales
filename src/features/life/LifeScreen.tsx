@@ -9,7 +9,7 @@ import { firstMoment } from "./lifeModel";
 import { atArrival, sceneBeforeTrip } from "./lifeArrival";
 import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
-import { LifeStatus } from "./LifeStatus";
+import { LifeMast } from "./LifeStatus";
 import { jobReceiptTurn, lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
@@ -18,7 +18,6 @@ import { askTagFrom, negotiationStakes } from "./hookOffer";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
 import { sceneArt } from "./sceneArt";
-import { NCAmp } from "@/features/music/ncamp/NCAmp";
 import type { ReactNode } from "react";
 import {
   AGENT_CALL_ENDED,
@@ -1492,29 +1491,24 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       <div className="life-play">
         {atlas.dialog}
         <div className="life-shell life-illustrated">
-          <header className="life-mast">
-            <div className="life-brand">
-              <b aria-hidden="true">//</b> Night City Tales
-            </div>
-            <div className="life-utilities">
-              {atlas.pin}
-              <NCAmp compact>{soundControls}</NCAmp>
-              <nav className="life-header-nav" aria-label="Campaign">
+          <LifeMast
+            map={atlas.pin}
+            sound={soundControls}
+            actions={
+              <>
                 <RecordSheet bundle={bundle} journal={journal} />
                 <PeopleStrip people={life.people} standings={life.standings} />
-              </nav>
-            </div>
-            <LifeStatus
-              character={bundle.character.character}
-              chips={chips}
-              wound={bundle.vitals.wound_state}
-              injury={bundle.injury ? injuryName(bundle.injury) : undefined}
-              open={statusOpen}
-              onOpenChange={setStatusOpen}
-            >
-              {rail}
-            </LifeStatus>
-          </header>
+              </>
+            }
+            character={bundle.character.character}
+            chips={chips}
+            wound={bundle.vitals.wound_state}
+            injury={bundle.injury ? injuryName(bundle.injury) : undefined}
+            open={statusOpen}
+            onOpenChange={setStatusOpen}
+          >
+            {rail}
+          </LifeMast>
           <div
             className={
               shopOpen

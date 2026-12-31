@@ -153,6 +153,41 @@ async function scan(page: Page, scope: string) {
     .toEqual([]);
 }
 
+// A grid cell can report no overflow while its text covers a neighbour.
+// Check the actual brand ink and every visible control, on both screens.
+async function mastFits(page: Page) {
+  const overlaps = await page.locator(".life-mast").evaluate((mast) => {
+    const boxes = Array.from(mast.querySelectorAll(".life-brand,button,.life-header-stats > span"))
+      .map((node) => {
+        const box = node.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const { left, top, bottom, right } = node.classList.contains("life-brand")
+          ? range.getBoundingClientRect()
+          : box;
+        return {
+          left,
+          top,
+          bottom,
+          right,
+          label: node.getAttribute("aria-label") ?? node.textContent?.trim().slice(0, 35),
+        };
+      })
+      .filter((b) => b.right > b.left && b.bottom > b.top);
+    return boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1,
+        )
+        .map((b) => [a.label, b.label]),
+    );
+  });
+  expect.soft(overlaps).toEqual([]);
+}
+
 async function fits(page: Page, selector: string) {
   const box = await page.locator(selector).boundingBox();
   expect(box).toBeTruthy();
@@ -223,12 +258,45 @@ for (const pilot of ["opera", "quick"] as const) {
       await page.getByRole("button", { name: "Get paid" }).click();
       await expect.poll(async () => (await ledger(page)).phase).toBe("aftermath");
       await expect(page.getByText("Back to the street", { exact: false }).first()).toBeVisible();
+      const mast = page.locator(".aftermath .life-mast");
+      await expect(mast.getByRole("button", { name: "Open the map of Night City" })).toBeVisible();
+      await expect(mast.locator(".life-radio")).toHaveCount(1);
+      await expect(mast.locator(".life-header-stats")).toContainText("1,300");
+      await expect(page.locator(".after-lead .job-speaker .night-icon")).toBeVisible();
+      await expect(page.locator(".after-title button")).toBeVisible();
       await capture(page, "quick-paid");
       await fits(page, ".after-return");
       await scan(page, ".after-content");
+      const status = mast.getByRole("button", { name: /open full status/i });
+      await status.click();
+      await expect(page.getByLabel("Character status", { exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(status).toBeFocused();
+      const sheet = page.locator(".after-title button");
+      await sheet.click();
+      await expect(page.getByRole("dialog", { name: "Vincent Kang" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeFocused();
+      const radio = mast.getByRole("button", { name: "Radio", exact: true });
+      await radio.click();
+      await expect(page.getByRole("dialog", { name: "NCAmp" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(radio).toHaveAttribute("aria-expanded", "false");
+      await mast.getByRole("button", { name: "Open the map of Night City" }).click();
+      const atlas = page.getByRole("dialog", { name: "Map of Night City" });
+      await expect(atlas).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(atlas).toBeHidden();
+      expect(await ledger(page)).toMatchObject({
+        phase: "aftermath",
+        cash: 1300,
+        settled: 1,
+        travel: 2,
+      });
       const headerFits = async () => {
+        await mastFits(page);
         const clipping = await page
-          .locator(".aftermath :is(button, summary), .campaign-actions button:first-child span")
+          .locator(".aftermath :is(button, summary), .aftermath .life-utilities > button span")
           .evaluateAll((nodes) =>
             nodes
               .filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2)
@@ -241,6 +309,11 @@ for (const pilot of ["opera", "quick"] as const) {
         expect.soft(clipping).toEqual([]);
       };
       await headerFits();
+      for (const scale of [115, 125, 150, 175]) {
+        const style = await page.addStyleTag({ content: `html {font-size:${scale}% !important}` });
+        await mastFits(page);
+        await style.evaluate((node) => (node as HTMLStyleElement).remove());
+      }
       const enlarged = await page.addStyleTag({ content: "html {font-size:200% !important}" });
       await capture(page, "large-after");
       await headerFits();
@@ -673,11 +746,7 @@ test("large type reflows the job file, long replies, draft and dice", async ({ p
   await page.getByRole("button", { name: "Take the job" }).click();
   await expect(page.locator("#life-intent")).toBeEditable();
   await reflows(".job-strip, .life-entry, .life-mast");
-  const overlaps = await page.locator(".life-mast").evaluate((mast) => {
-    const brand = mast.querySelector(".life-brand")!.getBoundingClientRect();
-    return brand.right > mast.querySelector(".life-utilities")!.getBoundingClientRect().left;
-  });
-  expect.soft(overlaps).toBe(false);
+  await mastFits(page);
   const dest = page.locator(".job-strip > .job-go > span").first();
   expect
     .soft(await dest.evaluate((n) => n.clientWidth || n.getBoundingClientRect().width))

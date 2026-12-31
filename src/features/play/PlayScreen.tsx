@@ -22,7 +22,9 @@ import { WalkOnStrip } from "@/features/cast/WalkOnStrip";
 import { DowntimePanel } from "@/features/downtime/DowntimePanel";
 import { ScreamsheetItem } from "@/features/status/ScreamsheetItem";
 import { StatusStrip } from "@/features/status/StatusRail";
-import { statusView } from "@/features/status/statusModel";
+import { LifeMast } from "@/features/life/LifeStatus";
+import "@/features/life/job.css";
+import { formatMoney, statusView } from "@/features/status/statusModel";
 import { CampaignHeader } from "./CampaignHeader";
 import type { RollRecord } from "./checkPrompt";
 import { SceneHero } from "@/features/life/SceneHero";
@@ -550,6 +552,7 @@ function WrapUpCard({
 
 export function PlayScreen({ campaignId }: { campaignId: string }) {
   const play = usePlay(campaignId);
+  const [statusOpen, setStatusOpen] = useState(false);
   if (play.isPending) {
     return <p className="p-8 text-sm text-muted-foreground">Loading the campaign…</p>;
   }
@@ -558,11 +561,16 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
   }
   const bundle = play.bundle;
   if (!bundle) return null;
+  const closed = play.finished === "completed";
   const chips = [
     { label: "HP", value: `${bundle.vitals.hp_current}/${bundle.vitals.hp_max}` },
-    { label: "Wound", value: bundle.vitals.wound_state },
-    ...(bundle.injury ? [{ label: "Injury", value: injuryName(bundle.injury) }] : []),
-    { label: "eb", value: `${bundle.vitals.eurobucks}` },
+    ...(closed
+      ? [{ label: "Cash", value: formatMoney(bundle.vitals.eurobucks) }]
+      : [
+          { label: "Wound", value: bundle.vitals.wound_state },
+          ...(bundle.injury ? [{ label: "Injury", value: injuryName(bundle.injury) }] : []),
+          { label: "eb", value: `${bundle.vitals.eurobucks}` },
+        ]),
     ...(play.luck.max > 0
       ? [{ label: "Luck", value: `${play.luck.remaining}/${play.luck.max}` }]
       : []),
@@ -594,39 +602,59 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
     </>
   );
 
+  const title = bundle.mission?.title ?? bundle.campaign.name;
+  const map = <MapButton bundle={bundle} compact />;
+  const sheet = (
+    <SheetDrawer
+      character={bundle.character}
+      cashOnHand={bundle.vitals.eurobucks}
+      inventory={bundle.inventory}
+      cyberware={bundle.cyberware}
+      label="Sheet"
+    />
+  );
   return (
-    <div className={play.finished === "completed" ? "touch-play aftermath" : "touch-play"}>
-      <MobileStatusBar
-        title={bundle.character.character.name}
-        chips={
-          play.finished === "completed"
-            ? chips.filter((c) => c.label === "HP" || c.label === "eb")
-            : chips
-        }
-        compactRadio={!!play.finished}
-      >
-        {rail}
-      </MobileStatusBar>
-      <div className="after-wrap mx-auto max-w-6xl px-4 py-3">
-        <CampaignHeader
-          title={bundle.mission?.title ?? bundle.campaign.name}
-          actions={
-            <>
-              <MapButton bundle={bundle} compact />
-              <SheetDrawer
-                character={bundle.character}
-                cashOnHand={bundle.vitals.eurobucks}
-                inventory={bundle.inventory}
-                cyberware={bundle.cyberware}
-                label="Sheet"
-              />
-            </>
-          }
-        />
-        <div
-          className={play.finished === "completed" ? "after-layout" : "after-layout after-obituary"}
+    <div className={closed ? "aftermath life-play life-shell life-illustrated" : "touch-play"}>
+      {closed ? (
+        <LifeMast
+          map={map}
+          character={bundle.character.character}
+          chips={chips}
+          wound={bundle.vitals.wound_state}
+          injury={bundle.injury ? injuryName(bundle.injury) : undefined}
+          open={statusOpen}
+          onOpenChange={setStatusOpen}
         >
-          {play.finished === "completed" && (
+          {rail}
+        </LifeMast>
+      ) : (
+        <MobileStatusBar
+          title={bundle.character.character.name}
+          chips={chips}
+          compactRadio={!!play.finished}
+        >
+          {rail}
+        </MobileStatusBar>
+      )}
+      <div className="touch-play after-wrap mx-auto max-w-6xl px-4 py-3">
+        {closed ? (
+          <div className="after-title">
+            <h1>{title}</h1>
+            {sheet}
+          </div>
+        ) : (
+          <CampaignHeader
+            title={title}
+            actions={
+              <>
+                {map}
+                {sheet}
+              </>
+            }
+          />
+        )}
+        <div className={closed ? "after-layout" : "after-layout after-obituary"}>
+          {closed && (
             <SceneHero
               locationKey={bundle.campaign.location_key}
               clock={{ day: bundle.campaign.day, minute: bundle.campaign.minute }}
@@ -643,16 +671,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
               Back to the roster
             </Link>
           </div>
-          <aside className="after-rail hidden lg:block">
-            {play.finished === "died" ? (
-              rail
-            ) : (
-              <details className="after-panel">
-                <summary>Character and city</summary>
-                {rail}
-              </details>
-            )}
-          </aside>
+          {!closed && <aside className="after-rail hidden lg:block">{rail}</aside>}
         </div>
       </div>
     </div>

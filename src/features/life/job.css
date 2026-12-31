@@ -481,6 +481,12 @@ body:has(.job-file[open]) {
     display: flex;
   }
 }
+@container assignment (18rem <= width < 20rem) {
+  .life-illustrated .life-mast > .life-brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
 @container assignment (width < 18rem) {
   .life-shell.life-illustrated > .life-mast {
     position: relative;

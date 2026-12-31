@@ -47,16 +47,11 @@ export function MobileStatusBar({
           <SheetTrigger asChild>
             <button
               type="button"
-              data-campaign-status
               className="flex min-h-11 min-w-0 flex-1 items-center gap-4 overflow-x-auto px-4 py-2 text-left"
               aria-label={`${title} — open full status`}
             >
               {chips.map((chip) => (
-                <span
-                  key={chip.label}
-                  data-status-chip
-                  className="flex shrink-0 items-baseline gap-1"
-                >
+                <span key={chip.label} className="flex shrink-0 items-baseline gap-1">
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                     {chip.label}
                   </span>

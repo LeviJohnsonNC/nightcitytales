@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { StoryEnd } from "@/engine";
+import { DoorArt } from "@/features/opening/DoorArt";
+import "@/features/opening/opening.css";
+import { findNpc } from "@/features/cast/npcDirectory";
 import { NpcText } from "@/features/cast/NpcText";
 import { injuryName } from "@/features/campaign/injury";
 import type { PlayBundle } from "./playBundleOps";
@@ -78,6 +81,8 @@ export function AftermathLead({
         ? `${person.name} trusts you more.`
         : `${person.name} trusts you less.`
       : null;
+  // The saved agreement names the caller. They need not be in Contacts yet.
+  const broker = view?.broker && findNpc(view.broker) ? view.broker : null;
   const first = end?.after[0];
   const { vitals } = bundle;
   return (
@@ -86,10 +91,13 @@ export function AftermathLead({
       aria-label="How it ended"
       data-testid={end ? "story-end" : undefined}
     >
-      <p className="after-kicker">
-        {view?.payment?.agreed === 0 && !view.payment.paid ? "Personal" : "Aftermath"}
-        {view?.broker && !says.includes(view.broker) ? " · " + view.broker : ""}
-      </p>
+      <div className="job-speaker">
+        {broker && <DoorArt door={{ choice: "take_work", person: { name: broker } }} />}
+        <p className="after-kicker">
+          {view?.payment?.agreed === 0 && !view.payment.paid ? "Personal" : "Aftermath"}
+          {view?.broker && !says.includes(view.broker) ? " · " + view.broker : ""}
+        </p>
+      </div>
       <h2 tabIndex={-1} ref={heading}>
         {end?.title ?? (says || "Job closed")}
       </h2>
