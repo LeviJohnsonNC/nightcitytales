@@ -793,6 +793,15 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
 
   // An answer to a job only counts when there is one, and pushing on it is the
   // game's own roll rather than one of the GM's.
+  const namingPrice =
+    /\b(?:for|at|price|fee) (?:[$€]?[\d,]+|[\w -]+ hundred)\b|\d\s*(?:k|eb|eddies)\b/i.test(
+      ask.player,
+    );
+  const priceAgrees =
+    !namingPrice ||
+    (!!ask.offered &&
+      said.size > 0 &&
+      [...said].every((n) => offers(ask.offered!.pays).includes(n)));
   const negotiation = !!ask.offered && ["risk", "pay", "patron"].includes(turn.offer);
   const pushing =
     ask.offered?.stillToPush.some((push) => push === turn.offer && pushesTerms(ask.player, push)) ??
@@ -803,7 +812,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       : pushing ||
           (ask.offered &&
             !turn.roll &&
-            ((turn.offer === "yes" && saidYes(ask.player)) ||
+            ((turn.offer === "yes" && priceAgrees && saidYes(ask.player)) ||
               (turn.offer === "no" && saidNo(ask.player)))) ||
           (ask.work && !turn.roll && turn.offer === "made")
         ? turn.offer

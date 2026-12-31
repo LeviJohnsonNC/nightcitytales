@@ -453,6 +453,9 @@ describe("what the game does for it", () => {
     expect((await offer({ offer: "yes" }, { offered, player: "Yes, I'm in" })).offer).toBe("yes");
     for (const player of [
       "What if I say yes?",
+      "I accept for 1,500eb.",
+      "I pass him a drink.",
+      "I take this photo.",
       "I don't accept",
       "Is this a good deal?",
       "She says yes.",

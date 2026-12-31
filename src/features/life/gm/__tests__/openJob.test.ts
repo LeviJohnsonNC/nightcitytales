@@ -894,6 +894,9 @@ describe("how it ends", () => {
       ["sold", "She said “sell it”."],
       ["gone", "I won't destroy it"],
       ["gone", "I break the window"],
+      ["gone", "I throw my jacket over it."],
+      ["sold", "I sell my sidearm to pay for it."],
+      ["handed_over", "I hand it to her for a minute."],
       ["handed_over", "I give it to a stranger."],
       ["handed_over", "Should I hand it over?"],
     ] as const) {

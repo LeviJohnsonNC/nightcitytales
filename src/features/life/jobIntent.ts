@@ -37,19 +37,24 @@ export function decisionWords(input: string): string {
 
 export function acceptsWork(input: string) {
   const s = decisionWords(input);
-  if (
-    !s ||
-    /\b(?:I'?m|we'?re) in (?:the|a|an|my|our|your|their|his|her|some)\b/i.test(s) ||
-    /\b(?:too low|walk away|back out|pass on|more money|double it|not enough)\b/i.test(s)
-  )
+  if (!s || /\b(?:too low|walk away|back out|pass on|more money|double it|not enough)\b/i.test(s))
     return false;
-  return (
-    /(?:^|[.!,:]\s*)(?:(?:yes|yeah|yep|yup|sure|ok(?:ay)?|fine|all ?right|deal|done|works for me|agreed|on board|i accept)\s*(?:[.!,-]|$|and\b)|(?:count (?:me|us) in|sign me up|let'?s (?:do it|go)|shake on it|take the (?:job|work|gig|contract))\b)/i.test(
-      s,
-    ) ||
-    /\b(?:i'?m (?:in(?! (?:the|a|an|my|your|their|his|her|some)\b)|on it|your (?:guy|man|girl|woman|runner))|we'?re in\b|tell (?:them|her|him) yes|got (?:a deal|yourself a (?:deal|runner))|i(?:'ll)? (?:take|do|accept) (?:it|this(?: one)?|the (?:job|work|gig|contract|offer|case))|i agree to (?:it|the (?:terms|job|deal)))\b/i.test(
+  // "I'm in trouble", "I take this photo" and "I'm in the car" are
+  // ordinary Life actions even if a model tagged the line as an answer.
+  if (
+    /^(?:yes|yeah|yep|yup|sure|ok(?:ay)?|fine|all ?right|deal|done|works for me|agreed|on board|i accept)[.!, ]*$/i.test(
       s,
     )
+  )
+    return true;
+  if (
+    /^(?:yes|yeah|yep|deal)[.! ,]+(?:and |then )?(?:i(?:'ll|'m)? )?(?:(?:go|head(?:ing)?|get) (?:there|over)|on my way)\b/i.test(
+      s,
+    )
+  )
+    return true;
+  return /\b(?:count (?:me|us) in|sign me up|let'?s do it|shake on it|(?:^|[.,!] )take the (?:job|work|gig|contract)|(?:i'?m|i am|we'?re|we are) (?:in|on it)|i'?m your (?:guy|man|girl|woman|runner)|tell (?:them|her|him) yes|got (?:a deal|yourself a (?:deal|runner))|i(?:'ll| will)? (?:take|do|accept) (?:it|this(?: one)?|the (?:job|work|gig|contract|offer|case))|i agree to (?:it|the (?:terms|job|deal))|i accept)(?=$|[.,!]| (?:and|then|right now)\b| (?:for|at) [€$]?\d)/i.test(
+    s,
   );
 }
 
@@ -59,7 +64,8 @@ export function declinesWork(input: string) {
     quoted.test(s) ||
     s.includes("?") ||
     uncertain.test(s) ||
-    /\b(?:don't|do not|won't|never) (?:say no|decline|refuse|pass|turn down|find|hire|ask|count)\b/i.test(
+    reported.test(s) ||
+    /\b(?:don't|do not|won't|never|refuse to) (?:say no|decline|refuse|pass|turn down|find|hire|ask|count)\b/i.test(
       s,
     )
   )
@@ -68,7 +74,7 @@ export function declinesWork(input: string) {
     /^(?:no(?:[ ,]+(?:thanks|thank you))?|nah|pass|not (?:tonight|this time|for me))\s*[.,!]*$/i.test(
       s,
     ) ||
-    /\b(?:find|ask|hire|get) (?:somebody|someone) else\b|\b(?:I(?:'ll)? (?:decline|pass|refuse (?:it|the job))|turn down (?:the (?:offer|job)|this job)|count me out|I'?m out|I (?:won't|will not|can't|cannot) take (?:it|the job))\b/i.test(
+    /\b(?:find|ask|hire|get) (?:somebody|someone) else(?=$|[.! ,]+(?:to (?:take|do|handle) (?:it|the (?:job|gig))\b|$))|\b(?:I(?:'ll| will)? (?:decline|pass|refuse)(?: on)?(?: (?:it|this one|the (?:offer|job|gig|work)))?|turn down (?:the (?:offer|job)|this job)|count me out|I'?m out|I (?:won't|will not|can't|cannot) take (?:it|the job))(?=$|[.,!])/i.test(
       s,
     )
   );
@@ -76,14 +82,9 @@ export function declinesWork(input: string) {
 
 export function leavesWork(input: string) {
   const s = decisionWords(input);
-  if (
-    !s ||
-    /\b(?:drop (?:the )?(?:gun|weapon|item|package|bag)|quit (?:smoking|drinking)|walk away from (?:her|him|them|the (?:door|guard)))\b/i.test(
-      s,
-    )
-  )
-    return false;
-  return /(?:^|\bI(?:'m|'ll)?\s+|\bwe(?:'re)?\s+)(?:quit(?:ting)?|drop(?:ping)? (?:this|the (?:job|gig|case|contract))|walk(?:ing)? away|give up|giving up|back(?:ing)? out|call(?:ing)? (?:it|the job) off|out|done with (?:the job|this)|bail(?:ing)?|abandon(?:ing)?|cancel (?:the job|it)|wash my hands|keep(?:ing)? it)\b/i.test(
+  if (!s) return false;
+  // Leaving a room or keeping an object safe is not leaving the job.
+  return /(?:^|\bI(?:'m|'ll| am| will)?\s+|\bwe(?:'re| are)?\s+)(?:(?:quit(?:ting)?|drop(?:ping)?|walk(?:ing)? away from|give up on|giving up on|back(?:ing)? out of|done with|abandon(?:ing)?|cancel(?:ling)?) (?:this|the) (?:job|gig|case|contract|work)|quit(?:ting)?|walk(?:ing)? away|give up|giving up|back(?:ing)? out|call(?:ing)? (?:it|the job) off|out|done with this|bail(?:ing)?|wash my hands of (?:it|this)|keep(?:ing)? it for myself)(?=$|[.,!])/i.test(
     s,
   );
 }
@@ -103,7 +104,13 @@ export function unrelatedObject(s: string) {
   );
 }
 
-type Thing = { after: string; the: string; broker: string; worth?: number | undefined };
+type Thing = {
+  after: string;
+  target?: string | undefined;
+  the: string;
+  broker: string;
+  worth?: number | undefined;
+};
 export function aboutCargo(job: Thing, input: string) {
   const names = new Set([...objectWords(job.the), ...objectWords(job.after)]);
   return (
@@ -114,6 +121,52 @@ export function aboutCargo(job: Thing, input: string) {
   );
 }
 
+const noun = (s: string) =>
+  words(s)
+    .join(" ")
+    .replace(/^(?:a|an|the|this|that) /, "");
+
+/** A pronoun counts in direct object position. "I sell my rifle to pay for it"
+ * has the right verb and the word "it", but the rifle is what is for sale. */
+function cargoObject(job: Thing, text: string) {
+  const object = noun(text);
+  if (!object) return false;
+  if (
+    [
+      "it",
+      "goods",
+      "package",
+      "item",
+      "target",
+      "cargo",
+      "merchandise",
+      "thing",
+      "what you asked for",
+      "what they wanted",
+    ].includes(object)
+  )
+    return true;
+  return [job.the, job.after, job.target].some(
+    (name) => name && (noun(name) === object || words(name).at(-1) === object),
+  );
+}
+
+function recipient(job: Thing, text: string) {
+  const id = noun(text);
+  return [
+    "fixer",
+    "broker",
+    "my fixer",
+    "my broker",
+    "him",
+    "her",
+    "them",
+    "you",
+    noun(job.broker),
+    ...words(job.broker),
+  ].includes(id);
+}
+
 export function transfersCargo(
   job: Thing,
   action: "handed_over" | "sold" | "gone" | "taken",
@@ -122,37 +175,64 @@ export function transfersCargo(
   const s = decisionWords(input);
   if (
     !s ||
-    /\b(?:he|she|they|you|someone|somebody|buyer|broker) (?:will |can |to )?(?:sell|buys?|takes?|give|hand|destroy)\b/i.test(
+    unrelatedObject(s) ||
+    /\b(?:temporarily|a minute|a second|for now|to (?:hold|carry|check|inspect|see|look at)|just (?:holding|showing)|think about|discuss|selling price)\b/i.test(
       s,
     )
   )
     return false;
-  if (!aboutCargo(job, s) && !(action === "handed_over" && /^here you go[.!]*$/i.test(s)))
-    return false;
-  if (action === "sold" && /\b(?:selling price|talk|discuss|price|ask|about)\b/i.test(s))
-    return false;
-  if (action === "sold")
-    return /\b(?:sell(?:ing)?|fence|fencing|take (?:their|the buyer's) (?:offer|money))\b/i.test(s);
-  if (action === "taken")
-    return /\b(?:pick|lift|swipe|take|grab|snatch|pocket|pull|walk out with|carry|steal|collect|retrieve|get|secure|pack|bag|slip|tuck|remove|free|put)\b/i.test(
-      s,
-    );
-  if (action === "gone")
-    return /\b(?:destroy|ditch|dump|trash|smash|wreck|burn|break|throw|shred|toss|crush|give away|give it to|give it back|return it to)\b/i.test(
-      s,
-    );
-  if (
-    !/\b(?:hand|deliver|pass|give|slide|drop off|leave|turn in|turn it in|here you go)\b/i.test(s)
-  )
-    return false;
-  const target =
-    s.match(/\b(?:to|with)\s+(.+)$/i)?.[1] ??
-    s.match(/\b(?:give|hand|pass)\s+([\p{L}]+)\s+it\b/iu)?.[1];
-  return (
-    !target ||
-    /^(?:(?:the |my )?(?:fixer|broker)|him|her|them|you)\b/i.test(target) ||
-    objectWords(job.broker).some((w) => words(target).includes(w))
+  if (action === "handed_over" && /^here you go[.!]*$/i.test(s)) return true;
+  const verb = {
+    sold: "sell|fence",
+    taken:
+      "pick up|lift|swipe|take|grab|snatch|pocket|pull|walk out with|carry|steal|collect|retrieve|get|secure|pack|bag|slip|tuck|remove|free|put|pick",
+    gone: "destroy|ditch|dump|trash|smash|wreck|burn|break|throw away|throw|shred|toss|crush|give away|give|return",
+    handed_over: "hand over|hand|deliver|pass|give|slide|drop off|leave|turn in|turn",
+  }[action];
+  const command = s.match(
+    new RegExp(
+      String.raw`(?:^|[,.!]\s*|\b(?:i(?:'ll| will)?|we(?:'ll| will)?|then|and)\s+)(${verb})\s+(.+)`,
+      "iu",
+    ),
   );
+  if (!command) return false;
+  const move = command[1]!.toLowerCase();
+  const rest = command[2]!.trim();
+  const object = rest.split(
+    /(?:[,.!]| (?:over|off|up|down|away|back|to|for|on|by|with|through|at|across|into|in|out|from|and|loose|free|so|now)\b)/i,
+  )[0]!;
+  const to = rest.match(/\b(?:to|with) (.+?)(?=[.,!]| (?:for|and|now)\b|$)/i)?.[1];
+  if (action === "handed_over") {
+    if (to && !recipient(job, to)) return false;
+    if (cargoObject(job, object)) return true;
+    // "I hand Dana Li the case" names the recipient before the item.
+    const parts = object.split(" ");
+    return (
+      !to &&
+      parts.some(
+        (_, i) =>
+          i > 0 &&
+          recipient(job, parts.slice(0, i).join(" ")) &&
+          cargoObject(job, parts.slice(i).join(" ")),
+      )
+    );
+  }
+  if (!cargoObject(job, object)) return false;
+  if (action === "gone") {
+    if (move === "throw" || move === "toss")
+      return /\b(?:away|into the (?:sea|water|trash|river|bay|fire))\b/i.test(rest);
+    if (move === "give" || move === "return")
+      return !!to && !recipient(job, to) && /\b(?:away|back|owner)\b/i.test(rest);
+    if (move === "break") return !/\b(?:open|free|loose)\b/i.test(rest);
+  }
+  if (action === "taken") {
+    if (move === "pick") return /\bup\b/i.test(rest);
+    if (["slip", "put", "tuck"].includes(move))
+      return /\b(?:in|into|under|inside) (?:my |the )?(?:bag|pack|pocket|coat|jacket|backpack|car)\b/i.test(
+        rest,
+      );
+  }
+  return true;
 }
 
 /** When the story could end in more than one way, a vague "go ahead"
@@ -169,6 +249,9 @@ export function choosesEnding(input: string, what: string, names: string[], who?
     return false;
   const s =
     decisionWords(said) ||
+    // Keep the whole first statement when a second, dependent clause
+    // contains a negative. The first one's subject still has to match.
+    decisionWords(said.split(/, (?:and|but) /i)[0]!) ||
     decisionWords(said.split(/(?:, (?:and|but) |\bthat\b| so as | without )/i)[0]!);
   if (
     !s ||
@@ -187,6 +270,31 @@ export function choosesEnding(input: string, what: string, names: string[], who?
   const action = words(what)[0];
   const subject = objectWords(what).filter((w) => w !== action);
   const matches = subject.filter((w) => text.has(w)).length;
+  // Knowing whom the player spoke to is not enough to hand them an
+  // object. "Give Ali a call" must not commit "give Ali the tapes".
+  if (action && /^(?:give|hand|sell|destroy|send|tell|ask)$/.test(action)) {
+    // If several people are named, the person in the other clause
+    // can't be treated as the recipient of this handoff.
+    if (who && /^(?:give|hand|sell|send)$/.test(action) && mentioned.some((n) => n !== who)) {
+      const clause = s
+        .split(/(?:[,.!]| and )/i)
+        .find((c) => /\b(?:give|hand|pass|send|deliver|sell|turn|bring|take|leave)\b/i.test(c));
+      const line = words(clause ?? "");
+      if (!objectWords(who).some((w) => line.includes(w))) return false;
+      const others = mentioned.filter((n) => n !== who).flatMap(objectWords);
+      if (line.some((w) => others.includes(w) && !words(what).includes(w))) return false;
+      if (!subject.some((w) => !words(who).includes(w) && line.includes(w))) return false;
+    }
+    const people = new Set(names.flatMap(words));
+    const subjectWords = subject.filter((w) => !people.has(w));
+    if (
+      subjectWords.length &&
+      !subjectWords.some((w) => text.has(w)) &&
+      !/\b(?:pay me|go live|broadcast|publish)\b/i.test(s) &&
+      !(/\b(?:give|hand|send|sell) (?:it|them)\b/i.test(s) && !!who && mentioned.includes(who))
+    )
+      return false;
+  }
   const sameAction = !!action && text.has(action);
   if (
     sameAction &&

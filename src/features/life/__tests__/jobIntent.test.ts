@@ -43,6 +43,19 @@ describe("the player makes the decision", () => {
     "Don't turn down the offer",
     "Did you say no?",
     "No more questions",
+    "I'm out of ammunition",
+    "I’m in danger",
+    "I take this photo",
+    "I pass him the paperwork",
+    "I decline to comment",
+    "I hire somebody else to drive",
+    "I accept a drink",
+    "I'm in for a drink",
+    "He wants to take the job.",
+    "I need to decide whether to take the job.",
+    "I might get my partner to take the job.",
+    "I ask Dana to take the job.",
+    "I want to know who can take the job.",
   ])("keeps an open offer for %s", (words) => {
     expect(acceptsWork(words)).toBe(false);
     expect(declinesWork(words)).toBe(false);
@@ -53,6 +66,9 @@ describe("the player makes the decision", () => {
     "I’m in, and I head there",
     "I'll take the job. Who else knows?",
     "Count me in",
+    "Take the job.",
+    "I'll take the job for 500eb.",
+    "I'll take it and catch a cab.",
   ])("honors %s", (words) => {
     expect(acceptsWork(words)).toBe(true);
   });
@@ -64,11 +80,49 @@ describe("the player makes the decision", () => {
     "Why should I give up?",
     "I drop the gun",
     "I quit smoking.",
+    "I give up my seat.",
+    "I walk away from the counter.",
+    "I'm out of luck.",
+    "I keep it hidden.",
+    "I back out of the garage.",
     "What if I walk away?",
     "I keep my hand on it.",
   ])("keeps the agreement for %s", (words) => {
     expect(leavesWork(words)).toBe(false);
   });
+  it.each(["I quit.", "I'm out.", "I walk away from the job.", "I drop the contract."])(
+    "honors an explicit withdrawal %s",
+    (s) => expect(leavesWork(s)).toBe(true),
+  );
+  it.each([
+    ["sold", "I sell my rifle to pay for it"],
+    ["sold", "I ask him to sell it"],
+    ["gone", "I throw my coat over it"],
+    ["gone", "I break it open"],
+    ["gone", "I give it to Dana"],
+    ["gone", "I destroy the label on it"],
+    ["handed_over", "I pass it to a stranger for Dana"],
+    ["handed_over", "I hand it to Dana for a minute"],
+    ["handed_over", "I hand a stranger the case"],
+    ["handed_over", "I hand a drink to Dana and put the film away"],
+    ["taken", "I put it on the floor."],
+    ["taken", "I take a picture of it."],
+  ] as const)("rejects an inconsistent %s tag on %s", (action, s) =>
+    expect(transfersCargo(cargo, action, s)).toBe(false),
+  );
+  it.each([
+    ["handed_over", "I pass Dana Li the film."],
+    ["handed_over", "I hand over the case to my fixer."],
+    ["handed_over", "Here you go."],
+    ["taken", "I tuck it into my coat."],
+    ["taken", "I pick the case up."],
+    ["taken", "I pocket the film."],
+    ["gone", "I throw it away."],
+    ["gone", "I give it back to its owner."],
+    ["sold", "I’ll sell the case for 500eb."],
+  ] as const)("recognizes a direct %s instruction %s", (action, s) =>
+    expect(transfersCargo(cargo, action, s)).toBe(true),
+  );
   it("separates a named recipient, ordinary gear and a prospective buyer", () => {
     expect(transfersCargo(cargo, "handed_over", "I hand it to Dana.")).toBe(true);
     expect(transfersCargo(cargo, "handed_over", "I give a stranger the case to carry")).toBe(false);
@@ -84,11 +138,25 @@ describe("the player makes the decision", () => {
       "I won't give Ali the tapes",
       "Should I give Ali the tapes?",
       "I give Jim the tapes",
+      "I give Jim the tapes and call Ali.",
+      "I give Ali a drink and Jim the tapes.",
+      "I give the tapes to Jim for Ali.",
+      "I give Ali a call.",
+      "I give Ali a drink.",
       "I say hello to Ali",
       "I go ahead.",
     ])
       expect(choose(s), s).toBe(false);
     expect(choose("I hand Ali the tapes.")).toBe(true);
+    const tell = (s: string) =>
+      choosesEnding(
+        s,
+        "tell Ali that the fight is over, and that he isn't by himself",
+        ["Ali"],
+        "Ali",
+      );
+    expect(tell("I tell Ali that the fight is over, and that he isn't by himself.")).toBe(true);
+    expect(tell("I tell Ali it isn't over.")).toBe(false);
   });
 });
 

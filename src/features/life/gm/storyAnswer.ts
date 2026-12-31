@@ -246,6 +246,34 @@ function pays(
 ) {
   const s = decisionWords(player);
   const sums = offers(s);
+  // Ordinary purchases and bills do not pay off another obligation just
+  // because a proposed price happens to match.
+  const interest = s.match(
+    /\b(?:buy|cover|pay for|order|pay the|(?:[\d,]+(?: ?eb| eddies)?|fifty|hundred|cash|money) (?:for|on))\s+(.+?)(?:[.,!]| (?:at|for|with|to)\b|$)/iu,
+  )?.[1];
+  if (
+    interest &&
+    !/^(?:it|him|her|them|tab|price|fee|toll|fare|cost|bill|what they ask)$/i.test(interest)
+  ) {
+    const relevant = new Set(
+      [what, who ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .match(/[\p{L}]+/gu),
+    );
+    if (
+      !interest
+        .toLowerCase()
+        .match(/[\p{L}]+/gu)
+        ?.some(
+          (w) =>
+            w.length > 2 &&
+            !["the", "for", "his", "her", "and", "from", "that"].includes(w) &&
+            relevant.has(w),
+        )
+    )
+      return false;
+  }
   const relates = (to: string) => {
     const word = to
       .trim()
