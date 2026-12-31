@@ -16,6 +16,8 @@
  */
 import {
   advanceClock,
+  LEDGER_EVENTS,
+  fabricationEventData,
   boughtAs,
   canAfford,
   planFabrication,
@@ -37,7 +39,7 @@ import {
 } from "@/lib/backend";
 
 /** The ledger type a build is written under, win or lose. */
-export const FABRICATION_EVENT = "fabrication";
+export const FABRICATION_EVENT = LEDGER_EVENTS.fabrication;
 
 /** How a build addresses its own materials in the stored set. */
 export function materialsKey(kind: ItemKind, itemId: string): string {
@@ -166,7 +168,7 @@ export async function fabricate(input: FabricationInput): Promise<FabricationOut
       ? `Built a ${plan.itemName} from ${plan.materialsCategory} materials — ` +
         `${plan.timeLabel} at the bench, ${plan.materialsCost}eb of parts against ${plan.itemPrice}eb to buy one.`
       : `Failed to build a ${plan.itemName} — ${plan.timeLabel} lost. The parts are still on the bench.`,
-    data: {
+    data: fabricationEventData({
       kind: plan.kind,
       itemId: plan.itemId,
       built: result.built,
@@ -176,7 +178,7 @@ export async function fabricate(input: FabricationInput): Promise<FabricationOut
       spent: spend,
       minutes: plan.minutes,
       slot: slotFor(plan.kind, plan.itemId),
-    } as unknown as Json,
+    }),
   });
 
   return {

@@ -3,7 +3,8 @@
 Open **View character sheet** from the roster. With an adventure in progress,
 the sheet opens on that run. In Life, open the character's status and choose
 **Character**. In Aftermath, choose **Character sheet**. Both open the same
-six tabs without leaving the scene.
+seven tabs without leaving the scene. The [second tab](ROLES.md) changes with
+the character’s Role. The earlier captures below predate that addition.
 
 ## First night
 

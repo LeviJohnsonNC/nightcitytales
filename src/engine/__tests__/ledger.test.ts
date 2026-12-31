@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   attackEventData,
+  fabricationEventData,
+  readFabrication,
+  storyPublishedEventData,
+  readStoryPublished,
   goalsPinnedEventData,
   ipAwardedEventData,
   readGoalsPinnedEventData,
@@ -575,5 +579,33 @@ describe("the player check shown after a reload", () => {
     });
     expect(readPlayerCheckData({ skill_name: "First Aid" })).toBeNull();
     expect(readPlayerCheckData(null)).toBeNull();
+  });
+});
+
+describe("bench and newsroom records", () => {
+  it("keeps a failed attempt and rejects an unknown item kind", () => {
+    const attempt = { kind: "gear", itemId: "techtool", built: false, dv: 17, total: 15 } as const;
+    const data = fabricationEventData({
+      ...attempt,
+      materialsCost: 50,
+      spent: 0,
+      minutes: 60,
+      slot: "gear",
+    });
+    expect(readFabrication(data)).toEqual(attempt);
+    expect(readFabrication({ ...data, kind: "fashion" })).toBeNull();
+    expect(readFabrication({ ...data, built: "no" })).toBeNull();
+  });
+  it("distinguishes a story nobody believed from one predating the result field", () => {
+    const story = { day: 7, factionId: "ncpd", believed: false, evidencePieces: 0 } as const;
+    const data = storyPublishedEventData({ ...story, clockSegments: 0, standing: 0 });
+    expect(readStoryPublished(data)).toEqual(story);
+    expect(readStoryPublished({ day: 7, factionId: "ncpd" })).toEqual({
+      ...story,
+      believed: null,
+      evidencePieces: null,
+    });
+    expect(readStoryPublished({ ...data, day: "7" })).toBeNull();
+    expect(readStoryPublished({ ...data, factionId: "unknown" })).toBeNull();
   });
 });

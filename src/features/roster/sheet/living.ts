@@ -24,6 +24,7 @@ import { campaignHome, hasMoved } from "@/features/campaign/home";
 import { roomPicture } from "@/features/campaign/homeArt";
 import type { LastingInjury } from "@/features/campaign/injury";
 import type { CampaignTally } from "@/features/campaign/tally";
+import type { Dead } from "@/features/campaign/theDead";
 import { thenAndNow } from "@/features/campaign/thenAndNow";
 import { kindOf } from "@/features/play/carriedKit";
 import { wornLayers } from "@/features/play/encounterModel";
@@ -44,6 +45,7 @@ export type Adventure = Pick<FullCampaign, "campaign" | "inventory" | "cyberware
   tally: CampaignTally;
   standings: FactionStanding[];
   events: CampaignEvent[];
+  dead?: Dead[];
   known?: string | null;
 };
 
@@ -189,6 +191,8 @@ export function livingSheet(saved: SavedSheet, run: Adventure) {
     },
     live: {
       campaign,
+      npcs,
+      dead: run.dead ?? [],
       jobs,
       tally,
       injury,

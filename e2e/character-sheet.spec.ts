@@ -1,40 +1,9 @@
 import { readFile } from "node:fs/promises";
-import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Page } from "@playwright/test";
+import { checkPanel, openSheet } from "./sheetBrowser";
+import { test, expect } from "@playwright/test";
 import { adventureRows, savedCharacter, savedRows } from "./savedCharacter";
 
 test.describe.configure({ timeout: 120_000 });
-
-async function openSheet(page: Page, data = savedRows()) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (msg) => {
-    if (msg.type() === "error" && !msg.text().includes("Failed to load resource"))
-      errors.push(msg.text());
-  });
-  const requests = await savedCharacter(page, data);
-  await page.goto("/character/zero");
-  await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-    { timeout: 60_000 },
-  );
-  return { errors, requests };
-}
-
-async function checkPanel(page: Page) {
-  await expect(page.getByRole("tabpanel")).toHaveCount(1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
-  const { violations } = await new AxeBuilder({ page })
-    .include(".cs")
-    .withTags(["wcag2a", "wcag2aa"])
-    .analyze();
-  expect(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual(
-    [],
-  );
-}
 
 test("the filed sheet links each shortcut to its details and keeps the player's pins", async ({
   page,
@@ -43,7 +12,7 @@ test("the filed sheet links each shortcut to its details and keeps the player's 
   const tab = (name: string) => page.getByRole("tab", { name });
   const panel = page.getByRole("tabpanel");
   await expect(page.getByRole("tablist", { name: "Character sheet" }).getByRole("tab")).toHaveCount(
-    6,
+    7,
   );
   await expect(panel).toContainText("370 eb");
   await expect(page.locator(".cs-day")).toContainText(/Day 01.*0 jobs/);
@@ -385,6 +354,12 @@ test("Life opens the sheet over an existing scene and returns focus without writ
   const sheet = page.getByRole("dialog", { name: /Zero.*Character sheet/ });
   await expect(sheet.getByRole("heading", { name: "Hit points 24 / 40" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: /The jacket held/ })).toContainText("Job 20");
+  await sheet.getByRole("tab", { name: "Cyberdeck" }).click();
+  const key = sheet.getByRole("button", { name: "Key 204" });
+  await key.click();
+  await expect(page.getByRole("dialog", { name: "Key 204" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(key).toBeFocused();
   await sheet.getByRole("tab", { name: "Skills" }).click();
   if (isMobile) {
     await sheet.getByText("First Aid", { exact: true }).scrollIntoViewIfNeeded();
@@ -432,6 +407,12 @@ test("the same sheet in Aftermath closes one layer at a time without leaving the
   await expect(sheet.getByRole("button", { name: "Collapse scan" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet.getByRole("button", { name: "Expand scan" })).toBeVisible();
+  await sheet.getByRole("tab", { name: "Cyberdeck" }).click();
+  const key = sheet.getByRole("button", { name: "Key 204" });
+  await key.click();
+  await expect(page.getByRole("dialog", { name: "Key 204" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(key).toBeFocused();
   await sheet.getByRole("tab", { name: "Skills" }).click();
   await expect(sheet.getByText("40 IP", { exact: true })).toBeVisible();
   await expect(sheet.getByRole("button", { name: /Spend IP/ })).toHaveCount(0);

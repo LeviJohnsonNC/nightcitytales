@@ -1,0 +1,228 @@
+.rs-bay,
+.rs-slots {
+  display: grid;
+  gap: 0.5cqi;
+}
+.rs-bay {
+  position: absolute;
+  top: 26.4%;
+  left: 21.7%;
+  width: 60.4%;
+  height: 20%;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  transform: perspective(48cqi) rotateX(10deg) skewX(4deg);
+}
+.rs-bay button {
+  color: #9399a8;
+  background: repeating-linear-gradient(90deg, #000 0 3px, #141416 4px 5px);
+  display: grid;
+  place-items: center;
+  border: 1px solid #676570;
+  border-radius: 0.3cqi;
+}
+.rs-bay button[data-filled="true"] {
+  position: relative;
+  color: var(--ice);
+  background: linear-gradient(135deg, #414148, #191921 60%, #080911);
+  box-shadow:
+    inset 0 0 0 0.35cqi #101116,
+    inset 0 0 0 0.45cqi #93959a,
+    0 0.4cqi 0.5cqi #000a;
+  transform: translateY(-4%);
+}
+.rs-bay button[data-filled="true"]:after {
+  position: absolute;
+  bottom: 0.5cqi;
+  content: "";
+  width: 68%;
+  height: 8%;
+  background: repeating-linear-gradient(90deg, #fabc63 0 5%, #442c15 6% 10%);
+}
+.rs-bay button[data-active="true"],
+.rs-bay button:hover {
+  transform: translateY(-14%);
+  color: var(--signal);
+  border-color: var(--pink);
+  box-shadow:
+    0 0 1.25cqi var(--pink),
+    inset 0 0 1cqi #b5084e;
+}
+.rs-bay svg {
+  width: 3.8cqi;
+  height: 3.8cqi;
+  filter: drop-shadow(0 0 0.65cqi currentColor);
+}
+.rs-hologram {
+  position: absolute;
+  top: 11.5%;
+  transform: translate(-50%, -50%);
+  color: white;
+  filter: drop-shadow(0 0 0.45cqi #ff1d91) drop-shadow(0 0 0.95cqi #ff0075);
+}
+.rs .rs-hologram svg {
+  width: 11cqi;
+  height: 11cqi;
+  stroke-width: 1;
+  transform: rotate(22deg);
+}
+.rs-hologram:after {
+  content: "";
+  position: absolute;
+  inset: 30% 4% -15%;
+  background: repeating-linear-gradient(90deg, #ff7bbb66 0 1px, transparent 1px 5px);
+  mask-image: linear-gradient(transparent, #000);
+}
+.rs-slots button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24em;
+  font: 800 italic clamp(13px, 2.1cqi, 22px)/1 var(--face);
+  text-transform: uppercase;
+  min-height: 48px;
+  border: 1px solid #ffffff80;
+  padding: 0.45em 0.12em;
+}
+.rs-slots button svg {
+  color: var(--ice);
+}
+.rs-slots button[aria-pressed="true"],
+.rs-slots button:hover {
+  background: var(--pink);
+  color: #000;
+  border-color: var(--pink);
+}
+.rs-slots button[aria-pressed="true"] svg,
+.rs-slots button:hover svg {
+  color: #000;
+}
+.rs-slots b {
+  margin-left: 0.35em;
+  font: inherit;
+}
+.rs-ice {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 48% 66%, #173843cc, #061425f2 54%, #010609),
+    url("/images/sheet/roles/deck.webp") center bottom / cover;
+}
+.rs-gridlines {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#50ecff30 1px, transparent 1px),
+    linear-gradient(90deg, #50ecff30 1px, transparent 1px);
+  background-size: 3.6cqi 3.6cqi;
+  mask-image: radial-gradient(white, #fff6 55%, transparent);
+}
+.rs-mask {
+  height: 94%;
+  width: 100%;
+  object-fit: contain;
+  position: absolute;
+  filter: drop-shadow(0 0 16px #ff190088);
+}
+.rs-ice .rs-vault {
+  width: 27%;
+  height: auto;
+  color: var(--ice);
+}
+.rs-target,
+.rs-impact {
+  position: absolute;
+  background: #040409de;
+  padding: 0.3em 0.65em;
+  font: 800 italic clamp(15px, 2.7cqi, 24px) var(--face);
+  text-transform: uppercase;
+}
+.rs-target {
+  top: 4%;
+  right: 3%;
+  color: var(--ice);
+  border-right: 3px solid currentColor;
+}
+.rs-impact {
+  bottom: 4%;
+  left: 3%;
+  color: white;
+  border-left: 3px solid var(--pink);
+}
+.rs-strike {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  filter: drop-shadow(0 0 0.5cqi #ff0879) drop-shadow(0 0 2cqi #ff0059);
+}
+.rs-strike svg {
+  height: auto;
+  width: 39%;
+  stroke-width: 0.8;
+  fill: #ff007325;
+}
+.rs-ice[data-program="sword"] .rs-strike:after {
+  content: "";
+  width: 110%;
+  height: 0.5cqi;
+  max-height: 6px;
+  background: white;
+  box-shadow:
+    0 0 0.45cqi 0.27cqi var(--pink),
+    0 1cqi 0 -0.14cqi #ff82cb;
+}
+.rs-ice[data-program="armor"] .rs-strike {
+  filter: drop-shadow(0 0 1cqi #00d8fd);
+  color: var(--ice);
+}
+.rs-ice[data-won="true"][data-program="sword"] .rs-mask {
+  filter: drop-shadow(0.65cqi 0.25cqi #ff0077) drop-shadow(-0.6cqi -0.35cqi #28edff);
+}
+.rs-ice[data-won="true"][data-program="worm"] .rs-vault {
+  opacity: 0.3;
+}
+.rs-timeline {
+  gap: 0.4em;
+  border-bottom: 1px solid var(--line);
+}
+.rs-timeline button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ice);
+}
+.rs-timeline input {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  accent-color: var(--pink);
+  height: 36px;
+}
+@container (max-width:540px) {
+  .rs-slots b {
+    display: block;
+    margin: 0.15em 0 0;
+  }
+  .rs-slots button {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rs-bay button {
+    transition: transform 0.24s ease;
+  }
+  .rs-hologram {
+    animation: rs-transmit 0.26s ease-out;
+  }
+  @keyframes rs-transmit {
+    from {
+      opacity: 0;
+      translate: 0 18px;
+    }
+  }
+}

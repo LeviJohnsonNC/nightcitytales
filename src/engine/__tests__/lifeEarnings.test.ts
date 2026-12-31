@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import rules from "@/data/rules/life-gm.json";
 import {
+  performances,
+  gmStakesEventData,
   LIFE_INCOME_LIMIT,
   generateJob,
   getSkill,
@@ -94,5 +96,56 @@ describe("local customers", () => {
     });
     expect(paid).toBe(600);
     expect(paid).toBeGreaterThanOrEqual(4 * LIFE_INCOME_LIMIT);
+  });
+});
+
+describe("gig wall", () => {
+  const quote = {
+    key: "crowd:g6",
+    day: 3,
+    minute: 1150,
+    at: "g6",
+    minutes: 120,
+    fee: 75,
+    requestId: "r",
+    source: "crowd",
+  } as const;
+  const booking = {
+    type: "check_prompt",
+    id: "book",
+    data: gmStakesEventData({
+      income: quote,
+      cash: "none",
+      bet: 0,
+      win: "paid",
+      lose: "no pay",
+      item: "",
+    }),
+  };
+  const performance = {
+    type: "skill_check",
+    id: "show",
+    data: { skill_id: "acting", prompt_event_id: booking.id, success: true },
+  };
+  it("joins a completed show to its own price and day exactly once", () => {
+    expect(performances([booking, performance, performance])).toEqual([
+      { id: "show", at: "g6", skill: "acting", source: "crowd", day: 3, paid: 75 },
+    ]);
+    expect(
+      performances([booking, { ...performance, data: { ...performance.data, success: false } }])[0]
+        ?.paid,
+    ).toBe(0);
+  });
+  it("skips a quote alone, a non-performance, automatic checks and an unrelated roll", () => {
+    expect(performances([booking])).toEqual([]);
+    for (const change of [
+      { auto: true },
+      { prompt_event_id: "other" },
+      { skill_id: "basic_tech" },
+      { success: undefined },
+    ])
+      expect(
+        performances([booking, { ...performance, data: { ...performance.data, ...change } }]),
+      ).toEqual([]);
   });
 });

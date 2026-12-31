@@ -11,9 +11,12 @@ import { Skills } from "./Skills";
 import { Gear } from "./Gear";
 import { Lifepath } from "./Lifepath";
 
+import { roleTabFor } from "./roles/tab";
+
 const Cyberware = lazy(() => import("./Cyberware"));
+const RolePanel = lazy(() => import("./roles/RolePanel"));
 // Radix uses each value as part of the tab and panel IDs.
-const tabs = ["Overview", "Skills", "Gear", "Cyberware", "Lifepath", "RapSheet"] as const;
+const tabs = ["Overview", "Role", "Skills", "Gear", "Cyberware", "Lifepath", "RapSheet"] as const;
 type Tab = (typeof tabs)[number];
 
 function readPins(key: string) {
@@ -36,6 +39,7 @@ export function SheetTabs({
   inPlay?: boolean;
 }) {
   const [page, setPage] = useState<{ tab: Tab; target: string | undefined }>();
+  const roleTab = roleTabFor(file.data.character.role);
   const key = `nct.pins.${userId}.${file.data.character.id}`;
   const [keys, setKeys] = useState(() => readPins(key));
   const pinned = pinnedSkills(file.skills, keys);
@@ -73,11 +77,13 @@ export function SheetTabs({
     >
       <div className="cs-nav">
         <Tabs.List className="cs-tabs" ref={list} aria-label="Character sheet">
-          {tabs.map((tab) => (
-            <Tabs.Trigger key={tab} value={tab}>
-              {tab === "RapSheet" ? "Rap sheet" : tab}
-            </Tabs.Trigger>
-          ))}
+          {tabs.map((tab) =>
+            tab === "Role" && !roleTab ? null : (
+              <Tabs.Trigger key={tab} value={tab}>
+                {tab === "Role" ? roleTab : tab === "RapSheet" ? "Rap sheet" : tab}
+              </Tabs.Trigger>
+            ),
+          )}
         </Tabs.List>
         {inPlay && (
           <DialogClose aria-label="Close character sheet" className="cs-close-sheet">
@@ -94,6 +100,11 @@ export function SheetTabs({
           lifepath={() => show("Lifepath")}
           cyberware={(id) => show("Cyberware", id)}
         />
+      </Tabs.Content>
+      <Tabs.Content value="Role">
+        <Suspense fallback={<p role="status">Opening {roleTab}…</p>}>
+          {roleTab && <RolePanel file={file} tab={roleTab} />}
+        </Suspense>
       </Tabs.Content>
       <Tabs.Content value="Skills">
         <Skills inPlay={inPlay} file={file} pins={pinned} toggle={toggle} initial={page?.target} />
