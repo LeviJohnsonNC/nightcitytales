@@ -222,6 +222,14 @@ for (const pilot of ["opera", "quick"] as const) {
     await file.press("Enter");
     await expect(page.getByRole("dialog")).toBeVisible();
     await capture(page, pilot + "-file");
+    // An otherwise short file must not distribute the viewport's spare
+    // height between its terms and the next stop.
+    const blankLines = await page.locator(".job-routes").evaluate((routes) => {
+      const lastTerm = routes.previousElementSibling!.lastElementChild!;
+      const gap = routes.getBoundingClientRect().top - lastTerm.getBoundingClientRect().bottom;
+      return gap / parseFloat(getComputedStyle(lastTerm).fontSize);
+    });
+    expect(blankLines).toBeLessThanOrEqual(2);
     await page.keyboard.press("Escape");
     await expect(file).toBeFocused();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
@@ -354,7 +362,18 @@ for (const pilot of ["opera", "quick"] as const) {
       await returnNow.scrollIntoViewIfNeeded();
       await expect(returnNow).toBeInViewport({ ratio: 0.95 });
       await clean();
-      await enlarged.evaluate((style) => (style as HTMLStyleElement).remove());
+      // Even a single frame of two-row type in a one-row mast can shift
+      // keyboard focus and leave the page scrolled sideways.
+      const overflow = await enlarged.evaluate(async (style) => {
+        (style as HTMLStyleElement).remove();
+        const frames: number[] = [];
+        for (let i = 0; i < 5; i++) {
+          await new Promise<void>((done) => requestAnimationFrame(() => done()));
+          frames.push(document.documentElement.scrollWidth - innerWidth);
+        }
+        return Math.max(...frames);
+      });
+      expect(overflow).toBeLessThanOrEqual(0);
       await clean();
       await expect(
         page.locator(".after-panel > summary").filter({ hasText: "Pick a card" }),

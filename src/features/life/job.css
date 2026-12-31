@@ -557,11 +557,17 @@ body:has(.job-file[open]) {
    narrow screens let the whole dialog scroll so every line gets room. */
 @media (height > 28rem) {
   @container assignment (width >= 18rem) {
+    /* Size a short file to the notes. A fractional grid row can stretch
+       the entire file to its viewport limit in WebKit. */
     .job-file[open] {
-      display: grid;
-      grid-template-rows: max-content minmax(6rem, 1fr);
+      display: flex;
+      flex-direction: column;
+    }
+    .job-file > header {
+      flex: none;
     }
     .job-pages {
+      min-height: 6rem;
       overflow: auto;
       scroll-padding-block: 0.5rem;
     }
@@ -570,6 +576,15 @@ body:has(.job-file[open]) {
 @media (max-height: 28rem) {
   .life-illustrated:has(> .on-job) .life-mast {
     position: relative;
+  }
+}
+
+/* Even the global 0.01 ms reduced-motion transition can let the large
+   header text outlive its second row for a frame when zoom resets. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.aftermath, .life-illustrated:has(> .on-job)) > .life-mast,
+  :is(.aftermath, .life-illustrated:has(> .on-job)) > .life-mast * {
+    transition-property: none;
   }
 }
 
