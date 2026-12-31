@@ -192,10 +192,8 @@ def animate(name):
             pose("Pole.R", Vector(c["rear"]) * .52, Matrix.Identity(3))
             pose("Pole.L", Vector(c["front"]) * .52, Matrix.Identity(3))
             if f == 0:
-                pose("Wrist.L", mm((-66, 247, -39)), along((.84, .555, .369), -Z))
-            lift = f / 30
-            hand = along((-.231, .918, .84-.428*lift), X)
-            pose("Wrist.R", mm((44, -75, -79 + 12*lift)), hand)
+                pose("Wrist.L", mm((-67, 247, -21)), along((1, .458, .272), -Z))
+                pose("Wrist.R", mm((47, -96, -77)), along((-.204, .945, .43), X))
         for group, names in (("curl", DIGITS), ("face", FACE)):
             if group in entry:
                 for key, value in zip(names, c[group]):

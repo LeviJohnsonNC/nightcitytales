@@ -11,10 +11,10 @@ import { ease, type Moment } from "@/features/skirmish/totentanz/score";
 import { exampleFor } from "../examples";
 import { Preview, type Fitting } from "../preview";
 import { echo, ember, koa } from "./pilot";
-import { comb } from "./stock";
+import { comb, relaxed } from "./stock";
 
 export type Lead = "koa" | "echo" | "ember";
-export const length = { koa: 480, echo: 188, ember: 251 };
+export const length = { koa: 480, echo: 188, ember: 249 };
 export const start = { koa: 0, echo: -65, ember: 0 };
 export type Shot = { frame: number; angle: number; wide: boolean };
 type Skin = ReturnType<Fitting["direct"]>;
@@ -99,7 +99,7 @@ export function rehearsal(lead: Exclude<Lead, "ember">) {
 export function moment(frame: number): Moment {
   const clip = frame < 155 ? "enter" : "win";
   const t =
-    frame < 155 ? 8.81 + frame / 60 : frame < 205 ? (frame - 155) / 60 : 5.55 + (frame - 205) / 60;
+    frame < 155 ? 8.81 + frame / 60 : frame < 205 ? (frame - 155) / 60 : 5.62 + (frame - 205) / 60;
   return {
     clip,
     t,
@@ -118,7 +118,9 @@ export function framing(lead: Exclude<Lead, "ember">, { angle, wide }: Shot) {
       x: lead === "koa" ? 0 : -0.15 * Math.sin(angle * rad),
     };
   if (lead === "koa") return { span: 1.32, z: 1.24, x: 0 };
-  return { span: 1.12, z: 1.132, x: -0.32 * Math.sin(angle * rad) };
+  // Leave room around the muzzle at the hold and at peak recoil on
+  // either shoulder. Use one frame for both versions throughout.
+  return { span: 1.17, z: 1.115, x: 0.046 * Math.cos(angle * rad) - 0.36 * Math.sin(angle * rad) };
 }
 
 export async function prepare(
@@ -150,7 +152,8 @@ export async function prepare(
     };
   }
   const actors = pair.map(
-    (canvas, i) => new Preview(canvas, undefined, lead === "echo" && i === 1 ? comb : undefined),
+    (canvas, i) =>
+      new Preview(canvas, undefined, i === 1 ? (lead === "echo" ? comb : relaxed) : undefined),
   );
   const look = wardrobe(lead);
   const pose = rehearsal(lead);

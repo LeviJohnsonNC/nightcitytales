@@ -129,6 +129,17 @@ function palm(origin: V, axis: V, back: V, side: 1 | -1) {
   );
 }
 
+// Project the target onto the two painted sockets. These dimensions match
+// globeColor in models/eyes. Keep the animator's near-focus and small darts.
+function focus(head: Frame, ray: V, expression: Face, lock: number) {
+  const direction = unit(ray);
+  const offset = (axis: V) => -(12 / 0.321) * dot(direction, unit(axis));
+  const across = offset(head.x) / 13.82;
+  const down = (offset(head.z) - 0.83 - 1.2 * Math.min(0, expression[2])) / 8.9;
+  expression[1] += lock * (Math.max(-0.87, Math.min(0.87, across)) - 0.73 * expression[1]);
+  expression[4] += lock * (Math.max(-0.83, Math.min(0.99, down)) - expression[4]);
+}
+
 export function koa(body: Body) {
   if (
     !body.strolls ||
@@ -167,9 +178,17 @@ export function koa(body: Body) {
     -1,
   );
   const fingers = new Float32Array([...sample(take.curl, time), 0.92, 0.89, 0.85, 0.84]);
+  const expression = face(take.face, time);
+  const cuff = add(at(bones.foreR, [0, 0.233, 0]), [0, 0, 0.025]);
+  focus(
+    bones.head,
+    sub(cuff, at(bones.head, [0, 0.08, 0.004])),
+    expression,
+    ease(64, 72, time) * (1 - ease(110, 116, time)),
+  );
   return {
     bones,
-    expression: face(take.face, time),
+    expression,
     fingers,
     pocket: -1,
     projection: undefined,
@@ -230,7 +249,7 @@ export function echo(body: Body, raise = body.sight, seconds = 0) {
     -1,
   );
   const fingers = new Float32Array([
-    0.955 - 0.44 * ease(0.7, 1, sight) - 0.117 * kick,
+    0.955 - 0.369 * ease(0.7, 1, sight) - 0.086 * kick,
     0.061,
     0.029,
     0.016,
@@ -240,6 +259,8 @@ export function echo(body: Body, raise = body.sight, seconds = 0) {
     0.018,
   ]);
   const expression = face(take.face, time);
+  // Stay on the distant mark even as the prop recoils.
+  focus(bones.head, [0, 1, 0], expression, ease(0.42, 0.95, sight));
   expression[0] = Math.max(0.31 * kick, (body.expression?.[0] ?? 0) * (1 - 0.92 * sight));
   return { bones, expression, fingers, placed: { primary: 1, support: 1, thumbTravel: 38 } };
 }

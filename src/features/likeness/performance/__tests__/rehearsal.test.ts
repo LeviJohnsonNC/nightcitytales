@@ -7,6 +7,7 @@ import { CAST, figureOf } from "@/features/skirmish/skirmishCast";
 import { company, tableau } from "@/features/skirmish/totentanz/actors";
 import { barFight, opening } from "@/features/skirmish/totentanz/case";
 import { film } from "@/features/skirmish/totentanz/lens";
+import { lengthOf, type Moment } from "@/features/skirmish/totentanz/score";
 import { presenceOf } from "../../models/stance";
 import { echo, ember, koa } from "../pilot";
 import { length, moment, rehearsal, wardrobe } from "../rehearsal";
@@ -103,13 +104,20 @@ describe("three unsaved performances", () => {
     for (let f = 0; f < length.echo; f++) {
       const { bones: k } = pose(body, f, true),
         g = k.grip;
-      slip = Math.max(slip, distance(k.handL.o, at(g, [-0.066, 0.247, -0.039])));
+      slip = Math.max(
+        slip,
+        distance(k.handL.o, at(g, [-0.067, 0.247, -0.021])),
+        distance(k.handR.o, at(g, [0.047, -0.096, -0.077])),
+      );
       if (f >= 67 && f < 90) {
         const offset = sub(at(k.head, [0.031, 0.078, 0.004]), at(g, [0, 0, 0.099]));
         miss = Math.max(miss, Math.hypot(dot(offset, g.x), dot(offset, g.z)));
         expect(g.y[2]).toBeCloseTo(0, 3);
       }
-      if (f === 92) expect(g.y[2]).toBeGreaterThan(0.04);
+      if (f === 92) {
+        expect(g.y[2]).toBeGreaterThan(0.04);
+        expect(g.y[2]).toBeLessThan(0.1);
+      }
       if (f === 124) expect(Math.abs(g.y[2])).toBeLessThan(0.005);
     }
     expect(slip).toBeLessThan(0.001);
@@ -131,6 +139,35 @@ describe("three unsaved performances", () => {
     expect(echo(solo)).toBeUndefined();
   });
 
+  it("keeps both comparison cuts inside the three intended portraits", () => {
+    const actors = company(barFight(opening()));
+    for (let f = 0; f < length.ember; f++) {
+      const m = moment(f),
+        scene = tableau(actors, m);
+      expect(m.t).toBeLessThanOrEqual(lengthOf[m.clip]);
+      expect(film(scene, m, 1.42).close).toBe(true);
+    }
+  });
+  it("tracks a partner, plays the alternate reactions and leaves the draw untouched", () => {
+    const actors = company(barFight(opening()));
+    function stage(clip: Moment["clip"], t: number, talk = false, offset = 0) {
+      const m = { ...moment(0), clip, t, talk };
+      const { you, krail } = tableau(actors, m);
+      const mark = sub(krail.eye, you.eye);
+      const original = you.sitter.bones;
+      ember.perform(you.sitter, m, [mark[0], mark[1], mark[2] + offset]);
+      return { expression: you.sitter.expression!, free: original === you.sitter.bones };
+    }
+    expect(stage("draw", 0.8).free).toBe(true);
+    expect(stage("flee", 0.3).free).toBe(true);
+    expect(stage("enter", 7.8).free).toBe(true);
+    expect(stage("warn", 0.43).expression[0]).toBeGreaterThan(0.9);
+    expect(stage("win", 0.43).expression[0]).toBeLessThan(0.3);
+    expect(stage("split", 0.57, true).expression[6]).toBeGreaterThan(0.4);
+    expect(stage("win", 0.3, false, 0.04).expression[4]!).toBeLessThan(
+      stage("win", 0.3, false, -0.04).expression[4]!,
+    );
+  });
   it("directs Ember's eyes, jaw and brow independently of the camera, props and scene partners", () => {
     const actors = company(barFight(opening()));
     const frames = [0, 10, 38, 90, 148, 172, 237].map((f) => {

@@ -136,6 +136,32 @@ def read_face(keys):
     return [keys.key_blocks[k].value if k in keys.key_blocks else keys[k] for k in FACE]
 
 
+def carry_normals(v, keep, original, shift, idx):
+    """Rotate smooth shading with the change of surface tangent. Replacing
+    normals with triangle averages would lose the groomed lip and ear seams."""
+    used = keep & (v[:,22] == 15)
+    faces = (np.cumsum(keep)-1)[idx[used[idx].all(axis=1)]]
+    def normals(points):
+        a, b, c = points[faces].transpose(1, 0, 2)
+        area = np.cross(b-a, c-a)
+        result = np.zeros_like(points)
+        for i in range(3):
+            np.add.at(result, faces[:,i], area)
+        return result / np.maximum(np.linalg.norm(result, axis=1)[:,None], 1.e-9)
+
+    before, after = normals(original), normals(original+shift)
+    axis = np.cross(before, after)
+    cosine = np.sum(before*after, axis=1)
+    old = v[keep,8:11].view(np.int8).astype(float)
+    # Only the small, smooth rotation. Preserve isolated poles and
+    # degenerate triangles in the original packed mesh.
+    active = (cosine > .8) & (cosine < .999999)
+    cross = np.cross(axis, old)
+    new = old + cross + np.cross(axis, cross) / np.maximum(.01, 1+cosine[:,None])
+    old[active] = new[active]
+    v[keep,8:11] = np.clip(np.rint(old), -127, 127).astype(np.int8).view(np.uint8)
+
+
 def export_head(keys, root, directory):
     """Write native alternate fittings. No new renderer format or runtime
     mesh patching. Project edits back to the sparse board mesh as well."""
@@ -151,7 +177,7 @@ def export_head(keys, root, directory):
     delta = (coords("Rested") - base) * keys.key_blocks["Rested"].value
     for prefix in ("", "board-"):
         source = root / (prefix+"totentanz") / "ember.bin"
-        data, start, v, _ = unpack(source)
+        data, start, v, count = unpack(source)
         keep = np.isin(v[:,22], [15,20,23,76])
         original = v.view("<i2")[keep,:3].astype(float) / 16
         original[:,2] -= 1666
@@ -170,6 +196,8 @@ def export_head(keys, root, directory):
         else:
             assert np.max(abs(original-base)) < .001
             shift = delta
+        idx = np.frombuffer(data, '<u4', count, start+v.size)
+        carry_normals(v, keep, original, shift, np.cumsum(idx, dtype=np.uint32).reshape(-1,3))
         v.view("<i2")[keep,:3] += np.rint(shift*16).astype("<i2")
         # Preserve all flex fields, the fitted UVs and the original triangles.
         planes = np.diff(v.T, axis=1, prepend=np.zeros((32,1), dtype=np.uint8))

@@ -114,15 +114,20 @@ export default function Study({ lead }: { lead: Lead }) {
 
   useEffect(() => {
     if (!playing) return;
-    let when = performance.now(),
+    const when = performance.now(),
+      base = playingAt.current;
+    let previous = -1,
       id = 0;
     const tick = (now: number) => {
-      const elapsed = now - when;
-      if (elapsed >= 32) {
-        when = now;
-        playingAt.current = (playingAt.current + Math.min(120, elapsed) * 0.06 * rate) % duration;
-        const frame = Math.floor(playingAt.current);
-        setShot((prev) => ({ ...prev, frame }));
+      // Draw both views at most 30 times a second. A single missed
+      // callback must not slow the clip or lose time at 50 Hz.
+      const elapsed = Math.max(0, now - when);
+      const sample = Math.floor(elapsed * 0.03);
+      if (sample !== previous) {
+        previous = sample;
+        const frame = Math.floor(base + sample * 2 * rate) % duration;
+        playingAt.current = frame;
+        setShot((prev) => (prev.frame === frame ? prev : { ...prev, frame }));
       }
       id = requestAnimationFrame(tick);
     };
