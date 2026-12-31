@@ -1,8 +1,8 @@
 # Saved character sheet
 
-Choose a character on the roster and open the sheet from the menu beside Play.
-The page at `/character/$id` reads the saved character. The creator and the
-in-adventure character drawer keep their own views.
+This is the original review of the saved view. See the
+[living character sheet](LIVING.md) for the current roster, Life and Aftermath
+views. Choose a character on the roster and open the sheet from the menu beside Play.
 
 [Cyberware](#cyberware) · [Other tabs and phone views](#more-views) · [Verification](#verification)
 
