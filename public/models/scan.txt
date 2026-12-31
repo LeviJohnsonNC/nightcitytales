@@ -1,0 +1,18 @@
+Anatomical scan
+
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+https://creativecommons.org/licenses/by/4.0/
+
+Source data
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+BodyParts3D 4.0, isa_BP3D_4.0_obj_99.zip
+
+The scan uses a selection of skeletal geometry and the outline from the
+Human Atlas conversion of this dataset (Y-up, scaled, simplified, packed).
+https://github.com/slorksmo/Human-Atlas/tree/831234cef6e6e75977f3cc9dc810ecd370e6a5c9/public
+
+Night City Tales adaptations include selection, vertex clustering,
+rescaling, normal quantization and repacking in scan.bin, with stylized
+proportions, hair, projection, lighting and fictional implant locations in
+the game. An illustration for a game, with no endorsement implied.
