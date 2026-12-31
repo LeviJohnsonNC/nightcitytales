@@ -66,7 +66,7 @@ import {
 } from "@/features/play/checkPrompt";
 import { renderLifeUserPrompt, type LifeContext } from "./lifeContext";
 import { lifeTurnFn } from "./lifeTurn.server";
-import { askTagFrom, hookUpsert, saidYes, type LifeHook } from "./hookOffer";
+import { askTagFrom, hookUpsert, saidNo, saidYes, type LifeHook } from "./hookOffer";
 import { markDealtWith } from "@/features/campaign/castSeeding";
 import { applyInsight, insightLine } from "@/features/campaign/socialInsight";
 import { settleMoves } from "@/features/campaign/worldTick";
@@ -387,6 +387,7 @@ async function answerOffer(
 ): Promise<boolean> {
   if (!bundle.hook || !said || offer === "none" || offer === "made") return false;
   if (offer === "no") {
+    if (!saidNo(said)) return false;
     await passOnHook(bundle, said);
     return false;
   }

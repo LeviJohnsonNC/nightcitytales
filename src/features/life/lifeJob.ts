@@ -15,6 +15,7 @@ import {
   LEDGER_EVENTS,
   lookInWords,
   missionOffer,
+  nearestWithTag,
   nextToLearn,
   payloadOf,
   readNetAction,
@@ -139,6 +140,12 @@ export function onTheJob({ job, campaign }: At): { now: JobNow; here: boolean } 
 const daysOff = (days: number) =>
   days <= 0 ? "that is tonight" : days === 1 ? "that is tomorrow" : `${days} days from now`;
 
+/** A discreet public rendezvous, never the pickup site. Use the
+ * same lookup for existing saves, including an item already in hand. */
+export function jobMeeting(site: string) {
+  return nearestWithTag(site, "bar", { limit: 2 }).find((p) => p.key !== site)!;
+}
+
 /** What pushing the broker got them, before they took it. */
 function toldLines({ mission, moves }: LifeJob): string[] {
   const offer = missionOffer(mission);
@@ -162,6 +169,7 @@ export function jobForGm(at: At) {
   // The one thing people talk about. Anything past it has to be found out.
   const word = here || now.inHand ? null : nextToLearn(now, false);
   const told = toldLines(job);
+  const meet = now.inHand ? jobMeeting(file.placeKey) : null;
   const inTheWay = now.inHand
     ? []
     : now.left
@@ -174,6 +182,7 @@ export function jobForGm(at: At) {
         }));
   const shown = {
     after: file.item,
+    target: job.mission.retrieval!.open!.target,
     the: file.the,
     from: `${jobPlace(file)}, ${missionOffer(job.mission).district}`,
     broker: broker.name,
@@ -202,6 +211,7 @@ export function jobForGm(at: At) {
     ...(word?.part === "eyes" && { word: word.knack }),
     ...(now.inHand && {
       inHand: true as const,
+      ...(meet && { meeting: { at: meet.name, here: meet.key === at.campaign.location_key } }),
       worth: now.worth,
       ...(now.wrinkle && { wrong: now.wrinkle.says.replaceAll("{broker}", broker.name) }),
     }),
@@ -225,9 +235,12 @@ export function jobCard({
   const now = jobNow(file, moves, campaign.day);
   const here = campaign.location_key === file.placeKey;
   const been = here || moves.some((m) => m.past || m.alarm || m.taken || m.lost);
-  const minutes = here
-    ? null
-    : travelMinutes(campaign.location_key ?? DEFAULT_START, file.placeKey, vehicle ?? undefined);
+  const meeting = now.inHand && !now.over ? jobMeeting(file.placeKey) : null;
+  const destination = meeting?.key ?? file.placeKey;
+  const minutes =
+    campaign.location_key === destination || now.over
+      ? null
+      : travelMinutes(campaign.location_key ?? DEFAULT_START, destination, vehicle ?? undefined);
   const inTheWay = now.inHand
     ? []
     : now.left
@@ -245,22 +258,29 @@ export function jobCard({
     pays: payout,
     over: now.over,
     // Being at the site hides the travel button but keeps the address known.
-    site: now.over || now.inHand ? null : file.placeKey,
+    site: now.over ? null : destination,
+    meeting: meeting && {
+      name: meeting.name,
+      placeKey: meeting.key,
+      here: meeting.key === campaign.location_key,
+    },
     by: now.inHand
       ? null
       : days <= 0
-        ? "Tonight is the last night"
-        : `By the end of day ${now.due}, ${days === 1 ? "tomorrow" : `${days} days off`}`,
+        ? "Pick up by tonight"
+        : `Pick up by the end of day ${now.due}, ${days === 1 ? "tomorrow" : `${days} days off`}`,
     goal: now.inHand
-      ? `You have ${file.the}. Get it to ${broker.name}.`
+      ? meeting
+        ? `You have ${file.the}. Meet ${broker.name} at ${meeting.name}.`
+        : `You had ${file.the}.`
       : `Bring ${file.item} to ${broker.name}. It is at ${jobPlace(file)}${here ? `, in ${file.room}` : ""}.`,
     go:
-      now.inHand || minutes === null
+      minutes === null
         ? null
         : {
-            placeKey: file.placeKey,
-            name: jobPlace(file),
-            detail: missionOffer(mission).district,
+            placeKey: destination,
+            name: meeting?.name ?? jobPlace(file),
+            detail: meeting ? job.broker.name : missionOffer(mission).district,
             minutes,
           },
     told: toldLines(job),

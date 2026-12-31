@@ -305,14 +305,17 @@ export function storyForGm(
     people: reach,
     ...(partner && { partner: partner.id }),
     extras: extras.map(({ id, name, kind, look }) => ({ id, name, kind, look })),
-    simply: simply.map(({ id, what, says, costs, final, ends }) => ({
+    simply: simply.map(({ id, what, says, costs, final, ends, with: who }) => ({
+      ...(who && { who }),
       id,
       what,
       gives: says,
       ...(costs && { costs }),
       ...((final || ends) && { final: true as const }),
     })),
-    rolls: rolls.map(({ id, what, roll, with: who }) => ({
+    rolls: rolls.map(({ id, what, roll, with: who, final, ends }) => ({
+      ...((final || ends) && { final: true as const }),
+      ...(who && { who }),
       id,
       what,
       ...("dv" in roll! ? { dv: roll.dv } : { against: who! }),

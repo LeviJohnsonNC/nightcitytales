@@ -1,0 +1,215 @@
+/** A GM tag can point at a decision. Only the player's own words can make
+ * one. These checks intentionally do not choose a route or guess a target. */
+const plain = (s: string) => s.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+const uncertain =
+  /\b(?:if|unless|maybe|whether|perhaps|might|could|would|should|suppose|possibly|consider(?:ing)?|think(?:ing)? about|pretend|almost|instead of|not yet|what about|how much|what happens|wonder|debate|price check|how about|before I|about to|plan to|try to decide)\b/i;
+const negative =
+  /\b(?:no|not|never|without|refuse|refusing|decline|declining|rather than|avoid|stop|instead|(?:don|didn|won|wouldn|shouldn|can|isn|aren|doesn)'?t|cannot)\b/i;
+const reported =
+  /\b(?:ask(?:s|ed)? (?:me |them |him |her )?(?:if|whether)|says?|said|heard|suggests?|told me|wants? me to|you should|quote|quotes|text reads)\b/i;
+const quoted = /["“”]|(?:^|\s)'[^']+'(?:[.,!\s]|$)/;
+
+/** Don't take a proposed option, somebody else's words or a question for
+ * permission. An explicit answer followed by a separate question still counts. */
+export function decisionWords(input: string): string {
+  const text = plain(input);
+  if (quoted.test(text) || /\b(?:or|but|unless|if|on condition)\b/i.test(text)) return "";
+  const first = text.split(
+    /(?<=[.!])\s+(?=(?:who|what|when|where|how|why|do|can|could|will|is|are)\b)/i,
+  )[0]!;
+  if (!first || first.includes("?") || uncertain.test(first) || negative.test(first)) return "";
+  if (
+    /^(?:who|what|where|when|why|how|can|does|do I|will|is|are|has|was|tell me|explain)\b/i.test(
+      first,
+    )
+  )
+    return "";
+  if (
+    reported.test(first) &&
+    !/the way (?:she|he|they) said/i.test(first) &&
+    !/\bI (?:tell|say|text|call|write|send)\b/i.test(first)
+  )
+    return "";
+  return first;
+}
+
+export function acceptsWork(input: string) {
+  const s = decisionWords(input);
+  if (!s || /\b(?:too low|walk away|back out|pass on|more money|double it|not enough)\b/i.test(s))
+    return false;
+  return (
+    /(?:^|[.!,:]\s*)(?:(?:yes|yeah|yep|yup|sure|ok(?:ay)?|fine|all ?right|deal|done|works for me|agreed|on board|i accept)\s*(?:[.!,-]|$|and\b)|(?:count (?:me|us) in|sign me up|let'?s (?:do it|go)|shake on it|take the (?:job|work|gig|contract))\b)/i.test(
+      s,
+    ) ||
+    /\b(?:i'?m (?:in(?! (?:the|a|an|my|your|their|his|her|some)\b)|on it|your (?:guy|man|girl|woman|runner))|we'?re in\b|tell (?:them|her|him) yes|got (?:a deal|yourself a (?:deal|runner))|i(?:'ll)? (?:take|do|accept) (?:it|this(?: one)?|the (?:job|work|gig|contract|offer|case))|i agree to (?:it|the (?:terms|job|deal)))\b/i.test(
+      s,
+    )
+  );
+}
+
+export function declinesWork(input: string) {
+  const s = plain(input);
+  if (
+    quoted.test(s) ||
+    s.includes("?") ||
+    uncertain.test(s) ||
+    /\b(?:don't|do not|won't|never) (?:say no|decline|refuse|pass|turn down|find|hire|ask|count)\b/i.test(
+      s,
+    )
+  )
+    return false;
+  return (
+    /^(?:no(?:[ ,]+(?:thanks|thank you))?|nah|pass|not (?:tonight|this time|for me))\s*[.,!]*$/i.test(
+      s,
+    ) ||
+    /\b(?:find|ask|hire|get) (?:somebody|someone) else\b|\b(?:I(?:'ll)? (?:decline|pass|refuse (?:it|the job))|turn down (?:the (?:offer|job)|this job)|count me out|I'?m out|I (?:won't|will not|can't|cannot) take (?:it|the job))\b/i.test(
+      s,
+    )
+  );
+}
+
+export function leavesWork(input: string) {
+  const s = decisionWords(input);
+  if (
+    !s ||
+    /\b(?:drop (?:the )?(?:gun|weapon|item|package|bag)|quit (?:smoking|drinking)|walk away from (?:her|him|them|the (?:door|guard)))\b/i.test(
+      s,
+    )
+  )
+    return false;
+  return /(?:^|\bI(?:'m|'ll)?\s+|\bwe(?:'re)?\s+)(?:quit(?:ting)?|drop(?:ping)? (?:this|the (?:job|gig|case|contract))|walk(?:ing)? away|give up|giving up|back(?:ing)? out|call(?:ing)? (?:it|the job) off|out|done with (?:the job|this)|bail(?:ing)?|abandon(?:ing)?|cancel (?:the job|it)|wash my hands|keep(?:ing)? it)\b/i.test(
+    s,
+  );
+}
+
+const words = (s: string): string[] => s.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+const common = new Set(
+  "the this that and for her his him you them with from what their into has have one who she out say let get make about there they are was put all will take tell give ask call".split(
+    " ",
+  ),
+);
+const objectWords = (s: string) => words(s).filter((w) => w.length > 2 && !common.has(w));
+
+/** A different object stays an ordinary interaction even at the exact address. */
+export function unrelatedObject(s: string) {
+  return /\b(?:borrow|lend|rent|order (?:a|some|another)|buy (?:a|some|another)|trade|pick up my|find my|lost my|where(?:'s| is) my|look(?:ing)? for my|search(?:ing)? (?:\w+ ){0,3}for my|check my (?:phone|agent)|bathroom|restroom)\b/i.test(
+    s,
+  );
+}
+
+type Thing = { after: string; the: string; broker: string; worth?: number | undefined };
+export function aboutCargo(job: Thing, input: string) {
+  const names = new Set([...objectWords(job.the), ...objectWords(job.after)]);
+  return (
+    words(input).some((w) => names.has(w)) ||
+    /\b(?:it|the (?:goods|package|item|target|cargo|merchandise|thing)|what (?:you|they) (?:asked for|wanted))\b/i.test(
+      input,
+    )
+  );
+}
+
+export function transfersCargo(
+  job: Thing,
+  action: "handed_over" | "sold" | "gone" | "taken",
+  input: string,
+) {
+  const s = decisionWords(input);
+  if (
+    !s ||
+    /\b(?:he|she|they|you|someone|somebody|buyer|broker) (?:will |can |to )?(?:sell|buys?|takes?|give|hand|destroy)\b/i.test(
+      s,
+    )
+  )
+    return false;
+  if (!aboutCargo(job, s) && !(action === "handed_over" && /^here you go[.!]*$/i.test(s)))
+    return false;
+  if (action === "sold" && /\b(?:selling price|talk|discuss|price|ask|about)\b/i.test(s))
+    return false;
+  if (action === "sold")
+    return /\b(?:sell(?:ing)?|fence|fencing|take (?:their|the buyer's) (?:offer|money))\b/i.test(s);
+  if (action === "taken")
+    return /\b(?:pick|lift|swipe|take|grab|snatch|pocket|pull|walk out with|carry|steal|collect|retrieve|get|secure|pack|bag|slip|tuck|remove|free|put)\b/i.test(
+      s,
+    );
+  if (action === "gone")
+    return /\b(?:destroy|ditch|dump|trash|smash|wreck|burn|break|throw|shred|toss|crush|give away|give it to|give it back|return it to)\b/i.test(
+      s,
+    );
+  if (
+    !/\b(?:hand|deliver|pass|give|slide|drop off|leave|turn in|turn it in|here you go)\b/i.test(s)
+  )
+    return false;
+  const target =
+    s.match(/\b(?:to|with)\s+(.+)$/i)?.[1] ??
+    s.match(/\b(?:give|hand|pass)\s+([\p{L}]+)\s+it\b/iu)?.[1];
+  return (
+    !target ||
+    /^(?:(?:the |my )?(?:fixer|broker)|him|her|them|you)\b/i.test(target) ||
+    objectWords(job.broker).some((w) => words(target).includes(w))
+  );
+}
+
+/** When the story could end in more than one way, a vague "go ahead"
+ * never chooses a person or an outcome for the player. */
+export function choosesEnding(input: string, what: string, names: string[], who?: string) {
+  // Interpret the command, not a dependent clause ("I tell her that she
+  // isn't alone"). Nicknames in the middle of a person's name aren't speech.
+  const said = plain(input).replace(/(\p{L}) ["“](\p{L}+)["”] (?=\p{L})/gu, "$1 $2 ");
+  if (
+    /[?]|\b(?:if|or|unless|maybe|instead of|might|I (?:never|won't|don't|do not|wouldn't))\b/i.test(
+      said,
+    )
+  )
+    return false;
+  const s =
+    decisionWords(said) ||
+    decisionWords(said.split(/(?:, (?:and|but) |\bthat\b| so as | without )/i)[0]!);
+  if (
+    !s ||
+    /\b(?:I ask about|I want to know|I look at|I examine|I check|I watch|tell me|price)\b/i.test(s)
+  )
+    return false;
+  const text = new Set(words(s));
+  const mentioned = names.filter((n) => objectWords(n).some((w) => text.has(w)));
+  if (
+    who &&
+    mentioned.length &&
+    !mentioned.includes(who) &&
+    !mentioned.some((n) => objectWords(n).some((w) => words(what).includes(w)))
+  )
+    return false;
+  const action = words(what)[0];
+  const subject = objectWords(what).filter((w) => w !== action);
+  const matches = subject.filter((w) => text.has(w)).length;
+  const sameAction = !!action && text.has(action);
+  if (
+    sameAction &&
+    (matches > 0 ||
+      !subject.length ||
+      (words(s).length >= 4 &&
+        words(what)
+          .slice(0, 3)
+          .every((w) => text.has(w))))
+  )
+    return true;
+  if (
+    matches > 0 &&
+    /\b(?:hand|pass|give|return|bring|walk|deliver|take|put|send|turn|drop|drive|leave)\b/i.test(
+      s,
+    ) &&
+    /\b(?:bring|hand|give|let|take|get|put|send|leave|drop)\b/i.test(what)
+  )
+    return true;
+  if (
+    matches > 0 &&
+    /\b(?:tell|call|say|ask|order|convince|inform|talk)\b/i.test(s) &&
+    /\b(?:tell|call|say|ask|talk|convince|inform)\b/i.test(what)
+  )
+    return true;
+  // A direction can be plain without repeating a name from the last line.
+  return (
+    (/\bpay me\b/i.test(s) && /\b(?:money|pay|sell)\b/i.test(what)) ||
+    (/\b(?:smash|burn|wreck|shred)\b/i.test(s) && /\bdestroy\b/i.test(what)) ||
+    (/\b(?:broadcast|publish|go live)\b/i.test(s) && /\b(?:air|names|camera)\b/i.test(what))
+  );
+}

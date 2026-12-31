@@ -234,10 +234,14 @@ describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (
         const step = pick(from);
         db.vitals.eurobucks = 5000;
         if (step.roll) {
-          await say("I try it", trying(step.id, step.with ? { against: step.with } : {}));
+          await say(`I ${step.what}`, trying(step.id, step.with ? { against: step.with } : {}));
           if (pendingFight(db.events)) continue;
           await press(9);
-        } else await say("I go ahead", doing(step.id));
+        } else
+          await say(
+            step.costs ? `I pay ${step.costs}eb to ${step.what}` : `I ${step.what}`,
+            doing(step.id),
+          );
       }
       const people = (packets.at(-1)!["people"] as { id: string }[] | undefined) ?? [];
       const ids = people.map((p) => p.id);

@@ -446,7 +446,7 @@ describe("getting to it", () => {
     await press(10);
     const { rolled } = packets.at(-1) as { rolled: { kept?: string; also: string[] } };
     expect(rolled).toMatchObject({ kept: file.the, also: [expect.stringContaining("Still in")] });
-    await say("I wait for them to look away, and walk", grab(["eyes"]));
+    await say("I wait for them to look away, and walk out with it", grab(["eyes"]));
     turns = [said()];
     await press(10);
     expect(packets.at(-1)).toMatchObject({ rolled: { worked: true, got: file.the } });
@@ -660,12 +660,40 @@ describe("how it ends", () => {
       people: { before: number; after: number }[];
     };
 
+  it("requires a real transfer of this item to the right recipient, at the agreed meeting", async () => {
+    await gotIt();
+    const meeting = (await card())!.meeting!;
+    const before = cash();
+    expect(meeting.placeKey).not.toBe(file.placeKey);
+    goTo(meeting.placeKey === "o3" ? "p4" : "o3");
+    await say("I hand it over", said(doing({ thing: "handed_over" })));
+    expect((await card())?.over).toBeNull();
+    goTo(meeting.placeKey);
+    for (const [thing, words] of [
+      ["sold", "How much if I sold it?"],
+      ["sold", "I do not sell it."],
+      ["sold", "I sell my gun."],
+      ["sold", "I sell it for 900000 eb."],
+      ["sold", "She said “sell it”."],
+      ["gone", "I won't destroy it"],
+      ["gone", "I break the window"],
+      ["handed_over", "I give it to a stranger."],
+      ["handed_over", "Should I hand it over?"],
+    ] as const) {
+      await say(words, said(doing({ thing })));
+      expect((await card())?.over, words).toBeNull();
+      expect(cash()).toBe(before);
+    }
+    await say("I hand it over", said(doing({ thing: "handed_over" })));
+    expect((await card())?.over).toBe("delivered");
+  });
+
   it("pays what was agreed once it is handed over, and once only", async () => {
     await gotIt();
     // Not to a face at the site, whatever the GM says.
     await say("Here you go", said(doing({ thing: "handed_over" })));
     expect((await card())!.over).toBeNull();
-    goTo("o3");
+    goTo((await card())!.meeting!.placeKey);
     await say("I hand it over", said(doing({ thing: "handed_over" })));
     const { over, pays } = (await card())!;
     expect(over).toBe("delivered");
@@ -688,7 +716,7 @@ describe("how it ends", () => {
     await say("I kick the door on the way out", said(trying({ skill: "stealth" })));
     turns = [said()];
     await press(2);
-    goTo("o3");
+    goTo((await card())!.meeting!.placeKey);
     await say("I hand it over", said(doing({ thing: "handed_over" })));
     const clocks = structuredClone(db.clocks);
     await settleOpenJob(CAMPAIGN_ID);
@@ -720,7 +748,7 @@ describe("how it ends", () => {
 
     db = before;
     db.campaign.day += JOB_DAYS;
-    expect(await card()).toMatchObject({ over: null, by: "Tonight is the last night" });
+    expect(await card()).toMatchObject({ over: null, by: "Pick up by tonight" });
     db.campaign.day += 1;
     expect((await card())!.over).toBe("late");
     const had = cash();

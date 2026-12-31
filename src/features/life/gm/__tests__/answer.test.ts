@@ -450,7 +450,17 @@ describe("what the game does for it", () => {
     const offer = async (over: Partial<GmTurn>, asked: Partial<GmAsk> = {}) => answer(over, asked);
     for (const said of ["made", "yes", "no", "pay"] as const)
       expect((await offer({ offer: said })).offer).toBe("none");
-    expect((await offer({ offer: "yes" }, { offered })).offer).toBe("yes");
+    expect((await offer({ offer: "yes" }, { offered, player: "Yes, I'm in" })).offer).toBe("yes");
+    for (const player of [
+      "What if I say yes?",
+      "I don't accept",
+      "Is this a good deal?",
+      "She says yes.",
+      "No more questions",
+    ]) {
+      expect((await offer({ offer: "yes" }, { offered, player })).offer, player).toBe("none");
+      expect((await offer({ offer: "no" }, { offered, player })).offer, player).toBe("none");
+    }
     expect((await offer({ offer: "yes", roll }, { offered })).offer).toBe("none");
     const push = await offer({ offer: "pay", roll }, { offered });
     expect(push).toMatchObject({ offer: "pay", check: null });

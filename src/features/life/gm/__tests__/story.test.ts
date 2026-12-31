@@ -251,10 +251,14 @@ describe("playing it", () => {
     expect(knows[0]).toContain("Three crews");
   });
 
-  it("counts something the scene plainly told them, whatever the fields say", async () => {
+  it("needs an explicit move even if the scene repeats every word", async () => {
     at("afterlife");
     const { says } = story.steps.find((s) => s.id === "trace.meet")!;
     await say("So what happened?", said({ scene: says }));
+    expect(moves().flatMap((m) => m["did"] ?? [])).toEqual([]);
+    await say("Does anybody know?", said({ scene: "Nobody can confirm this. " + says }));
+    expect(moves().flatMap((m) => m["did"] ?? [])).toEqual([]);
+    await say("I ask what happened", doing("trace.meet"));
     expect(moves().at(-1)).toMatchObject({ did: ["trace.meet"] });
   });
 
@@ -282,7 +286,7 @@ describe("playing it", () => {
     at("afterlife");
     const { says } = story.steps.find((s) => s.id === "trace.meet")!;
     await say("I look the room over", trying("any", { skill: "perception" }));
-    turns = [said({ scene: says })];
+    turns = [said({ scene: says, story: { did: ["trace.meet"], quits: false } })];
     await press(1);
     expect(moves().flatMap((m) => m["did"] ?? [])).toEqual(["trace.meet"]);
   });
@@ -324,6 +328,32 @@ describe("playing it", () => {
     expect(moves().at(-1)).toMatchObject({ missed: ["ume.saw"] });
   });
 
+  it("keeps an ordinary search and a request for a tool about the player’s own intent", async () => {
+    already("trace.meet");
+    at("container");
+    await say(
+      "I ask to borrow her screwdriver",
+      trying("", { against: "ume", item: "screwdriver" }),
+    );
+    const saved = () =>
+      db.events.filter((e) => e.type === "check_prompt").at(-1)?.data as {
+        at_stake: { step?: string; item: string };
+        dv?: number;
+      };
+    expect(saved().at_stake.item).toBe("screwdriver");
+    expect(saved().at_stake.step).toBeUndefined();
+    await press(1);
+    at("garage");
+    await say(
+      "I search for my sunglasses",
+      trying("any", { skill: "perception", dv: 9, item: "sunglasses" }),
+    );
+    expect(saved()).toMatchObject({ dv: 9, at_stake: { item: "sunglasses" } });
+    expect(saved().at_stake.step).toBeUndefined();
+    await press(1);
+    expect(moves().flatMap((m) => m["missed"] ?? [])).toEqual([]);
+  });
+
   it("gives a good idea nobody wrote down something to go on", async () => {
     already("trace.meet");
     at("garage");
@@ -363,6 +393,11 @@ describe("somebody in the way", () => {
     expect(told().simply?.map((s) => s.id)).toEqual(["toll.paid"]);
     expect(moves().flatMap((m) => m["did"] ?? [])).toEqual(["trace.meet", "garage.ash"]);
     const before = db.vitals.eurobucks;
+    for (const words of ["How much do I pay?", "I won't pay", "I pay 5eb", "I pay 90eb"]) {
+      await say(words, doing("toll.paid"));
+      expect(db.vitals.eurobucks).toBe(before);
+      expect(moves().flatMap((m) => m["did"] ?? [])).not.toContain("toll.paid");
+    }
     await say("Fine, here's your fifty", doing("toll.paid"));
     expect(db.vitals.eurobucks).toBe(before - 50);
     await say("I ask what needs doing", said());

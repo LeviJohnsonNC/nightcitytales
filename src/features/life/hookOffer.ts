@@ -286,25 +286,12 @@ export function askTagFrom(event: CampaignEvent | undefined): HookAskTag | null 
   return { ask, situationKey };
 }
 
-/** Words somebody uses to take a job. */
-const ASSENT =
-  /\b(?:i'?m (?:in|on it|your)|we'?re in|count (?:me|us) in|sign me up|i'?ll (?:take|do)|i(?: can)? (?:take|accept|agree)|take the (?:job|work|gig|contract)|accept|deal|shake on it|yes|yeah|yep|yup|sure|ok|okay|fine|all ?right|works for me|on board|let'?s (?:do|go)|got (?:a deal|yourself|yourselves|themsel(?:f|ves)))\b/i;
-
-/**
- * Whether the player's own words could be them taking the job.
- *
- * A job starts because the player says so and never because a narrator does
- * (PRODUCT.md, "The loop"). The GM reads what they meant; this holds that reading to
- * something they typed. Both have to say yes, and the button on the offer always works.
- */
-export const saidYes = (typed: string): boolean => ASSENT.test(typed.replace(/[‘’]/g, "'"));
-
-/** Words somebody uses to drop a job they have already taken. */
-const DROPPED =
-  /\b(?:quit(?:ting)?|drop(?:ping)?|walk(?:ing)? away|give up|giving up|forget (?:it|the|about)|back(?:ing)? out|call(?:ing)? (?:it|the job) off|i'?m (?:out|done)|(?:not|never) (?:doing|going to do|finishing)|bail(?:ing)?|abandon|cancel|leave it|wash my hands|keep(?:ing)? it)\b/i;
-
-/** The same for dropping one: the GM reads what they meant, and this holds it to words. */
-export const droppedIt = (typed: string): boolean => DROPPED.test(typed.replace(/[‘’]/g, "'"));
+/** Match the model's reading against the player's words on both paths. */
+export {
+  acceptsWork as saidYes,
+  declinesWork as saidNo,
+  leavesWork as droppedIt,
+} from "./jobIntent";
 
 export type JobSeedFilter = {
   reader?: boolean;

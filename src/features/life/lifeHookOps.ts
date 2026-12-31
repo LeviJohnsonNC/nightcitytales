@@ -186,7 +186,7 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
   await appendCampaignEvent({
     campaign_id: campaign.id,
     type: LEDGER_EVENTS.jobMoved,
-    summary: `The client wants it by the end of day ${clock.day + JOB_DAYS}.`,
+    summary: `Pick it up by the end of day ${clock.day + JOB_DAYS}.`,
     data: jobMovedEventData({
       missionId: hook.missionId,
       day: clock.day,

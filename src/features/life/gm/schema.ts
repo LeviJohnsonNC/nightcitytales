@@ -217,6 +217,7 @@ const madeUp = z
 const onAJob = z
   .object({
     after: line,
+    target: line.optional(),
     the: line,
     from: line,
     broker: line,
@@ -252,6 +253,7 @@ const onAJob = z
     /** The one thing somebody who would know may simply tell them. */
     word: line.optional(),
     inHand: z.literal(true).optional(),
+    meeting: z.object({ at: line, here: z.boolean() }).strict().optional(),
     worth: int.optional(),
     wrong: line.optional(),
   })
@@ -330,6 +332,7 @@ const inAStory = z
             id: key,
             what: line,
             gives: passage,
+            who: key.optional(),
             costs: int.optional(),
             final: z.literal(true).optional(),
           })
@@ -338,7 +341,16 @@ const inAStory = z
       .max(20),
     rolls: z
       .array(
-        z.object({ id: key, what: line, dv: int.optional(), against: key.optional() }).strict(),
+        z
+          .object({
+            id: key,
+            what: line,
+            dv: int.optional(),
+            against: key.optional(),
+            final: z.literal(true).optional(),
+            who: key.optional(),
+          })
+          .strict(),
       )
       .max(20),
     notAgainToday: lines,

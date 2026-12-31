@@ -55,7 +55,8 @@ import { isAName, isMatterKind } from "@/engine/memories";
 import type { GmSceneView, TurnProvenance } from "@/engine/ledger";
 import type { JobPart, JobThing } from "@/engine/jobMoves";
 import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
-import { droppedIt } from "../hookOffer";
+import { droppedIt, saidYes, saidNo } from "../hookOffer";
+import { aboutCargo, decisionWords, transfersCargo, unrelatedObject } from "../jobIntent";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
@@ -156,7 +157,7 @@ const usualPrices = (shown: readonly { id: string }[]) =>
   everydayPrices(ROOM_PRICE_TAGS).filter(({ id }) => !shown.some((p) => p.id === id));
 
 /** The job, without what only the engine reads. Its guards are among the people here. */
-function jobShown({ guards: _, resist: __, ...job }: NonNullable<GmAsk["job"]>) {
+function jobShown({ guards: _, resist: __, target: ___, ...job }: NonNullable<GmAsk["job"]>) {
   return job;
 }
 
@@ -483,18 +484,23 @@ function threatFrom(ask: GmAsk, turn: GmTurn, fight: LifeFight | null, nameOf: N
 }
 
 type OnJob = NonNullable<GmAsk["job"]>;
-const isIt = (job: OnJob, said: string) => isTheThing(job.after, said);
+const isIt = (job: OnJob, said: string) => isTheThing(job.target ?? job.after, said);
 
 /** What a roll is for on a job: what it gets them past, and how hard that is. The GM says
  * which, and the difficulty belongs to the thing in the way. */
 function jobStakes(
-  { job }: GmAsk,
+  { job, player }: GmAsk,
   roll: NonNullable<GmTurn["roll"]>,
 ): { past: JobPart[]; learns: boolean; dv?: number } {
-  if (!job || job.inHand) return { past: [], learns: false };
+  if (!job || job.inHand || unrelatedObject(player) || (roll.item.trim() && !isIt(job, roll.item)))
+    return { past: [], learns: false };
   const left = job.here ? (job.inTheWay ?? []) : [];
   // Reaching for the thing itself takes in the little that is left between them and it.
-  const all = isIt(job, roll.item) && left.length <= PAST_MOST;
+  const all =
+    aboutCargo(job, player) &&
+    isIt(job, roll.item) &&
+    !roll.past.length &&
+    left.length <= PAST_MOST;
   const past = left.filter((o) => all || roll.past.includes(o.id)).slice(0, PAST_MOST);
   const learns = roll.learns && !past.length;
   // Something they know the easy way by is no harder than not being noticed doing it.
@@ -511,23 +517,27 @@ function jobStakes(
 function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
   const { job } = ask;
   const did = turn.job;
-  if (!job || !did) return null;
+  if (!job || !did || ask.rolled) return null;
   const typed = ask.player.trim();
+  const acts = !!decisionWords(typed) && !unrelatedObject(typed);
   const left = job.here ? (job.inTheWay ?? []) : [];
-  const past = left.filter((o) => o.easyWay && did.past.includes(o.id)).map((o) => o.id);
+  const past = left.filter((o) => acts && o.easyWay && did.past.includes(o.id)).map((o) => o.id);
   const could: Record<JobThing, boolean> = {
     none: true,
     taken: !!job.here && !job.inHand && left.every((o) => past.includes(o.id)),
-    handed_over: !!job.inHand && !job.here,
-    sold: !!job.inHand,
+    handed_over: !!job.inHand && !job.here && !!job.meeting?.here,
+    sold: !!job.inHand && offers(typed).every((price) => price === job.worth),
     gone: !!job.inHand,
   };
   const quits = did.quits && droppedIt(typed);
   const done = {
     past: typed ? past : [],
     heard: did.heard && !!job.word && !!typed,
-    thing: typed && could[did.thing] ? did.thing : ("none" as const),
-    fixed: did.fixed && !!job.wrong && !!typed,
+    thing:
+      did.thing !== "none" && could[did.thing] && transfersCargo(job, did.thing, typed)
+        ? did.thing
+        : ("none" as const),
+    fixed: did.fixed && !!job.wrong && acts,
     // Walking off with it is not the same as leaving it there.
     quits: quits ? (job.inHand ? ("gone" as const) : ("quit" as const)) : null,
   };
@@ -588,6 +598,52 @@ function sceneView(
 /** They are handing money over, in their own words. */
 const PAYS_UP = /\b(?:pay|paid|paying|owed?|debts?|settle|squared?|money|cash|eddies|eb)\b/i;
 
+/** Don't publish a false ending in the narration or leave its invented
+ * receipts and promises behind. A genuine unresolved choice costs nothing. */
+function decisionQuestion(
+  ask: GmAsk,
+  turn: GmTurn,
+  move: GmAnswer["job"],
+  story: GmAnswer["story"],
+  offer: GmAnswer["offer"],
+) {
+  if (!ask.player.trim()) return;
+  if (ask.offered && ["yes", "no"].includes(turn.offer) && offer === "none")
+    return `${ask.offered.broker} is still waiting for your answer. What do you tell them?`;
+  if (
+    ask.job?.inHand &&
+    turn.job &&
+    ["sold", "handed_over", "gone"].includes(turn.job.thing) &&
+    move?.thing !== turn.job.thing &&
+    !move?.quits
+  ) {
+    const { the, broker, worth, meeting } = ask.job;
+    if (turn.job.thing === "handed_over" && meeting && !meeting.here)
+      return `You still have ${the}. ${broker} is waiting at ${meeting.at}.`;
+    if (
+      turn.job.thing === "sold" &&
+      worth &&
+      /\b(?:how much|worth|price|what.*pay)\b/i.test(ask.player)
+    )
+      return `You could get ${worth}eb for ${the}. It's still yours.`;
+    return `You still have ${the}. What do you want to do with it?`;
+  }
+  if (
+    (turn.story?.quits && ask.story && !story?.quits) ||
+    (turn.job?.quits && ask.job && !move?.quits)
+  )
+    return "You're still on the job. What do you want to do?";
+  const proposed =
+    ask.story?.simply.filter((s) => (s.costs || s.final) && turn.story?.did.includes(s.id)) ?? [];
+  if (proposed.some((s) => !story?.did.includes(s.id))) {
+    const amount = proposed.length === 1 && proposed[0]?.costs;
+    return amount
+      ? `They're asking for ${amount}eb. No money has changed hands. What do you tell them?`
+      : "The decision is still yours. What do you want to happen, and to whom?";
+  }
+  return undefined;
+}
+
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = whoAndWhat(ask);
@@ -627,7 +683,10 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     settled || turn.fight
       ? "none"
       : pushing ||
-          (ask.offered && !turn.roll && (turn.offer === "yes" || turn.offer === "no")) ||
+          (ask.offered &&
+            !turn.roll &&
+            ((turn.offer === "yes" && saidYes(ask.player)) ||
+              (turn.offer === "no" && saidNo(ask.player)))) ||
           (ask.work && !turn.roll && turn.offer === "made")
         ? turn.offer
         : "none";
@@ -661,7 +720,13 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       lose: short(lose, 600),
       cash: ask.job || ask.story ? ("none" as const) : cash,
       bet: ask.job || ask.story ? 0 : bet,
-      item: inStory ? "" : short(item, 60),
+      item:
+        inStory ||
+        (ask.job &&
+          isIt(ask.job, item) &&
+          (!aboutCargo(ask.job, ask.player) || !ask.job.here || ask.job.inHand))
+          ? ""
+          : short(item, 60),
       ...(inStory && { step: inStory.step }),
       ...(onJob.past.length && { past: onJob.past }),
       ...(onJob.learns && { learns: true as const }),
@@ -692,9 +757,32 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   }
 
   const story = storyDone(ask, turn, { rolling: !!check || pushing, fighting: !!fight });
+  const moved = check || pushing || fight ? null : jobDone(ask, turn);
+  const clarification = decisionQuestion(ask, turn, moved, story, offer);
+  if (!settled && !fight && !check && clarification)
+    return {
+      scene: clarification,
+      after: "",
+      check: null,
+      costs: [],
+      unsaid: false,
+      hands: [],
+      does: [],
+      call: ask.onTheLine ?? "",
+      offer: "none",
+      job: null,
+      story: null,
+      minutes: 0,
+      met: [],
+      faces: [],
+      noticed: [],
+      notes: { where: "", view: { at: ask.location } },
+      people: { remember: [], settled: [], warmer: [], numbers: [] },
+      provenance,
+    };
   const costs: GmAnswer["costs"] = [];
   if (story?.costs) costs.push({ what: "handed over", amount: story.costs });
-  if (!ask.paid) {
+  if (!ask.paid && (!(ask.story || ask.job) || !!decisionWords(ask.player))) {
     const menu = room ? [...prices, ...usualPrices(prices)] : prices;
     for (const { item, quantity } of turn.buys) {
       const asked = item.trim().toLowerCase();
@@ -760,20 +848,21 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     check,
     costs,
     unsaid,
-    hands: settled
-      ? []
-      : turn.hands
-          .map((h) => ({
-            ...h,
-            item: h.way === "gave" ? asCarried(ask.you.carrying, h.item) : short(h.item, 60),
-            who: nameOf(h.who),
-          }))
-          .filter((h) => h.item),
+    hands:
+      settled || ((ask.job || ask.story) && !decisionWords(ask.player))
+        ? []
+        : turn.hands
+            .map((h) => ({
+              ...h,
+              item: h.way === "gave" ? asCarried(ask.you.carrying, h.item) : short(h.item, 60),
+              who: nameOf(h.who),
+            }))
+            .filter((h) => h.item),
     does: trip ? [...does, trip] : does,
     call: among(known, turn.call)?.id ?? "",
     offer,
     // What a roll or a fight is still deciding has not happened yet.
-    job: check || pushing || fight ? null : jobDone(ask, turn),
+    job: moved,
     story,
     // The roll is the end of the turn it settles, not another one.
     minutes: turnMinutes(settled ? "moments" : turn.time),
