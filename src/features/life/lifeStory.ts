@@ -45,7 +45,7 @@ import { goodAtOf } from "@/features/campaign/fromBefore";
 import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import type { Campaign, CampaignEvent, CampaignNpc } from "@/lib/backend";
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
-import { feeInWords, runOf, type HeldRun, type JobRun } from "./lifeJob";
+import { feeInWords, runOf, visitedDuring, type HeldRun, type JobRun } from "./lifeJob";
 
 export type LifeStory = JobRun & { story: Story; moves: StoryMove[] };
 
@@ -58,14 +58,22 @@ export function openStoryFrom(
   const run = story && runOf(full, rows);
   if (!run) return null;
   const { since, ...rest } = run;
-  return {
-    ...rest,
-    story,
-    moves: since.flatMap((e) => {
-      const move = e.type === LEDGER_EVENTS.storyMoved ? readStoryMoved(e.data) : null;
-      return move?.missionId === story.id ? [move] : [];
-    }),
-  };
+  const moves = since.flatMap((e) => {
+    const move = e.type === LEDGER_EVENTS.storyMoved ? readStoryMoved(e.data) : null;
+    return move?.missionId === story.id ? [move] : [];
+  });
+  // A visit is already durable. Project it onto the freshly decoded move,
+  // without a second write which could be lost when the arrival is interrupted.
+  const first = moves[0];
+  if (
+    first?.meetAt &&
+    !first.crew &&
+    (full.campaign.location_key === first.meetAt || visitedDuring(since, first.meetAt))
+  ) {
+    const person = story.people.find((p) => p.id === story.brings);
+    if (person) first.crew = { id: person.id, name: person.name };
+  }
+  return { ...rest, story, moves };
 }
 
 export type AtStory = {
@@ -111,10 +119,19 @@ export function couldCome({ story: run, npcs = [], campaign, cards }: AtStory & 
   );
 }
 /** Whoever is with them now, and what they are any good at. */
-export function partnerNow({ story: run, npcs = [] }: Pick<AtStory, "story"> & Knows) {
+export function partnerNow({
+  story: run,
+  npcs = [],
+  campaign,
+}: Pick<AtStory, "story"> & Knows & { campaign?: Pick<Campaign, "day"> }) {
   const partner = run && partnerIn(run.moves);
   const row = partner && npcs.find((n) => keyOf(n) === partner.id && n.status !== "dead");
   if (!partner || !row) return null;
+  if (run.story.brings === partner.id) {
+    const person = run.story.people.find((p) => p.id === partner.id);
+    const state = storyNow(run.story, run.moves, campaign?.day ?? run.moves.at(-1)?.day ?? 0);
+    if (!person || whereIs(person, state) !== "with") return null;
+  }
   return {
     ...partner,
     row,
@@ -240,6 +257,10 @@ export function storyForGm(
     return fight ? sideOf(fight.who, now) : [];
   });
   const { here, phone } = peopleHere(story, now, at);
+  const caller = story.people.find(
+    (p) => p.id === now.waiting?.id && !now.flags.has(p.id + ".out"),
+  );
+  if (caller && !phone.includes(caller)) phone.push(caller);
   const present = story.people.filter(
     (p) => (here.includes(p) || brought.includes(p.id)) && !now.flags.has(`${p.id}.out`),
   );
@@ -267,7 +288,9 @@ export function storyForGm(
       const spot = story.spots.find((s) => s.id === fight.at);
       const beside = [
         ...(partner ? [partner.id] : []),
-        ...sideOf(fight.beside, now).filter((id) => !who.includes(id) && id !== partner?.id),
+        ...sideOf(fight.beside, now).filter(
+          (id) => !who.includes(id) && id !== partner?.id && id !== now.waiting?.id,
+        ),
       ].slice(0, 3);
       // Somebody who is there to be looked after is not also there to be told what to do.
       const guard = planOf(story, fight.id, now)?.goal?.guard;
@@ -295,6 +318,10 @@ export function storyForGm(
   const told = {
     title: mission.title,
     goal: firstOf(story.goal, now)!.is,
+    ...(caller &&
+      now.waiting && {
+        waiting: `${caller.name} is waiting at ${getPlace(now.waiting.placeKey)?.name ?? story.offer.spot}. They are on the phone until the player gets there.`,
+      }),
     broker: broker.name,
     brokerId: broker.key,
     pays: feeInWords(payout),
@@ -387,7 +414,8 @@ export function storyCard({
   const goal = firstOf(story.goal, now)!;
   return {
     title: mission.title,
-    objective: goal.when ? goal.is : story.offer.ask,
+    ...(now.waiting && { meetingAt: now.waiting.placeKey }),
+    objective: now.waiting ? `Meet ${broker.name}` : goal.when ? goal.is : story.offer.ask,
     deadline: days <= 0 ? "Due tonight" : `Due ${weekdayFor(now.due)} night`,
     broker: broker.name,
     pays: payout,
@@ -396,7 +424,7 @@ export function storyCard({
       days <= 0
         ? "Tonight is the last night"
         : `Due ${weekdayFor(now.due)} night · ${days === 1 ? "tomorrow" : `${days} days left`}`,
-    goal: goal.is,
+    goal: now.waiting ? story.offer.ask : goal.is,
     here: places.get(from)?.why ?? [],
     places: [...places]
       .filter(([key]) => key !== from)
@@ -429,7 +457,7 @@ export function storyCard({
             : null,
       })),
     partner: (() => {
-      const partner = partnerNow({ story: run, ...(npcs && { npcs }) });
+      const partner = partnerNow({ story: run, campaign, ...(npcs && { npcs }) });
       return (
         partner && {
           id: partner.id,

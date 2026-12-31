@@ -444,7 +444,11 @@ export async function takeTheJob(bundle: LifeBundle, depart = false): Promise<vo
     const story = storyCard({ ...accepted, vehicle: mode });
     const stop =
       job?.go ??
-      (story && !story.here.length && story.places.length === 1 ? story.places[0] : undefined);
+      (story?.meetingAt
+        ? story.places.find((p) => p.placeKey === story.meetingAt)
+        : story && !story.here.length && story.places.length === 1
+          ? story.places[0]
+          : undefined);
     if (stop)
       return goToTheJob(
         {

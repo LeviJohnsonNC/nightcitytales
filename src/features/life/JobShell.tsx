@@ -63,6 +63,7 @@ type FileProps = {
   /** Hide shortcuts while another decision is outstanding. */
   holding?: boolean;
   destinations: GoPlace[];
+  meetingAt?: string;
   onTravel: (key: string) => void;
   action?: ReactNode;
   onLeave?: (() => void) | undefined;
@@ -78,6 +79,7 @@ export function JobShell({
   busy,
   holding,
   destinations,
+  meetingAt,
   onTravel,
   action,
   children,
@@ -85,7 +87,11 @@ export function JobShell({
 }: FileProps) {
   const file = useRef<HTMLDialogElement>(null);
   const showing = pays ? "Job file" : "Promise";
-  const go = destinations.length === 1 ? destinations[0] : null;
+  const go = meetingAt
+    ? destinations.find((p) => p.placeKey === meetingAt)
+    : destinations.length === 1
+      ? destinations[0]
+      : null;
   const openFile = () => {
     if (!file.current) return;
     file.current.showModal();

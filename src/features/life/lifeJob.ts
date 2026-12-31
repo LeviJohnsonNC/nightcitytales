@@ -142,6 +142,16 @@ export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: R
   };
 }
 
+/** Only trips since the current agreement count, including a departure
+ * from the site when it was already the character’s starting position. */
+export function visitedDuring(since: readonly Row[], placeKey: string) {
+  return since.some((e) => {
+    if (e.type !== "travelled") return false;
+    const { from, to } = payloadOf(e);
+    return from === placeKey || to === placeKey;
+  });
+}
+
 /** The job, from the campaign and its `mission_started` and `job_moved` rows. */
 export function openJobFrom(full: HeldRun, rows: readonly Row[]): LifeJob | null {
   const run = runOf(full, rows);
@@ -161,11 +171,7 @@ export function openJobFrom(full: HeldRun, rows: readonly Row[]): LifeJob | null
     ...rest,
     ...(last?.seq && { net: { seq: last.seq, trace, stale: !!net && (!trace || net !== last) } }),
     file,
-    ...(since.some((e) => {
-      if (e.type !== "travelled") return false;
-      const { from, to } = payloadOf(e);
-      return from === file.placeKey || to === file.placeKey;
-    }) && { visited: true as const }),
+    ...(visitedDuring(since, file.placeKey) && { visited: true as const }),
     moves: since.flatMap((e) => {
       const move = e.type === LEDGER_EVENTS.jobMoved ? readJobMoved(e.data) : null;
       return move?.missionId === rest.mission.id ? [move] : [];

@@ -323,7 +323,7 @@ export async function startLifeFight(campaignId: string): Promise<void> {
       ? feudPlanFor(await loadLife(campaignId), fight)
       : null;
   // Whoever they brought is as good as they ever were at whatever it is they do.
-  const partner = partnerNow({ story, npcs });
+  const partner = partnerNow({ story, npcs, campaign: full.campaign });
   const theirs = partner && partner.id === fight.mate ? [[partner.id, partner.as] as const] : [];
   // And so is a friend who steps in, once it is more than hands.
   const there = besideNow(fight, standoff, feelingsOf(npcs, day));

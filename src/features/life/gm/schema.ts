@@ -306,6 +306,7 @@ const inAStory = z
   .object({
     title: line,
     goal: line,
+    waiting: line.optional(),
     broker: line,
     brokerId: line,
     pays: line,

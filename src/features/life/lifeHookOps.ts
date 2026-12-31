@@ -153,7 +153,7 @@ function openingFor(bundle: LifeBundle, hook: LifeHook) {
       hinted.push(lead.step.id);
       knows.push(lead.step.hint);
     }
-    return used(storyOpening(campaign.id, story, clock.day, hinted));
+    return used(storyOpening(campaign.id, story, clock.day, hinted, campaign.location_key));
   }
   const told = JOB_TOLD.filter((ask) => hook.terms.learned.includes(ask));
   const file = jobFile(hook.mission);

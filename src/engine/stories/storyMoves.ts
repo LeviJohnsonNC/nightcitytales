@@ -23,6 +23,7 @@ export type StoryMove = {
   /** "calm" is one that never came to blows. */
   fight?: { id: string; ending: "won" | "left" | "lost" | "calm"; goal?: GoalEnd };
   /** Who the player has with them from here on, or that they have been carried home. */
+  meetAt?: string;
   crew?: { id: string; name: string; gone?: true };
   dead?: string[];
   /** Down or run off, and out of this for good. */
@@ -62,6 +63,7 @@ export function readStoryMove(value: unknown): StoryMove | null {
         },
       }),
     };
+  if (typeof v["meetAt"] === "string" && v["meetAt"]) move.meetAt = v["meetAt"];
   const crew = (v["crew"] ?? {}) as Record<string, unknown>;
   if (typeof crew["id"] === "string" && typeof crew["name"] === "string")
     move.crew = {

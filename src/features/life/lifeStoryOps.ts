@@ -96,12 +96,15 @@ async function step(bundle: LifeBundle, on: LifeStory, what: Step) {
 /** The first row there is: the day it was taken, which its last day is counted from. */
 export function storyOpening(
   campaignId: string,
-  { id, days, brings, people }: Pick<Story, "id" | "days" | "brings" | "people">,
+  { id, days, brings, people, spots, offer }: Story,
   day: number,
   /** Where they already know to look. */
   hinted: string[],
+  here: string | null,
 ): CampaignEventInsert {
   const crew = people.find((p) => p.id === brings);
+  const first = crew && spots.find((s) => s.id === offer.spot);
+  const meeting = first && first.placeKey !== here ? first.placeKey : null;
   return {
     campaign_id: campaignId,
     type: LEDGER_EVENTS.storyMoved,
@@ -110,7 +113,7 @@ export function storyOpening(
       missionId: id,
       day,
       ...(hinted.length && { hinted }),
-      ...(crew && { crew: { id: crew.id, name: crew.name } }),
+      ...(meeting ? { meetAt: meeting } : crew && { crew: { id: crew.id, name: crew.name } }),
     }) as unknown as Json,
   };
 }

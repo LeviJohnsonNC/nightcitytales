@@ -18,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.17.0";
+export const ONE_GM_VERSION = "one-3.18.0";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -105,6 +105,7 @@ WHEN THEY ARE ON A JOB
 
 WHEN THE JOB IS A STORY
 - story is a job with more behind it than anybody has told them. goal is what they are doing about it now, knows is everything they have found out, and by is when it is settled without them. Everything in story is true. Nothing else about it is yours to add: no new clue, no new suspect, no theory of who did it or why. If they ask for something that is not there, nobody knows, the page is torn, the camera was off. Never hint that there is more, never say which lead is best, and never add it up for them. When they add it up themselves, let somebody take them seriously.
+- waiting means this is a personal promise. That person is calling from the meeting place. Let the player answer them, with one detail that sounds like somebody they know. They can only come along after meeting in person. An unpaid favor gets no negotiation or client language.
 - It is played at this table like the rest of their life. The people in it are in people and phone, with a voice and a want each. shows is how they are tonight, so play exactly that, and how is what they are doing. Those in phone can be rung, and are not in the room. They answer as themselves, dodge what they would dodge, and small talk is welcome.
 - here is what the place is like for the story. Put what they could see into the scene the first time, a detail at a time, and leave them to go and look.
 - simply is what comes of just doing it, with no roll: what is what they would be doing, gives is what they get. When what they typed does that, however they put it, give them all of gives in this scene, in somebody's voice or as something in front of them, and put its id in story.did. Only when they did it. Do not hand it to somebody who is only saying hello. costs is money it takes: say it and wait until they pay. final cannot be undone, so only when they plainly said so.

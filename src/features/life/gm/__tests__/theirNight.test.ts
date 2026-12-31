@@ -82,7 +82,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
   ...(await original<object>()),
   runWorldTick: vi.fn(async () => {}),
 }));
-const { commitLifeCheck, liveTurn, loadLife, declineHook, settleOpenJob, takeTheJob } =
+const { commitLifeCheck, liveTurn, loadLife, declineHook, settleOpenJob, takeTheJob, goToTheJob } =
   await import("../../lifeOps");
 const { callFriend, friendPage } = await import("../../friendOps");
 const { prepareRipperdocInstall } = await import("@/features/campaign/cyberware");
@@ -212,6 +212,15 @@ async function theNight(
   expect(ask).toBeTruthy();
   turns = [];
   await takeTheJob(offered);
+  const waiting = storyCard(await load())!;
+  if (waiting.meetingAt) {
+    expect(waiting.partner).toBeNull();
+    expect(waiting.places.some((p) => p.placeKey === waiting.meetingAt)).toBe(true);
+    expect(asked.at(-1)!.story?.people.find((p) => p.id === key())?.where).toBe("phone");
+    expect(asked.at(-1)!.story?.partner).toBeUndefined();
+    await goToTheJob({ campaign: db.campaign, clock: (await load()).clock, to: waiting.meetingAt });
+    expect(storyCard(await load())?.partner?.id).toBe(key());
+  }
   const rng = seededRng(n);
   const pick = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!;
   let [fights, taken] = [0, 0];
@@ -289,6 +298,33 @@ beforeEach(() => {
 });
 
 describe("being asked along", () => {
+  it("keeps a remote caller out of the party until the agreed meeting, even across reloads", async () => {
+    await close("Wren Kovalenko");
+    db.campaign.day = DAY + THEIR_NIGHTS.first;
+    await say("I pick up", { offer: "made" });
+    const offered = await load();
+    const destination = offered.hook!.offer.placeKey!;
+    const from = destination === "g6" ? "g5" : "g6";
+    db.campaign.location_key = from;
+    await takeTheJob(await load());
+    const later = await load();
+    expect(storyCard(later)).toMatchObject({ partner: null, meetingAt: destination });
+    expect(asked.at(-1)!.story?.people.find((p) => p.id === key())?.where).toBe("phone");
+    await goToTheJob({ campaign: db.campaign, clock: later.clock, to: destination });
+    expect(storyCard(await load())!.partner?.id).toBe(key());
+    await goToTheJob({ campaign: db.campaign, clock: (await load()).clock, to: from });
+    expect(storyCard(await load())!.partner?.id).toBe(key());
+    // A pre-update save already has the person with them.
+    const opening = db.events.find((e) => e.type === "story_moved")!;
+    const data = (
+      opening.data as { story: { meetAt?: string; crew?: { id: string; name: string } } }
+    ).story;
+    delete data.meetAt;
+    data.crew = { id: key(), name: row().name };
+    db.events = db.events.filter((e) => e.type !== "travelled");
+    expect(storyCard(await load())!.partner?.id).toBe(key());
+  });
+
   it("comes some days after they would bleed for each other, and only from them", async () => {
     await close("Wren Kovalenko");
     expect((await page()).step).toBe("They'd bleed for you");

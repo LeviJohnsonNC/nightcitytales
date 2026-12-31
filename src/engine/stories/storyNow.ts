@@ -29,6 +29,9 @@ export type StoryNow = {
   /** Steps tried today that went wrong, which are shut until tomorrow. */
   shut: ReadonlySet<string>;
   hinted: ReadonlySet<string>;
+  /** A personal invitation can reach them across town. Older jobs already
+   * have the friend beside them and never carry a meeting. */
+  waiting?: { id: string; spot: string; placeKey: string };
   /** What they know, in the order they found it out. */
   notes: { id: string; note: string }[];
   over: StoryEnding | null;
@@ -84,6 +87,11 @@ export function storyNow(story: Story, moves: readonly StoryMove[], today: numbe
     flags,
     day: today - startedOn,
     due: startedOn + story.days.most,
+    ...(story.brings &&
+      moves[0]?.meetAt &&
+      !moves[0]?.crew && {
+        waiting: { id: story.brings, spot: story.offer.spot, placeKey: moves[0].meetAt },
+      }),
     heat: 0,
     shut,
     hinted,
@@ -159,6 +167,7 @@ export const spotsHere = (story: Story, now: StoryNow, { placeKey }: Standing): 
 /** Which spot somebody is at, "with" for beside the player, or null. */
 export function whereIs(person: StoryPerson, now: StoryNow): string | null {
   if (now.flags.has(`${person.id}.out`)) return null;
+  if (now.waiting?.id === person.id) return now.waiting.spot;
   return firstOf(person.where, now)?.spot ?? null;
 }
 export const canRing = (person: StoryPerson, now: StoryNow): boolean =>
@@ -223,6 +232,7 @@ export const sideOf = (side: Case<{ who: string }>[] | undefined, now: StoryNow)
 /** Whether there is still anything to be had at a spot, which is what puts it on the card. */
 export function worthGoing(story: Story, now: StoryNow, spot: StorySpot): boolean {
   if (!spotOpen(spot, now)) return false;
+  if (now.waiting?.spot === spot.id) return true;
   const at = { placeKey: spot.placeKey };
   const theirs = (id: string | undefined) => {
     const person = story.people.find((p) => p.id === id);
