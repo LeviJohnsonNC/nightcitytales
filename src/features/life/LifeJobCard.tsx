@@ -3,7 +3,6 @@
  * Every line is the engine's; what the Game Master has yet to show them is not here. */
 import type { Ready } from "@/engine/homeRoom";
 import { jobCard } from "./lifeJob";
-import { GoThere } from "./GoThere";
 import { JobLabel, JobOver, JobReady, JobShell } from "./JobShell";
 
 export type JobOnScreen = NonNullable<ReturnType<typeof jobCard>>;
@@ -12,7 +11,7 @@ const OVER: Record<
   NonNullable<JobOnScreen["over"]>,
   { says: (j: JobOnScreen) => string; button: string }
 > = {
-  delivered: { says: (j) => `${j.broker} has ${j.the}. That is the job done.`, button: "Get paid" },
+  delivered: { says: (j) => `Delivery confirmed · ${j.pays}eb due`, button: "Get paid" },
   sold: {
     says: (j) => `You sold ${j.the}. ${j.broker} will hear about it.`,
     button: "Close the job",
@@ -29,15 +28,19 @@ export function LifeJobCard({
   job,
   ready,
   busy,
+  holding = false,
   onTravel,
   onClose,
+  onDecide,
 }: {
   /** What they got ready at home and have not used. */
   ready?: Ready | null;
+  holding?: boolean;
   job: JobOnScreen;
   busy: boolean;
   onTravel: (placeKey: string) => void;
   onClose: () => void;
+  onDecide?: (choice: "leave" | "deliver") => void;
 }) {
   if (job.over) {
     const { says, button } = OVER[job.over];
@@ -46,9 +49,27 @@ export function LifeJobCard({
     );
   }
   return (
-    <JobShell title={job.title} pays={job.pays} by={job.by}>
+    <JobShell
+      {...job}
+      busy={busy}
+      holding={holding}
+      onLeave={onDecide && (() => onDecide("leave"))}
+      onTravel={onTravel}
+      action={
+        job.meeting?.here && onDecide ? (
+          <button
+            type="button"
+            className="job-go"
+            disabled={busy}
+            onClick={() => onDecide("deliver")}
+          >
+            Hand {job.the} to {job.broker}
+          </button>
+        ) : undefined
+      }
+      destinations={job.go ? [job.go] : []}
+    >
       <p>{job.goal}</p>
-      {job.go && <GoThere places={[job.go]} busy={busy} onTravel={onTravel} />}
       {ready && <JobReady ready={ready} />}
       {job.told.map((line) => (
         <p key={line} className="text-accent">

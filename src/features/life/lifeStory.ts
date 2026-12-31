@@ -6,6 +6,7 @@
  * says, which is only what they have found out. Pure. */
 import {
   allOf,
+  weekdayFor,
   type CardId,
   DEFAULT_START,
   eventsHere,
@@ -373,16 +374,19 @@ export function storyCard({
         why: [spot.why],
       });
   }
+  const goal = firstOf(story.goal, now)!;
   return {
     title: mission.title,
+    objective: goal.when ? goal.is : story.offer.ask,
+    deadline: days <= 0 ? "Due tonight" : `Due ${weekdayFor(now.due)} night`,
     broker: broker.name,
     pays: payout,
     over: now.over && { title: now.over.title, says: now.over.over },
     by:
       days <= 0
         ? "Tonight is the last night"
-        : `By the end of day ${now.due}, ${days === 1 ? "tomorrow" : `${days} days off`}`,
-    goal: firstOf(story.goal, now)!.is,
+        : `Due ${weekdayFor(now.due)} night · ${days === 1 ? "tomorrow" : `${days} days left`}`,
+    goal: goal.is,
     here: places.get(from)?.why ?? [],
     places: [...places]
       .filter(([key]) => key !== from)

@@ -16,6 +16,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
 import { isStranger } from "@/features/campaign/people";
+import { decideJob } from "./lifeJobOps";
 import { jobCard } from "./lifeJob";
 import { storyCard } from "./lifeStory";
 import { bringAlong } from "./lifeStoryOps";
@@ -214,6 +215,14 @@ export function useLife(campaignId: string) {
     mutationFn: () => {
       if (!bundle) throw new Error("Still loading.");
       return takeTheJob(bundle);
+    },
+    onSettled: invalidate,
+  });
+
+  const decide = useMutation({
+    mutationFn: (choice: "leave" | "deliver") => {
+      if (!bundle) throw new Error("Still loading.");
+      return decideJob(bundle, choice);
     },
     onSettled: invalidate,
   });
@@ -529,6 +538,7 @@ export function useLife(campaignId: string) {
     /** The job they are on, when it is played here. */
     job: bundle ? jobCard({ ...bundle, vehicle: vehicleRule, fighting: !!fight }) : null,
     story: bundle ? storyCard({ ...bundle, vehicle: vehicleRule }) : null,
+    decideJob: decide.mutate,
     closeJob: () => closeJob.mutate(),
     bringAlong: (id: string) => along.mutate(id),
     narration: latestNarration,
@@ -580,6 +590,7 @@ export function useLife(campaignId: string) {
       check.isPending ||
       recoverJob.isPending ||
       accept.isPending ||
+      decide.isPending ||
       closeJob.isPending ||
       along.isPending ||
       decline.isPending ||
@@ -600,6 +611,7 @@ export function useLife(campaignId: string) {
         hangUp.error ??
         recoverJob.error ??
         accept.error ??
+        decide.error ??
         closeJob.error ??
         along.error ??
         decline.error ??

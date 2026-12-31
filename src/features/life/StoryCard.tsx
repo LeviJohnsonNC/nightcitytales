@@ -108,15 +108,18 @@ export function StoryCard({
   story,
   ready,
   busy,
+  holding = false,
   faces,
   cash,
   onAsk,
   onTravel,
   onClose,
+  onDecide,
 }: {
   story: StoryOnScreen;
   /** What they got ready at home and have not used. */
   ready?: Ready | null;
+  holding?: boolean;
   busy: boolean;
   /** Somebody the player knows, as they are pictured everywhere else. */
   faces: (id: string) => string | null | undefined;
@@ -124,6 +127,7 @@ export function StoryCard({
   onAsk: (id: string) => void;
   onTravel: (placeKey: string) => void;
   onClose: () => void;
+  onDecide?: (choice: "leave" | "deliver") => void;
 }) {
   const [all, setAll] = useState(false);
   if (story.over)
@@ -139,48 +143,29 @@ export function StoryCard({
   const { knows, places, here, pointers, people, noticed } = story;
   const shown = all ? knows : knows.slice(0, NEWEST);
   return (
-    <JobShell title={story.title} pays={story.pays} by={story.by}>
-      <p className="font-bold">{story.goal}</p>
+    <JobShell
+      {...story}
+      busy={busy}
+      holding={holding}
+      onLeave={onDecide && (() => onDecide("leave"))}
+      onTravel={onTravel}
+      destinations={places}
+    >
+      {story.goal !== story.objective && places.length !== 1 && (
+        <p className="font-bold">{story.goal}</p>
+      )}
       {here.map((why) => (
         <p key={why} className="border-l-2 border-accent pl-3">
           <JobLabel>You are here</JobLabel>
           <span className="block">{why}</span>
         </p>
       ))}
-      {places.length > 0 && (
-        <div>
-          <JobLabel>Where to look</JobLabel>
-          <ul className="mt-1 divide-y divide-border/50">
-            {places.map((place) => (
-              <li
-                key={place.placeKey}
-                className="flex items-center justify-between gap-3 py-2 first:pt-1"
-              >
-                <span className="min-w-0">
-                  <span className="block font-bold">{place.name}</span>
-                  <span className="block text-muted-foreground">{place.detail}</span>
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="shrink-0"
-                  disabled={busy}
-                  aria-label={`Go to ${place.name}, ${place.minutes} minutes`}
-                  onClick={() => onTravel(place.placeKey)}
-                >
-                  Go · {place.minutes} min
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       {pointers.map((hint) => (
         <p key={hint} className="text-accent">
           {hint}
         </p>
       ))}
-      <Along {...{ story, faces, cash, busy, onAsk }} />
+      <Along {...{ story, faces, cash, busy: busy || holding, onAsk }} />
       {ready && <JobReady ready={ready} />}
       {knows.length > 0 && (
         <div>

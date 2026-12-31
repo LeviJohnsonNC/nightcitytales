@@ -75,3 +75,26 @@ export function lifeExchange(
   const recent = history.slice(-4);
   return { player, earlier: recent };
 }
+
+/** A button saves the opening before the reply. A typed yes can save the
+ * reply just before the opening. Neither puts a fixer in the room. */
+export function atAgreement(events: readonly ExchangeEvent[], reply: string | undefined) {
+  const started = events.map((e) => e.type).lastIndexOf("mission_started");
+  if (started < 0) return false;
+  const since = events.slice(started + 1);
+  if (
+    since.some((e) =>
+      [
+        "travelled",
+        "day_began",
+        "encounter_started",
+        "player_input",
+        "check_prompt",
+        "mission_completed",
+      ].includes(e.type),
+    )
+  )
+    return false;
+  const reactions = since.filter((e) => e.type === "life_narration");
+  return !reactions.length || (reactions.length === 1 && reactions[0]?.id === reply);
+}

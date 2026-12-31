@@ -213,3 +213,23 @@ export function choosesEnding(input: string, what: string, names: string[], who?
     (/\b(?:broadcast|publish|go live)\b/i.test(s) && /\b(?:air|names|camera)\b/i.test(what))
   );
 }
+
+/** Only an entire unambiguous reply gets the same treatment as tapping
+ * Accept. Named stops, other errands and questions belong to the narrator. */
+export function simpleAgreement(input: string): "stay" | "go" | undefined {
+  const s = plain(input);
+  if (!acceptsWork(s)) return;
+  const rest = s.replace(
+    /^(?:(?:yes|yeah|yep|sure|ok(?:ay)?|fine|all ?right)[,.! ]+)?(?:i'?m in|count me in|take the job|i(?:'ll)? (?:take|accept) (?:it|the (?:offer|job))|i accept|yes|yeah|yep|deal)\b[.,! ]*/i,
+    "",
+  );
+  if (!rest) return "stay";
+  if (
+    rest !== s &&
+    /^(?:and |then )?(?:i(?:'ll|'m)? )?(?:(?:go|head(?:ing)?|get) (?:there|over|over there)|on my way)(?: now| right away)?[!. ]*$/i.test(
+      rest,
+    )
+  )
+    return "go";
+  return undefined;
+}

@@ -1,0 +1,102 @@
+// Playwright substitutes only the network boundaries. Reloads read the saved
+// ledger. A scripted narrator makes controls and distances reproducible.
+import { fakeBackend, freshDb, type Db } from "@/features/life/__tests__/lifeTurnHarness";
+import type { GmAnswer, GmAsk } from "@/features/life/gm/schema";
+
+const stored = sessionStorage.getItem("jobs-campaign");
+// A Vite hot update can add a timestamp to one import. All instances
+// share this tab's campaign, even after changes to the fixture itself.
+export const db: Db =
+  (window as unknown as { jobsDb?: Db }).jobsDb ??
+  (stored ? JSON.parse(stored) : freshDb({ location: "u2", day: 1, eurobucks: 700 }));
+db.character.finance!.home_place_key = "u2";
+export const api = fakeBackend(() => db);
+window.addEventListener("pagehide", () =>
+  sessionStorage.setItem("jobs-campaign", JSON.stringify(db)),
+);
+Object.assign(window, { jobsDb: db });
+
+export const lifeTurnFn = async () => ({
+  situation: { title: "Evening", description: "" },
+  actions: [],
+  timeSpent: 0,
+  resolution: "",
+  proposedActions: [],
+  observations: [],
+  deltas: [],
+  question: null,
+  newSituation: null,
+});
+
+export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer> => {
+  const { job, player, rolled } = data;
+  const trying = /duck past/i.test(player) && job?.here && !rolled;
+  const reach = job?.here && /pick up/i.test(player);
+  const deliver = job?.inHand && /hand (it|the)/i.test(player);
+  const agreed = /I'm in|take the job/i.test(player);
+  return {
+    scene: rolled
+      ? rolled.worked
+        ? "The door clicks shut behind you. Your footsteps are the only sound in the corridor."
+        : "The guard turns. You can see your reflection in her glasses."
+      : trying
+        ? "The desk clerk looks down at her screen. One of the guards is still watching the door."
+        : reach
+          ? "The weight shifts as you lift the crate. Something rattles inside."
+          : deliver
+            ? "Your contact takes the crate, thumb already on the latch."
+            : job?.meeting?.here
+              ? "Two fingers lift from a corner booth. Your contact has kept you a seat."
+              : job?.here
+                ? "Behind the desk a woman taps the same spot on her monitor twice.\n\n“Got a name for me?”"
+                : job
+                  ? "Your Agent buzzes. A pin lands on the map.\n\n“Keep the seal on it, all right?”"
+                  : data.location === "u2"
+                    ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
+                    : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.",
+    after: player,
+    minutes: 0,
+    costs: [],
+    call: "",
+    does: [],
+    hands: [],
+    faces: [],
+    check: trying
+      ? {
+          skillId: "athletics",
+          dv: 13,
+          stakes: {
+            win: "Get through the entrance before the guard turns.",
+            lose: "The guard gets a good look at you.",
+            item: "",
+            cash: "none",
+            bet: 0,
+            past: ["way", "eyes"],
+          },
+        }
+      : null,
+    offer: agreed ? "yes" : "none",
+    job:
+      reach || deliver
+        ? {
+            past: reach ? ["hold"] : [],
+            thing: reach ? "taken" : "handed_over",
+            fixed: false,
+            heard: false,
+            quits: null,
+          }
+        : null,
+    story: null,
+    unsaid: false,
+    notes: { where: data.place.name },
+    met: [],
+    noticed: [],
+    people: { remember: [], warmer: [], settled: [], numbers: [] },
+    provenance: {
+      narrator: "life",
+      promptVersion: "jobs-fixture",
+      model: "fixture",
+      servedModel: "fixture",
+    },
+  };
+};

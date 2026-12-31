@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { GmStakes } from "@/engine/ledger";
 import { HoloDie, type DieTone } from "@/features/dice/HoloDie";
 import { lifeCheckVerdict } from "./lifeCheckView";
 import { LuckStepper } from "@/features/play/LuckStepper";
@@ -75,6 +76,8 @@ type Reveal =
 
 export function LifeCheckCard({
   pending,
+  job = false,
+  stakes,
   focusHeading = false,
   busy,
   luckRemaining,
@@ -85,6 +88,8 @@ export function LifeCheckCard({
   onBack,
 }: {
   pending: PendingCheck;
+  job?: boolean;
+  stakes?: GmStakes | null;
   focusHeading?: boolean;
   busy: boolean;
   luckRemaining: number;
@@ -113,6 +118,12 @@ export function LifeCheckCard({
   const start = () => {
     if (busy || rolling || locked.current) return;
     locked.current = true;
+    // A throw commits both sides immediately. Reloading during a reveal
+    // must never offer a second throw or a different Luck spend.
+    if (job) {
+      onLanded(roll(luck), document.activeElement === button.current);
+      return;
+    }
     if (opponentReady) setReveal({ ...reveal, stage: "opponent" });
     else if (!reveal) setReveal({ stage: "actor", roll: roll(luck) });
   };
@@ -132,14 +143,38 @@ export function LifeCheckCard({
       <header className="life-check-heading">
         <h2 ref={heading} tabIndex={-1}>
           {pending.skillName} check
+          {job && (
+            <span className="job-difficulty">
+              {signed(preview?.base ?? pending.base)} ·{" "}
+              {opposition
+                ? `${opposition.npcName} ${signed(preview?.against ?? opposition.base)}`
+                : `DV ${pending.dv}`}
+            </span>
+          )}
         </h2>
-        {pending.intent && <p className="life-check-intent">{pending.intent}</p>}
-        <p className="life-check-spec">
-          {signed(preview?.base ?? pending.base)} ·{" "}
-          {opposition
-            ? `${opposition.npcName} ${signed(preview?.against ?? opposition.base)}`
-            : `DV ${pending.dv}`}
-        </p>
+        {!job && pending.intent && <p className="life-check-intent">{pending.intent}</p>}
+        {!job && (
+          <p className="life-check-spec">
+            {signed(preview?.base ?? pending.base)} ·{" "}
+            {opposition
+              ? `${opposition.npcName} ${signed(preview?.against ?? opposition.base)}`
+              : `DV ${pending.dv}`}
+          </p>
+        )}
+        {job && stakes && (stakes.win || stakes.lose) && (
+          <div className="job-stakes">
+            {stakes.win && (
+              <p>
+                <strong>Success</strong> {stakes.win}
+              </p>
+            )}
+            {stakes.lose && (
+              <p>
+                <strong>Risk</strong> {stakes.lose}
+              </p>
+            )}
+          </div>
+        )}
         {!!preview?.helps.length && (
           <p className="life-check-helps">
             On your side: {preview.helps.map((e) => `${e.label} ${signed(e.value)}`).join(", ")}.
@@ -154,7 +189,7 @@ export function LifeCheckCard({
             {pending.reads.costsTrust && "They will be more guarded, win or lose."}
           </p>
         )}
-        {opposition && (
+        {opposition && !job && (
           <p className="life-check-note">Roll yours first, then theirs. Ties go to the defender.</p>
         )}
       </header>
@@ -170,7 +205,7 @@ export function LifeCheckCard({
             <p className="life-check-odds">
               {preview.percent}% chance
               {extra && extra.percent > preview.percent && (
-                <small> With 1 more Luck: {extra.percent}%</small>
+                <small> · With 1 more Luck {extra.percent}%</small>
               )}
             </p>
           )}
@@ -221,6 +256,8 @@ export function LifeCheckCard({
         </button>
       )}
       <Details>
+        {job && pending.intent && <p>{pending.intent}</p>}
+        {job && opposition && <p>Ties go to the defender.</p>}
         <Terms
           name={opposition ? "Your modifiers" : undefined}
           entries={[
@@ -254,6 +291,8 @@ export function LifeCheckResult({
   status,
   recovery,
   summaryRef,
+  compact = false,
+  live = false,
 }: {
   roll: CheckRoll;
   skillName: string;
@@ -261,11 +300,61 @@ export function LifeCheckResult({
   status: string | null;
   recovery: ReactNode;
   summaryRef: React.Ref<HTMLDivElement>;
+  compact?: boolean;
+  live?: boolean;
 }) {
   const actor = roll.kind === "opposed" ? roll.result.actor : roll.result;
   const rival = roll.kind === "opposed" ? roll.result.opponent : null;
   const opponentName = roll.kind === "opposed" ? roll.result.opponentSide.name : null;
   const target = rival ? rival.total : actor.dv;
+  const details = (
+    <>
+      {rival && <h3>You</h3>}
+      <Terms
+        entries={[{ label: "d10", value: actor.rolls[0] ?? 0, raw: true }, ...actor.modifiers]}
+      />
+      {rival && (
+        <>
+          <h3>{opponentName}</h3>
+          <Terms
+            entries={[{ label: "d10", value: rival.rolls[0] ?? 0, raw: true }, ...rival.modifiers]}
+          />
+        </>
+      )}
+    </>
+  );
+  if (compact)
+    return (
+      <section className="job-result" aria-label={`${skillName} check result`}>
+        <div tabIndex={-1} ref={summaryRef}>
+          <details>
+            <summary>
+              <span aria-hidden inert>
+                <HoloDie
+                  sides={10}
+                  size={36}
+                  value={actor.rolls[0] ?? null}
+                  {...(live ? { autoRoll: "mount" as const, delay: 0 } : {})}
+                />
+              </span>
+              <span>
+                {skillName} <strong>{actor.total}</strong> vs{" "}
+                {rival ? `${opponentName} ${target}` : `DV ${target}`}
+              </span>
+              <strong data-success={roll.result.success}>{lifeCheckVerdict(roll)}</strong>
+            </summary>
+            <div className="job-result-detail">
+              <Die side={actor} />
+              {rival && <Die side={rival} />}
+            </div>
+            {details}
+            {outcome}
+          </details>
+        </div>
+        {status && <p role="status">{status}</p>}
+        {recovery}
+      </section>
+    );
   return (
     <section className="life-check life-check-result" aria-label={`${skillName} check result`}>
       <div className="life-check-impact" tabIndex={-1} ref={summaryRef}>
@@ -290,23 +379,7 @@ export function LifeCheckResult({
       {!!status && <p className="life-check-status">{status}</p>}
       {outcome}
       {recovery}
-      <Details>
-        {rival && <h3>You</h3>}
-        <Terms
-          entries={[{ label: "d10", value: actor.rolls[0] ?? 0, raw: true }, ...actor.modifiers]}
-        />
-        {rival && (
-          <>
-            <h3>{opponentName}</h3>
-            <Terms
-              entries={[
-                { label: "d10", value: rival.rolls[0] ?? 0, raw: true },
-                ...rival.modifiers,
-              ]}
-            />
-          </>
-        )}
-      </Details>
+      <Details>{details}</Details>
     </section>
   );
 }

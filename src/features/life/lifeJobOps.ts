@@ -25,10 +25,17 @@ import { settleMission } from "@/features/play/playSettleOps";
 import { appendCampaignEvent, type CampaignEventInsert, type Json } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import type { GmAnswer } from "./gm/schema";
-import { onTheJob, type LifeJob } from "./lifeJob";
+import { jobMeeting, onTheJob, type LifeJob } from "./lifeJob";
+import { commitJobAction } from "./jobAction";
 import type { LifeStory } from "./lifeStory";
 import { WIPED, WIPED_SAYS, wipes } from "./wiped";
-import { fightOnStory, readUpOnStory, settleStory, planStoryRoll } from "./lifeStoryOps";
+import {
+  fightOnStory,
+  readUpOnStory,
+  settleStory,
+  planStoryRoll,
+  planStoryScene,
+} from "./lifeStoryOps";
 
 type Step = Omit<JobMove, "missionId" | "day">;
 const listed = (parts: readonly JobPart[]) =>
@@ -157,6 +164,12 @@ export function planJobScene(bundle: LifeBundle, did: NonNullable<GmAnswer["job"
   const { job } = bundle;
   if (!job || !onTheJob(bundle)) return;
   const { past, heard, thing, fixed, quits } = did;
+  if (
+    thing === "handed_over" &&
+    (!onTheJob(bundle)!.now.inHand ||
+      bundle.campaign.location_key !== jobMeeting(job.file.placeKey).key)
+  )
+    throw new Error("Bring the pickup to the agreed meeting first.");
   const ended: JobEnding | undefined = quits
     ? quits
     : thing === "handed_over"
@@ -246,4 +259,47 @@ export async function settleOpenJob(campaignId: string): Promise<void> {
     delivered,
     jobClosing(job.file, over, job.broker.name),
   );
+}
+
+/** A named handoff or confirmed withdrawal has no interpretation left to
+ * buy. Check the very same location and state as a typed decision. */
+export async function decideJob(bundle: LifeBundle, choice: "leave" | "deliver") {
+  const { job, story, campaign } = bundle;
+  const run = job ?? story;
+  if (!run) throw new Error("This job is no longer open.");
+  const leaving = choice === "leave";
+  const plan = job
+    ? planJobScene(bundle, {
+        thing: leaving ? "none" : "handed_over",
+        quits: leaving ? "quit" : null,
+        past: [],
+        fixed: false,
+        heard: false,
+      })
+    : leaving
+      ? planStoryScene(bundle, { did: [], met: [], quits: true, costs: 0 })
+      : undefined;
+  if (!plan) throw new Error("The job has changed. Check the file.");
+  // The identity is tied to this run's last move. A new campaign or repeat
+  // of this same job can't accidentally inherit an old delivery.
+  const who = run.broker.name;
+  await commitJobAction(bundle, {
+    kind: "scene",
+    request: `${choice}-${run.seq}`,
+    move: plan.move,
+    scene: {
+      campaign_id: campaign.id,
+      type: "life_narration",
+      summary: leaving
+        ? `You let ${who} know you’re out.`
+        : `${who} takes ${job!.file.the} from you and checks it over. “We’re good.”`,
+      data: {
+        at: campaign.location_key,
+        day: campaign.day,
+        title: "",
+        actions: [],
+        decision: choice,
+      },
+    },
+  });
 }

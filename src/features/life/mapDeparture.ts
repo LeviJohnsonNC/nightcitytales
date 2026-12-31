@@ -4,7 +4,7 @@ import { travelTo } from "@/features/atlas/travel";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import { getCampaign, listCampaignEvents } from "@/lib/backend";
 import type { LifeBundle } from "./lifeBundleOps";
-import { onTheJob } from "./lifeJob";
+import { onTheJob, jobMeeting } from "./lifeJob";
 import { goToTheJob } from "./lifeOps";
 import { leadsTo } from "./lifeStory";
 
@@ -20,7 +20,9 @@ export async function departInLife(
   const before = bundle.campaign;
   const [live, latest] = await Promise.all([
     getCampaign(before.id),
-    typeof choice === "string" ? undefined : listCampaignEvents(before.id, 1),
+    typeof choice === "string" && !bundle.job && !bundle.story
+      ? undefined
+      : listCampaignEvents(before.id, 1),
   ]);
   if (!live) throw new Error("Campaign unavailable. Try again.");
   const { campaign } = live;
@@ -35,6 +37,9 @@ export async function departInLife(
     (latest &&
       (latest.at(-1)?.id !== bundle.events.at(-1)?.id ||
         campaign.phase !== before.phase ||
+        campaign.location_key !== before.location_key ||
+        campaign.day !== before.day ||
+        campaign.minute !== before.minute ||
         campaign.status !== before.status ||
         campaign.current_mission_id !== before.current_mission_id))
   ) {
@@ -45,6 +50,13 @@ export async function departInLife(
   if (job && !job.here && !job.now.inHand && trip.to === bundle.job?.file.placeKey) {
     return goToTheJob(trip);
   }
+  if (
+    job?.now.inHand &&
+    bundle.job &&
+    trip.to === jobMeeting(bundle.job.file.placeKey).key &&
+    trip.to !== campaign.location_key
+  )
+    return goToTheJob(trip);
   if (leadsTo({ story: bundle.story, campaign }, trip.to)) return goToTheJob(trip);
   await travelTo(trip);
 }

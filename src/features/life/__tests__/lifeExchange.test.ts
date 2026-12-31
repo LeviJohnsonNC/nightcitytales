@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { lifeExchange, playerWords } from "../lifeExchange";
+import { atAgreement, lifeExchange, playerWords } from "../lifeExchange";
 
 function row(seq: number, type: string, summary = type) {
   return { id: String(seq), seq, type, summary, data: null };
 }
 
 describe("visible Life exchange", () => {
+  it("keeps the caller for just the reply on either side of acceptance", () => {
+    const first = [row(1, "mission_started"), row(2, "job_moved"), row(3, "life_narration")];
+    expect(atAgreement(first, "3")).toBe(true);
+    expect(atAgreement([row(0, "life_narration"), row(1, "mission_started")], "0")).toBe(true);
+    for (const boundary of [
+      "travelled",
+      "day_began",
+      "encounter_started",
+      "player_input",
+      "check_prompt",
+      "mission_completed",
+      "life_narration",
+    ])
+      expect(atAgreement([...first, row(4, boundary)], "3")).toBe(false);
+  });
   it("removes the exact card instruction while retaining the player's own text", () => {
     expect(
       playerWords(

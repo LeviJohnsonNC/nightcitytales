@@ -21,6 +21,7 @@ import {
   readNetAction,
   readJobMoved,
   travelMinutes,
+  weekdayFor,
   type JobFile,
   type JobMove,
   type JobNow,
@@ -253,6 +254,16 @@ export function jobCard({
   const days = now.due - campaign.day;
   return {
     title: mission.title,
+    objective: now.inHand
+      ? meeting?.key === campaign.location_key
+        ? `You have ${file.the}`
+        : `Deliver ${file.the} to ${broker.name}`
+      : `Pick up ${file.item}`,
+    deadline: now.inHand
+      ? null
+      : days <= 0
+        ? "Pickup tonight"
+        : `Pickup by ${weekdayFor(now.due)} night`,
     the: file.the,
     broker: broker.name,
     pays: payout,
@@ -268,7 +279,7 @@ export function jobCard({
       ? null
       : days <= 0
         ? "Pick up by tonight"
-        : `Pick up by the end of day ${now.due}, ${days === 1 ? "tomorrow" : `${days} days off`}`,
+        : `Pickup by ${weekdayFor(now.due)} night · ${days === 1 ? "tomorrow" : `${days} days left`}`,
     goal: now.inHand
       ? meeting
         ? `You have ${file.the}. Meet ${broker.name} at ${meeting.name}.`

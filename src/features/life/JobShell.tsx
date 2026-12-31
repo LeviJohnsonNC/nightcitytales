@@ -1,9 +1,9 @@
-/** What every job's card in Life's main column has: its title and fee, a deadline, a way to
- * fold it up, and one line with a button once it is over. */
-import { useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+/** Keep the present decision in the scene. All other earned details stay
+ * in a native modal, in the same document, with the scene still in place. */
+import { useRef, type ReactNode } from "react";
+import { FolderOpen, Navigation, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import type { GoPlace } from "./GoThere";
 import type { Ready } from "@/engine/homeRoom";
 import { readyDoes } from "@/features/home/homeWords";
 
@@ -27,17 +27,14 @@ export function JobOver({
   onClose: () => void;
 }) {
   return (
-    <section
-      aria-labelledby="life-job"
-      className="flex flex-wrap items-center justify-between gap-3 border border-neon-pink bg-neon-pink/5 p-4"
-    >
+    <section aria-labelledby="life-job" className="job-strip job-over">
       <div>
         <h3 id="life-job" className="text-base font-bold">
           {title}
         </h3>
         <p className="text-sm">{says}</p>
       </div>
-      <Button size="sm" disabled={busy} onClick={onClose}>
+      <Button size="sm" className="min-h-11" disabled={busy} onClick={onClose}>
         {button}
       </Button>
     </section>
@@ -54,47 +51,145 @@ export const JobReady = ({ ready }: { ready: Ready }) => (
   </p>
 );
 
-export function JobShell({
-  title,
-  pays,
-  by,
-  children,
-}: {
+type FileProps = {
   title: string;
+  objective: string;
+  broker: string;
   pays: number;
   by: string | null;
+  deadline: string | null;
   children: ReactNode;
-}) {
-  const [open, setOpen] = useState(true);
+  busy: boolean;
+  /** Hide shortcuts while another decision is outstanding. */
+  holding?: boolean;
+  destinations: GoPlace[];
+  onTravel: (key: string) => void;
+  action?: ReactNode;
+  onLeave?: (() => void) | undefined;
+};
+
+export function JobShell({
+  title,
+  objective,
+  broker,
+  pays,
+  by,
+  deadline,
+  busy,
+  holding,
+  destinations,
+  onTravel,
+  action,
+  children,
+  onLeave,
+}: FileProps) {
+  const file = useRef<HTMLDialogElement>(null);
+  const showing = pays ? "Job file" : "Promise";
+  const go = destinations.length === 1 ? destinations[0] : null;
+  const openFile = () => {
+    if (!file.current) return;
+    file.current.showModal();
+    file.current.scrollTop = 0;
+  };
   return (
-    <section aria-labelledby="life-job" className="border border-neon-pink/60 bg-neon-pink/5">
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger asChild>
-          <button
-            type="button"
-            className="flex w-full items-start justify-between gap-3 p-4 text-left"
-            aria-label={`${title}: the job you are on`}
-          >
-            <span className="min-w-0 flex-1">
-              <JobLabel>The job</JobLabel>
-              <span className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span id="life-job" className="text-base font-bold">
-                  {title}
-                </span>
-                {pays > 0 && (
-                  <span className="num font-mono text-sm font-bold text-neon-pink">{pays}eb</span>
-                )}
-                {by && <span className="text-xs text-amber-400">{by}</span>}
-              </span>
-            </span>
-            <ChevronDown
-              aria-hidden
-              className={`mt-0.5 h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-            />
+    <section className="job-strip" aria-labelledby="life-job">
+      <div className="job-heading">
+        <div>
+          <h3 id="life-job">{objective}</h3>
+          <p className="job-terms">
+            <span>{pays ? pays + "eb" : broker}</span>
+            {deadline && <span>{deadline}</span>}
+          </p>
+        </div>
+        <button type="button" className="job-file-button" aria-haspopup="dialog" onClick={openFile}>
+          <FolderOpen size={17} aria-hidden /> {showing}
+        </button>
+      </div>
+      {!holding &&
+        (action ??
+          (go ? (
+            <button
+              type="button"
+              className="job-go"
+              disabled={busy}
+              onClick={() => onTravel(go.placeKey)}
+            >
+              <Navigation aria-hidden size={17} />
+              <span>Go to {go.name}</span>
+              <span>{go.minutes} min</span>
+            </button>
+          ) : destinations.length > 1 ? (
+            <button type="button" className="job-go" aria-haspopup="dialog" onClick={openFile}>
+              <Navigation aria-hidden size={17} /> <span>Choose a destination</span>
+              <span>{destinations.length} places</span>
+            </button>
+          ) : null))}
+      <dialog ref={file} className="job-file" aria-labelledby="job-file-title">
+        <header>
+          <div>
+            <JobLabel>{showing}</JobLabel>
+            <h2 id="job-file-title">{title}</h2>
+          </div>
+          <button type="button" aria-label="Close file" onClick={() => file.current?.close()}>
+            <X size={21} aria-hidden />
           </button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="space-y-3 px-4 pb-4 text-sm">{children}</CollapsibleContent>
-      </Collapsible>
+        </header>
+        <div className="job-pages">
+          <div>
+            <p className="job-terms">
+              <strong>{broker}</strong>
+              {pays > 0 && <span>{pays}eb</span>}
+            </p>
+            {by && <p>{by}</p>}
+          </div>
+          {destinations.length > 0 && (
+            <ul className="job-routes" aria-label="Destinations">
+              {destinations.map((place) => (
+                <li key={place.placeKey}>
+                  <button
+                    type="button"
+                    disabled={busy || holding}
+                    aria-label={`Go to ${place.name}, ${place.minutes} minutes`}
+                    onClick={() => {
+                      file.current?.close();
+                      onTravel(place.placeKey);
+                    }}
+                  >
+                    <span>
+                      <strong>{place.name}</strong>
+                      {place.detail && <span>{place.detail}</span>}
+                    </span>
+                    <span>Go · {place.minutes} min</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {children}
+          {onLeave && !holding && (
+            <details className="job-leave">
+              <summary>{pays ? "Walk away from the job" : "Break your promise"}</summary>
+              <p>
+                {pays
+                  ? `You’ll give up the fee. ${broker} will know you walked away.`
+                  : `${broker} will have to go on without you.`}{" "}
+                You can’t undo this.
+              </p>
+              <button
+                type="button"
+                className="job-go"
+                disabled={busy}
+                onClick={() => {
+                  file.current?.close();
+                  onLeave();
+                }}
+              >
+                Confirm and walk away
+              </button>
+            </details>
+          )}
+        </div>
+      </dialog>
     </section>
   );
 }

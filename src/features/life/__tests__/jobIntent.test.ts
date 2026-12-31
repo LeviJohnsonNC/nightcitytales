@@ -1,7 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { acceptsWork, declinesWork, leavesWork, transfersCargo, choosesEnding } from "../jobIntent";
+import {
+  simpleAgreement,
+  acceptsWork,
+  declinesWork,
+  leavesWork,
+  transfersCargo,
+  choosesEnding,
+} from "../jobIntent";
 
 describe("the player makes the decision", () => {
+  it.each([
+    "Yes, and I head over",
+    "I’m in. On my way",
+    "Yes, I go there now!",
+    "I accept and head there",
+  ])("takes a single trip for %s", (words) => expect(simpleAgreement(words)).toBe("go"));
+  it.each([
+    "Yes, but I go home",
+    "Yes, could we meet?",
+    "I'm in the car",
+    "Yes, and I head over to my apartment",
+    "No",
+    "I'll take a shift",
+    "Yes if I have time",
+  ])("leaves %s for the normal scene", (words) => expect(simpleAgreement(words)).toBeUndefined());
+  it.each(["Yes", "I'm in.", "I take the job", "Yeah, I'm in"])(
+    "stays at the phone for %s",
+    (words) => expect(simpleAgreement(words)).toBe("stay"),
+  );
   const cargo = { after: "a case of film", the: "the case", broker: "Dana Li" };
   it.each([
     "I don't accept",

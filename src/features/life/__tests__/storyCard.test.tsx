@@ -37,7 +37,7 @@ describe("a story on screen", () => {
   it("starts with one place to go and nobody they have not met", () => {
     const html = shown(run());
     expect(html).toContain("1000eb");
-    expect(html).toContain("5 days off");
+    expect(html).toContain("5 days left");
     expect(html.match(/Go · /g)).toHaveLength(1);
     expect(html).not.toContain("Who you have met");
     for (const { is } of story.people) expect(html).not.toContain(is);

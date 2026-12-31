@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { generateJob, jobFile, openTheJob, startMission, type JobMove } from "@/engine";
 import { LifeJobCard } from "../LifeJobCard";
-import { jobCard, type LifeJob } from "../lifeJob";
+import { jobMeeting, jobCard, type LifeJob } from "../lifeJob";
 
 const mission = Array.from({ length: 200 }, (_, i) => generateJob(i + 1)).find(jobFile)!;
 const file = jobFile(mission)!;
@@ -33,7 +33,7 @@ describe("the job on screen", () => {
     const html = shown(job(), "g6");
     expect(html).toContain("600eb");
     expect(html).toContain(`Bring ${file.item} to Ada`);
-    expect(html).toContain("4 days off");
+    expect(html).toContain("4 days left");
     expect(html).not.toContain("In your way");
   });
 
@@ -49,7 +49,12 @@ describe("the job on screen", () => {
   it("is the way to the money, or to the end of it, once it is over", () => {
     const taken = { past: ["way", "eyes", "hold"] as const, taken: true as const };
     const got = job([{ ...taken, past: [...taken.past] }]);
-    expect(shown(got, "g6")).toContain(`You have ${file.the}. Get it to Ada.`);
+    const place = jobMeeting(file.placeKey);
+    const html = shown(got, "g6");
+    expect(html).toContain(`Deliver ${file.the} to Ada`);
+    expect(html).toContain(`Meet Ada at ${place.name}.`);
+    expect(place.key).not.toBe(file.placeKey);
+    expect(html).not.toContain("Pick up by");
     const done = {
       ...got,
       moves: [...got.moves, { missionId: mission.id, day, ended: "delivered" as const }],

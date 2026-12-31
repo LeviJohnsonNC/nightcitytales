@@ -78,6 +78,10 @@ import { type LifeBundle, type TurnOptions, loadLife, onLiveState } from "./life
 import { buildContext } from "./lifeContextOps";
 import { applyResponse } from "./lifeApplyOps";
 import { takeLocalTurn, saveIncomeRoll } from "./lifeIncomeOps";
+import { simpleAgreement } from "./jobIntent";
+import { jobCard } from "./lifeJob";
+import { storyCard } from "./lifeStory";
+import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import { noPay, shiftCommand, workHere } from "./localWork";
 import { consultOracles } from "./lifeOracleOps";
 import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
@@ -130,6 +134,19 @@ export async function liveTurn(
       data: (requestId ? { requestId } : {}) as Json,
     });
     requestId ??= playerInput.id;
+  }
+  if (
+    input.trim() &&
+    bundle.hook &&
+    !turn.options &&
+    !turn.fixedResult &&
+    !turn.continuation &&
+    !turn.resolved &&
+    !turn.spend &&
+    !currentAgentCall(bundle.events)
+  ) {
+    const decision = simpleAgreement(input);
+    if (decision) return takeTheJob(bundle, decision === "go");
   }
   const oracle = turn.fixedResult
     ? undefined
@@ -400,17 +417,35 @@ async function answerOffer(
 
 /** Take the offer from its own button. A job Life's own Game Master runs starts with the
  * broker saying what it is; any other one opens on its own first scene. */
-export async function takeTheJob(bundle: LifeBundle): Promise<void> {
+export async function takeTheJob(bundle: LifeBundle, depart = false): Promise<void> {
   const { hook } = bundle;
   await acceptHook(bundle);
   if (!hook || !isOpenJob(hook.mission)) return;
   const { brokerName } = hook.offer;
+  const accepted = await loadLife(bundle.campaign.id);
+  if (depart) {
+    const mode = liveVehicleRule(accepted.campaign, accepted.character);
+    const job = jobCard({ ...accepted, vehicle: mode });
+    const story = storyCard({ ...accepted, vehicle: mode });
+    const stop =
+      job?.go ??
+      (story && !story.here.length && story.places.length === 1 ? story.places[0] : undefined);
+    if (stop)
+      return goToTheJob(
+        {
+          campaign: accepted.campaign,
+          clock: accepted.clock,
+          to: stop.placeKey,
+          minutes: stop.minutes,
+          ...(mode && { mode }),
+        },
+        true,
+      );
+  }
   try {
-    await liveTurn({ ...(await loadLife(bundle.campaign.id)), inScene: true }, "", {
-      minutes: TIME_COSTS.quick,
-      resolved: hook.mission.story
-        ? `The player has just said yes to ${brokerName}. The job is theirs. ${brokerName} tells them what little there is to go on: what is wanted, where to start, by when, and what it pays. How they go about it is up to them.`
-        : `The player has just said yes to ${brokerName}. The job is theirs. ${brokerName} tells them what they need: what to bring back, where it is, by when, and that it comes to ${brokerName}. How they do it is up to them.`,
+    await liveTurn({ ...accepted, inScene: true }, "", {
+      minutes: 0,
+      resolved: `The player has just said yes to ${brokerName}. The agreement is saved. Give one short reaction in their voice and one concrete opening the player already knows about. No briefing, repeated terms, new deal, travel or assumed next move. Keep them where they are.`,
       fixedResult: true,
     });
   } catch {
@@ -421,14 +456,18 @@ export async function takeTheJob(bundle: LifeBundle): Promise<void> {
 
 /** A trip to where the job is, by a button. Pressing it says so, and walking up to the
  * place is a scene: the Game Master writes it, which no other trip by a button gets. */
-export async function goToTheJob(trip: Parameters<typeof travelTo>[0]): Promise<void> {
+export async function goToTheJob(
+  trip: Parameters<typeof travelTo>[0],
+  alreadySaid = false,
+): Promise<void> {
   const { id, location_key: from } = trip.campaign;
-  await appendCampaignEvent({
-    campaign_id: id,
-    type: "player_input",
-    summary: `Go to ${describePosition(trip.to)}`,
-    data: {} as Json,
-  });
+  if (!alreadySaid)
+    await appendCampaignEvent({
+      campaign_id: id,
+      type: "player_input",
+      summary: `Go to ${describePosition(trip.to)}`,
+      data: {} as Json,
+    });
   const { minutes } = await travelTo(trip);
   const bundle = await loadLife(id);
   const line = `From ${describePosition(from ?? DEFAULT_START)} to ${describePosition(trip.to)}, ${minutes} minutes.`;

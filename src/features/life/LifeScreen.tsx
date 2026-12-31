@@ -1,13 +1,15 @@
 import { homeTurf } from "@/features/campaign/you";
 import { givenIn } from "@/engine/homeRoom";
 import { LucyOffer, OfferDecisions } from "./LucyOffer";
+import "./job.css";
+import { DoorArt } from "@/features/opening/DoorArt";
 import { FirstReply } from "./FirstReply";
 import { firstMoment } from "./lifeModel";
 import { atArrival, sceneBeforeTrip } from "./lifeArrival";
 import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
 import { LifeStatus } from "./LifeStatus";
-import { lifeExchange, playerWords } from "./lifeExchange";
+import { lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
 import { LifeSceneContent } from "./LifeSceneContent";
@@ -71,6 +73,7 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import { SceneFaces } from "./SceneFaces";
 import { FateCard, TrustCard, WarnedCard } from "./FriendSection";
 import { sceneFaces } from "./sceneFaceModel";
+import { readGmStakes } from "@/engine/ledger";
 import { JOB_TIERS, readGrewCloser, readWalkOnsEventData } from "@/engine";
 import { StandoffCard } from "./StandoffCard";
 import { refusedService } from "./gm/tonight";
@@ -888,6 +891,15 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const soundControls = useLifeSound(life, inside || atlas.open);
   const lucyHook = life.hook?.missionId === A_NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
+  const [picked, setPicked] = useState<{
+    text: string;
+    card: LifeActionCard;
+    turn: string | undefined;
+  }>();
+  const pickedForThisTurn =
+    picked && picked.text === draft && picked.turn === bundle?.events.at(-1)?.id
+      ? picked.card
+      : undefined;
   const correctCheck = async (id: string) => {
     const prompt = bundle?.events.findIndex((e) => e.id === id) ?? -1;
     const original =
@@ -898,7 +910,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
             .find((e) => e.type === "player_input")?.summary
         : "";
     if (await life.correctJobCheck(id).catch(() => false)) {
-      setDraft(original ?? "");
+      setPicked(undefined);
+      setDraft(playerWords(original ?? ""));
       requestAnimationFrame(() => document.getElementById("life-intent")?.focus());
     }
   };
@@ -919,7 +932,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
             }
           : undefined,
       );
-      if (result === true && !card) setDraft("");
+      if (result === true && (!card || card === pickedForThisTurn)) {
+        setDraft("");
+        setPicked(undefined);
+      }
     } finally {
       sending.current = false;
       setSubmitted("");
@@ -998,6 +1014,20 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       ? (shopsAt(standing)[0] ?? null)
       : null;
   const lastStanding = useRef(standing);
+  const activeJob = bundle?.phase === "job" ? bundle.campaign.current_mission_id : null;
+  const lastJob = useRef(activeJob);
+  useEffect(() => {
+    if (
+      activeJob &&
+      (lastJob.current !== activeJob || lastStanding.current !== standing) &&
+      !shopOpen &&
+      !inside
+    ) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      shopHeading.current?.focus({ preventScroll: true });
+    }
+    lastJob.current = activeJob;
+  }, [activeJob, standing, shopOpen, inside]);
   useEffect(() => {
     if (lastStanding.current !== standing && shopOpen && shopVendor !== FIXER_VENDOR.id) {
       setShopOpen(false);
@@ -1161,7 +1191,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // Read at render rather than held in a hook: this sits after the screen's
   // early returns, and the card should vanish the moment they act anyway —
   // their own turn makes the newest event recent.
-  const returning = welcomeBack(bundle.events.at(-1)?.created_at, Date.now(), status.commitments);
+  const working = !!(life.story || life.job);
+  const returning =
+    !working && welcomeBack(bundle.events.at(-1)?.created_at, Date.now(), status.commitments);
   // How the last job closed, until the player does anything or puts it away.
   const previously = previouslyFor({
     latest: bundle.lastFrame,
@@ -1233,7 +1265,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
           .at(-1)
       : undefined;
   const passage =
-    outcome && life.narration?.event.id === outcome.id
+    !working && outcome && life.narration?.event.id === outcome.id
       ? setup
         ? {
             title: (setup.data as { title?: string } | null)?.title ?? "",
@@ -1408,7 +1440,14 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       character={bundle.character}
       context={rollContext}
       busy={waiting}
-      onPick={() => void send(cardInput(action), action)}
+      onPick={() => {
+        if (!working) return void send(cardInput(action), action);
+        const text = playerWords(cardInput(action));
+        const editing = draft.trim() && !pickedForThisTurn;
+        setDraft(editing ? `${draft.trimEnd()} ${text}` : text);
+        setPicked(editing ? undefined : { text, card: action, turn: bundle.events.at(-1)?.id });
+        requestAnimationFrame(() => document.getElementById("life-intent")?.focus());
+      }}
     />
   ));
   const scene = sceneArt(locationKey);
@@ -1431,6 +1470,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
         e.seq < (life.narration?.event.seq ?? -1),
     );
   const illustrated = !lucyHook;
+  const broker = bundle.story?.broker ?? bundle.job?.broker;
+  const agreement = broker && !call && !life.fight && atAgreement(bundle.events, passage?.event.id);
   const exchange = lifeExchange(bundle.events, passage?.event, !!passage?.before);
   const artExchange =
     passage?.event === life.narration?.event
@@ -1454,7 +1495,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     blocked: !illustrated || !!call || !!life.narration?.before || !!life.fight,
     checking: !!canRoll || life.checkBusy || (!!checkResult && !outcome),
   });
-  const featured = moment.portrait;
+  const featured = agreement ? null : moment.portrait;
   // Both views unmount on a switch. Return focus only after an explicit choice,
   // including when the apartment has to load before its controls are ready.
   const focusSelectedView = (button: HTMLButtonElement | null) => {
@@ -1513,7 +1554,14 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       </div>
     </div>
   );
-  const showComposer = !canRoll && !life.checkBusy && !unresolved && !life.fight;
+  const deciding = working && (!!canRoll || !!life.fight || !!life.checkBusy);
+  const showComposer =
+    !life.story?.over &&
+    !life.job?.over &&
+    !canRoll &&
+    !life.checkBusy &&
+    !unresolved &&
+    !life.fight;
   const first =
     !showAll && showComposer && !life.held && !inside && !life.atNeighborhoodScene
       ? firstMoment(bundle.events)
@@ -1523,15 +1571,17 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const composer = (
     <LifeComposer
       first={!!arrival}
+      job={working}
       draft={draft}
       onDraft={setDraft}
       busy={waiting}
-      onAct={() => void send(draft.trim())}
+      onAct={() => void send(draft.trim(), working ? pickedForThisTurn : undefined)}
       onSuggest={life.askOptions}
       onHangUp={call ? (keyboard) => void hangUp(keyboard) : undefined}
       suggestions={
         life.actions.length > 0 && (
           <div className="life-suggestions" aria-label="Suggested actions">
+            {working && <p>Choose an idea to edit before you act.</p>}
             {suggested.slice(0, 2)}
             {suggested.length > 2 && (
               <details className="life-more-actions">
@@ -1651,7 +1701,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                 ? "life-layout lucy-layout"
                 : shopOpen
                   ? "life-counter-layout"
-                  : "life-layout life-spread"
+                  : working
+                    ? "life-layout life-spread on-job"
+                    : "life-layout life-spread"
             }
           >
             {illustrated && !shopOpen && (
@@ -1746,7 +1798,18 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                             }
                           />
                         )}
-                        {illustrated && exchange.player?.summary && showPassage && (
+                        {agreement && broker && (
+                          <div className="job-speaker">
+                            <DoorArt
+                              door={{ choice: "take_work", person: { name: broker.name } }}
+                            />
+                            <span>
+                              <strong>{broker.name}</strong>{" "}
+                              {life.story?.pays === 0 ? "You said yes" : "Job accepted"}
+                            </span>
+                          </div>
+                        )}
+                        {illustrated && !deciding && exchange.player?.summary && showPassage && (
                           <div className="life-player-line">
                             <span>You</span>
                             <p>{playerWords(exchange.player.summary)}</p>
@@ -1813,9 +1876,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       </>
                     }
                     outcome={
-                      !outcome && !life.checkBusy ? (
+                      (!outcome || working) && !life.checkBusy ? (
                         <>
-                          <ReceiptBar receipts={receipts} />
+                          {!deciding && <ReceiptBar receipts={receipts} />}
                           {life.warned.map((w) => (
                             <WarnedCard key={w.key} of={w} />
                           ))}
@@ -1831,7 +1894,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       <>
                         {illustrated && (
                           <div className="life-scene-footer">
-                            {exchange.earlier.length > 0 && (
+                            {!deciding && exchange.earlier.length > 0 && (
                               <details key={exchange.player?.id} className="life-earlier">
                                 <summary>Earlier this scene</summary>
                                 <div>
@@ -1859,7 +1922,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                                 </div>
                               </details>
                             )}
-                            {localActions}
+                            {!deciding && localActions}
                           </div>
                         )}
                       </>
@@ -1929,8 +1992,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     <LifeJobCard
                       job={life.job}
                       ready={bundle.home.ready}
+                      holding={!showComposer || !!call}
                       busy={life.busy || life.held || life.travelBusy}
                       onTravel={life.travelTo}
+                      onDecide={life.decideJob}
                       onClose={life.closeJob}
                     />
                   )}
@@ -1938,6 +2003,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     <StoryCard
                       story={life.story}
                       ready={bundle.home.ready}
+                      holding={!showComposer || !!call}
                       busy={life.busy || life.held || life.travelBusy}
                       faces={(id) => {
                         const who = life.people.find((p) => p.key === id);
@@ -1946,6 +2012,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       cash={bundle.vitals.eurobucks}
                       onAsk={life.bringAlong}
                       onTravel={life.travelTo}
+                      onDecide={life.decideJob}
                       onClose={life.closeJob}
                     />
                   )}
@@ -1985,6 +2052,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     {checkResult && (
                       <LifeCheckResult
                         key={resultPrompt}
+                        compact={working}
+                        live={!!activeAttempt}
                         roll={checkResult}
                         skillName={saved?.skillName ?? activeAttempt?.pending.skillName ?? "Skill"}
                         summaryRef={landedSummary}
@@ -2017,12 +2086,14 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                           )
                         }
                         outcome={
-                          outcome?.summary && (
-                            <div className="life-check-outcome">
-                              <NpcText text={outcome.summary} />
-                              <ReceiptBar receipts={receipts} />
-                            </div>
-                          )
+                          working
+                            ? outcome && setup?.summary && <p>{setup.summary}</p>
+                            : outcome?.summary && (
+                                <div className="life-check-outcome">
+                                  <NpcText text={outcome.summary} />
+                                  <ReceiptBar receipts={receipts} />
+                                </div>
+                              )
                         }
                       />
                     )}
@@ -2030,6 +2101,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       <LifeCheckCard
                         key={canRoll.eventId}
                         pending={canRoll}
+                        job={working}
+                        stakes={readGmStakes(
+                          bundle.events.find((e) => e.id === canRoll.eventId)?.data,
+                        )}
                         {...((bundle.story || bundle.job) && {
                           onBack: () => void correctCheck(canRoll.eventId),
                           backLabel: "Not what I meant",

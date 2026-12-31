@@ -19,6 +19,7 @@ import {
   type CardId,
   type Mission,
 } from "@/engine";
+import { decideJob } from "../../lifeJobOps";
 import { retractJobCheck } from "../../jobAction";
 import { retryJobReply } from "../../lifeTurnOps";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
@@ -659,6 +660,26 @@ describe("how it ends", () => {
       findings: { observation: string }[];
       people: { before: number; after: number }[];
     };
+
+  it("refuses a remote handoff, then lets an explicit meeting settle only once", async () => {
+    await gotIt();
+    const meeting = (await card())!.meeting!;
+    await expect(decideJob(await loadLife(CAMPAIGN_ID), "deliver")).rejects.toThrow("meeting");
+    expect((await card())!.over).toBeNull();
+    goTo(meeting.placeKey);
+    const here = await loadLife(CAMPAIGN_ID);
+    await decideJob(here, "deliver");
+    await decideJob(here, "deliver");
+    expect((await card())!.over).toBe("delivered");
+    expect(moves().filter((m) => JSON.stringify(m).includes("delivered"))).toHaveLength(1);
+  });
+
+  it("allows a confirmed withdrawal without needing the model", async () => {
+    await onIt();
+    const bundle = await loadLife(CAMPAIGN_ID);
+    await decideJob(bundle, "leave");
+    expect((await card())!.over).toBe("quit");
+  });
 
   it("requires a real transfer of this item to the right recipient, at the agreed meeting", async () => {
     await gotIt();

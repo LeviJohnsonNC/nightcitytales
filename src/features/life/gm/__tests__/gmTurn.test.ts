@@ -725,6 +725,16 @@ describe("work", () => {
     expect(types()).toContain("mission_started");
   });
 
+  it("loads a single known address on an explicit departure, even when the arrival reply drops", async () => {
+    await onTheTable();
+    await say("Yes, and I head over.");
+    expect(db.campaign.phase).toBe("job");
+    expect(types().filter((t) => t === "travelled")).toHaveLength(1);
+    expect(types().filter((t) => t === "mission_started")).toHaveLength(1);
+    expect(types().filter((t) => t === "player_input")).toHaveLength(1);
+    const b = await loadLife(CAMPAIGN_ID);
+    expect(b.campaign.location_key).toBe(b.job!.file.placeKey);
+  });
   it("starts and sets off at once, when that is what they said", async () => {
     await onTheTable();
     const go = { to: "Afterlife", kind: "", heading: "", blocks: 0, how: "" as const };

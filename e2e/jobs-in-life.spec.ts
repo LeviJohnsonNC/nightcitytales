@@ -1,0 +1,208 @@
+import { expect, test, type Page } from "@playwright/test";
+import { lifeMethods } from "./fixtures/lifeBackend";
+import type { Db } from "../src/features/life/__tests__/lifeTurnHarness";
+
+test.use({
+  browserName: process.env["JOBS_WEBKIT"] ? "webkit" : "chromium",
+  contextOptions: { reducedMotion: "reduce" },
+});
+
+async function open(page: Page, pilot: "opera" | "quick") {
+  const width =
+    Number(process.env["JOBS_WIDTH"]) || (test.info().project.name === "phone" ? 390 : 1366);
+  await page.setViewportSize({ width, height: width === 390 ? 844 : width <= 375 ? 700 : 768 });
+  const die = 0.8;
+  // The first cold Vite load fetches the whole signed-in route in CI.
+  test.setTimeout(215_000);
+  const failures: string[] = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "127.0.0.1" && route.request().method() === "GET") return route.fallback();
+    if (url.hostname !== "fonts.googleapis.com") failures.push(url.pathname);
+    return route.abort();
+  });
+  const fixture = "/e2e/fixtures/jobsCampaign.ts";
+  const substitutions = {
+    ...Object.fromEntries(
+      ["index", "campaigns", "life"].map((name) => [
+        "/src/lib/backend/" + name + ".ts",
+        'import {api} from "' + fixture + '"; export const {' + lifeMethods + "}=api;",
+      ]),
+    ),
+    "/src/lib/backend/chatInventory.ts":
+      "export const listSceneItems=async()=>[], putSceneItems=async()=>{};",
+    "/src/features/life/lifeOracleOps.ts":
+      "export const consultOracles=async()=>({wireOffers:false});",
+    "/src/features/play/rollCheck.ts":
+      'import {rollPendingCheck as roll} from "/src/features/play/rollCheck.ts?jobsBase"; export const rollPendingCheck=input=>roll(input,()=>' +
+      die +
+      ");",
+  };
+  for (const [path, overrides] of Object.entries(substitutions))
+    await page.route("**" + path + "*", (route) =>
+      route.request().url().includes("jobsBase")
+        ? route.continue()
+        : route.fulfill({
+            contentType: "application/javascript",
+            body: 'export * from "' + path + '?jobsBase";' + overrides,
+          }),
+    );
+  for (const server of ["lifeTurn", "gm/gmTurn"]) {
+    await page.route("**/src/features/life/" + server + ".server.ts*", (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: 'export {lifeTurnFn,gmLifeTurnFn} from "' + fixture + '";',
+      }),
+    );
+  }
+  await page.route("**/src/features/dev/SceneReview.tsx*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: 'export {SceneReview} from "/e2e/fixtures/jobsScene.tsx";',
+    }),
+  );
+  await page.goto("/scene-review?pilot=" + pilot, { waitUntil: "domcontentloaded" });
+  if (pilot === "opera") {
+    const review = page.getByText("Review, negotiate or pass");
+    await review.waitFor({ timeout: 110000 });
+    await capture(page, "opera-first");
+    await review.click();
+  }
+  await expect(page.getByRole("button", { name: "Take the job" }))
+    .toBeVisible({ timeout: 90000 })
+    .catch((e) => {
+      throw failures.length ? new Error(failures.join(" / ")) : e;
+    });
+  return async () => {
+    expect(failures).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  };
+}
+
+async function capture(page: Page, name: string) {
+  const dir = process.env["JOBS_REVIEW"];
+  if (!dir) return;
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.allSettled(
+      Array.from(document.images)
+        .filter((i) => i.loading !== "lazy")
+        .map((i) => i.decode()),
+    );
+  });
+  await page.screenshot({
+    path: dir + "/" + name + "-" + page.viewportSize()?.width + ".jpg",
+    fullPage: true,
+    scale: "css",
+    animations: "disabled",
+    quality: 86,
+  });
+}
+
+const ledger = (page: Page) =>
+  page.evaluate(() => {
+    const { events, campaign, vitals } = (window as unknown as { jobsDb: Db }).jobsDb;
+    return {
+      phase: campaign.phase,
+      place: campaign.location_key,
+      cash: vitals.eurobucks,
+      luck: vitals.luck_current,
+      travel: events.filter((e) => e.type === "travelled").length,
+      checks: events.filter((e) => e.type === "skill_check").length,
+      started: events.filter((e) => e.type === "mission_started").length,
+      settled: events.filter((e) => e.type === "job_settled").length,
+    };
+  });
+const type = async (page: Page, words: string) => {
+  await page.locator("#life-intent").fill(words);
+  await page.locator(".life-act").click();
+};
+async function fits(page: Page, selector: string) {
+  const box = await page.locator(selector).boundingBox();
+  expect(box).toBeTruthy();
+  const bottom = (await page.evaluate(() => scrollY)) + box!.y + box!.height;
+  if (process.env["JOBS_REVIEW"])
+    console.log(page.viewportSize()?.width, selector, Math.round(bottom));
+  if ((page.viewportSize()?.width ?? 0) >= 390)
+    expect(bottom).toBeLessThanOrEqual(page.viewportSize()!.height);
+}
+for (const pilot of ["opera", "quick"] as const) {
+  test(pilot + " offer and acceptance", async ({ page }) => {
+    const clean = await open(page, pilot);
+    await capture(page, pilot + "-offer");
+    await page.getByRole("button", { name: "Take the job" }).click();
+    await expect(page.locator("#life-job")).toBeAttached({ timeout: 12000 });
+    await expect(page.locator("#life-intent")).toBeEnabled();
+    await capture(page, pilot + "-accepted");
+    expect(await ledger(page)).toMatchObject({ phase: "job", place: "u2", travel: 0, started: 1 });
+    await fits(page, ".life-act");
+    const file = page.getByRole("button", { name: "Job file" });
+    await file.focus();
+    const top = await page.evaluate(() => scrollY);
+    await file.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await capture(page, pilot + "-file");
+    await page.keyboard.press("Escape");
+    await expect(file).toBeFocused();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
+    await clean();
+    await page.locator(".job-strip > .job-go").click();
+    await expect.poll(async () => (await ledger(page)).travel).toBe(1);
+    await expect(page.locator(".life-entry textarea")).toBeEditable();
+    await capture(page, pilot + "-arrival");
+    await clean();
+    if (pilot === "quick") {
+      await type(page, "I duck past the guard.");
+      const roll = page.getByRole("button", { name: "Roll d10" });
+      await expect(roll).toBeVisible();
+      await expect(page.locator(".job-stakes")).toContainText("guard gets a good look");
+      await fits(page, ".life-check-button");
+      await capture(page, "quick-prompt");
+      await page.getByRole("button", { name: "Not what I meant" }).click();
+      await expect(page.locator("#life-intent")).toHaveValue("I duck past the guard.");
+      expect((await ledger(page)).checks).toBe(0);
+      await type(page, "I duck past the guard when she looks down.");
+      await page.getByRole("button", { name: "Dedicate one more Luck Point" }).click();
+      await roll.click();
+      await expect(page.locator(".life-entry textarea")).toBeEditable();
+      await capture(page, "quick-rolled");
+      await clean();
+      await fits(page, ".life-act");
+      expect(await ledger(page)).toMatchObject({ checks: 1, luck: 4 });
+      await type(page, "I pick up the crate.");
+      await expect(page.locator(".job-strip > .job-go")).toBeVisible();
+      await capture(page, "quick-pickup");
+      await page.reload();
+      await page.locator(".job-strip > .job-go").click({ timeout: 65000 });
+      const give = page.getByRole("button", { name: /Hand the crate to/ });
+      await expect(give).toBeEnabled();
+      await capture(page, "quick-meet");
+      await give.click();
+      await expect(page.getByRole("button", { name: "Get paid" })).toBeVisible();
+      await capture(page, "quick-gave");
+      await page.getByRole("button", { name: "Get paid" }).click();
+      await expect.poll(async () => (await ledger(page)).phase).toBe("aftermath");
+      await expect(page.getByText("Back to the street", { exact: false }).first()).toBeVisible();
+      await capture(page, "quick-paid");
+      expect(await ledger(page)).toMatchObject({ cash: 1300, settled: 1, travel: 2, checks: 1 });
+    }
+    await clean();
+  });
+}
+
+test("an explicit yes and departure takes one trip and one agreement", async ({ page }) => {
+  const clean = await open(page, "opera");
+  await page.getByText("Review, negotiate or pass").click();
+  await type(page, "Yes, and I head over.");
+  await expect(page.locator(".job-strip")).toBeVisible();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  expect(await ledger(page)).toMatchObject({ phase: "job", started: 1, travel: 1 });
+  await expect(page.locator(".job-speaker")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".job-strip")).toBeVisible({ timeout: 65000 });
+  expect(await ledger(page)).toMatchObject({ phase: "job", started: 1, travel: 1 });
+  await clean();
+});

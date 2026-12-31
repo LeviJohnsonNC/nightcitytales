@@ -110,6 +110,15 @@ describe("travel from the city map", () => {
     await expect(departInLife(bundle, request)).rejects.toThrow("trip changed");
     expect(db.events).toHaveLength(0);
   });
+  it("rejects an old job shortcut after the next turn arrived", async () => {
+    const { bundle } = preview("cab");
+    db.events.push({ id: "another decision" } as (typeof db.events)[number]);
+    await expect(
+      departInLife({ ...bundle, job: { file: { placeKey: "d4" } } as LifeJob }, "d4"),
+    ).rejects.toThrow("trip changed");
+    expect(goToTheJob).not.toHaveBeenCalled();
+    expect(db.campaign.location_key).toBe("heywood_docks");
+  });
   it("keeps existing one-tap travel on the live clock", async () => {
     const { bundle } = preview("cab");
     db.campaign.minute += 25;
