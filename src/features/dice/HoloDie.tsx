@@ -28,7 +28,6 @@ type Props = {
   autoRoll?: "mount" | "change";
   delay?: number;
   tone?: DieTone;
-  flashOnMount?: boolean;
   onSettled?: () => void;
   buttonProps?: React.ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, string>;
 };
@@ -46,7 +45,6 @@ export function HoloDie({
   autoRoll,
   delay = 0,
   tone = null,
-  flashOnMount = false,
   onSettled,
   buttonProps,
 }: Props) {
@@ -115,7 +113,6 @@ export function HoloDie({
         interactive || rolling ? "cursor-pointer" : "cursor-default",
         rolling && "is-rolling",
         !rolling && tone && `tone-${tone}`,
-        flashOnMount && "is-landed",
       )}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
@@ -157,7 +154,7 @@ export function HoloDie({
         subtract={outcome ? outcome.tone === "fumble" : (subtract ?? tone === "fumble")}
         animate={rolling}
         warm={interactive && !rolling}
-        small={size <= 52}
+        small={size < 44 || (automatic && size <= 52)}
         silent={silent}
         cascade={automatic}
         delay={delay}

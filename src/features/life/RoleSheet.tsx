@@ -550,7 +550,7 @@ function TeamworkSection({ role }: { role: RoleControls }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={role.busy}
+                    disabled={role.busy || rolling}
                     onClick={() => role.setTeam(team.members.filter((m) => m.id !== member.id))}
                   >
                     Let them go
@@ -579,7 +579,7 @@ function TeamworkSection({ role }: { role: RoleControls }) {
                       size="sm"
                       variant="outline"
                       className="h-6 px-2 text-[10px]"
-                      disabled={role.busy}
+                      disabled={role.busy || rolling}
                       title={change.label}
                       onClick={() => shift(member.id, change.delta)}
                     >

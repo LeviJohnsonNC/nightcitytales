@@ -46,9 +46,11 @@ export function GlassDie({
   const done = useRef(onSettled);
   const [view, setView] = useState<number | null>(null);
   const sound = useRef(silent);
+  const mute = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     done.current = onSettled;
     sound.current = silent;
+    if (silent) mute.current?.();
   }, [onSettled, silent]);
 
   useLayoutEffect(() => {
@@ -72,7 +74,7 @@ export function GlassDie({
     }
     if (warm || animate) {
       prepareThrow(sides, animate ? (value ?? undefined) : undefined, small);
-      if (!sound.current) prepareDiceSound(reduced);
+      if (!sound.current) prepareDiceSound(reduced, !!extra);
     }
     if (!animate || !value) {
       drawThrow(main, sides, value ?? 0, 1, small, stage);
@@ -87,6 +89,11 @@ export function GlassDie({
     let baseLanded = false;
     let stop: (() => void) | undefined;
     let stopExtra: (() => void) | undefined;
+    const silence = () => {
+      stop?.();
+      stopExtra?.();
+    };
+    mute.current = silence;
     const duration = THROW_MS + (extra ? EXTRA_MS : 0);
     const paint = (elapsed: number) => {
       if (!baseLanded) drawThrow(main, sides, value, Math.min(1, elapsed / THROW_MS), small, stage);
@@ -100,8 +107,7 @@ export function GlassDie({
     const cancel = () => {
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
-      stop?.();
-      stopExtra?.();
+      silence();
     };
     const land = (skip: boolean) => {
       if (finished) return;

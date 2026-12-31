@@ -23,6 +23,7 @@
     0 calc(100% - 13px)
   );
   width: min(720px, 100%);
+  scroll-margin-block-end: 16px;
   min-width: 0;
   container-type: inline-size;
   color: var(--paper);

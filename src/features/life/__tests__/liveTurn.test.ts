@@ -883,6 +883,7 @@ describe("a Life roll that reaches the ledger", () => {
     await save();
     const saved = currentLifeRoll(db.events)!;
     expect(saved.promptId).toBe(pending.eventId);
+    expect(saved.intent).toBe("Check the casing");
     expect(lifeRollOutcome(saved, db.events)?.summary).toBe("The casing slides off.");
     await fakeBackend(() => db).appendCampaignEvent({
       campaign_id: CAMPAIGN_ID,

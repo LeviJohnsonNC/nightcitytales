@@ -15,16 +15,38 @@ export function reduceDiceMotion() {
   );
 }
 
+// In WebKit an image's load event can precede pixel decoding. Drawing at
+// that point would clear the canvas and leave a transparent die until a roll.
+function loadSheet(key: string) {
+  const image = new Image();
+  image.decoding = "async";
+  image.src = `/dice/${key}.webp`;
+  const decoded = image.decode
+    ? image.decode()
+    : new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = reject;
+      });
+  const sheet = {
+    image,
+    ready: false,
+    decoded: decoded.then(
+      () => {
+        sheet.ready = true;
+      },
+      () => {
+        /* Keep the legible fallback on a failed request. */
+      },
+    ),
+  };
+  return sheet;
+}
+
 function sheetCache(limit: number) {
-  const sheets = new Map<string, HTMLImageElement>();
+  const sheets = new Map<string, ReturnType<typeof loadSheet>>();
   return (key: string) => {
-    let sheet = sheets.get(key);
-    if (!sheet) {
-      sheet = new Image();
-      sheet.decoding = "async";
-      sheet.src = `/dice/${key}.webp`;
-      void sheet.decode?.().catch(() => {});
-    } else sheets.delete(key);
+    const sheet = sheets.get(key) ?? loadSheet(key);
+    sheets.delete(key);
     sheets.set(key, sheet);
     if (sheets.size > limit) sheets.delete(sheets.keys().next().value!);
     return sheet;
@@ -37,7 +59,6 @@ const throws = sheetCache(3);
 const portraits = sheetCache(3);
 const arcs = sheetCache(3);
 const glass = (sides: number) => sides === 6 || sides === 8 || sides === 10;
-const ready = (sheet: HTMLImageElement) => sheet.complete && sheet.naturalWidth > 0;
 
 export function prepareThrow(sides: number, face?: number, small = false) {
   if (!glass(sides) || typeof Image === "undefined") return;
@@ -111,16 +132,11 @@ export function showFace(canvas: HTMLCanvasElement, sides: number, face: number)
   if (!glass(sides) || face < 0 || face > sides || typeof Image === "undefined")
     return fallback(canvas, face);
   const img = resting(`d${sides}/faces`);
-  if (ready(img)) return tile(canvas, img, 4, face);
+  if (img.ready) return tile(canvas, img.image, 4, face);
   fallback(canvas, face);
-  if (!img.complete)
-    img.addEventListener(
-      "load",
-      () => {
-        if (painted.get(canvas) === key) tile(canvas, img, 4, face);
-      },
-      { once: true },
-    );
+  void img.decoded.then(() => {
+    if (img.ready && painted.get(canvas) === key) tile(canvas, img.image, 4, face);
+  });
 }
 
 function flight(f: number, start: number, end: number) {
@@ -159,13 +175,13 @@ export function drawThrow(
   if (index && glass(sides) && face >= 1 && face <= sides) {
     const full = !small && throws(`d${sides}/roll-${face}`);
     const fast = quick(`d${sides}/quick`);
-    if (full && ready(full)) {
+    if (full && full.ready) {
       painted.delete(canvas);
-      return tile(canvas, full, 7, index);
+      return tile(canvas, full.image, 7, index);
     }
-    if (ready(fast)) {
+    if (fast.ready) {
       painted.delete(canvas);
-      return tile(canvas, fast, 21, (face - 1) * 21 + Math.floor(index / 2));
+      return tile(canvas, fast.image, 21, (face - 1) * 21 + Math.floor(index / 2));
     }
   }
   showFace(canvas, sides, 0);
@@ -196,24 +212,28 @@ export function drawOrbit(canvas: HTMLCanvasElement, position: number) {
   );
   if (frame && frame < steps) {
     const sheet = arcs(`orbit/from-${orbitFace(i)}`);
-    if (ready(sheet)) {
+    if (sheet.ready) {
       painted.delete(canvas);
-      return tile(canvas, sheet, steps === 25 ? 5 : 4, frame - 1);
+      return tile(canvas, sheet.image, steps === 25 ? 5 : 4, frame - 1);
     }
   }
   const key = `orbit/face-${face}`;
   if (painted.get(canvas) === key) return;
   const img = portraits(key);
-  if (!ready(img)) {
-    showFace(canvas, 10, face);
-    if (!img.complete)
-      img.addEventListener(
-        "load",
-        () => {
-          if (painted.get(canvas) === key) tile(canvas, img, 1, 0);
-        },
-        { once: true },
-      );
-  } else tile(canvas, img, 1, 0);
+  if (img.ready) tile(canvas, img.image, 1, 0);
+  else {
+    const preview = resting("d10/faces");
+    if (preview.ready) tile(canvas, preview.image, 4, face);
+    else {
+      fallback(canvas, face);
+      void preview.decoded.then(() => {
+        if (preview.ready && !img.ready && painted.get(canvas) === key)
+          tile(canvas, preview.image, 4, face);
+      });
+    }
+    void img.decoded.then(() => {
+      if (img.ready && painted.get(canvas) === key) tile(canvas, img.image, 1, 0);
+    });
+  }
   painted.set(canvas, key);
 }

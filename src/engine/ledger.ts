@@ -370,7 +370,7 @@ export function readPlayerCheckData(raw: unknown) {
     promptId,
     skillName: str(d["skill_name"]) ?? "Skill",
     intent: str(d["intent"]) ?? "",
-    luckSpent: num(d["luck_spent"]) ?? 0,
+    luckSpent: Math.max(0, num(d["luck_spent"]) ?? 0),
   };
 }
 

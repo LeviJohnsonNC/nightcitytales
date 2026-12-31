@@ -1,5 +1,6 @@
 /** Glass on wood for throws, Web Audio cues for the monitor and camera.
  * Sound is optional and never gates an engine result. */
+import { THROW_MS, EXTRA_MS } from "./glass";
 import { duckMusic } from "@/features/music/musicDirector";
 
 const STORAGE_KEY = "nct.dice.sound";
@@ -152,10 +153,12 @@ function loadClip(c: AudioContext, clip: Clip) {
 }
 
 /** Warm the next cue only while a player can actually roll. */
-export function prepareDiceSound(reduced: boolean) {
+export function prepareDiceSound(reduced: boolean, extra = false) {
   if (!enabled || typeof fetch === "undefined") return;
   const c = ctx();
-  if (c) void loadClip(c, reduced ? "glass-land" : samples[variation % samples.length]!);
+  if (!c) return;
+  void loadClip(c, reduced ? "glass-land" : samples[variation % samples.length]!);
+  if (!reduced && extra) void loadClip(c, "glass-extra");
 }
 
 /** Resume in the initiating input event. Some mobile browsers require it. */
@@ -186,15 +189,19 @@ export function playGlass(kind: "throw" | "extra" | "land" = "throw", energy = 1
   const stop = () => {
     active.delete(stop);
     src?.stop();
+    src = undefined;
   };
   active.add(stop);
-  void loadClip(c, clip).then((buf) => {
+  // The first gesture may still be resuming mobile audio when a warmed
+  // buffer is ready. Measure from the original start, even in that case.
+  const resumed = c.state === "running" ? undefined : c.resume().catch(() => {});
+  void Promise.all([loadClip(c, clip), resumed]).then(([buf]) => {
     if (!buf || !enabled || !active.has(stop) || c.state !== "running") {
       active.delete(stop);
       return;
     }
     const offset = (performance.now() - start) / 1000;
-    const duration = kind === "throw" ? 0.7 : kind === "extra" ? 0.38 : 0.09;
+    const duration = (kind === "throw" ? THROW_MS : kind === "extra" ? EXTRA_MS : 90) / 1000;
     if (offset >= duration) {
       active.delete(stop);
       return;

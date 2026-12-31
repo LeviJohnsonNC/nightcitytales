@@ -149,7 +149,7 @@ test("netrun · reveal lands on the real roll, skip spends only one action, shut
 }) => {
   const effects = new Set<string>();
   page.on("response", (response) => {
-    if (response.ok() && response.url().includes("/audio/netrun/"))
+    if (response.ok() && /\/audio\/(netrun|dice)\//.test(response.url()))
       effects.add(new URL(response.url()).pathname.split("/").pop()!);
   });
   await press(page, "Sound");
@@ -182,6 +182,12 @@ test("netrun · reveal lands on the real roll, skip spends only one action, shut
   await expect
     .poll(() => Array.from(effects))
     .toEqual(
-      expect.arrayContaining(["roll.mp3", "lock.mp3", "latch.mp3", "bite.mp3", "shatter.mp3"]),
+      expect.arrayContaining([
+        "glass-roll.mp3",
+        "lock.mp3",
+        "latch.mp3",
+        "bite.mp3",
+        "shatter.mp3",
+      ]),
     );
 });

@@ -5,7 +5,7 @@
  * the showcase only chooses what to ask for, so a crit here is a crit the
  * engine built, forced by a rigged die rather than faked by the page.
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { rollDice, statSkillCheck, type CheckResult } from "@/engine";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import { CheckSample } from "./CheckSample";
 import { rollDie } from "@/engine/dice";
 import { DamageDice } from "./DamageDice";
 import { DeathMonitor, type MonitorState } from "./DeathMonitor";
+import { unlockDiceSound } from "./fx";
 import { HoloDie, type DieTone } from "./HoloDie";
 import { RollMath } from "./RollMath";
 
@@ -207,6 +208,7 @@ function DamageDemo() {
   const [rolls, setRolls] = useState<number[] | null>(null);
   const [n, setN] = useState(0);
   function go(forceSixes: boolean) {
+    unlockDiceSound();
     const r = rollDice(4, 6);
     if (forceSixes) {
       r[0] = 6;
@@ -288,12 +290,12 @@ function DeathDemo() {
 }
 
 function CascadeDemo() {
-  const row = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState<(number | null)[]>(Array(10).fill(null));
   const [n, setN] = useState(0);
   function rollAll() {
-    const buttons = Array.from(row.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
-    buttons.forEach((b, i) => window.setTimeout(() => b.click(), i * 110));
+    unlockDiceSound();
+    setValues(rollDice(10, 10));
+    setN((x) => x + 1);
   }
   return (
     <div className="space-y-3">
@@ -312,12 +314,13 @@ function CascadeDemo() {
           Reset
         </Button>
       </div>
-      <div ref={row} className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {values.map((v, i) => (
           <HoloDie
             key={`${n}-${i}`}
             sides={10}
             value={v}
+            autoRoll="mount"
             size={40}
             roll={() => {
               const f = rollDie(10);

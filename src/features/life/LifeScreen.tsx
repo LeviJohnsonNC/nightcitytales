@@ -83,6 +83,7 @@ const LiveDeck = lazy(() =>
 import { LifeJobCard } from "./LifeJobCard";
 import { StoryCard } from "./StoryCard";
 import { callsBy } from "./lifeStory";
+import { useRollDetails } from "@/features/life/useRollDetails";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
   currentLifeRoll,
@@ -967,6 +968,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     setShopOpen(false);
     if (here || (await life.arriveAt(at))) setHomeOpen(true);
   };
+  const detailsFor = useRollDetails();
   const landedSummary = useRef<HTMLDivElement>(null);
   const restoreRollFocus = useRef(false);
   useEffect(() => {
@@ -1970,6 +1972,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     </p>
                     {checkResult && (
                       <LifeCheckResult
+                        disclosure={detailsFor(resultPrompt!)}
                         key={resultPrompt}
                         roll={checkResult}
                         skillName={saved?.skillName ?? activeAttempt?.pending.skillName ?? "Skill"}
@@ -2005,6 +2008,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     )}
                     {canRoll && (
                       <LifeCheckCard
+                        disclosure={detailsFor(canRoll.eventId)}
                         key={canRoll.eventId}
                         pending={canRoll}
                         focusHeading={!!lucyHook}

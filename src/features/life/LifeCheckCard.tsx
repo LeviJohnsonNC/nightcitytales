@@ -7,6 +7,7 @@ import { LuckStepper } from "@/features/play/LuckStepper";
 import type { CheckRoll, PendingCheck } from "@/features/play/checkPrompt";
 import type { CheckPreview } from "@/features/play/rollCheck";
 import { lifeCheckVerdict } from "./lifeCheckView";
+import type { RollDetails } from "./useRollDetails";
 import "./lifeCheckCard.css";
 
 const signed = (value: number) => (value < 0 ? `−${Math.abs(value)}` : `+${value}`);
@@ -21,6 +22,8 @@ function Plate({
   heading,
   note,
   details,
+  disclosure: { expanded, toggle },
+  status,
   children,
   landed = false,
 }: {
@@ -31,14 +34,30 @@ function Plate({
   heading?: Ref<HTMLHeadingElement>;
   note?: ReactNode;
   details: ReactNode;
+  disclosure: RollDetails;
+  status?: string | null;
   children: ReactNode;
   landed?: boolean;
 }) {
   const id = useId();
-  const [expanded, setExpanded] = useState(false);
+  const card = useRef<HTMLElement>(null);
+  // A receipt or a new line above the check can move the verdict offscreen.
+  // Only follow a card already in view. Never jump past unread narration.
+  useEffect(() => {
+    const node = card.current;
+    if (!node?.closest(".life-main")) return;
+    const frame = requestAnimationFrame(() => {
+      const rect = node.getBoundingClientRect();
+      if (rect.top < 0 || rect.top > innerHeight - 64 || rect.bottom <= innerHeight - 16) return;
+      const target = rect.height <= innerHeight - 108 ? node : node.querySelector(".gc-stripe");
+      target?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [status, expanded]);
   const title = intent?.trim();
   return (
     <section
+      ref={card}
       className={`life-check gc-card${landed ? " life-check-result" : ""}`}
       aria-label={landed ? `${skillName} check result` : "Required check"}
       data-state={landed ? "landed" : "pending"}
@@ -69,7 +88,7 @@ function Plate({
                 aria-expanded={expanded}
                 aria-controls={id}
                 aria-label="Roll details"
-                onClick={() => setExpanded(!expanded)}
+                onClick={toggle}
               >
                 <span>Roll </span>details
                 <svg
@@ -113,7 +132,7 @@ function Formula({
 }) {
   const parts = terms.map(
     ({ label, value }, i) =>
-      `${i === 0 && die === undefined ? "" : value < 0 ? "− " : "+ "}${label} ${Math.abs(value)}`,
+      `${value < 0 ? "− " : i === 0 && die === undefined ? "" : "+ "}${label} ${Math.abs(value)}`,
   );
   return (
     <div className="gc-formula">
@@ -164,6 +183,7 @@ type Reveal =
   | { stage: "opponent-ready" | "opponent"; roll: Extract<CheckRoll, { kind: "opposed" }> };
 
 export function LifeCheckCard({
+  disclosure,
   pending,
   focusHeading = false,
   busy,
@@ -173,6 +193,7 @@ export function LifeCheckCard({
   onLanded,
   onBack,
 }: {
+  disclosure: RollDetails;
   pending: PendingCheck;
   focusHeading?: boolean;
   busy: boolean;
@@ -219,7 +240,15 @@ export function LifeCheckCard({
         !node.getClientRects().length
       )
         return;
-      if (e.target === document.body && document.querySelectorAll(".gc-roll").length !== 1) return;
+      if (e.target === document.body) {
+        const rect = node.getBoundingClientRect();
+        if (
+          rect.top >= innerHeight ||
+          rect.bottom <= 0 ||
+          document.querySelectorAll(".gc-roll").length !== 1
+        )
+          return;
+      }
       e.preventDefault();
       if (e.repeat || node.getAttribute("aria-disabled") === "true") return;
       node.focus({ preventScroll: true });
@@ -249,6 +278,7 @@ export function LifeCheckCard({
   const action = rolling ? "Rolling…" : theirs ? `Roll ${opposition?.npcName}’s d10` : "Roll d10";
   return (
     <Plate
+      disclosure={disclosure}
       skillName={pending.skillName}
       intent={pending.intent}
       base={base}
@@ -386,6 +416,7 @@ export function LifeCheckCard({
 }
 
 export function LifeCheckResult({
+  disclosure,
   roll,
   skillName,
   intent,
@@ -395,6 +426,7 @@ export function LifeCheckResult({
   summaryRef,
   luckLeft,
 }: {
+  disclosure: RollDetails;
   roll: CheckRoll;
   skillName: string;
   intent?: string | undefined;
@@ -407,10 +439,16 @@ export function LifeCheckResult({
   const actor = roll.kind === "opposed" ? roll.result.actor : roll.result;
   const rival = roll.kind === "opposed" ? roll.result.opponent : null;
   const name = roll.kind === "opposed" ? roll.result.opponentSide.name : undefined;
-  const target = rival ? `${name} ${signed(rival.modifier)}` : `DV ${actor.dv}`;
+  const target = rival
+    ? Number.isFinite(rival.modifier)
+      ? `${name} ${signed(rival.modifier)}`
+      : (name ?? "Opponent")
+    : `DV ${actor.dv}`;
   const verdict = lifeCheckVerdict(roll);
   return (
     <Plate
+      disclosure={disclosure}
+      status={status}
       landed
       skillName={skillName}
       intent={intent}
@@ -421,14 +459,14 @@ export function LifeCheckResult({
           <Formula
             {...(rival ? { label: "You" } : {})}
             die={actor.rolls[0]}
-            terms={actor.modifiers}
+            terms={actor.modifiers ?? []}
             total={actor.total}
           />
           {rival && (
             <Formula
               label={name!}
               die={rival.rolls[0]}
-              terms={rival.modifiers}
+              terms={rival.modifiers ?? []}
               total={rival.total}
             />
           )}
