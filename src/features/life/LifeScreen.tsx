@@ -84,6 +84,7 @@ import { JobReminder } from "./JobShell";
 import { LifeJobCard } from "./LifeJobCard";
 import { OpeningCaller, StoryCard } from "./StoryCard";
 import { callsBy, firstCall } from "./lifeStory";
+import { useRollDetails } from "@/features/life/useRollDetails";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
   currentLifeRoll,
@@ -793,6 +794,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     setShopOpen(false);
     if (here || (await life.arriveAt(at))) setHomeOpen(true);
   };
+  const detailsFor = useRollDetails();
   const landedSummary = useRef<HTMLDivElement>(null);
   const restoreRollFocus = useRef(false);
   useEffect(() => {
@@ -1397,6 +1399,24 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     !showAll && showComposer && !life.held && !inside && !life.atNeighborhoodScene
       ? firstMoment(bundle.events)
       : null;
+  // A new lead can appear once the roll is saved. Keep that below its
+  // receipt so it never displaces the die just as the player reads it.
+  const shopLead = life.phase === "life" &&
+    !first &&
+    !life.fight &&
+    !life.atNeighborhoodScene &&
+    !call &&
+    !inside &&
+    !life.held &&
+    !life.pendingCheck && (
+      <ShopLead
+        bundle={bundle}
+        vehicle={life.vehicleRule}
+        busy={life.busy || life.travelBusy}
+        depart={life.depart}
+        browse={openShop}
+      />
+    );
   const arrival =
     first?.lead && (first.choice === "take_work" ? lucyHook : life.narration) ? first : null;
   const composer = (
@@ -1728,22 +1748,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       travel={life.travelTo}
                     />
                   )}
-                  {life.phase === "life" &&
-                    !first &&
-                    !life.fight &&
-                    !life.atNeighborhoodScene &&
-                    !call &&
-                    !inside &&
-                    !life.held &&
-                    !life.pendingCheck && (
-                      <ShopLead
-                        bundle={bundle}
-                        vehicle={life.vehicleRule}
-                        busy={life.busy || life.travelBusy}
-                        depart={life.depart}
-                        browse={openShop}
-                      />
-                    )}
+                  {!checkResult && shopLead}
                   {life.job && reader && !life.held && !life.fight && (
                     <aside className="my-3 space-y-2 border border-accent/60 bg-black/70 p-4 text-sm">
                       <h3 className="font-mono uppercase tracking-wider text-accent">
@@ -1858,11 +1863,14 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     </p>
                     {checkResult && (
                       <LifeCheckResult
+                        disclosure={detailsFor(resultPrompt!)}
                         key={resultPrompt}
                         compact={working}
-                        live={!!activeAttempt}
+                        live={!!activeAttempt && !activeAttempt.verifyOnly}
                         roll={checkResult}
                         skillName={saved?.skillName ?? activeAttempt?.pending.skillName ?? "Skill"}
+                        intent={saved?.intent || activeAttempt?.pending.intent}
+                        luckLeft={saved && !life.checkBusy ? luckLeft : undefined}
                         summaryRef={landedSummary}
                         status={resultStatus}
                         recovery={
@@ -1892,18 +1900,23 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                             )
                           )
                         }
+                        setup={
+                          working && !life.hook && outcome
+                            ? (setup?.summary ?? undefined)
+                            : undefined
+                        }
                         outcome={
-                          working
-                            ? !life.hook && outcome && setup?.summary && <p>{setup.summary}</p>
-                            : outcome?.summary && (
-                                <div className="life-check-outcome">
-                                  <NpcText text={outcome.summary} />
-                                  <ReceiptBar receipts={receipts} />
-                                </div>
-                              )
+                          !working &&
+                          outcome?.summary && (
+                            <div className="life-check-outcome">
+                              <NpcText text={outcome.summary} />
+                              <ReceiptBar receipts={receipts} />
+                            </div>
+                          )
                         }
                       />
                     )}
+                    {checkResult && shopLead}
                     {life.hook && !life.fight && (
                       <WorkOffer
                         key={life.hook.situationKey}
@@ -1919,6 +1932,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     )}
                     {canRoll && (
                       <LifeCheckCard
+                        disclosure={detailsFor(canRoll.eventId)}
                         key={canRoll.eventId}
                         pending={canRoll}
                         job={working}

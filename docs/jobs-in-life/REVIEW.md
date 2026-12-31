@@ -18,8 +18,10 @@ Use your own words. Leave the rest of this guide closed until you finish.
   three real hours away, **Where you left off** can recall a change and an
   unresolved risk. A decision already on screen takes priority.
 - Read the stakes before rolling. **Not what I meant** takes back an unrolled
-  check. Once the die lands, recovery uses the result already saved. A miss
-  may leave another option if you have a different way to try it.
+  check. On a job, pressing **Roll d10** saves the throw and any Luck you
+  spent together. In a contest this includes both rolls. Open **Roll details**
+  and inspect the die. A recovered result should agree with the first throw.
+  A miss may leave another option if you have a different way to try it.
 - A quick retrieval gives you a pickup deadline and a meeting place. What
   you saw on site is still in your file after a night away.
 - A friend's request starts with that person. The file distinguishes a

@@ -130,8 +130,11 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - **A death** ends in an obituary, not a box: the hit that did it and the Death
   Save that failed, set down like receipts, what the player last had the
   character do, who is left and how they felt, and what the run amounted to.
-- A check shows what is at stake and how Luck affects the odds before you roll.
-  On a job you can take back a misunderstood check while the die is still unrolled.
+- A check shows the stakes, odds and what one more point of Luck would buy.
+  On a job you can take back a misunderstood check before rolling. Your
+  [glass die](docs/glass-rolls/REVIEW.md) lands beside the total. A natural
+  10 or 1 brings out the second die. Open **Roll details** to see how the
+  numbers add up.
 
 The GM can interpret a reply. Only the player's own agreement starts a job.
 The engine checks what the character can do and owns the result.

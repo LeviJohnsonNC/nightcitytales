@@ -51,9 +51,20 @@ function paint(ctx: CanvasRenderingContext2D, time: number, ready: boolean) {
   ctx.globalAlpha = 1;
 }
 
-export function Hunter({ ready, strike, hit }: { ready: boolean; strike: number; hit: number }) {
+export function Hunter({
+  ready,
+  strike,
+  hit,
+  paused,
+}: {
+  ready: boolean;
+  strike: number;
+  hit: number;
+  paused: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (paused) return;
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -76,7 +87,7 @@ export function Hunter({ ready, strike, hit }: { ready: boolean; strike: number;
       cancelAnimationFrame(frame);
       media.removeEventListener("change", start);
     };
-  }, [ready]);
+  }, [ready, paused]);
   return (
     <div className="nr-hunter" aria-hidden="true">
       <canvas width="1200" height="600" ref={canvas} />

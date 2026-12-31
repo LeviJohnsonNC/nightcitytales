@@ -907,6 +907,7 @@ describe("a Life roll that reaches the ledger", () => {
     await save();
     const saved = currentLifeRoll(db.events)!;
     expect(saved.promptId).toBe(pending.eventId);
+    expect(saved.intent).toBe("Check the casing");
     for (const type of ["check_prompt", "hook_offered", "check_retracted"])
       expect(currentLifeRoll([...db.events, { ...saved.event, type }])).toBeNull();
     expect(lifeRollOutcome(saved, db.events)?.summary).toBe("The casing slides off.");

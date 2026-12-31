@@ -253,6 +253,12 @@ a healed injury, before release.
 
 ## Life play screen
 
+[Glass rolls](docs/glass-rolls/REVIEW.md) keep the question, Luck, odds and
+outcome together in Life and in a standoff. Character creation, Role rolls,
+Trading, NET and combat share the dice and sound. Try a regular, critical or
+opposed check at `/style#glass-rolls`. Review the timing and sound on a phone
+before release.
+
 Illustrated Life gives the city's paintings a dedicated desktop column and a
 compact phone view. The player's saved line appears with the reply, and a
 clearly attributed response from a present named person can bring an existing

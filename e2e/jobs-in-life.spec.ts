@@ -251,7 +251,7 @@ for (const pilot of ["opera", "quick"] as const) {
       const roll = page.getByRole("button", { name: "Roll d10" });
       await expect(roll).toBeVisible();
       await expect(page.locator(".job-stakes")).toContainText("guard gets a good look");
-      await fits(page, ".life-check-button");
+      await fits(page, ".gc-roll");
       await capture(page, "quick-prompt");
       await page.getByRole("button", { name: "Not what I meant" }).click();
       await expect(page.locator("#life-intent")).toHaveValue("I duck past the guard.");
@@ -439,7 +439,7 @@ test("Opera names the client, lets me withdraw a question and keeps the quote", 
   const cancel = page.getByRole("button", { name: "Take back the question" });
   await expect(cancel).toBeVisible();
   await capture(page, "opera-push");
-  await fits(page, ".life-check-button");
+  await fits(page, ".gc-roll");
   await page.getByText("News & pitch").click();
   await expect(page.getByAltText("Lucy’s student photo on the Net 54 broadcast")).toBeVisible();
   await page.getByText("News & pitch").click();
@@ -627,6 +627,110 @@ for (const pilot of ["personal", "tale"] as const) {
   );
 }
 
+// The result card can render and finish between two Playwright calls.
+// Record actual die mounts with their saved state, including on reload.
+async function watchJobThrow(page: Page) {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const observe = () => {
+    const seen: string[] = [];
+    const track = () => {
+      const card = document.querySelector(".job-result .gc-stripe[data-showing]");
+      if (!card?.querySelector(".glass-die[data-rolling]")) return;
+      const showing = card.getAttribute("data-showing")!;
+      if (seen.at(-1) !== showing) {
+        seen.push(showing);
+        sessionStorage.setItem("job-throws", seen.join(","));
+      }
+      const { events, vitals } = (window as unknown as { jobsDb: Db }).jobsDb;
+      if (events.some((event) => event.type === "skill_check")) {
+        sessionStorage.setItem("saved-mid-throw", String(vitals.luck_current));
+        if (sessionStorage.getItem("reload-mid-throw")) {
+          sessionStorage.removeItem("reload-mid-throw");
+          location.reload();
+        }
+      }
+    };
+    new MutationObserver(track).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-rolling", "data-showing"],
+    });
+  };
+  await page.evaluate(observe);
+  await page.addInitScript(observe);
+}
+
+test("the glass die shows one committed Job roll and stays quiet on reload", async ({ page }) => {
+  const clean = await open(page, "quick");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await type(page, "I duck past the guard when she looks down.");
+  const more = page.getByRole("button", { name: "Dedicate one more Luck Point" });
+  await more.click();
+  const details = page.getByRole("button", { name: "Roll details" });
+  await details.click();
+  await watchJobThrow(page);
+  // Deliver duplicate clicks within the same turn, even if React removes the button.
+  await page.locator(".gc-roll").evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  const inspect = page.getByRole("button", { name: "Inspect glass die showing 9" });
+  await expect(inspect).toBeEnabled();
+  expect(await page.evaluate(() => sessionStorage.getItem("job-throws"))).toBe("actor");
+  expect(await page.evaluate(() => sessionStorage.getItem("saved-mid-throw"))).toBe("4");
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".gc-terms")).toContainText("duck past the guard");
+  await expect(page.locator(".gc-cost")).toContainText("4 left");
+  await capture(page, "quick-math");
+  await inspect.click();
+  const viewer = page.getByRole("dialog", { name: "Glass d10" });
+  await expect(viewer).toContainText("Face 9");
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  await expect(inspect).toBeFocused();
+  const recorded = await ledger(page);
+  expect(recorded).toMatchObject({ checks: 1, luck: 4 });
+  await page.evaluate(() => sessionStorage.removeItem("job-throws"));
+  await page.reload();
+  await expect(inspect).toBeEnabled({ timeout: 65000 });
+  await expect(page.locator(".gc-roll")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("job-throws"))).toBeNull();
+  expect(await ledger(page)).toEqual(recorded);
+  await clean();
+});
+
+test("reloading during the throw keeps the same face and Luck when the reply is lost", async ({
+  page,
+}) => {
+  const clean = await open(page, "quick");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await type(page, "I duck past the guard when she looks down.");
+  await page.getByRole("button", { name: "Dedicate one more Luck Point" }).click();
+  await watchJobThrow(page);
+  await page.evaluate(() => {
+    sessionStorage.setItem("drop-next-reply", "1");
+    sessionStorage.setItem("reload-mid-throw", "1");
+  });
+  await Promise.all([
+    page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+    page.getByRole("button", { name: "Roll d10" }).click(),
+  ]);
+  const hear = page.getByRole("button", { name: "Hear what happened" });
+  await expect(hear).toBeEnabled({ timeout: 65000 });
+  await expect(page.getByRole("button", { name: "Inspect glass die showing 9" })).toBeEnabled();
+  await expect(page.locator(".gc-roll")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("saved-mid-throw"))).toBe("4");
+  const recorded = await ledger(page);
+  expect(recorded).toMatchObject({ checks: 1, luck: 4, travel: 1, started: 1 });
+  await hear.click();
+  await expect(page.getByText(/The door clicks shut/).first()).toBeVisible();
+  expect(await ledger(page)).toEqual(recorded);
+  await clean();
+});
+
 test("a job standoff names the stakes before a move and saves a throw once", async ({ page }) => {
   const clean = await open(page, "quick");
   await page.getByRole("button", { name: "Take the job" }).click();
@@ -651,9 +755,15 @@ test("a job standoff names the stakes before a move and saves a throw once", asy
   await page.getByRole("button", { name: "Not what I meant" }).click();
   expect((await ledger(page)).checks).toBe(0);
   await talk.click({ timeout: 7000 });
+  await expect(page.locator(".gc-header")).toContainText("One throw rolls both sides.");
   await page.getByRole("button", { name: "Dedicate one more Luck Point" }).click();
+  await watchJobThrow(page);
   await page.getByRole("button", { name: "Roll d10" }).click();
   await expect.poll(async () => (await ledger(page)).checks).toBe(1);
+  await expect(page.locator(".job-result .gc-stripe:not([data-showing])")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("job-throws"))).toBe("actor,rival");
+  await expect(page.locator(".job-result .gc-readout")).toHaveCount(2);
+  await capture(page, "quick-opposed");
   const luck = (await ledger(page)).luck;
   expect(luck).toBe(4);
   await page.reload();

@@ -5,12 +5,15 @@
  * the showcase only chooses what to ask for, so a crit here is a crit the
  * engine built, forced by a rigged die rather than faked by the page.
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { rollDice, statSkillCheck, type CheckResult } from "@/engine";
 import { cn } from "@/lib/utils";
+import { CheckSample } from "./CheckSample";
+import { rollDie } from "@/engine/dice";
 import { DamageDice } from "./DamageDice";
 import { DeathMonitor, type MonitorState } from "./DeathMonitor";
+import { unlockDiceSound } from "./fx";
 import { HoloDie, type DieTone } from "./HoloDie";
 import { RollMath } from "./RollMath";
 
@@ -63,20 +66,24 @@ function CheckDemo({ force }: { force?: number }) {
           key={key}
           sides={10}
           value={result?.rolls[0] ?? null}
+          extra={result?.criticalDie}
+          tone={result ? toneOf(result) : null}
           size={56}
           label="Roll the check"
           roll={() => {
             const r = statSkillCheck(CHECK, force ? rigged([force]) : Math.random, { dv: 15 });
-            return { face: r.base, tone: toneOf(r), commit: () => setResult(r) };
+            return {
+              face: r.base,
+              extra: r.criticalDie,
+              tone: toneOf(r),
+              commit: () => setResult(r),
+            };
           }}
         />
-        {result?.criticalDie != null && (
-          <HoloDie sides={10} value={result.criticalDie} size={40} autoRoll="mount" delay={150} />
-        )}
         {result && (
           <button
             type="button"
-            className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-text"
+            className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-text"
             onClick={() => {
               setResult(null);
               setKey((k) => k + 1);
@@ -95,7 +102,7 @@ function CheckDemo({ force }: { force?: number }) {
           target={{ kind: "dv", dv: 15 }}
           success={result.success}
           margin={result.total - 15}
-          delay={result.criticalDie != null ? 900 : 100}
+          delay={100}
         />
       )}
     </div>
@@ -124,17 +131,24 @@ function ClashDemo() {
             key={you ? "y" : "y0"}
             sides={10}
             value={you?.base ?? null}
+            extra={you?.criticalDie}
+            subtract={you?.critical === "failure"}
             size={52}
             label="Roll yours"
             disabled={you !== null}
             tone={decided ? (won ? "win" : "lose") : null}
             roll={() => {
               const r = statSkillCheck(CHECK, Math.random);
-              return { face: r.base, commit: () => setYou(r) };
+              return {
+                face: r.base,
+                extra: r.criticalDie,
+                tone: toneOf(r),
+                commit: () => setYou(r),
+              };
             }}
           />
         </span>
-        <span className="clash-vs inline-block font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
+        <span className="clash-vs inline-block font-mono text-xs uppercase tracking-[0.2em] text-text-muted">
           vs
         </span>
         <span className="clash-right inline-block">
@@ -142,6 +156,8 @@ function ClashDemo() {
             key={them ? "t" : "t0"}
             sides={10}
             value={them?.base ?? null}
+            extra={them?.criticalDie}
+            subtract={them?.critical === "failure"}
             size={52}
             label="Roll theirs"
             disabled={you === null || them !== null}
@@ -156,6 +172,8 @@ function ClashDemo() {
               );
               return {
                 face: r.base,
+                extra: r.criticalDie,
+                tone: toneOf(r),
                 commit: () => {
                   setThem(r);
                   setClash(true);
@@ -168,7 +186,7 @@ function ClashDemo() {
         {decided && (
           <button
             type="button"
-            className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-text"
+            className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-text"
             onClick={reset}
           >
             Again
@@ -190,6 +208,7 @@ function DamageDemo() {
   const [rolls, setRolls] = useState<number[] | null>(null);
   const [n, setN] = useState(0);
   function go(forceSixes: boolean) {
+    unlockDiceSound();
     const r = rollDice(4, 6);
     if (forceSixes) {
       r[0] = 6;
@@ -235,7 +254,7 @@ function DeathDemo() {
           label="Roll the death save"
           disabled={state !== "waiting"}
           roll={() => {
-            const f = 1 + Math.floor(Math.random() * 10);
+            const f = rollDie(10);
             return {
               face: f,
               commit: () => {
@@ -256,7 +275,7 @@ function DeathDemo() {
       {state !== "waiting" && (
         <button
           type="button"
-          className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-text"
+          className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-text"
           onClick={() => {
             setState("waiting");
             setFace(null);
@@ -271,12 +290,12 @@ function DeathDemo() {
 }
 
 function CascadeDemo() {
-  const row = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState<(number | null)[]>(Array(10).fill(null));
   const [n, setN] = useState(0);
   function rollAll() {
-    const buttons = Array.from(row.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
-    buttons.forEach((b, i) => window.setTimeout(() => b.click(), i * 110));
+    unlockDiceSound();
+    setValues(rollDice(10, 10));
+    setN((x) => x + 1);
   }
   return (
     <div className="space-y-3">
@@ -295,15 +314,16 @@ function CascadeDemo() {
           Reset
         </Button>
       </div>
-      <div ref={row} className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {values.map((v, i) => (
           <HoloDie
             key={`${n}-${i}`}
             sides={10}
             value={v}
+            autoRoll="mount"
             size={40}
             roll={() => {
-              const f = 1 + Math.floor(Math.random() * 10);
+              const f = rollDie(10);
               return {
                 face: f,
                 commit: () => setValues((vs) => vs.map((x, j) => (j === i ? f : x))),
@@ -316,60 +336,66 @@ function CascadeDemo() {
   );
 }
 
+function FreeRoll({ sides }: { sides: number }) {
+  const [face, setFace] = useState<number | null>(null);
+  return (
+    <HoloDie
+      sides={sides}
+      value={face}
+      size={sides === 10 ? 64 : 48}
+      roll={() => {
+        const rolled = rollDie(sides);
+        return { face: rolled, commit: () => setFace(rolled) };
+      }}
+    />
+  );
+}
+
 export function DiceShowcase() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Demo
-        title="The die"
-        note="Tap to roll. Hold to charge a harder throw. Click a rolling die to skip."
-      >
-        <div className="flex flex-wrap items-end gap-5">
-          <HoloDie
-            sides={10}
-            value={null}
-            size={64}
-            roll={() => ({ face: 1 + Math.floor(Math.random() * 10), commit: () => {} })}
-          />
-          <HoloDie
-            sides={6}
-            value={null}
-            size={48}
-            roll={() => ({ face: 1 + Math.floor(Math.random() * 6), commit: () => {} })}
-          />
-          <HoloDie sides={10} value={7} size={44} />
-          <HoloDie sides={6} value={4} size={32} />
-        </div>
-      </Demo>
-      <Demo
-        title="A check"
-        note="REF 6 + Handgun 5 + 1d10 vs DV 15. The maths lands, then the verdict."
-      >
-        <CheckDemo />
-      </Demo>
-      <Demo
-        title="Critical success"
-        note="A natural 10 overloads, and the bonus die bursts out of it."
-      >
-        <CheckDemo force={10} />
-      </Demo>
-      <Demo title="Critical failure" note="A natural 1 glitches, and the penalty die drops in.">
-        <CheckDemo force={1} />
-      </Demo>
-      <Demo title="Opposed" note="Roll yours, then theirs. They meet; the loser shatters.">
-        <ClashDemo />
-      </Demo>
-      <Demo title="Damage" note="Two or more sixes: a Critical Injury.">
-        <DamageDemo />
-      </Demo>
-      <Demo title="Death save" note="The worst roll in the game.">
-        <DeathDemo />
-      </Demo>
-      <Demo
-        title="Cascade"
-        note="Many dice at once go off as a ripple. Click any rolling die to finish them all."
-      >
-        <CascadeDemo />
-      </Demo>
-    </div>
+    <>
+      <CheckSample />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Demo
+          title="The die"
+          note="Tap to roll. Hold to charge a harder throw. Click a rolling die to skip."
+        >
+          <div className="flex flex-wrap items-end gap-5">
+            <FreeRoll sides={10} />
+            <FreeRoll sides={8} />
+            <FreeRoll sides={6} />
+            <HoloDie sides={10} value={7} size={44} />
+            <HoloDie sides={6} value={4} size={32} />
+          </div>
+        </Demo>
+        <Demo
+          title="A check"
+          note="REF 6 + Handgun 5 + 1d10 vs DV 15. The maths lands, then the verdict."
+        >
+          <CheckDemo />
+        </Demo>
+        <Demo title="Critical success" note="A natural 10 adds the second die.">
+          <CheckDemo force={10} />
+        </Demo>
+        <Demo title="Critical failure" note="A natural 1 subtracts the second die.">
+          <CheckDemo force={1} />
+        </Demo>
+        <Demo title="Opposed" note="Roll yours, then theirs. The winning die stays lit.">
+          <ClashDemo />
+        </Demo>
+        <Demo title="Damage" note="Two or more sixes cause a Critical Injury.">
+          <DamageDemo />
+        </Demo>
+        <Demo title="Death save" note="The worst roll in the game.">
+          <DeathDemo />
+        </Demo>
+        <Demo
+          title="Cascade"
+          note="Many dice at once go off as a ripple. Click any rolling die to finish them all."
+        >
+          <CascadeDemo />
+        </Demo>
+      </div>
+    </>
   );
 }

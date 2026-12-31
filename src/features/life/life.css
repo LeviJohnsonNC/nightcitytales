@@ -592,64 +592,13 @@
 .life-check-heading p {
   margin-top: 0.35rem;
 }
-.life-check-spec,
-.life-check-odds,
-.life-check-status {
-  color: #d0c9c2;
-}
-.life-check-spec,
-.life-check-target,
-.life-check-terms,
-.life-check-details > summary {
-  font-family: var(--font-mono);
-}
-.life-check-intent,
 .life-check-outcome {
   font-size: 1.04rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.life-check-caution,
 .life-check-recovery > p {
   color: #ffad8c;
-}
-.life-check-controls,
-.life-check-choice,
-.life-check-throw,
-.life-check-impact,
-.life-check-totals,
-.life-check-reveal {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-}
-.life-check-controls {
-  justify-content: space-between;
-  margin-top: 0.75rem;
-  border-top: 1px solid #454047;
-  padding-top: 0.75rem;
-  min-height: 5rem;
-}
-.life-check-choice {
-  row-gap: 0.15rem;
-}
-.life-check-odds {
-  font-size: 0.87rem;
-  font-variant-numeric: tabular-nums;
-}
-.life-check-odds small {
-  display: block;
-  font-size: 0.75rem;
-}
-.life-check-throw {
-  margin-left: auto;
-}
-.life-check-reveal {
-  min-height: 66px;
-}
-.life-check-reveal:empty {
-  display: none;
 }
 .life-check-button {
   background: #f43984;
@@ -664,56 +613,11 @@
   opacity: 0.7;
   cursor: default;
 }
-.life-check-button:focus-visible,
-.life-check-impact:focus-visible,
-.life-check-details > summary:focus-visible {
+.life-check-button:focus-visible {
   outline: 2px solid #86eff6;
   outline-offset: 3px;
 }
-.life-check-impact {
-  min-height: 4.5rem;
-  gap: 0.65rem 1.1rem;
-}
-.life-check-impact strong {
-  font: 800 clamp(2.2rem, 4vw, 3.15rem)/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-.life-check-impact .life-check-opponent-total {
-  font-size: 1.6rem;
-}
-.life-check-side,
-.life-check-critical,
-.life-check-note {
-  display: block;
-  font-size: 0.78rem;
-  color: #c1bac5;
-}
-.life-check-dice {
-  display: grid;
-  justify-items: center;
-}
-.life-check-faces {
-  display: flex;
-  align-items: center;
-}
-.life-check-critical {
-  color: #f3aee9;
-}
-.life-check-stamp {
-  display: inline-block;
-  color: #ff919e;
-  border: 2px solid currentColor;
-  padding: 0.35rem 0.65rem;
-  transform: rotate(-4deg);
-  text-transform: uppercase;
-  letter-spacing: 0.055em;
-  font: 800 clamp(0.8rem, 2vw, 1.12rem)/1.1 var(--font-sans);
-}
-.life-check-stamp[data-success="true"] {
-  color: #d697ff;
-}
-.life-check-outcome,
-.life-check-status,
+.life-standoff > .life-check-outcome,
 .life-check-recovery {
   margin-top: 0.8rem;
 }
@@ -790,9 +694,6 @@
 .life-standoff-more {
   min-height: 2.75rem;
 }
-.life-check-helps {
-  color: #8fe3d0;
-}
 .life-standoff-moves b {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -866,33 +767,6 @@
   margin-top: 0.9rem;
   border-top: 1px solid #454047;
   padding-top: 0.75rem;
-}
-.life-check-details {
-  margin-top: 0.75rem;
-  border-top: 1px solid #454047;
-}
-.life-check-details > summary {
-  cursor: pointer;
-  width: fit-content;
-  padding: 0.65rem 0;
-  color: #e2d9d0;
-}
-.life-check-details h3 {
-  font-weight: 700;
-  margin-top: 0.45rem;
-}
-.life-check-terms {
-  margin: 0;
-}
-.life-check-terms > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.45rem 0;
-  border-bottom: 1px solid #454047;
-}
-.life-check-terms + .life-check-note {
-  margin-top: 0.5rem;
 }
 .life-error {
   color: #ffa49d;
@@ -1093,14 +967,6 @@
   .life-suggestion > span:last-child {
     text-align: left;
     margin-top: 0.18rem;
-  }
-  .life-check-impact {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .life-check-throw {
-    width: 100%;
-    justify-content: flex-end;
   }
   .life-check-button {
     flex: 1;
