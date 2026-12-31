@@ -9,7 +9,8 @@ import {
   readLifeFightMarks,
 } from "@/engine";
 import { jobMemory } from "../jobMemory";
-import { artwork, Keepsake, Picks, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Keepsake, Picks, Readout, Stage } from "./Stage";
+import { artwork, rankOf, type Props } from "./stageModel";
 import { Clipping, Dispatch } from "./PortArchive";
 import { useRecords } from "./useRecords";
 

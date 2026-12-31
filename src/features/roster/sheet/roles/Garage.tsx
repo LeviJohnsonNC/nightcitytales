@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { getVehicle, MOTORPOOL_TIERS, vehicleTravelRule, type Vehicle } from "@/engine";
 import { liveMotorpool } from "@/features/play/roleAbilityModel";
-import { artwork, Inspect, Keepsake, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Inspect, Keepsake, Readout, Stage } from "./Stage";
+import { useReturnFocus, artwork, rankOf, type Props } from "./stageModel";
 import "./garage.css";
 
 const pictures: Record<string, [string, number?]> = {
@@ -54,7 +55,9 @@ export function Garage({ file }: Props) {
   const pool = file.live && liveMotorpool(file.live.campaign, file.data);
   const rank = rankOf(file);
   const [choice, setChoice] = useState<string>();
-  const [inside, setInside] = useState(false);
+  const [inside, setInside] = useState<"cabin" | "readout">();
+  const cabin = useReturnFocus(inside === "cabin");
+  const enter = useReturnFocus(inside === "readout");
   const position = family.findIndex(({ vehicle }) => vehicle.id === (choice ?? pool?.out?.id));
   const index = position < 0 ? 0 : position;
   const current = family[index];
@@ -76,7 +79,7 @@ export function Garage({ file }: Props) {
   }
   if (inside)
     return (
-      <Stage back={() => setInside(false)} label="Back to garage" title="Dust Devil / Cabin">
+      <Stage back={() => setInside(undefined)} label="Back to garage" title="Dust Devil / Cabin">
         <div className="rs-scene">
           <img
             className="rs-art"
@@ -87,7 +90,12 @@ export function Garage({ file }: Props) {
             On the back, in faded ink · “She taught me to drive before I could reach the pedals.”
           </Keepsake>
         </div>
-        <Readout title="First ride" tag="Keepsake" action="Garage" onClick={() => setInside(false)}>
+        <Readout
+          title="First ride"
+          tag="Keepsake"
+          action="Garage"
+          onClick={() => setInside(undefined)}
+        >
           <p>Behind the wheel of No. 17. The rabbit in the photo still rides on the grille.</p>
         </Readout>
       </Stage>
@@ -101,7 +109,12 @@ export function Garage({ file }: Props) {
             <Keepsake src={artwork("rally")} point={[34, 58]} title="Lucky passenger" scale={4.6}>
               Faded pink fur. A few stitches holding one ear on. Look for it inside the car.
             </Keepsake>
-            <button className="rs-cabin" type="button" onClick={() => setInside(true)}>
+            <button
+              ref={cabin}
+              className="rs-cabin"
+              type="button"
+              onClick={() => setInside("cabin")}
+            >
               Cabin <ArrowUpRight aria-hidden />
             </button>
           </>
@@ -148,7 +161,7 @@ export function Garage({ file }: Props) {
         title={rally ? "Dust Devil" : vehicle.name}
         tag={status}
         {...(rally
-          ? { action: "Get inside", onClick: () => setInside(true) }
+          ? { action: "Get inside", actionRef: enter, onClick: () => setInside("readout") }
           : { action: "Find No. 17", onClick: () => setChoice(racer) })}
       >
         <p>

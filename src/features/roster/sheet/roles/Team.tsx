@@ -8,7 +8,8 @@ import {
 } from "@/engine";
 import { execTeam } from "@/features/play/roleAbilityModel";
 import { RosterPortrait } from "../../RosterPortrait";
-import { artwork, handle, Inspect, Picks, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Inspect, Picks, Readout, Stage } from "./Stage";
+import { artwork, handle, rankOf, type Props } from "./stageModel";
 import "./team.css";
 
 // The save has a class and a name but no likeness. These are specialty

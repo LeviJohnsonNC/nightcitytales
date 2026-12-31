@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import type { RoleTab } from "./tab";
 import { Cyberdeck } from "./Cyberdeck";
 import { Garage } from "./Garage";
-import type { Props } from "./Stage";
+import { type Props } from "./stageModel";
 import { Armory } from "./Armory";
 import { Medkit } from "./Medkit";
 import { Workshop } from "./Workshop";

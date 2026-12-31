@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { LEDGER_EVENTS, matterLine, whenDue, operatorHaggleBonus, OPERATOR_HAGGLE } from "@/engine";
 import { RosterPortrait } from "../../RosterPortrait";
-import { artwork, handle, Inspect, Picks, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Inspect, Picks, Readout, Stage } from "./Stage";
+import { artwork, handle, rankOf, type Props } from "./stageModel";
 import { directory, type Contact } from "./directory";
 import { useRecords } from "./useRecords";
 import "./network.css";
@@ -29,7 +30,7 @@ function Face({ person }: { person: Contact }) {
   );
 }
 
-function ContactFile({ person }: { person: Contact }) {
+function ContactFile({ person, status }: { person: Contact; status: string | null }) {
   return (
     <div className="rs-contact-file">
       <div>
@@ -58,7 +59,11 @@ function ContactFile({ person }: { person: Contact }) {
             ))}
           </ul>
         )}
-        {!person.open.length && !person.facts.length && <p>No dealings on record.</p>}
+        {status ? (
+          <p role="status">{status}</p>
+        ) : (
+          !person.open.length && !person.facts.length && <p>No dealings on record.</p>
+        )}
       </div>
     </div>
   );
@@ -104,6 +109,11 @@ export function Network({ file }: Props) {
     () => directory(file, rows.data ?? []),
     [file, rows.data],
   );
+  const historyStatus = rows.isError
+    ? "Contact history unavailable."
+    : rows.isLoading
+      ? "Checking records…"
+      : null;
   const [section, setSection] = useState(0);
   const [query, search] = useState<string | null>(null);
   const [selection, choose] = useState<string>();
@@ -228,7 +238,7 @@ export function Network({ file }: Props) {
         selected={section}
         change={setSection}
       />
-      {rows.isError && <p role="status">Contact history unavailable.</p>}
+      {historyStatus && <p role="status">{historyStatus}</p>}
       {section === 0 &&
         (selected ? (
           <div className="rs-row rs-with-action">
@@ -252,7 +262,7 @@ export function Network({ file }: Props) {
               </Readout>
             </div>
             <Inspect title="Open contact" trigger="Open contact" className="rs-go">
-              <ContactFile person={selected} />
+              <ContactFile person={selected} status={historyStatus} />
             </Inspect>
           </div>
         ) : query ? (
@@ -263,10 +273,8 @@ export function Network({ file }: Props) {
           </Readout>
         ))}
       {section !== 0 &&
-        !rows.isError &&
-        (rows.isLoading ? (
-          <p role="status">Checking records…</p>
-        ) : section === 3 ? (
+        !historyStatus &&
+        (section === 3 ? (
           <Suppliers file={file} list={suppliers} />
         ) : filtered.length ? (
           <ul className="rs-ledger">

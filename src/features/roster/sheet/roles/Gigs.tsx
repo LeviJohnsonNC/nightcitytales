@@ -9,7 +9,8 @@ import {
   performances,
 } from "@/engine";
 import { RosterPortrait } from "../../RosterPortrait";
-import { artwork, handle, Inspect, Keepsake, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Inspect, Keepsake, Readout, Stage } from "./Stage";
+import { artwork, handle, rankOf, type Props } from "./stageModel";
 import { useRecords } from "./useRecords";
 import "./gigs.css";
 
@@ -139,7 +140,11 @@ export function Gigs({ file }: Props) {
                   show.source === "crowd" ? "Crowd" : "House",
                   show.paid ? show.paid + " eb" : "No pay",
                 ].join("   /   ")
-              : "Play a show for the house or the crowd in Life to hang it here."}
+              : rows.isLoading
+                ? "Checking past shows…"
+                : rows.isError
+                  ? "Show history unavailable. You can still try the poster inks."
+                  : "Play a show for the house or the crowd in Life to hang it here."}
           </p>
         </Readout>
         <Inspect title="View poster" className="rs-go" trigger="View poster">
@@ -151,7 +156,7 @@ export function Gigs({ file }: Props) {
           </p>
         </Inspect>
       </div>
-      {rows.isError && <p role="status">Show history unavailable.</p>}
+      {rows.isError && show && <p role="status">Can’t refresh show history.</p>}
       <details className="rs-transcript">
         <summary>Charismatic Impact / Rank {rankOf(file)}</summary>
         <Audience file={file} />

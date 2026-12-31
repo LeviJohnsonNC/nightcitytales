@@ -4,7 +4,7 @@ import { adventureRows, savedRows } from "./savedCharacter";
 import { openSheet, checkPanel } from "./sheetBrowser";
 
 test.describe.configure({ timeout: 120_000 });
-test.use({ reducedMotion: "reduce" });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const labels = {
   netrunner: "Cyberdeck",
@@ -175,7 +175,7 @@ function roleRows(role: Role) {
   };
 }
 
-async function openRole(page: Page, role: Role, live = true) {
+function roleFile(role: Role, live = true) {
   const data = live ? roleRows(role) : savedRows();
   data.characters[0]!.role = role;
   const ability = rules.roles[role].roleAbility;
@@ -184,7 +184,11 @@ async function openRole(page: Page, role: Role, live = true) {
     metadata: { name: ability.name },
     rank: role === "exec" ? 7 : role === "nomad" ? 6 : 4,
   });
-  const { requests, errors } = await openSheet(page, data);
+  return data;
+}
+
+async function openRole(page: Page, role: Role, live = true) {
+  const { requests, errors } = await openSheet(page, roleFile(role, live));
   const tab = page.getByRole("tab").nth(1);
   await expect(tab).toHaveText(labels[role]);
   await tab.click();
@@ -219,13 +223,15 @@ test("empty deck stays empty after trying all three practice programs", async ({
   await expect(panel).toContainText("Practice chips only");
   for (const chip of ["Sword", "Worm", "Armor"]) {
     await click(new RegExp("Slot .*, " + chip));
-    await click("Test program");
+    await button("Test program").press("Enter");
+    await expect(button("Back to deck")).toBeFocused();
     await expect(panel.getByRole("slider")).toHaveValue("100");
     const result = await panel.locator(".rs-readout").textContent();
     await click("Replay");
     expect(await panel.locator(".rs-readout").textContent()).toBe(result);
     await click("Roll again");
-    await click("Back to deck");
+    await button("Back to deck").press("Enter");
+    await expect(button("Test program")).toBeFocused();
   }
   await click("My loadout");
   await expect(button("Test program")).toHaveCount(0);
@@ -236,11 +242,15 @@ test("empty deck stays empty after trying all three practice programs", async ({
 test("garage can inspect the family fleet and the photograph without calling for a ride", async ({
   page,
 }) => {
-  const { panel, click, inspect, finish } = await openRole(page, "nomad");
+  const { panel, click, button, inspect, finish } = await openRole(page, "nomad");
   await expect(panel).toContainText("In use");
   await click("Get inside");
   await inspect("Ma & me", /./);
   await click("Back to garage");
+  await expect(button("Get inside")).toBeFocused();
+  await click("Cabin");
+  await click("Garage");
+  await expect(button("Cabin")).toBeFocused();
   await panel.getByRole("combobox").selectOption("av_9");
   await expect(panel).toContainText("Preview");
   await expect(panel).toContainText("Checked out · High Performance Groundcar");
@@ -252,12 +262,13 @@ test("garage can inspect the family fleet and the photograph without calling for
 test("practice does not empty the Solo's magazine or put hits in the service record", async ({
   page,
 }) => {
-  const { panel, click, finish } = await openRole(page, "solo");
+  const { panel, click, button, finish } = await openRole(page, "solo");
   await click("Test range");
   await click("25 m");
   await click("Fire");
   await expect(panel).toContainText("DV 20");
   await click("Back to bench");
+  await expect(button("Test range")).toBeFocused();
   await expect(panel).toContainText("3 of 8 rounds");
   await click("Service record");
   await expect(panel.locator(".rs-ledger li")).toHaveCount(1);
@@ -331,6 +342,30 @@ test("the Fixer sees introductions, live obligations and known suppliers", async
   await finish();
 });
 
+test("a missing history never erases a deal and opening Network again retries", async ({
+  page,
+}) => {
+  const { errors, requests } = await openSheet(page, roleFile("fixer"));
+  await page.route(
+    "**/rest/v1/campaign_events?*",
+    (route) => route.fulfill({ status: 400, json: { message: "Offline" } }),
+    { times: 1 },
+  );
+  const network = page.getByRole("tab", { name: "Network" });
+  await network.click();
+  await expect(page.getByText("Contact history unavailable.")).toBeVisible();
+  await page.getByRole("button", { name: "Open contact" }).click();
+  const contact = page.getByRole("dialog", { name: "Open contact" });
+  await expect(contact).toContainText("Contact history unavailable.");
+  await expect(contact).not.toContainText("No dealings on record.");
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await network.click();
+  await expect(page.getByRole("tabpanel")).toContainText("backstage pass");
+  expect(errors).toEqual([]);
+  expect(requests).toEqual([]);
+});
+
 test("the Exec can inspect a hire without changing Loyalty", async ({ page }) => {
   const { panel, click, inspect, finish } = await openRole(page, "exec");
   await click("Kite");
@@ -352,8 +387,9 @@ test("the newsroom keeps archive fiction apart from previous bylines and evidenc
   const { panel, click, inspect, finish } = await openRole(page, "media");
   await inspect("Read story", "Both women kept the receipt");
   await click("Published");
-  await expect(panel).toContainText("Disbelieved");
-  await expect(panel).not.toContainText("Lot 61");
+  const bylines = panel.getByRole("listitem");
+  await expect(bylines).toHaveText([/Arasaka.*Disbelieved/]);
+  await expect(bylines).not.toContainText("Lot 61");
   await click("Evidence");
   await expect(panel).toContainText("1 discovery since filing on Day 20");
   await panel.getByRole("combobox").selectOption("militech");
@@ -366,13 +402,15 @@ test("the newsroom keeps archive fiction apart from previous bylines and evidenc
 test("the archived call plays on request and stops on leaving dispatch", async ({ page }) => {
   const { panel, click, finish } = await openRole(page, "lawman");
   const sound = panel.locator("audio");
-  expect(await sound.evaluate((a) => a.paused)).toBe(true);
+  expect(await sound.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
   await click("Play call");
   await expect(panel.getByText(/Same crate/)).toBeVisible();
-  await expect.poll(() => sound.evaluate((a) => a.currentTime)).toBeGreaterThan(0);
+  await expect
+    .poll(() => sound.evaluate((a: HTMLAudioElement) => a.currentTime))
+    .toBeGreaterThan(0);
   const player = await sound.elementHandle();
   await click("Backup");
-  await expect.poll(() => player!.evaluate((a) => a.paused)).toBe(true);
+  await expect.poll(() => player!.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
   await expect(panel).toContainText("Combat base");
   await click("Case notes");
   await expect(panel).toContainText("Resolved without a fight");

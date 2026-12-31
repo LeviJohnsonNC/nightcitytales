@@ -9,7 +9,8 @@ import {
 import { practiceLanes, practiceShot } from "@/engine/rangePractice";
 import { combatAwarenessAllocation, combatAwarenessFor } from "@/features/play/roleAbilityModel";
 import { HardwareArt } from "../HardwareArt";
-import { artwork, Inspect, Keepsake, Picks, Readout, Stage, type Props } from "./Stage";
+import { Inspect, Keepsake, Picks, Readout, Stage } from "./Stage";
+import { useReturnFocus, artwork, type Props } from "./stageModel";
 import { useRecords } from "./useRecords";
 
 function Range({ lanes, back }: { lanes: ReturnType<typeof practiceLanes>; back: () => void }) {
@@ -104,6 +105,7 @@ export function Armory({ file }: Props) {
   const [key, select] = useState<string>();
   const [page, setPage] = useState(0);
   const [range, setRange] = useState(false);
+  const trigger = useReturnFocus(range);
   const line = weapons.find((i) => i.key === key) ?? weapons.find((i) => i.worn) ?? weapons[0];
   const item = line?.item && "damage" in line.item ? line.item : null;
   const custom = line?.id === "very_heavy_pistol";
@@ -201,7 +203,11 @@ export function Armory({ file }: Props) {
           title={line.name}
           tag={line.broken ? "Broken" : line.worn ? "Equipped" : custom ? "Endgame" : null}
           {...(lanes.length > 0 &&
-            !line.broken && { action: "Test range", onClick: () => setRange(true) })}
+            !line.broken && {
+              action: "Test range",
+              actionRef: trigger,
+              onClick: () => setRange(true),
+            })}
         >
           {item && (
             <p>

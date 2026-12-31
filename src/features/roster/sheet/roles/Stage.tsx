@@ -1,13 +1,5 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { ArrowLeft, ArrowUpRight, Scan, X } from "lucide-react";
-import { liveRoleAbility } from "@/features/play/roleAbilityModel";
-import type { SheetFile } from "../living";
-
-export type Props = { file: SheetFile };
-export const artwork = (name: string) => "/images/sheet/roles/" + name + ".webp";
-export const handle = (file: SheetFile) =>
-  file.build.handle?.trim() || file.build.name || file.role;
-export const rankOf = (file: SheetFile) => liveRoleAbility(file.data)?.rank ?? 0;
 
 /** Art stays in the stage. Names, counts and receipts belong to the character. */
 export function Stage({
@@ -27,7 +19,7 @@ export function Stage({
     <section className="rs">
       <div className="rs-head">
         {back ? (
-          <button type="button" className="rs-back" onClick={back}>
+          <button autoFocus type="button" className="rs-back" onClick={back}>
             <ArrowLeft aria-hidden />
             {label ?? "Back"}
           </button>
@@ -46,12 +38,14 @@ export function Readout({
   tag,
   children,
   action,
+  actionRef,
   onClick,
 }: {
   title: ReactNode;
   tag?: ReactNode;
   children?: ReactNode;
   action?: string;
+  actionRef?: Ref<HTMLButtonElement>;
   onClick?: () => void;
 }) {
   return (
@@ -64,7 +58,7 @@ export function Readout({
         {children}
       </div>
       {action && onClick && (
-        <button type="button" className="rs-go" onClick={onClick}>
+        <button ref={actionRef} type="button" className="rs-go" onClick={onClick}>
           {action}
           <ArrowUpRight aria-hidden />
         </button>

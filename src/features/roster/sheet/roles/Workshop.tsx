@@ -10,7 +10,8 @@ import {
 import { materialsKey, materialsOnHand } from "@/features/campaign/fabricating";
 import { makerSpecialties } from "@/features/play/roleAbilityModel";
 import { HardwareArt } from "../HardwareArt";
-import { Inspect, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Inspect, Readout, Stage } from "./Stage";
+import { rankOf, type Props } from "./stageModel";
 import { useRecords } from "./useRecords";
 
 const examples = ["grapple_gun", "techscanner", "techtool"].map((id) =>

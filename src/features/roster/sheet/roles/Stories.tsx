@@ -13,7 +13,8 @@ import { lastStoryDayFor } from "@/features/campaign/publishing";
 import { settlementFrom } from "@/features/play/settlementReport";
 import { listCampaignTruths, type CampaignEvent } from "@/lib/backend";
 import { jobMemory } from "../jobMemory";
-import { artwork, Keepsake, Picks, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Keepsake, Picks, Readout, Stage } from "./Stage";
+import { artwork, rankOf, type Props } from "./stageModel";
 import { useRecords } from "./useRecords";
 import { Clipping, Dispatch } from "./PortArchive";
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { artwork, Inspect, Readout } from "./Stage";
+import { Inspect, Readout } from "./Stage";
+import { artwork } from "./stageModel";
 
 // A clipping and the dispatch behind it. These belong to the props on the
 // two desks, separate from the player's bylines, evidence and case history.

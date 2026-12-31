@@ -3,7 +3,8 @@ import { LockKeyhole, Pause, Play, Plus, Shield, Sword, Worm } from "lucide-reac
 import { actionsFor, rules, validInterfaceRank } from "@/engine/netrun/afterHours";
 import { testOdds, testProgram, type Program } from "@/engine/netrun/practice";
 import { runnerKit } from "@/engine/netrun/live";
-import { artwork, handle, Keepsake, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Keepsake, Readout, Stage } from "./Stage";
+import { useReturnFocus, artwork, handle, rankOf, type Props } from "./stageModel";
 import "./deck.css";
 
 const chips = {
@@ -35,7 +36,7 @@ function isChip(id: string): id is Program {
 }
 const training = rules.loadout.map((name) => name.toLowerCase()).filter(isChip);
 
-export function deckOnFile({ live, data, gear, model }: Props["file"]) {
+function deckOnFile({ live, data, gear, model }: Props["file"]) {
   // Use the same inventory and program whitelist as the live reader. The
   // original sheet also accepts printed names from older starting packages.
   return live
@@ -59,6 +60,7 @@ export function Cyberdeck({ file }: Props) {
   const programs = loan ? training : active;
   const [slot, setSlot] = useState(() => Math.max(0, programs.indexOf("sword")));
   const [test, setTest] = useState<ReturnType<typeof testProgram>>();
+  const trigger = useReturnFocus(!!test);
   const program = programs[slot];
   const chip = program ? chips[program] : undefined;
   const home = file.live?.firstHome ?? file.home;
@@ -161,7 +163,11 @@ export function Cyberdeck({ file }: Props) {
         <Readout
           title={chip.name}
           tag={chip.kind}
-          {...(valid && { action: "Test program", onClick: () => run(program) })}
+          {...(valid && {
+            action: "Test program",
+            actionRef: trigger,
+            onClick: () => run(program),
+          })}
         >
           <p>{chip.info}</p>
           {valid && (

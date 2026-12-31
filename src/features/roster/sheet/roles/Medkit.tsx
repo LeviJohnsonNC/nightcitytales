@@ -13,7 +13,8 @@ import {
   medicineSkills,
   medicineSpecialties,
 } from "@/features/play/roleAbilityModel";
-import { artwork, Inspect, Keepsake, Picks, rankOf, Readout, Stage, type Props } from "./Stage";
+import { Inspect, Keepsake, Picks, Readout, Stage } from "./Stage";
+import { artwork, rankOf, type Props } from "./stageModel";
 
 export function Medkit({ file }: Props) {
   const run = file.live?.campaign;
