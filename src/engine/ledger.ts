@@ -56,7 +56,8 @@ import { battlefieldResultText, type battlefieldResult } from "./battlefieldResu
 
 import { isObservation, type Observation } from "./clocks";
 import { isOpeningChoice, type OpeningChoice } from "./opening";
-import { isFactionId } from "./factions";
+import { isFactionId, type FactionId } from "./factions";
+import type { ItemKind } from "./catalog";
 import { isHeard, type Heard } from "./ties";
 import climb from "@/data/rules/climb.json";
 import type { CardId } from "./climb";
@@ -111,6 +112,8 @@ export const LEDGER_EVENTS = {
   shopBrowsed: "shop_browsed",
   haggle: "haggle",
   sold: "sold",
+  storyPublished: "story_published",
+  fabrication: "fabrication",
 } as const;
 
 export type LedgerEventType = (typeof LEDGER_EVENTS)[keyof typeof LEDGER_EVENTS];
@@ -127,6 +130,62 @@ export function payloadOf(event: { data?: unknown }): RawPayload {
 
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+// Role sheets read the original bench and newsroom receipts. Older publish
+// events can date a story without saying how the audience responded.
+export function storyPublishedEventData(input: {
+  factionId: FactionId;
+  day: number;
+  believed: boolean;
+  evidencePieces: number;
+  clockSegments: number;
+  standing: number;
+}) {
+  return { ...input };
+}
+
+export function readStoryPublished(data: unknown) {
+  const row = payloadOf({ data });
+  const factionId = row["factionId"];
+  const day = num(row["day"]);
+  if (!isFactionId(factionId) || day === null) return null;
+  return {
+    factionId,
+    day,
+    believed: typeof row["believed"] === "boolean" ? row["believed"] : null,
+    evidencePieces: num(row["evidencePieces"]),
+  };
+}
+
+export function fabricationEventData(input: {
+  kind: ItemKind;
+  itemId: string;
+  built: boolean;
+  dv: number;
+  total: number;
+  materialsCost: number;
+  spent: number;
+  minutes: number;
+  slot: string;
+}) {
+  return { ...input };
+}
+
+export function readFabrication(data: unknown) {
+  const row = payloadOf({ data });
+  const kind = row["kind"];
+  const itemId = str(row["itemId"]);
+  if (kind !== "weapon" && kind !== "gear" && kind !== "armor" && kind !== "ammunition")
+    return null;
+  if (!itemId || typeof row["built"] !== "boolean") return null;
+  return {
+    kind: kind as ItemKind,
+    itemId,
+    built: row["built"],
+    dv: num(row["dv"]),
+    total: num(row["total"]),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // attack

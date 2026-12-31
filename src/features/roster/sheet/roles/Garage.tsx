@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { getVehicle, MOTORPOOL_TIERS, vehicleTravelRule, type Vehicle } from "@/engine";
 import { liveMotorpool } from "@/features/play/roleAbilityModel";
 import { artwork, Inspect, Keepsake, rankOf, Readout, Stage, type Props } from "./Stage";
@@ -102,7 +102,7 @@ export function Garage({ file }: Props) {
               Faded pink fur. A few stitches holding one ear on. Look for it inside the car.
             </Keepsake>
             <button className="rs-cabin" type="button" onClick={() => setInside(true)}>
-              Cabin ↗
+              Cabin <ArrowUpRight aria-hidden />
             </button>
           </>
         )}

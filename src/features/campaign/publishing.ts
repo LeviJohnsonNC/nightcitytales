@@ -13,6 +13,9 @@
  */
 import {
   clampStanding,
+  LEDGER_EVENTS,
+  storyPublishedEventData,
+  readStoryPublished,
   getFaction,
   standingBand,
   storyImpactFor,
@@ -31,7 +34,7 @@ import {
 import { clockForFaction, pressureFrom, standingsFrom } from "./pressure";
 
 /** The ledger type a published story is written under, believed or not. */
-export const STORY_EVENT = "story_published";
+export const STORY_EVENT = LEDGER_EVENTS.storyPublished;
 
 export type PublishedStory = {
   factionId: FactionId;
@@ -111,14 +114,14 @@ export async function publishStory(input: {
       ? `Ran a story on ${faction.name} — ${impact?.audience ?? "an audience"} believed it. ` +
         `${moved.length ? moved.join(" · ") : "Nothing on the dials moved."}`
       : `Ran a story on ${faction.name} and nobody bought it.`,
-    data: {
+    data: storyPublishedEventData({
       factionId: input.factionId,
       believed: input.believed,
       day: input.day,
       evidencePieces: input.evidencePieces,
       clockSegments: impact?.clockSegments ?? 0,
       standing: impact?.standing ?? 0,
-    } as unknown as Json,
+    }),
     ...(input.beatId ? { beat_id: input.beatId } : {}),
   });
 
@@ -139,9 +142,8 @@ export function lastStoryDayFor(
   let latest: number | null = null;
   for (const event of events) {
     if (event.type !== STORY_EVENT) continue;
-    const data = (event.data ?? {}) as { factionId?: unknown; day?: unknown };
-    if (data.factionId !== factionId) continue;
-    if (typeof data.day === "number" && (latest === null || data.day > latest)) latest = data.day;
+    const data = readStoryPublished(event.data);
+    if (data?.factionId === factionId && (latest === null || data.day > latest)) latest = data.day;
   }
   return latest;
 }

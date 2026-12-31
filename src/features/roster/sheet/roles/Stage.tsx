@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, Scan, X } from "lucide-react";
 import { liveRoleAbility } from "@/features/play/roleAbilityModel";
 import type { SheetFile } from "../living";
@@ -112,6 +112,7 @@ export function Inspect({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const [open, setOpen] = useState(false);
   return (
     <>
       <button
@@ -121,11 +122,16 @@ export function Inspect({
         style={point ? { left: point[0] + "%", top: point[1] + "%" } : undefined}
         aria-label={title}
         title={title}
-        onClick={() => ref.current?.showModal()}
+        onClick={() => {
+          setOpen(true);
+          ref.current?.showModal();
+        }}
       >
         {trigger ?? (point ? <span /> : <Scan aria-hidden />)}
+        {className === "rs-go" && <ArrowUpRight aria-hidden />}
       </button>
       <dialog
+        onClose={() => setOpen(false)}
         ref={ref}
         className="rs-modal"
         aria-labelledby={id}
@@ -140,7 +146,7 @@ export function Inspect({
               <X aria-hidden />
             </button>
           </header>
-          {children}
+          {open && children}
         </div>
       </dialog>
     </>

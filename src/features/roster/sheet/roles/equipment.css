@@ -1,0 +1,139 @@
+.rs-mat,
+.rs-blueprint {
+  background-color: #121823;
+  background-image:
+    radial-gradient(ellipse at 55% 46%, transparent 30%, #04020aad 89%),
+    linear-gradient(#50cfff18 1px, transparent 1px),
+    linear-gradient(90deg, #50cfff18 1px, transparent 1px),
+    linear-gradient(150deg, #08213a, #151e2b 48%, #19121a);
+  background-size:
+    100% 100%,
+    2.6cqi 2.6cqi,
+    2.6cqi 2.6cqi,
+    100% 100%;
+}
+.rs-blueprint {
+  background-color: #093664;
+  background-image:
+    radial-gradient(ellipse at 43% 45%, transparent 38%, #010512bd 94%),
+    linear-gradient(#89dcff2c 1px, transparent 1px),
+    linear-gradient(90deg, #89dcff2c 1px, transparent 1px),
+    linear-gradient(125deg, #060f26, #055c93 54%, #002054);
+}
+.rs-blueprint:before {
+  position: absolute;
+  inset: 3% 2%;
+  content: "";
+  border-top: 1.2cqi solid transparent;
+  border-image: repeating-linear-gradient(90deg, #72dffeab 0 1px, transparent 1px 1.3cqi) 8;
+}
+.rs-sketch {
+  position: absolute;
+  bottom: 9%;
+  right: 12%;
+  width: 38%;
+  height: 34%;
+  opacity: 0.48;
+  transform: rotate(-6deg);
+  mix-blend-mode: screen;
+  filter: brightness(1.6) grayscale(1) sepia(1) hue-rotate(145deg) contrast(2);
+}
+.rs-sketch img,
+.rs-projects button img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rs-item,
+.rs-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.rs-item img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  max-height: 48cqi;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 6px #0008);
+}
+.rs .rs-grapple {
+  font-family: var(--face);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 4px #0009);
+}
+.rs-slider {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  padding: 0 4%;
+  display: flex;
+  height: max(13%, 44px);
+  background: linear-gradient(transparent, #02050be0 46%);
+  align-items: center;
+  gap: 3%;
+  font-style: italic;
+  font-weight: 700;
+}
+.rs-slider input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  cursor: ew-resize;
+  accent-color: var(--pink);
+}
+.rs-projects button {
+  max-width: 42cqi;
+  font-size: 0.96em;
+  padding: 0.3em 0.5em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+}
+.rs-projects button img {
+  width: clamp(48px, 8cqi, 120px);
+  height: clamp(30px, 5cqi, 74px);
+}
+.rs-projects button[aria-pressed="true"] img {
+  filter: drop-shadow(0 0 5px #ff116e88);
+}
+.rs-range {
+  display: grid;
+  grid-template-columns: 1fr 60% 1fr;
+  align-items: center;
+  text-align: center;
+  background:
+    linear-gradient(transparent 80%, #000c),
+    repeating-linear-gradient(90deg, #ffffff0b 0 1px, transparent 1px 3%),
+    radial-gradient(ellipse at top, #324753, #0f1015);
+}
+.rs-range strong {
+  font: 800 italic 5.4cqi var(--face);
+  color: var(--ice);
+  text-transform: uppercase;
+}
+.rs .rs-range svg {
+  height: auto;
+  width: 100%;
+  align-self: start;
+  filter: drop-shadow(0 16px 12px #0008);
+}
+@container (max-width:590px) {
+  .rs-with-action {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rs-projects button {
+    flex: 1 0 30%;
+    padding-inline: 0.25em;
+    flex-direction: column;
+    font-size: 15px;
+  }
+}

@@ -16,6 +16,9 @@ const RolePanel = lazy(() => import("./roles/RolePanel"));
 const roleTabs: Record<string, string> = {
   netrunner: "Cyberdeck",
   nomad: "Garage",
+  solo: "Armory",
+  medtech: "Medkit",
+  tech: "Workshop",
 };
 // Radix uses each value as part of the tab and panel IDs.
 const tabs = ["Overview", "Role", "Skills", "Gear", "Cyberware", "Lifepath", "RapSheet"] as const;

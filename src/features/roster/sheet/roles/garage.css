@@ -5,6 +5,9 @@
   pointer-events: none;
 }
 .rs-cabin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   position: absolute;
   right: 6%;
   top: 20%;
