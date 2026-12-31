@@ -561,6 +561,19 @@ function jobStakes(
   };
 }
 
+// Do not treat "500k" as 500eb or a counteroffer as a sale.
+// For an amount we cannot verify, keep the agreement open.
+const unpriced =
+  /\b(?:a|one|two|three|four|five|six|seven|eight|nine|ten|[\d,]+)\s+(?:grand|thousand|million|billion)\b|\d\s*[kmb]\b/i;
+function matchesSale(text: string, worth?: number) {
+  const named = offers(text);
+  if (unpriced.test(text) || named.some((n) => n !== worth)) return false;
+  if (!/\bfor\b/i.test(text) || named.length) return true;
+  return /\bfor (?:cash|eddies|what (?:it[’']s worth|they (?:offer|offered))|(?:the |your |their )?(?:agreed |asking )?(?:price|offer))[.! ]*$/i.test(
+    text,
+  );
+}
+
 /** What the scene itself did to the job, held to what they could do from where they are. */
 function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
   const { job } = ask;
@@ -580,7 +593,7 @@ function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
     none: true,
     taken: !!job.here && !job.inHand && left.every((o) => past.includes(o.id)),
     handed_over: !!job.inHand && !job.here && !!job.meeting?.here,
-    sold: !!job.inHand && offers(typed).every((price) => price === job.worth),
+    sold: !!job.inHand && matchesSale(typed, job.worth),
     gone: !!job.inHand,
   };
   const quits = did.quits && droppedIt(typed);
@@ -707,7 +720,8 @@ function decisionQuestion(
     if (
       turn.job.thing === "sold" &&
       worth &&
-      /\b(?:how much|worth|price|what.*pay)\b/i.test(ask.player)
+      (/\b(?:how much|worth|price|what.*pay)\b/i.test(ask.player) ||
+        (transfersCargo(ask.job, "sold", ask.player) && !matchesSale(ask.player, worth)))
     )
       return `You could get ${worth}eb for ${the}. It's still yours.`;
     return `You still have ${the}. What do you want to do with it?`;
@@ -716,7 +730,9 @@ function decisionQuestion(
     (turn.story?.quits && ask.story && !story?.quits) ||
     (turn.job?.quits && ask.job && !move?.quits)
   )
-    return "You're still on the job. What do you want to do?";
+    return /\b(?:walk(?:ing)? away|back(?:ing)? out|giv(?:e|ing) up)\b/i.test(ask.player)
+      ? "You're still on the job. Are you leaving the scene or quitting the job?"
+      : "You're still on the job. What do you want to do?";
   const proposed =
     ask.story?.simply.filter((s) => (s.costs || s.final) && turn.story?.did.includes(s.id)) ?? [];
   if (proposed.some((s) => !story?.did.includes(s.id))) {
@@ -798,10 +814,11 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       ask.player,
     );
   const priceAgrees =
-    !namingPrice ||
-    (!!ask.offered &&
-      said.size > 0 &&
-      [...said].every((n) => offers(ask.offered!.pays).includes(n)));
+    !unpriced.test(ask.player) &&
+    (!namingPrice ||
+      (!!ask.offered &&
+        said.size > 0 &&
+        [...said].every((n) => offers(ask.offered!.pays).includes(n))));
   const negotiation = !!ask.offered && ["risk", "pay", "patron"].includes(turn.offer);
   const pushing =
     ask.offered?.stillToPush.some((push) => push === turn.offer && pushesTerms(ask.player, push)) ??

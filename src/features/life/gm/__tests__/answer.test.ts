@@ -454,6 +454,8 @@ describe("what the game does for it", () => {
     for (const player of [
       "What if I say yes?",
       "I accept for 1,500eb.",
+      "I accept for 500k.",
+      "I ask the guard to find someone else.",
       "I pass him a drink.",
       "I take this photo.",
       "I don't accept",

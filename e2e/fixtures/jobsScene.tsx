@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { generateJob, getMission, goodAt, taleId, theirId, type GoodAt } from "@/engine";
+import { generateJob, getMission, goodAt, storyOf, taleId, theirId, type GoodAt } from "@/engine";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import { goodAtOf } from "@/features/campaign/fromBefore";
 import { loadLife } from "@/features/life/lifeBundleOps";
@@ -25,6 +25,17 @@ async function seed() {
       pilot === "personal"
         ? theirId({ night: 1, tier: 0, seed: 8421, friend })
         : taleId({ plot: "parcel", tier: 0, seed: 8421, tie });
+    if (pilot === "personal") {
+      // The game chooses the friend. A real caller may already be at the
+      // player's home, so derive the fixture's start from the agreed spot.
+      const story = storyOf(code)!;
+      const meeting = story.spots.find((spot) => spot.id === story.offer.spot)!.placeKey;
+      db.campaign.location_key = new URL(location.href).searchParams.has("together")
+        ? meeting
+        : meeting === "u2"
+          ? "o3"
+          : "u2";
+    }
     await postHookOffer(
       id,
       "life",

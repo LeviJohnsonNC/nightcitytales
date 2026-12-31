@@ -4,11 +4,11 @@ import type { JobPart } from "@/engine/jobMoves";
  * one. These checks intentionally do not choose a route or guess a target. */
 const plain = (s: string) => s.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
 const uncertain =
-  /\b(?:if|unless|maybe|whether|perhaps|might|could|would|should|suppose|possibly|consider(?:ing)?|think(?:ing)? about|pretend|almost|instead of|not yet|what about|how much|what happens|wonder|debate|price check|how about|before I|about to|plan to|try to decide)\b/i;
+  /\b(?:if|unless|maybe|whether|perhaps|might|could|would|should|suppose|possibly|consider(?:ing)?|think(?:ing)? (?:about|I|we)|pretend|almost|instead of|not yet|what about|how much|what happens|wonder|debate|price check|how about|before I|about to|plan to|try to decide)\b/i;
 const negative =
   /\b(?:no|not|never|without|refuse|refusing|decline|declining|rather than|avoid|stop|instead|(?:don|didn|won|wouldn|shouldn|can|isn|aren|doesn)'?t|cannot)\b/i;
 const reported =
-  /\b(?:ask(?:s|ed)? (?:me |them |him |her )?(?:if|whether)|says?|said|heard|suggests?|told me|wants? me to|you should|quote|quotes|text reads)\b/i;
+  /\b(?:ask(?:s|ed)? (?:me |them |him |her )?(?:if|whether)|says?|said|heard|suggests?|(?:tells?|told|asks?|asked|wants?|wanted|orders?|ordered) (?:me|us) to|told me|you should|quote|quotes|text reads)\b/i;
 const quoted = /["“”]|(?:^|\s)'[^']+'(?:[.,!\s]|$)/;
 
 /** Don't take a proposed option, somebody else's words or a question for
@@ -36,6 +36,7 @@ export function decisionWords(input: string): string {
 }
 
 export function acceptsWork(input: string) {
+  if (simpleAgreement(input)) return true;
   const s = decisionWords(input);
   if (!s || /\b(?:too low|walk away|back out|pass on|more money|double it|not enough)\b/i.test(s))
     return false;
@@ -74,7 +75,12 @@ export function declinesWork(input: string) {
     /^(?:no(?:[ ,]+(?:thanks|thank you))?|nah|pass|not (?:tonight|this time|for me))\s*[.,!]*$/i.test(
       s,
     ) ||
-    /\b(?:find|ask|hire|get) (?:somebody|someone) else(?=$|[.! ,]+(?:to (?:take|do|handle) (?:it|the (?:job|gig))\b|$))|\b(?:I(?:'ll| will)? (?:decline|pass|refuse)(?: on)?(?: (?:it|this one|the (?:offer|job|gig|work)))?|turn down (?:the (?:offer|job)|this job)|count me out|I'?m out|I (?:won't|will not|can't|cannot) take (?:it|the job))(?=$|[.,!])/i.test(
+    // A command can follow another sentence. An instruction to somebody
+    // else ("I ask the guard to find someone else") is not our decision.
+    /(?:^|[.!] )(?:(?:please|just|go|no)\b,? )?(?:(?:find|ask|hire|get) (?:somebody|someone) else(?: to (?:take|do|handle) (?:it|the (?:job|gig)))?|(?:I )?turn down (?:the (?:offer|job)|this job)|count me out)(?=$|[.!])/i.test(
+      s,
+    ) ||
+    /\b(?:I(?:'ll| will)? (?:decline|pass|refuse)(?: on)?(?: (?:it|this one|the (?:offer|job|gig|work)))?|I'?m out|I (?:won't|will not|can't|cannot) take (?:it|the job))(?=$|[.,!])/i.test(
       s,
     )
   );
@@ -84,7 +90,7 @@ export function leavesWork(input: string) {
   const s = decisionWords(input);
   if (!s) return false;
   // Leaving a room or keeping an object safe is not leaving the job.
-  return /(?:^|\bI(?:'m|'ll| am| will)?\s+|\bwe(?:'re| are)?\s+)(?:(?:quit(?:ting)?|drop(?:ping)?|walk(?:ing)? away from|give up on|giving up on|back(?:ing)? out of|done with|abandon(?:ing)?|cancel(?:ling)?) (?:this|the) (?:job|gig|case|contract|work)|quit(?:ting)?|walk(?:ing)? away|give up|giving up|back(?:ing)? out|call(?:ing)? (?:it|the job) off|out|done with this|bail(?:ing)?|wash my hands of (?:it|this)|keep(?:ing)? it for myself)(?=$|[.,!])/i.test(
+  return /(?:^|\bI(?:'m|'ll| am| will)?\s+|\bwe(?:'re| are)?\s+)(?:(?:quit(?:ting)?|drop(?:ping)?|walk(?:ing)? away from|give up on|giving up on|back(?:ing)? out of|done with|abandon(?:ing)?|cancel(?:ling)?) (?:this|the) (?:job|gig|case|contract|work)|quit(?:ting)?|call(?:ing)? (?:it|the job) off|out|keep(?:ing)? it for myself)(?=$|[.,!])/i.test(
     s,
   );
 }
@@ -167,6 +173,11 @@ function recipient(job: Thing, text: string) {
   ].includes(id);
 }
 
+// Short loans and demonstrations can share every noun and verb with
+// permanent handoffs. They must never choose an ending.
+const temporary =
+  /\b(?:temporarily|a (?:minute|second|moment)|for (?:now|safekeeping|inspection|a while)|as (?:a loan|collateral|security)|to (?:hold|carry|check|inspect|see|look at|keep safe)|just (?:holding|showing)|(?:take|get|want|ask for) (?:it|them) back)\b/i;
+
 export function transfersCargo(
   job: Thing,
   action: "handed_over" | "sold" | "gone" | "taken",
@@ -176,9 +187,8 @@ export function transfersCargo(
   if (
     !s ||
     unrelatedObject(s) ||
-    /\b(?:temporarily|a minute|a second|for now|to (?:hold|carry|check|inspect|see|look at)|just (?:holding|showing)|think about|discuss|selling price)\b/i.test(
-      s,
-    )
+    temporary.test(s) ||
+    /\b(?:think about|discuss|selling price)\b/i.test(s)
   )
     return false;
   if (action === "handed_over" && /^here you go[.!]*$/i.test(s)) return true;
@@ -218,6 +228,10 @@ export function transfersCargo(
     );
   }
   if (!cargoObject(job, object)) return false;
+  // A sale represents a different buyer. Naming the broker here is
+  // ambiguous, even if a model tags the scene as a sale.
+  if (action === "sold" && to && recipient(job, to) && !/^(?:him|her|them|you)$/i.test(to))
+    return false;
   if (action === "gone") {
     if (move === "throw" || move === "toss")
       return /\b(?:away|into the (?:sea|water|trash|river|bay|fire))\b/i.test(rest);
@@ -242,6 +256,7 @@ export function choosesEnding(input: string, what: string, names: string[], who?
   // isn't alone"). Nicknames in the middle of a person's name aren't speech.
   const said = plain(input).replace(/(\p{L}) ["“](\p{L}+)["”] (?=\p{L})/gu, "$1 $2 ");
   if (
+    temporary.test(said) ||
     /[?]|\b(?:if|or|unless|maybe|instead of|might|I (?:never|won't|don't|do not|wouldn't))\b/i.test(
       said,
     )
@@ -332,15 +347,15 @@ export function choosesEnding(input: string, what: string, names: string[], who?
  * Accept. Named stops, other errands and questions belong to the narrator. */
 export function simpleAgreement(input: string): "stay" | "go" | undefined {
   const s = plain(input);
-  if (!acceptsWork(s)) return;
+  if (!decisionWords(s)) return;
   const rest = s.replace(
-    /^(?:(?:yes|yeah|yep|sure|ok(?:ay)?|fine|all ?right)[,.! ]+)?(?:i'?m in|count me in|take the job|i(?:'ll)? (?:take|accept) (?:it|the (?:offer|job))|i accept|yes|yeah|yep|deal)\b[.,! ]*/i,
+    /^(?:(?:yes|yeah|yep|sure|ok(?:ay)?|fine|all ?right)[,.! ]+)?(?:i'?m in|count me in|take the job|i(?:'ll| will)? (?:take|accept) (?:it|(?:the|this) (?:offer|job|gig|contract))|i accept|yes|yeah|yep|deal)\b[.,! ]*/i,
     "",
   );
   if (!rest) return "stay";
   if (
     rest !== s &&
-    /^(?:and |then )?(?:i(?:'ll|'m)? )?(?:(?:go|head(?:ing)?|get) (?:there|over|over there)|on my way)(?: now| right away)?[!. ]*$/i.test(
+    /^(?:and |then )?(?:(?:i(?:'ll|'m| will)? )?(?:(?:go|head(?:ing)?|get) (?:there|over|over there)|on my way)|let's (?:go|head (?:there|over))|take me there)(?: now| right away)?[!. ]*$/i.test(
       rest,
     )
   )

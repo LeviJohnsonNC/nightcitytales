@@ -15,6 +15,10 @@ describe("the player makes the decision", () => {
     "I’m in. On my way",
     "Yes, I go there now!",
     "I accept and head there",
+    "Yes, let’s go.",
+    "Yes, take me there.",
+    "I’ll take the gig. Let’s head over.",
+    "I take this job and go there now.",
   ])("takes a single trip for %s", (words) => expect(simpleAgreement(words)).toBe("go"));
   it.each([
     "Yes, but I go home",
@@ -43,12 +47,22 @@ describe("the player makes the decision", () => {
     "Don't turn down the offer",
     "Did you say no?",
     "No more questions",
+    "I ask the guard to find someone else.",
+    "I ask the guard to turn down the job.",
+    "I don't want to turn down the offer.",
+    "She tells me to turn down the offer.",
+    "He wants me to turn down the job.",
+    "I think I'll take the job.",
     "I'm out of ammunition",
     "I’m in danger",
     "I take this photo",
     "I pass him the paperwork",
     "I decline to comment",
     "I hire somebody else to drive",
+    "I hire somebody else.",
+    "I ask someone else.",
+    "Yes, let's go home.",
+    "Yeah, let's head over to the bar instead.",
     "I accept a drink",
     "I'm in for a drink",
     "He wants to take the job.",
@@ -72,7 +86,13 @@ describe("the player makes the decision", () => {
   ])("honors %s", (words) => {
     expect(acceptsWork(words)).toBe(true);
   });
-  it.each(["No, thanks.", "I’ll pass", "Find someone else."])("recognizes %s", (words) => {
+  it.each([
+    "No, thanks.",
+    "I’ll pass",
+    "Find someone else.",
+    "Not for that money. Find somebody else.",
+    "I turn down the offer.",
+  ])("recognizes %s", (words) => {
     expect(declinesWork(words)).toBe(true);
   });
   it.each([
@@ -82,6 +102,10 @@ describe("the player makes the decision", () => {
     "I quit smoking.",
     "I give up my seat.",
     "I walk away from the counter.",
+    "I walk away.",
+    "I back out. I'll try the rear door.",
+    "I give up. There's another way in.",
+    "I step away and wait.",
     "I'm out of luck.",
     "I keep it hidden.",
     "I back out of the garage.",
@@ -97,6 +121,13 @@ describe("the player makes the decision", () => {
   it.each([
     ["sold", "I sell my rifle to pay for it"],
     ["sold", "I ask him to sell it"],
+    ["sold", "She asks me to take it and sell it."],
+    ["sold", "I sell it back to Dana."],
+    ["sold", "I sell it to my fixer."],
+    ["handed_over", "I hand it to her for a moment."],
+    ["handed_over", "I give Dana the case as collateral."],
+    ["handed_over", "I give the case to Dana and take it back."],
+    ["gone", "I give the case to Dana then take it back."],
     ["gone", "I throw my coat over it"],
     ["gone", "I break it open"],
     ["gone", "I give it to Dana"],
@@ -143,6 +174,8 @@ describe("the player makes the decision", () => {
       "I give the tapes to Jim for Ali.",
       "I give Ali a call.",
       "I give Ali a drink.",
+      "I hand Ali the tapes for a moment.",
+      "I give Ali the tapes as a loan.",
       "I say hello to Ali",
       "I go ahead.",
     ])

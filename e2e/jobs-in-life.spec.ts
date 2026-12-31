@@ -8,7 +8,11 @@ test.use({
   contextOptions: { reducedMotion: "reduce" },
 });
 
-async function open(page: Page, pilot: "opera" | "quick" | "tale" | "personal", media = false) {
+async function open(
+  page: Page,
+  pilot: "opera" | "quick" | "tale" | "personal" | "together",
+  media = false,
+) {
   const width =
     Number(process.env["JOBS_WIDTH"]) || (test.info().project.name === "phone" ? 390 : 1366);
   await page.setViewportSize({ width, height: width === 390 ? 844 : width <= 375 ? 700 : 768 });
@@ -70,7 +74,8 @@ async function open(page: Page, pilot: "opera" | "quick" | "tale" | "personal", 
       body: 'export {SceneReview} from "/e2e/fixtures/jobsScene.tsx";',
     }),
   );
-  await page.goto("/scene-review?pilot=" + pilot + (media ? "&media" : ""), {
+  const route = pilot === "together" ? "personal&together" : pilot;
+  await page.goto("/scene-review?pilot=" + route + (media ? "&media" : ""), {
     waitUntil: "domcontentloaded",
   });
   if (pilot === "opera") {
@@ -80,7 +85,9 @@ async function open(page: Page, pilot: "opera" | "quick" | "tale" | "personal", 
     await review.click();
   }
   await expect(
-    page.getByRole("button", { name: pilot === "personal" ? "I’ll be there" : "Take the job" }),
+    page.getByRole("button", {
+      name: pilot === "personal" || pilot === "together" ? "I’ll be there" : "Take the job",
+    }),
   )
     .toBeVisible({ timeout: 90000 })
     .catch((e) => {
@@ -351,19 +358,24 @@ for (const pilot of ["opera", "quick"] as const) {
   });
 }
 
-test("an explicit yes and departure takes one trip and one agreement", async ({ page }) => {
-  const clean = await open(page, "opera");
-  await page.getByText("Review, negotiate or pass").click();
-  await type(page, "Yes, and I head over.");
-  await expect(page.locator(".job-strip")).toBeVisible();
-  await expect(page.locator("#life-intent")).toBeEditable();
-  expect(await ledger(page)).toMatchObject({ phase: "job", started: 1, travel: 1 });
-  await expect(page.locator(".job-speaker")).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator(".job-strip")).toBeVisible({ timeout: 65000 });
-  expect(await ledger(page)).toMatchObject({ phase: "job", started: 1, travel: 1 });
-  await clean();
-});
+for (const reply of ["Yes, and I head over.", "Yes, let’s go."]) {
+  test(
+    "an explicit yes and departure takes one trip and one agreement · " + reply,
+    async ({ page }) => {
+      const clean = await open(page, "opera");
+      await page.getByText("Review, negotiate or pass").click();
+      await type(page, reply);
+      await expect(page.locator(".job-strip")).toBeVisible();
+      await expect(page.locator("#life-intent")).toBeEditable();
+      expect(await ledger(page)).toMatchObject({ phase: "job", started: 1, travel: 1 });
+      await expect(page.locator(".job-speaker")).toHaveCount(0);
+      await page.reload();
+      await expect(page.locator(".job-strip")).toBeVisible({ timeout: 65000 });
+      expect(await ledger(page)).toMatchObject({ phase: "job", started: 1, travel: 1 });
+      await clean();
+    },
+  );
+}
 
 test("Opera names the client, lets me withdraw a question and keeps the quote", async ({
   page,
@@ -478,6 +490,23 @@ test("a Media can review a different approach after a miss and a reload", async 
   await expect(draft).toHaveCount(0);
   expect(await ledger(page)).toMatchObject({ checks: 2, travel: 1, started: 1, phase: "job" });
   await clean();
+});
+
+test("a personal promise made at the meeting place starts together and needs no trip", async ({
+  page,
+}) => {
+  const clean = await open(page, "together");
+  await page.getByRole("button", { name: "I’ll be there" }).click();
+  const file = page.getByRole("button", { name: "Promise", exact: true });
+  for (const visit of ["now", "resumed"]) {
+    if (visit === "resumed") await page.reload();
+    await expect(file).toBeVisible({ timeout: 60000 });
+    await expect(page.locator("#life-job")).not.toHaveText(/^Meet /);
+    await file.click();
+    await expect(page.getByRole("dialog")).toContainText("With you");
+    expect((await ledger(page)).travel).toBe(0);
+    await clean();
+  }
 });
 
 for (const pilot of ["personal", "tale"] as const) {

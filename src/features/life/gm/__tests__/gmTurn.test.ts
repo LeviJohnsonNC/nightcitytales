@@ -709,6 +709,20 @@ describe("work", () => {
     expect(db.campaign.phase).toBe("life");
   });
 
+  it("keeps the offer when somebody else is being instructed", async () => {
+    await onTheTable();
+    const before = db.campaign.minute;
+    turns = [said({ offer: "no", time: "a while" })];
+    await say("I ask the guard to find somebody else.");
+    expect(db.campaign.phase).toBe("hook");
+    expect(types()).not.toContain("hook_declined");
+    expect(db.campaign.minute).toBe(before);
+    turns = [said({ offer: "no" })];
+    await say("Not for that money. Find somebody else.");
+    expect(db.campaign.phase).toBe("life");
+    expect(types().filter((t) => t === "hook_declined")).toHaveLength(1);
+  });
+
   it("starts when they say yes, and goes away when they say no", async () => {
     await onTheTable();
     turns = [said({ offer: "no" })];

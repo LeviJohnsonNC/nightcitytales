@@ -113,6 +113,8 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
     if (investigate) return "You have a good view from the foot of the steps.";
     if (story?.waiting)
       return "You hear a little breath of relief. “All right. I’ll wait for you.”";
+    if (story && new URL(location.href).searchParams.get("pilot") === "personal")
+      return "A hand on your elbow. “Thanks for coming.”";
     if (story && rolled)
       return rolled.worked
         ? "Your Agent lights up with a reply."

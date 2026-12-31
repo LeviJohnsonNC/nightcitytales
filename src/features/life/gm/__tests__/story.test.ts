@@ -706,6 +706,11 @@ describe("how it ends", () => {
   });
 
   it("is dropped only when they plainly drop it", async () => {
+    await say(
+      "I back out. I'll come back in a few minutes.",
+      said({ story: { did: [], quits: true } }),
+    );
+    expect((await card()).over).toBeNull();
     await say("I'm thinking about it", said({ story: { did: [], quits: true } }));
     expect((await card()).over).toBeNull();
     await say("Tell him I'm out. I quit.", said({ story: { did: [], quits: true } }));

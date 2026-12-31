@@ -891,6 +891,11 @@ describe("how it ends", () => {
       ["sold", "I do not sell it."],
       ["sold", "I sell my gun."],
       ["sold", "I sell it for 900000 eb."],
+      ["sold", "I sell it for a grand."],
+      ["sold", "I sell it for a favor."],
+      ["sold", "She asks me to drive over and sell it."],
+      ["handed_over", "I hand it to her for a moment."],
+      ["gone", "I hand it over to get it back."],
       ["sold", "She said “sell it”."],
       ["gone", "I won't destroy it"],
       ["gone", "I break the window"],
@@ -974,6 +979,8 @@ describe("how it ends", () => {
 
   it("ends when they plainly drop it, or when the days run out", async () => {
     await onIt();
+    await say("I walk away. I'll try a different entrance.", said(doing({ quits: true })));
+    expect((await card())!.over).toBeNull();
     await say("Tell her I'm thinking about it", said(doing({ quits: true })));
     expect((await card())!.over).toBeNull();
     const before = structuredClone(db);
