@@ -436,3 +436,20 @@ test("day one poster ink previews do not invent gig history", async ({ page }) =
   await inspect("View poster", "Preview");
   await finish();
 });
+
+test("an unrecognized Role leaves the six common tabs and printed history readable", async ({
+  page,
+}) => {
+  const rows = savedRows();
+  rows.characters[0]!.role = "retired_role";
+  const { errors, requests } = await openSheet(page, rows);
+  await expect(page.getByRole("tab")).toHaveCount(6);
+  await page.getByRole("tab", { name: "Overview" }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Skills" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Lifepath" }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("secondhand jacket");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".cs-print")).toContainText("secondhand jacket");
+  expect(errors).toEqual([]);
+  expect(requests).toEqual([]);
+});

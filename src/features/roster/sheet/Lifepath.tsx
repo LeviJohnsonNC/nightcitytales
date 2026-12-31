@@ -1,5 +1,5 @@
 import { House, MapPin } from "lucide-react";
-import { REPUTATION } from "@/engine";
+import { LIFEPATH_ROLES, REPUTATION } from "@/engine";
 import { readGeneralLifepath, SINGLE_LIFEPATH_TABLES } from "@/features/chargen/lifepathState";
 import { readRoleLifepath } from "@/features/chargen/roleLifepathState";
 import {
@@ -29,7 +29,12 @@ export function LifeStory({ file, print = false }: { file: SheetFile; print?: bo
     ...general.tragicLove.map(loveSentence),
     ...general.enemies.flatMap(enemySentences),
   ];
-  const work = roleId ? roleLifepathSentences(roleId, past.entries) : [];
+  // The print view renders even on Overview. A file with an unfamiliar Role
+  // can still show its general history without looking up a missing table.
+  const work =
+    roleId && Object.hasOwn(LIFEPATH_ROLES.roles, roleId)
+      ? roleLifepathSentences(roleId, past.entries)
+      : [];
   return (
     <>
       <section>
