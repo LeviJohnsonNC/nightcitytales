@@ -229,6 +229,13 @@ run, snapshots the saved character into a new adventure, and opens the four
 first-night choices directly. Past adventures keeps recent events from earlier
 runs visible on the roster.
 
+The [saved character sheet](docs/character-sheet/REVIEW.md) at `/character/$id`
+has six tabs. Overview opens the selected skill, gear or home. Cyberware links
+the anatomical scan, installed items and option slots in both directions.
+The sheet reads the saved character. Equipment acquired during an adventure
+stays with that campaign. Review the full sheet and the implant close-ups
+on a phone before release.
+
 ## Life play screen
 
 Illustrated Life gives the city's paintings a dedicated desktop column and a
