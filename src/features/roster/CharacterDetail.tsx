@@ -1,19 +1,25 @@
-import { AppearanceButton } from "@/features/likeness/AppearanceButton";
-import { editorModel } from "@/features/likeness/profile";
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { assembleCharacter } from "@/engine";
+import { ArrowLeft, ArrowRight, Copy, Download, Ellipsis, Printer, ScanFace } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { AppearanceButton } from "@/features/likeness/AppearanceButton";
 import { CharacterSheet } from "@/features/chargen/CharacterSheet";
-import { buildFromState } from "@/features/chargen/sheetModel";
+import { RoleAbilityTrigger } from "@/features/chargen/RoleAbilityModal";
+import { ROLE_ICON } from "@/features/skirmish/skirmishIcons";
 import { downloadCharacterJson } from "@/features/chargen/characterExport";
 import { getCharacter, saveCharacterLikeness } from "@/lib/backend";
 import { startOrResumeAdventure } from "@/features/play/startAdventure";
-import { RapSheetButton } from "@/features/rapsheet/RapSheetButton";
-import { sourceFromCharacter } from "@/features/rapsheet/rapSheetModel";
-import { SpendIpCard } from "./SpendIpCard";
-import { stateFromCharacter } from "./characterState";
 import { useOpenAsDraft } from "./RosterList";
+import { RosterPortrait } from "./RosterPortrait";
+import { savedSheet } from "./sheet/saved";
+import { SheetTabs } from "./sheet/SheetTabs";
+import "./sheet/sheet.css";
 
 export function CharacterDetail({ id, userId }: { id: string; userId: string }) {
   const { data, isPending, error } = useQuery({
@@ -30,81 +36,140 @@ export function CharacterDetail({ id, userId }: { id: string; userId: string }) 
     },
     onSuccess: (campaignId) => navigate({ to: "/play/$id", params: { id: campaignId } }),
   });
-
-  if (isPending) return <p className="text-sm text-muted-foreground">Loading character…</p>;
-  if (error) return <p className="text-sm text-destructive">{(error as Error).message}</p>;
-  if (!data)
-    return <p className="text-sm text-muted-foreground">That character no longer exists.</p>;
-
-  const state = stateFromCharacter(data);
-  const build = buildFromState(state);
-  const sheet = assembleCharacter(build);
-
+  const file = useMemo(() => data && savedSheet(data), [data]);
+  const back = (
+    <Link className="cs-back" to="/roster">
+      <ArrowLeft aria-hidden />
+      Roster
+    </Link>
+  );
+  if (!data || !file || error) {
+    return (
+      <div className="cs-message">
+        {back}
+        <p role={isPending ? "status" : "alert"}>
+          {isPending
+            ? "Loading character…"
+            : (error?.message ?? "That character no longer exists.")}
+        </p>
+      </div>
+    );
+  }
+  const { state, build, sheet, model, role } = file;
+  const { name, handle, roleAbility } = build;
+  const RoleIcon = ROLE_ICON[data.character.role as keyof typeof ROLE_ICON];
+  const busy = start.isPending || edit.isPending;
   return (
-    <div className="space-y-6">
-      <header className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <Link
-          to="/roster"
-          className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 hover:underline"
-        >
-          ← Back to roster
-        </Link>
-        <div className="flex flex-wrap gap-2">
-          {/*
-            One button. Which job the character takes, if any, is theirs to
-            decide on the opening screen rather than a reader's choice made from
-            a character list before the fiction has started.
-          */}
-          <Button onClick={() => start.mutate()} disabled={start.isPending}>
-            {start.isPending ? "Starting…" : "Start Adventure"}
-          </Button>
-          <AppearanceButton
-            model={{ ...editorModel(state), implants: data.cyberware }}
-            onSave={async (profile) => {
-              await saveCharacterLikeness(id, data.lifepath, profile);
-              await Promise.all([
-                cache.invalidateQueries({ queryKey: ["character", id] }),
-                ...["life", "play", "fight"].map((key) =>
-                  cache.invalidateQueries({ queryKey: [key] }),
-                ),
-              ]);
-            }}
-          />
-          <Button variant="outline" onClick={() => edit.mutate({ id })} disabled={edit.isPending}>
-            {edit.isPending ? "Opening…" : "Make them over"}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => edit.mutate({ id, name: `${data.character.name} (copy)` })}
-            disabled={edit.isPending}
-          >
-            Duplicate
-          </Button>
-          <Button variant="outline" onClick={() => window.print()}>
-            Print
-          </Button>
-          <RapSheetButton source={sourceFromCharacter(data)} label="Rap sheet" />
-          <Button variant="outline" onClick={() => downloadCharacterJson(state, build, sheet)}>
-            Export JSON
-          </Button>
-        </div>
-      </header>
+    <>
+      <div className="cs no-print">
+        <header className="cs-identity">
+          <div className="cs-photo">
+            <RosterPortrait key={id} entry={data.character} hero />
+          </div>
+          <div className="cs-actions">
+            {back}
+            <AppearanceButton
+              model={model}
+              onSave={async (profile) => {
+                await saveCharacterLikeness(id, data.lifepath, profile);
+                await Promise.all([
+                  cache.invalidateQueries({ queryKey: ["character", id] }),
+                  ...["life", "play", "fight"].map((key) =>
+                    cache.invalidateQueries({ queryKey: [key] }),
+                  ),
+                ]);
+              }}
+            />
+          </div>
+          <div className="cs-intro">
+            {handle && handle !== name && <div className="cs-handle">“{handle}”</div>}
+            <h1
+              data-size={
+                name.length > 15
+                  ? "long"
+                  : name.length > 8
+                    ? "medium"
+                    : name.length > 5
+                      ? "short"
+                      : undefined
+              }
+            >
+              {name}
+            </h1>
+            <RoleAbilityTrigger roleId={build.roleId} className="cs-role">
+              <span>
+                {RoleIcon && <RoleIcon aria-hidden />}
+                {role}
+              </span>
+              {roleAbility && (
+                <>
+                  <i aria-hidden>/</i>
+                  <b>
+                    {roleAbility.name} &nbsp; Rank {roleAbility.rank}
+                  </b>
+                </>
+              )}
+            </RoleAbilityTrigger>
+            <div className="cs-play">
+              <button
+                type="button"
+                onClick={() => start.mutate()}
+                disabled={busy}
+                className="cs-start"
+              >
+                <span>{start.isPending ? "Starting…" : "Start Adventure"}</span>
+                <ArrowRight aria-hidden />
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className="cs-more"
+                  aria-label={`More actions for ${name}`}
+                  disabled={busy}
+                >
+                  <Ellipsis aria-hidden />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="cs-menu" align="end" side="top">
+                  <DropdownMenuItem onSelect={() => edit.mutate({ id })}>
+                    <ScanFace aria-hidden />
+                    Make them over
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => edit.mutate({ id, name: `${name} (copy)` })}>
+                    <Copy aria-hidden />
+                    Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => window.print()}>
+                    <Printer aria-hidden />
+                    Print
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => downloadCharacterJson(state, build, sheet)}>
+                    <Download aria-hidden />
+                    Export JSON
+                  </DropdownMenuItem>
+                  <p>
+                    Appearance changes this character in every adventure. Make them over opens a new
+                    draft and keeps the original.
+                  </p>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            {edit.isPending && <p role="status">Opening a copy…</p>}
+            {(start.error || edit.error) && (
+              <p role="alert">{(start.error ?? edit.error)?.message}</p>
+            )}
+          </div>
+        </header>
 
-      {start.error && <p className="text-sm text-destructive">{(start.error as Error).message}</p>}
-      {edit.error && <p className="text-sm text-destructive">{(edit.error as Error).message}</p>}
-      <p className="no-print text-sm text-muted-foreground">
-        Appearance updates this character in every adventure. Make them over opens a copy in the
-        chair and leaves this one alone.
-      </p>
-
-      <SpendIpCard character={data} improvementPoints={data.finance?.improvement_points ?? 0} />
-
-      <CharacterSheet
-        state={state}
-        build={build}
-        sheet={sheet}
-        improvementPoints={data.finance?.improvement_points ?? 0}
-      />
-    </div>
+        <SheetTabs file={file} userId={userId} />
+      </div>
+      <div className="cs-print">
+        <CharacterSheet
+          state={state}
+          build={build}
+          sheet={sheet}
+          improvementPoints={file.ip}
+          cashOnHand={file.cash}
+        />
+      </div>
+    </>
   );
 }
