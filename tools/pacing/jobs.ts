@@ -1,7 +1,7 @@
 /**
- * bun run tools/pacing/jobs.ts /path/to/local-campaign-events.json
+ * bun run tools/pacing/jobs.ts /path/to/local-campaign-events.json [seen.json]
  * One JSON array of campaign event rows. Only totals are printed.
- * "Offered" counts a persisted invitation, not a human reading it.
+ * "Observed" uses an optional local array of hook_offered sequence numbers.
  * "Settled" includes every committed closeout, including withdrawal.
  * No live reads, writes or model requests.
  */
@@ -15,9 +15,14 @@ if (!file) {
   try {
     const rows: unknown = JSON.parse(readFileSync(file, "utf8"));
     if (!Array.isArray(rows)) throw new Error();
-    console.table(jobMix(rows));
+    const notes = process.argv[3];
+    const observed: unknown = notes ? JSON.parse(readFileSync(notes, "utf8")) : undefined;
+    if (observed !== undefined && !Array.isArray(observed)) throw new Error();
+    console.table(jobMix(rows, observed));
   } catch {
-    console.error("Could not read a JSON array of campaign events.");
+    console.error(
+      "Check the JSON event array and optional list of observed hook_offered sequence numbers.",
+    );
     process.exitCode = 1;
   }
 }

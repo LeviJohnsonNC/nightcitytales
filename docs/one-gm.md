@@ -162,8 +162,10 @@ enemy has a road of their own ([below](#somebody-who-wants-them-dead)).
   (`life/theirNight.ts`, `nights` in `people-closer.json`). It comes ahead of any other work,
   from them, and nobody pays. Each is a whole [big job](#the-big-jobs) built from its id like
   [the ones the game puts together](#the-ones-the-game-puts-together), in `engine/theirs/`, written for each of the thirty people
-  it could be and whatever they are good at. The ripperdoc's and the landlord's start in the rooms they really work out of (`at` in the id, `placesOf`). They are somebody in it and the one beside the player at once (`Story.brings`): told to the
-  GM as one person, in every fight, and it can be finished if they go down or die. It waits for a quarrel, a bed or trouble to be
+  it could be and whatever they are good at. The ripperdoc's and the landlord's start in the rooms they really work out of (`at` in the id, `placesOf`). The person making the request can join the player
+  (`Story.brings`). On a new promise the two meet at the agreed place first. If the player is
+  already there, they start together. Existing crews stay together. The GM sees one person.
+  After meeting they can fight alongside the player, and the job can still end if they go down or die. It waits for a quarrel, a bed or trouble to be
   over. Turning it down costs a step of how they feel.
 - **Family** is having been there for it: an ending marked `there`, read off the job's own receipt (`nightsThere`). Nothing else
   gets there and it is no short cut. What stays is by who they are (`stays`, said on their page): a move the friend showed them, what

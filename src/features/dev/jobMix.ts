@@ -9,11 +9,15 @@ const stages = {
   mission_started: "accepted",
   hook_declined: "declined",
   hook_expired: "expired",
+  mission_completed: "completed",
   job_settled: "settled",
 } as const;
 type Stage = (typeof stages)[keyof typeof stages];
-type Count = Record<Stage, number>;
-const empty = (): Count => ({ offered: 0, accepted: 0, declined: 0, expired: 0, settled: 0 });
+type Count = Record<Stage, number> & {
+  observed: number | null;
+  fulfilled: number;
+  unfulfilled: number;
+};
 const kind = (id: string) => {
   if (isGeneratedJobId(id)) return "retrieval";
   if (isTheirs(id)) return "personal";
@@ -27,7 +31,24 @@ function object(row: unknown): Record<string, unknown> {
     ? (row as Record<string, unknown>)
     : {};
 }
-export function jobMix(rows: readonly unknown[]) {
+/** A separate observer may supply the hook_offered sequence numbers they
+ * actually saw a tester read. No observation file leaves that column unknown.
+ * The engine's met bit is authoritative even for a favour or another payer. */
+export function jobMix(rows: readonly unknown[], observed?: readonly number[]) {
+  if (observed?.some((seq) => !Number.isSafeInteger(seq) || seq <= 0))
+    throw new Error("Expected positive event sequence numbers.");
+  const unmatched = new Set(observed);
+  const empty = (): Count => ({
+    offered: 0,
+    observed: observed ? 0 : null,
+    accepted: 0,
+    declined: 0,
+    expired: 0,
+    completed: 0,
+    fulfilled: 0,
+    unfulfilled: 0,
+    settled: 0,
+  });
   const totals = {
     retrieval: empty(),
     written: empty(),
@@ -41,15 +62,32 @@ export function jobMix(rows: readonly unknown[]) {
     const type = event["type"];
     if (typeof type !== "string" || !Object.hasOwn(stages, type)) continue;
     const stage = stages[type as keyof typeof stages];
-    const id = object(event["data"])["missionId"];
+    const data = object(event["data"]);
+    const id = data["missionId"];
     const mission = typeof id === "string" ? id : "";
-    const identity = mission || event["id"] || event["seq"];
-    if (identity !== undefined) {
-      const key = JSON.stringify([event["campaign_id"], identity, stage]);
-      if (seen.has(key)) continue;
+    const seq = event["seq"];
+    const identity = mission || event["id"] || seq;
+    const count = totals[kind(mission)];
+    const once = (name: Stage | "observed") => {
+      if (identity === undefined) return true;
+      const key = JSON.stringify([event["campaign_id"], identity, name]);
+      if (seen.has(key)) return false;
       seen.add(key);
-    }
-    totals[kind(mission)][stage]++;
+      return true;
+    };
+    if (
+      stage === "offered" &&
+      typeof seq === "number" &&
+      unmatched.delete(seq) &&
+      count.observed !== null &&
+      once("observed")
+    )
+      count.observed++;
+    if (!once(stage)) continue;
+    count[stage]++;
+    if (stage === "completed" && typeof data["met"] === "boolean")
+      count[data["met"] ? "fulfilled" : "unfulfilled"]++;
   }
+  if (unmatched.size) throw new Error("An observed offer was missing from this event file.");
   return totals;
 }

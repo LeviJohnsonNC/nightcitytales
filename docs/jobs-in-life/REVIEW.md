@@ -54,6 +54,23 @@ dialogue and outcomes out of public feedback.
    design concerns separately. A scripted pass cannot answer whether a
    player finds a conversation convincing.
 
+## Code review
+
+1. Follow an agreement through [WorkOffer](../../src/features/life/WorkOffer.tsx),
+   [JobShell](../../src/features/life/JobShell.tsx) and
+   [AftermathLead](../../src/features/play/AftermathLead.tsx). Compare that path
+   with the [scripted campaign checks](../../e2e/jobs-in-life.spec.ts).
+2. Check the [player's words](../../src/features/life/jobIntent.ts) against
+   [retrieval](../../src/features/life/lifeJob.ts) and
+   [story](../../src/features/life/lifeStory.ts) state. The engine owns
+   [alternative methods](../../src/engine/stories/storyWays.ts).
+3. Trace one [command](../../src/features/life/jobAction.ts) into the
+   migrations below. Inspect the [job history](../../src/features/life/jobHistory.ts)
+   and [account](../../src/engine/jobAccount.ts) across a reload and an ending.
+4. The portrait files are static exports of existing game assets.
+   [The selection code](../../src/features/play/people/jobFace.ts) and
+   [export tool](../../tools/scenes/job-faces.mjs) explain their scope.
+
 ## Release order
 
 Apply [job action](../../supabase/migrations/20261231020000_job_action.sql)
@@ -97,8 +114,20 @@ need a hosted save. Optional `JOBS_REVIEW` writes private screenshots to a
 local folder. Keep those out of source control.
 
 Use `REPEAT=3 bun run eval` with an approved model budget to evaluate the
-live prompts. The local substitutes check wiring only. The [offline counter](../../tools/pacing/jobs.ts)
-accepts a local JSON array of event rows. It reports offers recorded, accepted,
-declined, expired and settled by job family. It cannot know which invitations
-the player actually read. Keep raw events private. Review a real sequence
-before changing the offer mix, difficulty or mission count.
+live prompts. The local substitutes check wiring only.
+
+## Measure the mix
+
+Run the [offline counter](../../tools/pacing/jobs.ts) with
+`bun run tools/pacing/jobs.ts events.json [seen.json]`. Supply one local
+JSON array of campaign event rows from the same database. To count offers
+a tester actually read, supply a second array with just the corresponding
+`hook_offered` sequence numbers, such as `[123, 170]`. An omitted list leaves
+the observation count unknown. An empty list records zero observations.
+A sequence number that doesn't match an offer stops the report.
+
+The report groups distinct jobs by family and campaign. A completed job
+counts as fulfilled or unfulfilled only when its saved ending says so.
+Older endings can lack that information. Settlement includes withdrawals
+and unpaid work. Keep event rows and observer notes private. Review a real
+sequence before changing the offer mix, difficulty or mission count.
