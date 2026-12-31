@@ -13,24 +13,31 @@ export async function at(page: Page, scene: string) {
 /** Lets the dice answer the scene, then moves on. The figure is not waited for. */
 export async function throwAndGo(page: Page) {
   await page.getByRole("button", { name: "Let the dice decide this scene" }).click();
-  const tray = page.locator(".tray[data-landed]");
-  await expect(tray).toBeVisible();
-  // A cleared canvas is still "visible" to the browser. Confirm that a landed
-  // die has pixels, including when the face sheet was cached by an earlier roll.
-  expect(
-    await tray
-      .locator("canvas.glass-face")
-      .evaluateAll(
-        (dice: HTMLCanvasElement[]) =>
-          dice.length > 0 &&
-          dice.every(
-            (die) =>
-              Number(die.dataset["face"]) > 0 &&
-              die.getContext("2d")!.getImageData(die.width / 2, die.height / 2, 1, 1).data[3] ===
-                255,
-          ),
-      ),
-  ).toBe(true);
+  // Measure visibility and the faces in the same frame. Reading them in
+  // separate browser trips can race the tray leaving on a slow renderer.
+  const landing = await page.waitForFunction(
+    () => {
+      const tray = document.querySelector(".tray[data-landed]");
+      if (
+        !tray?.checkVisibility({ visibilityProperty: true }) ||
+        !tray.getBoundingClientRect().height
+      )
+        return null;
+      return [...tray.querySelectorAll<HTMLCanvasElement>("canvas.glass-face")].map((die) => ({
+        face: Number(die.dataset["face"]),
+        alpha: die.getContext("2d")!.getImageData(die.width / 2, die.height / 2, 1, 1).data[3],
+      }));
+    },
+    undefined,
+    { timeout: 10_000 },
+  );
+  const dice = (await landing.jsonValue()) ?? [];
+  await landing.dispose();
+  expect(dice.length).toBeGreaterThan(0);
+  for (const die of dice) {
+    expect(die.face).toBeGreaterThan(0);
+    expect(die.alpha).toBe(255);
+  }
   await expect(go(page)).toHaveAttribute("aria-disabled", "false");
   await go(page).click();
 }

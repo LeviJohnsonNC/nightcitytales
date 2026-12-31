@@ -25,8 +25,22 @@ export function Tray({ thrown }: { thrown: Decision }) {
   };
   useEffect(() => {
     if (!landed) return;
-    const clear = setTimeout(() => useSeat.setState({ throwing: null, landed: false }), LINGER);
-    return () => clearTimeout(clear);
+    // The first draw of the new figure can take longer than the reading
+    // time. Let the landed tray paint before starting its clock. The player
+    // can still move on immediately, which unmounts this tray.
+    let timer = 0;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        timer = window.setTimeout(
+          () => useSeat.setState({ throwing: null, landed: false }),
+          LINGER,
+        );
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
   }, [landed]);
   return (
     <div className="tray" data-landed={landed || undefined} role="status">

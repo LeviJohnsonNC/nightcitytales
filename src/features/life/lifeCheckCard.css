@@ -662,7 +662,9 @@
 .gc-card .glass-face:not([data-face]) {
   background: url(/dice/d10/faces.webp) 0 0/400% auto no-repeat;
 }
-@container (max-width:305px) {
+/* A 320px Life screen has 288px for the card. Keep the full controls
+   there and only tighten the type for a narrower embedded check. */
+@container (max-width:287px) {
   .gc-meta {
     font-size: 12px;
     column-gap: 5px;
