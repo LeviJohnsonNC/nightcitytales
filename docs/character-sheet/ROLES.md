@@ -20,6 +20,35 @@ using the day switch on the roster sheet.
 | Lawman    | Service   | Listen to a dispatch or read the transcript. Compare the number in the photograph with the Media’s clipping. Check your Backup tier, notable deeds and incident log. |
 | Exec      | Team      | Select a hire to see their class and Loyalty. Preview a specialty in a vacant position. Take a closer look at the badge on the desk.                                 |
 
+## Screens from the game
+
+These are Chromium captures of the production build using offline example
+characters and campaign records. Select a picture to see it at full size.
+
+| Zero · Cyberdeck                                                                | Jax · Garage                                                              |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [![Zero selects Sword on her deck](roles/netrunner.webp)](roles/netrunner.webp) | [![Jax browses the family fleet](roles/nomad.webp)](roles/nomad.webp)     |
+| [Offline test](roles/test.webp) · [Phone](roles/netrunner-phone.webp)           | [Inside No. 17](roles/cabin.webp) · [Photograph](roles/nomad-detail.webp) |
+
+| Echo · Gigs                                                                 | Silk · Network                                                          |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [![Echo's poster at Totentanz](roles/rockerboy.webp)](roles/rockerboy.webp) | [![Silk looks up a backstage pass](roles/fixer.webp)](roles/fixer.webp) |
+
+| Rook · Armory                                                        | Patch · Medkit                                                                |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [![Rook examines the inlaid grip](roles/solo.webp)](roles/solo.webp) | [![Patch checks the remaining doses](roles/medtech.webp)](roles/medtech.webp) |
+
+| Pip · Workshop                                                                  | Vale · Team                                                   |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [![Pip separates the parts of a grapple gun](roles/tech.webp)](roles/tech.webp) | [![Vale reviews two hires](roles/exec.webp)](roles/exec.webp) |
+
+| Iris · Stories                                                            | Cruz · Service                                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [![The clipping on the Media’s desk](roles/media.webp)](roles/media.webp) | [![The dispatch and evidence photograph](roles/lawman.webp)](roles/lawman.webp) |
+
+[Paper range](roles/range.webp) · [Vale’s first ID](roles/exec-detail.webp) ·
+[Network on a phone](roles/fixer-phone.webp) · [Workshop on a phone](roles/tech-phone.webp)
+
 ## What belongs to the save
 
 The [sheet](../../src/features/roster/sheet/SheetTabs.tsx) opens the Role
