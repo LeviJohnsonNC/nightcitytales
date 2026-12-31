@@ -715,6 +715,37 @@ function decisionQuestion(
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = whoAndWhat(ask);
+  // A player who submitted an earned, editable suggestion has already
+  // chosen its method. It leads to the ordinary correctable preview even
+  // if the model missed the roll. Changed wording goes through storyStakes.
+  if (!ask.rolled && !ask.arrived && !ask.story?.happens && !turn.fight) {
+    const retry = ask.story?.rolls.find(
+      (r) => r.retry && r.ways?.some((w) => w.words === ask.player.trim()),
+    );
+    const way = retry?.ways?.find((w) => w.words === ask.player.trim());
+    if (retry?.dv && way)
+      turn = {
+        ...turn,
+        scene: way.reason,
+        after: way.words,
+        story: null,
+        pays: [],
+        buys: [],
+        roll: {
+          skill: way.skill,
+          step: retry.id,
+          dv: retry.dv,
+          against: "",
+          cash: "none",
+          bet: 0,
+          past: [],
+          learns: false,
+          item: "",
+          win: "Get what you came for using this approach.",
+          lose: way.risk,
+        },
+      };
+  }
   const job = ask.work ?? ask.offered ?? ask.job ?? ask.story;
   const known = [...ask.contacts, ...(job ? [{ id: job.brokerId, name: job.broker }] : [])];
   type Somebody = { id: string; name?: string | undefined; alsoId?: string | undefined };
@@ -768,9 +799,15 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   const room = own === undefined ? inWords : own;
 
   let check: GmCheck | null = null;
+  let repeated = false;
   if (turn.roll && !settled && !negotiation && !fight && !storyStops(ask)) {
     const { win, lose, item, dv } = turn.roll;
     const inStory = storyStakes(ask, turn.roll, find(turn.roll.against)?.id);
+    repeated =
+      !!ask.story?.blocked?.includes(turn.roll.step.trim()) &&
+      !inStory &&
+      !turn.roll.item.trim() &&
+      !unrelatedObject(ask.player);
     // The story knows whether it is a person or a lock that is in the way.
     const against = inStory?.against ?? (inStory?.dv === undefined ? turn.roll.against : "");
     const wagered = Math.max(0, turn.roll.bet);
@@ -778,7 +815,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     if (wagered && !bet) unsaid = true;
     const cash = wagered ? "none" : turn.roll.cash;
     // An id that is not a printed Skill still gets its roll, on the nearest thing to instinct.
-    let skillId = turn.roll.skill.trim();
+    let skillId = inStory?.skill ?? turn.roll.skill.trim();
     const facedown = skillId === FACEDOWN_CHECK_ID && !!against.trim();
     try {
       if (!facedown) getSkill(skillId);
@@ -788,7 +825,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     const onJob = jobStakes(ask, turn.roll);
     const stakes = {
       win: short(win, 600),
-      lose: short(lose, 600),
+      lose: short(inStory?.risk ?? lose, 600),
       cash: ask.job || ask.story ? ("none" as const) : cash,
       bet: ask.job || ask.story ? 0 : bet,
       item:
@@ -800,6 +837,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
           : short(item, 60),
       ...(inStory && { step: inStory.step }),
       ...(inStory?.lead && { lead: inStory.lead }),
+      ...(inStory?.via && { via: inStory.via }),
       ...(onJob.past.length && { past: onJob.past }),
       ...(onJob.learns && { learns: true as const }),
       ...(onJob.focus && { focus: onJob.focus }),
@@ -832,8 +870,10 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
 
   const story = storyDone(ask, turn, { rolling: !!check || pushing, fighting: !!fight, nameOf });
   const moved = check || pushing || fight ? null : jobDone(ask, turn);
-  const clarification = decisionQuestion(ask, turn, moved, story, offer);
-  if (!settled && !fight && !check && clarification)
+  const clarification = repeated
+    ? "That approach is closed for today. What would you do differently?"
+    : decisionQuestion(ask, turn, moved, story, offer);
+  if (!settled && !fight && (!check || repeated) && clarification)
     return {
       scene: clarification,
       after: "",

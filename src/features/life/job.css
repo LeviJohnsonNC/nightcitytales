@@ -69,7 +69,7 @@
 .job-go > svg {
   flex-shrink: 0;
 }
-.job-go > span:last-child,
+.job-go > span:last-child:not(:only-child),
 .job-routes button > span:last-child {
   margin-left: auto;
   padding-left: 0.4rem;

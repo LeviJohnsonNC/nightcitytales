@@ -7,11 +7,11 @@ test.use({
   contextOptions: { reducedMotion: "reduce" },
 });
 
-async function open(page: Page, pilot: "opera" | "quick") {
+async function open(page: Page, pilot: "opera" | "quick", media = false) {
   const width =
     Number(process.env["JOBS_WIDTH"]) || (test.info().project.name === "phone" ? 390 : 1366);
   await page.setViewportSize({ width, height: width === 390 ? 844 : width <= 375 ? 700 : 768 });
-  const die = 0.8;
+  const die = media ? '(window.jobsDb.events.some(e=>e.type==="skill_check") ? 0.84 : 0.14)' : 0.8;
   // The first cold Vite load fetches the whole signed-in route in CI.
   test.setTimeout(215_000);
   const failures: string[] = [];
@@ -62,7 +62,9 @@ async function open(page: Page, pilot: "opera" | "quick") {
       body: 'export {SceneReview} from "/e2e/fixtures/jobsScene.tsx";',
     }),
   );
-  await page.goto("/scene-review?pilot=" + pilot, { waitUntil: "domcontentloaded" });
+  await page.goto("/scene-review?pilot=" + pilot + (media ? "&media" : ""), {
+    waitUntil: "domcontentloaded",
+  });
   if (pilot === "opera") {
     const review = page.getByText("Review, negotiate or pass");
     await review.waitFor({ timeout: 110000 });
@@ -309,5 +311,35 @@ test("a job suggestion is a draft and unavailable work takes no turn", async ({ 
   await expect(idea).toHaveCount(0);
   await expect(draft).toHaveValue("");
   expect(await ledger(page)).toEqual(before);
+  await clean();
+});
+
+test("a Media can review a different approach after a miss and a reload", async ({ page }) => {
+  const clean = await open(page, "opera", true);
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await expect.poll(async () => (await ledger(page)).travel).toBe(1);
+  await type(page, "I hear the client out.");
+  await expect(page.locator("#life-intent")).toBeEditable();
+  await type(page, "I interview the students.");
+  await expect(page.locator(".job-stakes")).toContainText("alert feed");
+  const roll = page.getByRole("button", { name: "Roll d10" });
+  await roll.click();
+  const draft = page.getByRole("button", { name: /Draft a reply/ });
+  await expect(draft).toBeVisible();
+  await capture(page, "opera-recovery");
+  await fits(page, ".life-act");
+  await clean();
+  await page.reload();
+  await draft.waitFor({ timeout: 65000 });
+  await draft.press("Enter");
+  await expect(page.locator("#life-intent")).toBeFocused();
+  await expect(page.locator("#life-intent")).toHaveValue(/private tip line/);
+  await page.locator(".life-act").click();
+  await expect(page.locator(".job-stakes")).toContainText("post your number");
+  await roll.click();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  await expect(draft).toHaveCount(0);
+  expect(await ledger(page)).toMatchObject({ checks: 2, travel: 1, started: 1, phase: "job" });
   await clean();
 });

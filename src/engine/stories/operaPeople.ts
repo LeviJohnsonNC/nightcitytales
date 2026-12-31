@@ -23,6 +23,10 @@ export const OPERA_PEOPLE: StoryPerson[] = [
     wants: "Lucy Rhinemeyer located, by the weekend, and nobody writing anything down",
     front: [
       {
+        when: { all: ["harrow.tape"], not: ["harrow.truth", "george.meet", "harrow.press"] },
+        is: "He wants every question on tape and keeps asking for your name.",
+      },
+      {
         when: { all: ["harrow.truth"] },
         is: "He has stopped pretending to be sad. It suits him. He talks about liability, and about what a sensible person might be paid for not having seen anything.",
       },
@@ -54,6 +58,10 @@ export const OPERA_PEOPLE: StoryPerson[] = [
     voice: "quick, funny, defensive. Eats while she talks",
     wants: "somebody to say it was not a stupid thing to have been jealous of",
     front: [
+      {
+        when: { all: ["tamsin.warned"], not: ["tamsin.tells"] },
+        is: "She speaks through the door now, with a neighbor listening.",
+      },
       {
         when: { all: ["tamsin.tells"] },
         is: "She has said it. She has gone back to her noodles and is not eating them.",
@@ -331,6 +339,10 @@ export const OPERA_PEOPLE: StoryPerson[] = [
     wants: "whoever it is to stop, before somebody she likes goes down there",
     front: [
       {
+        when: { all: ["carts.heard"] },
+        is: "She nods at the queue. “Might as well ask them now. They heard it same as you.”",
+      },
+      {
         is: "She says that nobody goes in or out of that building. She says so looking right at the door.",
       },
     ],
@@ -454,6 +466,18 @@ export const OPERA_SPOTS: StorySpot[] = [
     why: "Mr. Harrow is waiting by the noodle truck, with a contract.",
     now: [
       {
+        when: { all: ["campus.receipt"] },
+        is: "A security guard is reading the same page of the student paper that you are.",
+      },
+      {
+        when: { all: ["campus.number"] },
+        is: "Your number is up on the side of the truck. Someone has drawn a little heart under it.",
+      },
+      {
+        when: { all: ["campus.alert"] },
+        is: "A screen on a student’s bag flashes a warning with your picture attached.",
+      },
+      {
         is: "Fake grass, a real fountain, and a noodle truck with a queue all day. There are seven faces on the notice board now, photocopied, one beside the other. Somebody has drawn fangs on one, and somebody else has tried to rub them out.",
       },
       {
@@ -477,6 +501,14 @@ export const OPERA_SPOTS: StorySpot[] = [
     open: { all: ["harrow.meet"] },
     why: "Lucy Rhinemeyer lived here. Her rent is paid to the end of term.",
     now: [
+      {
+        when: { all: ["tamsin.warned"] },
+        is: "The whole floor has its chain on. You can hear the chains rattle when you pass.",
+      },
+      {
+        when: { all: ["cube.seen"] },
+        is: "There’s a strip of green paper caught in the carpet where the camera points.",
+      },
       {
         is: "Two meters by three, tidy as a ship. The window has been taped over with foil, from the inside, with great care, and then done again. The little fridge is humming hard.",
       },
@@ -516,6 +548,14 @@ export const OPERA_SPOTS: StorySpot[] = [
     why: "Alden Huntver teaches blood medicine, on the fourth floor. He has not answered anybody in five weeks.",
     now: [
       {
+        when: { all: ["office.print"] },
+        is: "There is a fresh still of your partner on the security monitor.",
+      },
+      {
+        when: { all: ["office.alarm"] },
+        is: "A paper strip curls out over the fridge handle, printed with the time you tried the door.",
+      },
+      {
         when: { not: ["office.over"] },
         is: "The fourth floor, at the end. His students have covered the door in notes, and they start polite. The door is open, and there is a shredder running inside.",
       },
@@ -532,6 +572,10 @@ export const OPERA_SPOTS: StorySpot[] = [
     open: { any: ["hall.paper", "carm.where", "office.jars", "master.tells"] },
     why: "Wherever they are kept, it smells of frying onions and there is a church on top of it.",
     now: [
+      {
+        when: { all: ["carts.mirror"] },
+        is: "There’s a little shaving mirror angled out through the boards now.",
+      },
       {
         is: "Six food carts, smoke, and a queue from every gang in South Night City being polite to each other for the length of a bowl. Behind the carts the doors of the Union Chapel are boarded up. The boards have hinges.",
       },
@@ -553,6 +597,10 @@ export const OPERA_SPOTS: StorySpot[] = [
     open: { any: WHERE },
     why: "The professor keeps them here.",
     now: [
+      {
+        when: { all: ["watch.called"], not: ["down"] },
+        is: "Somebody has put out the candles below the first landing.",
+      },
       {
         when: { not: ["down"] },
         is: "A stair going down behind the font, with candles all the way, and a light at the bottom as clean and white as a hospital’s. Somebody is standing across the head of the stair.",

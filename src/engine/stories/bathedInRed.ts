@@ -23,41 +23,53 @@ export const BATHED_IN_RED: Story = {
   goal: [
     {
       when: { all: ["clear"] },
+      short: "Decide what the city hears",
       is: "Dave and Lilah are both alive, and the camera is still running. Decide what the city is told, and about whom.",
     },
     {
       when: { all: ["loose"] },
+      short: "Get Lilah and Dave out",
       is: "Dave is free, and whoever set this up has sent people in to finish it. Get Lilah and Dave out of the shed.",
     },
     {
       when: { all: ["choice"] },
+      short: "Decide who leaves the shed",
       is: "One of them is meant to die here. Pick one, or find a way of breaking what is holding Dave’s teeth.",
     },
     {
       when: { all: ["call"] },
+      short: "Reach Dave and Lilah at Dock 13",
       is: "The Red Knight has Dave and Lilah Deckard at Dock 13, and says that only one of them may leave. Get there.",
     },
     {
       when: { all: ["roman.found", "fever"] },
+      short: "Find out who knows Roman is alive",
       is: "Roman Deckard is alive, and somebody has found out. They are asking through Dave. His mother may know who it is.",
     },
     {
       when: { all: ["roman.found"] },
+      short: "Find out who Roman fears",
       is: "Roman Deckard is not dead at all, and would like to keep it to himself. Find out what he is hiding from.",
     },
     {
       when: { any: TRUSTED },
+      short: "Ask the kids about Roman",
       is: "The kids have decided that you are all right. Find out what they know about Roman Deckard.",
     },
     {
       when: { any: FOLLOWED },
+      short: "Earn the kids’ trust",
       is: "The kids with the teeth live under Jesse James’ Kosher Deli. They know something, and they do not trust you yet.",
     },
     {
       when: { all: ["body"] },
+      short: "Find the kids before the police do",
       is: "Roman Deckard has been found dead at Delirium, with two holes in his neck. Look at the body, and find the five kids in vampire teeth before the police do.",
     },
-    { is: "Meet Anya at Delirium, in Little Europe, and find Roman Deckard." },
+    {
+      short: "Meet Anya at Delirium",
+      is: "Meet Anya at Delirium, in Little Europe, and find Roman Deckard.",
+    },
   ],
 
   turns: [

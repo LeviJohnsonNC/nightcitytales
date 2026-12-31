@@ -24,41 +24,51 @@ export const DRUMMER_AND_THE_WHALE: Story = {
   goal: [
     {
       when: { all: ["talking"] },
+      short: "Help Drummer decide what to say",
       is: "The line to it is open, and it will do as Drummer says. Decide between you what he tells it.",
     },
     {
       when: { all: ["perp.line", "drummer.told"] },
+      short: "Get Drummer to the radio room",
       is: "Get Drummer to the radio room on the Rose, at Flotsam, and let him talk to it.",
     },
     {
       when: { any: ["visit.lost", "visit.left"], not: ["drummer.back", "walsh.stands"] },
+      short: "Get Drummer off the dredger",
       is: "They have Drummer, aboard a dredger that is not a dredger, at Cargo Way Wharf. Get him back.",
     },
     {
       when: { any: ANSWERED, not: ["drummer.told"] },
+      short: "Tell Drummer what you learned",
       is: "You know what Drummer has been doing all these years, and he does not. Somebody has to tell him.",
     },
     {
       when: { all: ["drummer.told"] },
+      short: "Find a way for Drummer to reply",
       is: "It has been asking Drummer a question for eleven years. Find somewhere he can answer it properly.",
     },
     {
       when: { any: DIVED },
+      short: "Trace the boxes to their source",
       is: "Somebody with a submarine wants those boxes as well. Find out what is leaving them, and who else knows.",
     },
     {
       when: { all: ["fife.meet"] },
+      short: "Reach the drowned station",
       is: "There is a second box, in a drowned station under the bay. Fife has a submarine and will take you down after dark.",
     },
     {
       when: { all: ["pod.tag"] },
+      short: "Bring the message to Drummer",
       is: "You have what was written on the box. Drummer is waiting for it, and somebody will want to know what it means.",
     },
     {
       when: { all: ["drummer.meet"] },
+      short: "Read the box on the seawall",
       is: "Find a clean white box on the seawall behind South Cargo Village, and read whatever is written on it.",
     },
     {
+      short: "Get to Drummer at Rusty’s",
       is: "Drummer is waiting at Rusty’s Dive Shack, in a suit. Go and get him before somebody else does.",
     },
   ],

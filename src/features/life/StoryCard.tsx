@@ -104,6 +104,40 @@ function Along({
   );
 }
 
+function OtherWays({
+  ways,
+  busy,
+  onDraft,
+}: {
+  ways: StoryOnScreen["ways"];
+  busy: boolean;
+  onDraft: (words: string) => void;
+}) {
+  const choices = ways.map((way) => (
+    <button
+      type="button"
+      key={way.via}
+      className="job-go"
+      disabled={busy}
+      onClick={() => onDraft(way.words)}
+    >
+      <span>
+        {way.reason} <span className="underline underline-offset-2">Draft a reply</span>
+      </span>
+    </button>
+  ));
+  return ways.length === 1 ? (
+    choices[0]
+  ) : (
+    <details className="job-ways">
+      <summary className="cursor-pointer py-3 text-sm text-accent underline underline-offset-2">
+        {ways.length} other approaches
+      </summary>
+      {choices}
+    </details>
+  );
+}
+
 export function StoryCard({
   story,
   ready,
@@ -115,6 +149,7 @@ export function StoryCard({
   onTravel,
   onClose,
   onDecide,
+  onDraft,
 }: {
   story: StoryOnScreen;
   /** What they got ready at home and have not used. */
@@ -127,6 +162,7 @@ export function StoryCard({
   onAsk: (id: string) => void;
   onTravel: (placeKey: string) => void;
   onClose: () => void;
+  onDraft?: (text: string) => void;
   onDecide?: (choice: "leave" | "deliver") => void;
 }) {
   const [all, setAll] = useState(false);
@@ -150,10 +186,13 @@ export function StoryCard({
       onLeave={onDecide && (() => onDecide("leave"))}
       onTravel={onTravel}
       destinations={places}
+      action={
+        onDraft && story.ways?.length ? (
+          <OtherWays ways={story.ways} busy={busy} onDraft={onDraft} />
+        ) : undefined
+      }
     >
-      {story.goal !== story.objective && places.length !== 1 && (
-        <p className="font-bold">{story.goal}</p>
-      )}
+      {story.goal !== story.objective && <p className="font-bold">{story.goal}</p>}
       {here.map((why) => (
         <p key={why} className="border-l-2 border-accent pl-3">
           <JobLabel>You are here</JobLabel>

@@ -10,6 +10,10 @@ export const db: Db =
   (window as unknown as { jobsDb?: Db }).jobsDb ??
   (stored ? JSON.parse(stored) : freshDb({ location: "u2", day: 1, eurobucks: 700 }));
 db.character.finance!.home_place_key = "u2";
+if (new URL(location.href).searchParams.has("media")) {
+  db.character.character.role = "media";
+  db.character.roleAbility!.ability_id = "credibility";
+}
 export const api = fakeBackend(() => db);
 window.addEventListener("pagehide", () =>
   sessionStorage.setItem("jobs-campaign", JSON.stringify(db)),
@@ -51,33 +55,42 @@ export const lifeTurnFn = async () => ({
 });
 
 export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer> => {
-  const { job, player, rolled } = data;
+  const { job, player, rolled, story } = data;
+  const introduces = story && !rolled && player.includes("hear the client");
+  const campus = story?.rolls.find((s) => s.id === "campus.ask");
+  const ask = campus && !rolled && /students/.test(player);
+  const way = campus?.ways?.find((w) => w.words === player);
   const trying = /duck past/i.test(player) && job?.here && !rolled;
   const reach = job?.here && /pick up/i.test(player);
   const deliver = job?.inHand && /hand (it|the)/i.test(player);
   const agreed = /I'm in|take the job/i.test(player);
   return {
-    scene: rolled
-      ? rolled.worked
-        ? "The door clicks shut behind you. Your footsteps are the only sound in the corridor."
-        : "The guard turns. You can see your reflection in her glasses."
-      : trying
-        ? "The desk clerk looks down at her screen. One of the guards is still watching the door."
-        : reach
-          ? "The weight shifts as you lift the crate. Something rattles inside."
-          : deliver
-            ? "Your contact takes the crate, thumb already on the latch."
-            : job?.meeting?.here
-              ? "Two fingers lift from a corner booth. Your contact has kept you a seat."
-              : job?.here
-                ? "Behind the desk a woman taps the same spot on her monitor twice.\n\n“Got a name for me?”"
-                : job
-                  ? "Your Agent buzzes. A pin lands on the map.\n\n“Keep the seal on it, all right?”"
-                  : !data.story && !data.offered
-                    ? "The train clears the crossing. People start to move again."
-                    : data.location === "u2"
-                      ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
-                      : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.",
+    scene:
+      story && rolled
+        ? rolled.worked
+          ? "Your Agent lights up with a reply."
+          : "A student recognizes you from a picture."
+        : rolled
+          ? rolled.worked
+            ? "The door clicks shut behind you. Your footsteps are the only sound in the corridor."
+            : "The guard turns. You can see your reflection in her glasses."
+          : trying
+            ? "The desk clerk looks down at her screen. One of the guards is still watching the door."
+            : reach
+              ? "The weight shifts as you lift the crate. Something rattles inside."
+              : deliver
+                ? "Your contact takes the crate, thumb already on the latch."
+                : job?.meeting?.here
+                  ? "Two fingers lift from a corner booth. Your contact has kept you a seat."
+                  : job?.here
+                    ? "Behind the desk a woman taps the same spot on her monitor twice.\n\n“Got a name for me?”"
+                    : job
+                      ? "Your Agent buzzes. A pin lands on the map.\n\n“Keep the seal on it, all right?”"
+                      : !data.story && !data.offered
+                        ? "The train clears the crossing. People start to move again."
+                        : data.location === "u2"
+                          ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
+                          : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.",
     after: player,
     minutes: 0,
     costs: [],
@@ -85,20 +98,34 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
     does: [],
     hands: [],
     faces: [],
-    check: trying
+    check: ask
       ? {
-          skillId: "athletics",
-          dv: 13,
+          skillId: way?.skill ?? "persuasion",
+          dv: campus!.dv!,
           stakes: {
-            win: "Get through the entrance before the guard turns.",
-            lose: "The guard gets a good look at you.",
-            item: "",
+            win: "Hear what they know.",
+            lose: way?.risk ?? campus!.risk!,
             cash: "none",
+            item: "",
             bet: 0,
-            past: ["way", "eyes"],
+            step: "campus.ask",
+            ...(way && { via: way.via }),
           },
         }
-      : null,
+      : trying
+        ? {
+            skillId: "athletics",
+            dv: 13,
+            stakes: {
+              win: "Get through the entrance before the guard turns.",
+              lose: "The guard gets a good look at you.",
+              item: "",
+              cash: "none",
+              bet: 0,
+              past: ["way", "eyes"],
+            },
+          }
+        : null,
     offer: agreed ? "yes" : "none",
     job:
       reach || deliver
@@ -110,7 +137,7 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
             quits: null,
           }
         : null,
-    story: null,
+    story: introduces ? { did: ["harrow.meet"], met: ["harrow"], quits: false, costs: 0 } : null,
     unsaid: false,
     notes: { where: data.place.name },
     met: [],

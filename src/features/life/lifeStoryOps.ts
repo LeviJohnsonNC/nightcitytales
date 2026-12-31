@@ -22,6 +22,7 @@ import {
   type Story,
   type StoryMove,
 } from "@/engine";
+import { secondTries, availableMethods, missedWith } from "@/engine/stories/storyWays";
 import { storyMovedEventData, type GmStakes } from "@/engine/ledger";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
 import { feelsAfter, foeIn } from "@/features/campaign/feud";
@@ -39,7 +40,14 @@ import { commitJobAction } from "./jobAction";
 import type { RolledOnJob } from "./lifeJobOps";
 import { jobHistory } from "./jobHistory";
 import { WIPED, WIPED_SAYS, wipes } from "./wiped";
-import { couldCome, onTheStory, openStoryFrom, partnerNow, type LifeStory } from "./lifeStory";
+import {
+  couldCome,
+  onTheStory,
+  openStoryFrom,
+  partnerNow,
+  storyMeans,
+  type LifeStory,
+} from "./lifeStory";
 
 type Step = Omit<StoryMove, "missionId" | "day">;
 const some = (list: readonly string[]) => (list.length ? [...list] : undefined);
@@ -51,13 +59,20 @@ function inWords({ story, moves }: LifeStory, day: number, step: Step): string {
   const { over } = after;
   if (over) return over.over;
   if (step.wiped) return WIPED;
+  const failed = story.steps.find((s) => step.missed?.includes(s.id));
+  const missed = failed && missedWith(failed, step.via);
   const fresh = after.notes.slice(before.notes.length).map((n) => n.note);
   const hint = story.steps.find((s) => step.hinted?.includes(s.id))?.hint;
   const { crew } = step;
   const came =
     crew && (crew.gone ? `${crew.name} is out of it.` : `${crew.name} is coming with you.`);
   return (
-    [...fresh, ...(hint ? [hint] : []), ...(came ? [came] : [])].join(" ") ||
+    [
+      ...(missed?.risk ? [missed.says] : []),
+      ...fresh,
+      ...(hint ? [hint] : []),
+      ...(came ? [came] : []),
+    ].join(" ") ||
     (step.missed ? "That did not work, and somebody noticed." : "Something moved on the job.")
   );
 }
@@ -121,12 +136,11 @@ export function storyOpening(
 /**
  * A roll the Game Master asked for on a story, once the dice have spoken.
  *
- * What it gets them is what the story says that step gets. A good way at it nobody wrote
- * down gets whatever is next to be found here, or failing that where to look for it.
+ * Only a specific attempt gets the result of that step. Improvising can turn up a lead.
  */
 export function planStoryRoll(
   bundle: LifeBundle,
-  stakes: Pick<GmStakes, "step" | "lead">,
+  stakes: Pick<GmStakes, "step" | "lead" | "via">,
   worked: boolean,
 ): RolledOnJob | null {
   const { story: run } = bundle;
@@ -146,9 +160,21 @@ export function planStoryRoll(
       also: [`What it gets them is where to look next: ${lead.step.hint}`],
     };
   }
-  const tried = stepsHere(run.story, now, at).find((s) => s.id === stakes.step);
+  let tried = stepsHere(run.story, now, at).find((s) => s.id === stakes.step);
+  if (stakes.via) {
+    const means = storyMeans(bundle);
+    const retry = secondTries(run.story, run.moves, now, at, means).find(
+      (a) => a.step.id === stakes.step,
+    );
+    const ways = tried ? availableMethods(tried, means) : retry?.methods;
+    if (!ways?.some((w) => w.via === stakes.via))
+      throw new Error(
+        "That approach is no longer available. Take back the check and try something else.",
+      );
+    tried ??= retry?.step;
+  }
   if (!tried) return null;
-  const { miss } = tried;
+  const miss = missedWith(tried, stakes.via);
   // What goes wrong and still gets them somewhere is not something to take back.
   if (!worked && !miss?.gets && wipes(bundle.cards, run.moves))
     return { ...planStep(bundle, run, { wiped: true }), also: [WIPED_SAYS], wiped: true };
@@ -156,13 +182,20 @@ export function planStoryRoll(
     return {
       ...planStep(bundle, run, {
         missed: [tried.id],
+        ...(stakes.via && { via: stakes.via }),
         ...(miss?.sets && { sets: miss.sets }),
         ...(miss?.gets && { did: [tried.id] }),
       }),
-      also: miss ? [miss.says] : [],
+      also: miss
+        ? [miss.says, ...(miss.gets && tried.note ? [tried.note] : [])]
+        : ["They drew attention. This approach is closed for today."],
     };
   return {
-    ...planStep(bundle, run, { did: [tried.id], ...(tried.ends && { ended: tried.ends }) }),
+    ...planStep(bundle, run, {
+      did: [tried.id],
+      ...(stakes.via && { via: stakes.via }),
+      ...(tried.ends && { ended: tried.ends }),
+    }),
     also: [tried.says],
   };
 }

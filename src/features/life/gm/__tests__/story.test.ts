@@ -708,3 +708,210 @@ it("gives nobody in a story an id the game already uses for somebody", () => {
   for (const s of STORIES as readonly Story[])
     for (const { id } of s.people) expect(taken.has(id), id).toBe(false);
 });
+
+describe("A Night at the Opera from the opening", () => {
+  const stage = async () => {
+    db = freshDb({ location: "u2", day: 1, eurobucks: 700 });
+    db.character.character.role = "media";
+    db.character.roleAbility!.ability_id = "credibility";
+    const { chooseOpening, loadOpeningBundle } = await import("@/features/opening/openingOps");
+    await chooseOpening(await loadOpeningBundle(CAMPAIGN_ID), "take_work", {
+      title: "Incoming",
+      paragraphs: ["Someone rings.", "The Agent lights up."],
+      replies: {
+        see_someone: "Still up?",
+        just_living: "You settle in.",
+        role_action: "Anybody there?",
+      },
+    });
+    const hook = (await loadLife(CAMPAIGN_ID)).hook!;
+    expect(hook.mission.title).toBe("A Night at the Opera");
+    turns = [said()];
+    await takeTheJob(await loadLife(CAMPAIGN_ID), true);
+    expect(turns).toHaveLength(0);
+    expect((await card()).ways).toEqual([]);
+    await say("I ask Mr. Harrow what he wants.", doing("harrow.meet"));
+    expect(moves().at(-1)).toMatchObject({ did: ["harrow.meet"] });
+  };
+  const campus = async () => {
+    await say("I walk the lunch line and ask what the seven had in common.", trying("campus.ask"));
+    const privateMethod = "I leave a private tip line";
+    expect(JSON.stringify(packets.at(-1))).not.toContain(privateMethod);
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({ missed: ["campus.ask"] });
+    const [way] = (await card()).ways;
+    expect(way).toMatchObject({ via: "press", skill: "conversation" });
+    return way!;
+  };
+  const visit = async (to: string) => {
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const destination = bundle.story!.story.spots.find((s) => s.id === to)!;
+    const { goToTheJob } = await import("../../lifeOps");
+    turns = [said()];
+    await goToTheJob({ campaign: bundle.campaign, clock: bundle.clock, to: destination.placeKey });
+    expect(turns).toHaveLength(0);
+    expect((await loadLife(CAMPAIGN_ID)).campaign.location_key).toBe(destination.placeKey);
+  };
+  it("takes a different approach, leaves, returns, survives a fight and reaches Life with the receipt", async () => {
+    await stage();
+    const way = await campus();
+    await visit("cubes");
+    expect((await card()).ways).toEqual([]);
+    await visit("campus");
+    expect(JSON.stringify(packets.at(-1))).toContain("your picture");
+    expect((await card()).ways).toEqual([way]);
+    await say(way.words, said());
+    expect(await press(10)).toMatchObject({ skillId: "conversation", dv: 13 });
+    expect(moves().at(-1)).toMatchObject({ did: ["campus.ask"], via: "press" });
+    expect((await card()).ways).toEqual([]);
+    await say("I go into the office", doing("office.go"));
+    await say("I look around", said());
+    expect(pendingFight(db.events)).toMatchObject({ stage: "start", fight: { story: "office" } });
+    await startLifeFight(CAMPAIGN_ID);
+    await end("friendlies_won");
+    expect(moves().at(-1)).toMatchObject({ fight: { id: "office", ending: "won" } });
+    await say("I pick the lock on the fridge", trying("office.jars", { skill: "pick_lock" }));
+    await press(10);
+    expect(moves().at(-1)).toMatchObject({ did: ["office.jars"] });
+    await visit("steps");
+    await say("I watch the boarded doors", trying("carts.watch", { skill: "perception" }));
+    await press(10);
+    await visit("chapel");
+    await say("I head inside", said());
+    await say("I slip past her", trying("watch.past", { skill: "stealth" }));
+    await press(10);
+    await say("I look around the room", doing("chapel.see"));
+    await say("I introduce myself to Lucy", doing("lucy.meet"));
+    await say("I wait", said());
+    await say("I read the notes to him", trying("huntver.notes", { skill: "education" }));
+    await press(10);
+    await say(
+      "I get all seven to an ordinary hospital and leave them there.",
+      doing("end.hospital"),
+    );
+    expect((await card()).over).toBeTruthy();
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(db.campaign.phase).toBe("aftermath");
+    const { loadPlay } = await import("@/features/play/playBundleOps");
+    const { returnToLife } = await import("@/features/play/playSettleOps");
+    await returnToLife(await loadPlay(CAMPAIGN_ID));
+    const back = await loadLife(CAMPAIGN_ID);
+    expect(back.campaign.phase).toBe("life");
+    expect(back.story).toBeNull();
+    expect(db.events.filter((e) => e.type === "job_settled")).toHaveLength(1);
+  }, 30000);
+
+  it("persists the changed method, does not reopen a third time and resets the following day", async () => {
+    await stage();
+    const way = await campus();
+    await say("I try the same thing again", trying("campus.ask"));
+    expect(db.events.at(-1)?.type).not.toBe("check_prompt");
+    await say(way.words, trying("campus.ask"));
+    const offer = db.events.filter((e) => e.type === "check_prompt").at(-1)!;
+    expect(offer.data).toMatchObject({ at_stake: { via: "press", lose: way.risk } });
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({ via: "press", missed: ["campus.ask"] });
+    expect((await card()).ways).toEqual([]);
+    db.campaign.day++;
+    await say("I look around", said());
+    expect(told().rolls?.some((r) => r.id === "campus.ask")).toBe(true);
+  });
+
+  it("spends prepared research exactly once and saves its different cost", async () => {
+    await stage();
+    db.flags.push({
+      id: "r",
+      campaign_id: CAMPAIGN_ID,
+      flag: "home_ready",
+      value: { id: "role", on: null },
+    });
+    await campus();
+    const way = (await card()).ways.find((w) => w.via === "research")!;
+    expect(way.skill).toBe("library_search");
+    await say(way.words, said());
+    const check = await press(1);
+    expect(check.skillId).toBe("library_search");
+    expect(db.flags.find((f) => f.flag === "home_ready")?.value).toMatchObject({
+      on: db.campaign.current_mission_id,
+    });
+    expect(moves().at(-1)).toMatchObject({
+      via: "research",
+      missed: ["campus.ask"],
+      did: ["campus.ask"],
+      sets: ["campus.receipt"],
+    });
+    expect((await card()).ways).toHaveLength(0);
+  });
+
+  it("doesn't call the same method a second chance", async () => {
+    await stage();
+    await say("I leave a private tip line", trying("campus.ask"));
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({ via: "press", missed: ["campus.ask"] });
+    expect((await card()).ways).toHaveLength(0);
+  });
+
+  it("validates the particular tool, implant or partner at resolution", async () => {
+    await stage();
+    const b = await loadLife(CAMPAIGN_ID);
+    const { planStoryRoll } = await import("../../lifeStoryOps");
+    const story = b.story!;
+    const move = { missionId: story.story.id, day: b.clock.day };
+    story.moves.push(
+      {
+        ...move,
+        did: ["campus.ask", "office.go"],
+        seen: ["office"],
+        fight: { id: "office", ending: "won" },
+      },
+      { ...move, missed: ["office.jars"] },
+    );
+    const ways = () => storyCard(b)!.ways.map((w) => w.via);
+    const failed = (via: string) => planStoryRoll(b, { step: "office.jars", via }, false);
+    expect(ways()).toEqual([]);
+    b.inventory.push({ item_id: "lock_picking_set", quantity: 1, equipped: false } as never);
+    expect(ways()).toEqual(["picks"]);
+    b.inventory.at(-1)!.quantity = 0;
+    expect(() => failed("picks")).toThrow("no longer available");
+    b.cyberware.push({ item_id: "tool_hand" } as never);
+    expect(ways()).toEqual(["tool"]);
+    const tech = {
+      ...b.npcs[0]!,
+      npc_id: "tech",
+      name: "Eve",
+      data: { goodAt: "wirehead" },
+      disposition: 4,
+    };
+    b.npcs.push(tech);
+    story.moves.push({ ...move, crew: { id: "tech", name: "Eve" } });
+    expect(ways()).toEqual(["partner", "tool"]);
+    expect(failed("partner")?.story?.moves.at(-1)).toMatchObject({
+      via: "partner",
+      did: ["office.jars"],
+      sets: ["office.print"],
+    });
+    story.moves.push({ ...move, crew: { id: "tech", name: "Eve", gone: true } });
+    expect(ways()).toEqual(["tool"]);
+    expect(() => failed("partner")).toThrow("no longer available");
+    b.campaign.location_key = "u2";
+    expect(ways()).toEqual([]);
+    expect(() => failed("tool")).toThrow("no longer available");
+  });
+
+  it("uses the cost and discovery together when a risky search succeeds at a cost", async () => {
+    await stage();
+    await visit("cubes");
+    await say("I turn the cube inside out", trying("cube.card", { skill: "perception" }));
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({
+      missed: ["cube.card"],
+      did: ["cube.card"],
+      sets: ["cube.seen"],
+    });
+    const after = await loadLife(CAMPAIGN_ID);
+    expect(storyCard(after)?.knows).toContain(
+      after.story!.story.steps.find((s) => s.id === "cube.card")!.note,
+    );
+    expect(JSON.stringify(packets.at(-1))).toContain("security camera");
+  });
+});

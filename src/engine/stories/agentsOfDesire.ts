@@ -27,25 +27,31 @@ export const AGENTS_OF_DESIRE: Story = {
   goal: [
     {
       when: { all: ["joined"] },
+      short: "Decide where Ai goes next",
       is: "She is one person again, and awake, and in your hands. Decide where she goes, or ask her.",
     },
     {
       when: { all: ["agent"] },
+      short: "Decide who should see Ai",
       is: "You have Ai. Kodai Khan is waiting for her. He is not the only one with something to say about it.",
     },
     {
       when: { any: FARM },
+      short: "Reach Ai in the greenhouse",
       is: "Ai is on a stolen agent, in the back greenhouse at Stems & Seeds. Get to her.",
     },
     {
       when: { any: THIEVES },
+      short: "Find the students",
       is: "What was taken from that table was an agent. Find the students who took it.",
     },
     {
       when: { all: ["kodai.meet"] },
+      short: "Investigate La Lune Blue",
       is: "Find out what happened at La Lune Blue that night. Kodai Khan has given you the key to their house.",
     },
     {
+      short: "Meet Kodai Khan at La Lune Blue",
       is: "Kodai Khan is at the corner table at La Lune Blue, where he last saw her. Go and hear it from him.",
     },
   ],

@@ -38,6 +38,8 @@ import {
   type StoryPerson,
   type TravelModeRule,
 } from "@/engine";
+import { availableMethods, secondTries, type Means } from "@/engine/stories/storyWays";
+import type { Ready } from "@/engine/homeRoom/ready";
 import { readStoryMoved } from "@/engine/ledger";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import { hasTurned, upAndAbout } from "@/features/campaign/friendState";
@@ -92,7 +94,27 @@ export function onTheStory({ story, campaign }: AtStory) {
   return { now, at, here: spotsHere(story.story, now, at).length > 0 };
 }
 
-type Knows = { npcs?: readonly CampaignNpc[]; cards?: readonly CardId[] };
+type Knows = {
+  npcs?: readonly CampaignNpc[];
+  cards?: readonly CardId[];
+  character?: { character: { role: string } };
+  inventory?: readonly { item_id: string; quantity: number; equipped: boolean }[];
+  cyberware?: readonly { item_id: string }[];
+  home?: { ready?: Ready | null };
+};
+
+/** The live loadout, never the archived build. Non-wearable tools are
+ * carried like the kit on a normal Skill Check. Chrome must be installed. */
+export function storyMeans(input: AtStory & Knows): Means {
+  const partner = partnerNow(input);
+  return {
+    ...(input.character && { role: input.character.character.role }),
+    carried: input.inventory?.filter((i) => i.quantity > 0).map((i) => i.item_id) ?? [],
+    installed: input.cyberware?.map((i) => i.item_id) ?? [],
+    ...(partner?.as === "wirehead" && { wirehead: partner.name }),
+    ready: input.home?.ready ?? null,
+  };
+}
 const roleOf = (npc: CampaignNpc) => castMemberFrom(npc)?.role ?? "met";
 /** Whoever the player could ask along. Not the one who passed the work on, who has never
  * heard of it, and nobody who is in it already. */
@@ -276,7 +298,9 @@ export function storyForGm(
   // With somebody in the way, what else could be done here waits for what comes of them.
   const steps = stops ? [] : stepsHere(story, now, at);
   const simply = steps.filter((s) => !s.roll && (s.costs ?? 0) <= input.cash);
-  const rolls = steps.filter((s) => s.roll);
+  const means = storyMeans(input);
+  const again = stops ? [] : secondTries(story, moves, now, at, means);
+  const rolls = [...steps.filter((s) => s.roll), ...again.map((a) => a.step)];
   const spots = spotsHere(story, now, at);
   const spotIds = new Set(spots.map((s) => s.id));
   const ids = new Set(present.map((p) => p.id));
@@ -346,14 +370,25 @@ export function storyForGm(
       ...(costs && { costs }),
       ...((final || ends) && { final: true as const }),
     })),
-    rolls: rolls.map(({ id, what, roll, with: who, final, ends }) => ({
-      ...((final || ends) && { final: true as const }),
-      ...(who && { who }),
-      id,
-      what,
-      ...("dv" in roll! ? { dv: roll.dv } : { against: who! }),
-    })),
-    notAgainToday: story.steps.filter((s) => now.shut.has(s.id)).map((s) => s.what),
+    rolls: rolls.map((step) => {
+      const { id, what, roll, with: who, final, ends } = step;
+      const retry = again.find((a) => a.step === step);
+      const ways = retry?.methods ?? availableMethods(step, means);
+      return {
+        ...((final || ends) && { final: true as const }),
+        ...(who && { who }),
+        id,
+        what,
+        ...(step.miss?.risk && { risk: step.miss.risk }),
+        ...(retry && { retry: true as const }),
+        ...(ways.length && { ways }),
+        ...("dv" in roll! ? { dv: roll.dv } : { against: who! }),
+      };
+    }),
+    ...(now.shut.size && { blocked: [...now.shut] }),
+    notAgainToday: story.steps
+      .filter((s) => now.shut.has(s.id) && !now.flags.has(s.id))
+      .map((s) => s.what),
     ...(event && {
       happens: {
         id: event.id,
@@ -388,13 +423,10 @@ const leadsFor = (story: Story, now: StoryNow) =>
     .map((s) => s.hint!);
 
 /** The same story, as its card tells the player: nothing they have not found out. */
-export function storyCard({
-  story: run,
-  campaign,
-  vehicle,
-  npcs,
-  cards,
-}: AtStory & Knows & { vehicle?: TravelModeRule | null | undefined }) {
+export function storyCard(
+  input: AtStory & Knows & { vehicle?: TravelModeRule | null | undefined },
+) {
+  const { story: run, campaign, vehicle, npcs, cards } = input;
   if (!run) return null;
   const { story, moves, broker, payout, mission } = run;
   const now = storyNow(story, moves, campaign.day);
@@ -415,7 +447,9 @@ export function storyCard({
   return {
     title: mission.title,
     ...(now.waiting && { meetingAt: now.waiting.placeKey }),
-    objective: now.waiting ? `Meet ${broker.name}` : goal.when ? goal.is : story.offer.ask,
+    objective: now.waiting
+      ? `Meet ${broker.name}`
+      : (goal.short ?? (goal.when ? goal.is : story.offer.ask)),
     deadline: days <= 0 ? "Due tonight" : `Due ${weekdayFor(now.due)} night`,
     broker: broker.name,
     pays: payout,
@@ -425,6 +459,13 @@ export function storyCard({
         ? "Tonight is the last night"
         : `Due ${weekdayFor(now.due)} night · ${days === 1 ? "tomorrow" : `${days} days left`}`,
     goal: now.waiting ? story.offer.ask : goal.is,
+    // Only something they have already tried can offer an alternative.
+    ways:
+      now.shut.size && !eventsHere(story, now, { placeKey: from }).next
+        ? secondTries(story, moves, now, { placeKey: from }, storyMeans(input)).flatMap(
+            (a) => a.methods,
+          )
+        : [],
     here: places.get(from)?.why ?? [],
     places: [...places]
       .filter(([key]) => key !== from)

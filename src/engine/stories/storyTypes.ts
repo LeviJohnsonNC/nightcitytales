@@ -99,7 +99,15 @@ export type StoryStep = {
   sets?: string[];
   /** What trying and failing does, past drawing attention and shutting this way until
    * tomorrow. With `gets` it costs them this, and they get there anyway. */
-  miss?: { says: string; sets?: string[]; gets?: true };
+  miss?: { says: string; risk?: string; sets?: string[]; gets?: true };
+  /** A distinct route after a miss, with a real requirement and the same DV. */
+  another?: {
+    via: import("./storyWays").Method;
+    risk: string;
+    says: string;
+    gets?: true;
+    sets?: string[];
+  }[];
   /** Where to look for it, for somebody who has asked around and is owed a pointer. */
   hint?: string;
   /** What it takes out of their pocket. */
@@ -200,7 +208,7 @@ export type Story = {
   /** What dropping it is. */
   quit: string;
   /** The first line on the card. */
-  goal: Case<{ is: string }>[];
+  goal: Case<{ is: string; short?: string }>[];
   /** What becomes so by itself, once other things are. Looked at in order. `note` is what
    * the player knows from then on. */
   turns?: { id: string; when: When; note?: string }[];

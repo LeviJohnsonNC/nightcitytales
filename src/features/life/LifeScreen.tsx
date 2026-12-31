@@ -1768,6 +1768,17 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         return who && faceOnFile(who)?.src;
                       }}
                       cash={bundle.vitals.eurobucks}
+                      onDraft={(text) => {
+                        setDraft((previous) =>
+                          previous.trim() && !pickedForThisTurn
+                            ? `${previous.trimEnd()} ${text}`
+                            : text,
+                        );
+                        setPicked(undefined);
+                        requestAnimationFrame(() =>
+                          document.getElementById("life-intent")?.focus(),
+                        );
+                      }}
                       onAsk={life.bringAlong}
                       onTravel={life.travelTo}
                       onDecide={life.decideJob}

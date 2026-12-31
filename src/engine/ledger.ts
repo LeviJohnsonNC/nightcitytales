@@ -2087,6 +2087,8 @@ export type GmStakes = {
   step?: string;
   /** A particular line of inquiry for an improvised story check. */
   lead?: string;
+  /** A concrete method used on this step, checked against live means on commit. */
+  via?: string;
 };
 
 export function gmStakesEventData(stakes: GmStakes): { at_stake: GmStakes } {
@@ -2112,6 +2114,7 @@ export function readGmStakes(data: unknown): GmStakes | null {
     ...(d["exposed"] === true && { exposed: true as const }),
     ...(str(d["step"]) && { step: str(d["step"])! }),
     ...(str(d["lead"]) && { lead: str(d["lead"])! }),
+    ...(str(d["via"]) && { via: str(d["via"])! }),
     win,
     lose,
     cash: cash === "small" || cash === "decent" ? cash : "none",

@@ -38,24 +38,35 @@ export const REAPING_THE_REAPER: Story = {
   days: { most: 3, ends: "played" },
   quit: "quit",
   goal: [
-    { when: FREE, is: "You have it, and it is still talking. Decide what becomes of it." },
+    {
+      when: FREE,
+      short: "Decide what to do with the box",
+      is: "You have it, and it is still talking. Decide what becomes of it.",
+    },
     {
       when: { all: ["doors"] },
+      short: "Stop it before the club fills",
       is: "Tonight is the night. Get to MindNutz Lover and stop it before the floor fills.",
     },
     {
       when: { any: WHO },
+      short: "Confront Coda at MindNutz Lover",
       is: "It is Coda. Go to MindNutz Lover and have it out, before the night the flyers are for.",
     },
     {
       when: { any: ["sal.meet", "arcade.box", "nell.tells"] },
+      short: "Trace the voice in the boxes",
       is: "Somebody is putting boxes up round the city, and something talks out of them. Find out who, and from where.",
     },
     {
       when: { all: ["major.meet"] },
+      short: "Find out why people are dancing",
       is: "Find out what gets people dancing, and who is behind it.",
     },
-    { is: "Major Stiles is in the back booth at the Forlorn Hope. Go and hear it from her." },
+    {
+      short: "Meet Major Stiles",
+      is: "Major Stiles is in the back booth at the Forlorn Hope. Go and hear it from her.",
+    },
   ],
 
   turns: [

@@ -1,6 +1,7 @@
 /** Reading a turn of a story job: what the Game Master is shown of it, and what its reply
  * is allowed to have done. Everything it may do was on the list the engine sent
  * (`storyForGm`), and nothing off the list happens. Pure. */
+import { usingMethod } from "@/engine/stories/storyWays";
 import { choosesEnding, decisionWords, storyInquiry, unrelatedObject } from "../jobIntent";
 import { offers } from "./words";
 import { readFighters, type LifeFight, type LifeFighter } from "@/engine/lifeFight";
@@ -35,7 +36,7 @@ export const storyPeople = (story: InStory) =>
 export function storyShown(story: InStory) {
   const { people, extras: _, fights: __, partner: ____, places: _____, ...other } = story;
   const { simply, rolls, happens, goingOn, ...rest } = other;
-  const { notAgainToday, knows, here, brokerId: ___, ...top } = rest;
+  const { notAgainToday, blocked: ______, knows, here, brokerId: ___, ...top } = rest;
   const phone = people.filter((p) => p.where === "phone");
   return {
     ...top,
@@ -55,7 +56,13 @@ export function storyShown(story: InStory) {
     ...(goingOn.length && { goingOn }),
     ...(simply.length && { simply }),
     ...(rolls.length && {
-      rolls: rolls.map(({ id, what, against }) => ({ id, what, ...(against && { against }) })),
+      rolls: rolls.map(({ id, what, against, retry, ways, risk }) => ({
+        id,
+        what,
+        ...(against && { against }),
+        ...(risk && { risk }),
+        ...(retry && { onlyWith: ways?.map((w) => w.reason) }),
+      })),
     }),
     ...(notAgainToday.length && { notAgainToday }),
   };
@@ -162,7 +169,15 @@ export function storyStakes(
   roll: NonNullable<GmTurn["roll"]>,
   /** Whoever it is against, by id. */
   against: string | undefined,
-): { step: string; lead?: string; dv?: number; against?: string } | null {
+): {
+  step: string;
+  lead?: string;
+  dv?: number;
+  against?: string;
+  risk?: string;
+  via?: string;
+  skill?: string;
+} | null {
   if (!story || stops(story)) return null;
   const said = roll.step.trim();
   if (!said || !player.trim() || roll.item.trim() || unrelatedObject(player)) return null;
@@ -183,9 +198,15 @@ export function storyStakes(
     )
       return null;
     if (step.final && !choosesEnding(player, step.what, names, who?.name)) return null;
-    return step.against
-      ? { step: step.id, against: step.against }
-      : { step: step.id, dv: step.dv ?? LEARN_DV };
+    const used = usingMethod(player, step.ways ?? []);
+    if (step.retry && !used) return null;
+    const risk = used?.risk ?? step.risk;
+    return {
+      step: step.id,
+      ...(risk && { risk }),
+      ...(used && { via: used.via, skill: used.skill }),
+      ...(step.against ? { against: step.against } : { dv: step.dv ?? LEARN_DV }),
+    };
   }
   // Only the explicit, open investigation proposal can go off script.
   // The Skill alone says nothing about what is being sought.

@@ -4,6 +4,7 @@
  * the campaign knows, and gets prose plus things the engine can act on. */
 import type { CloserStep } from "@/engine/closer";
 import { z } from "zod";
+import { METHODS } from "@/engine/stories/storyWays";
 import type { GmNotes, GmStakes, TurnProvenance } from "@/engine/ledger";
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS } from "@/engine/lifeFight";
 import {
@@ -357,6 +358,22 @@ const inAStory = z
             id: key,
             what: line,
             dv: int.optional(),
+            risk: line.optional(),
+            retry: z.literal(true).optional(),
+            ways: z
+              .array(
+                z
+                  .object({
+                    via: z.enum(METHODS),
+                    risk: line,
+                    reason: line,
+                    words: line,
+                    skill: key,
+                  })
+                  .strict(),
+              )
+              .max(METHODS.length)
+              .optional(),
             against: key.optional(),
             final: z.literal(true).optional(),
             who: key.optional(),
@@ -364,6 +381,7 @@ const inAStory = z
           .strict(),
       )
       .max(20),
+    blocked: lines.optional(),
     notAgainToday: lines,
     happens: z
       .object({ id: key, is: passage, threat: threat.optional(), fight: key.optional() })
