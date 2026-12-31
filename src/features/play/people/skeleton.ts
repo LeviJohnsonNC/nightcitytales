@@ -45,6 +45,8 @@ export type Pose = {
   pocket?: number;
   /** Each hand settling on a strap or sleeve, right then left. */
   cuffs?: readonly [number, number];
+  /** Right and left wrist turn, then index extension on the projected keyboard. */
+  typing?: readonly [number, number, number];
   /** Contact with a shouldered sight, blended by the pose springs. */
   sight?: number;
   /** Which way whatever is in the right hand points. */

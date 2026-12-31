@@ -1,3 +1,4 @@
+import { phantomKeys } from "../performance/keys";
 import { add, at, turned, WORLD, type Frame, type V } from "@/features/play/people/frames";
 import {
   chestFrame,
@@ -47,14 +48,6 @@ export type Rest = {
 
 export const behindBack = (p: Bearing) =>
   p.presence !== "exec" && p.load === 0 && !p.coat && p.injury !== "arm";
-
-/** Only the player's Netrunner and the cast Netrunner. Visitors can
- * borrow a Role's manner without carrying that Role's hardware. */
-export const phantomKeys = (p: Bearing) =>
-  p.role === "netrunner" &&
-  (p.presence === "personal" || p.presence === "netrunner") &&
-  p.injury !== "arm" &&
-  p.offset === undefined;
 
 /** Plant the boots once. Solve the height of each hip over its ankle
  * using the actual tilt and separation of the sockets. Leave flex in
