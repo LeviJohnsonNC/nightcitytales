@@ -27,6 +27,7 @@ const PARTS = [
   ["pocket", [0]],
   ["sight", [0]],
   ["cuffs", [0, 0]],
+  ["typing", [0, 0, 0]],
 ] as const satisfies readonly (readonly [keyof Pose, readonly number[]])[];
 export type Channel = (typeof PARTS)[number][0];
 const WAYS = new Set<Channel>([
@@ -87,6 +88,7 @@ export function poseOf(row: Row): Pose {
     pocket: row[AT.pocket]!,
     sight: row[AT.sight]!,
     cuffs: [row[AT.cuffs]!, row[AT.cuffs + 1]!],
+    typing: v3(row, AT.typing),
   };
 }
 export function mixRows(a: Row, b: Row, t: number): Row {

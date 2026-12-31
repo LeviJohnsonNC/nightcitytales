@@ -345,6 +345,7 @@ export class Studio {
       across = at("across"),
       up = at("up"),
       state = at("state"),
+      contact = at("contact"),
       finder = at("finder");
     return (panel: Projection, matrix: number[], heading: number, fade: number) => {
       const to = turn(heading);
@@ -355,6 +356,7 @@ export class Studio {
       gl.uniform3fv(up, to(panel.up));
       gl.uniform4f(state, panel.cycle, panel.opacity * fade, ...panel.cursor);
       gl.uniform1i(finder, Number(panel.finder));
+      gl.uniform1f(contact, panel.contact);
       gl.depthMask(false);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

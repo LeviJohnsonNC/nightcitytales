@@ -42,6 +42,12 @@ def loft(rows, lengthwise=False):
     return points, faces
 
 
+# Half-width and half-height in the projected keyboard's local frame.
+# The pitch splits the viewing angle between the two game cameras.
+KEY_WIDTH = (.133, .009, -.002)
+KEY_HEIGHT = (-.00573, .091, .0285)
+
+
 def preview(obj, models):
     collection = bpy.data.collections.new(obj.name + " | silhouette")
     bpy.context.scene.collection.children.link(collection)
@@ -82,7 +88,10 @@ def preview(obj, models):
     for pack, name, colour in [("board-"+label,"fitted-"+label+"-base",skin),
                                ("room-hair-"+hair,"hair-"+hair,teal if koa else plum)]:
         mesh("Head", native(models/(pack+".bin"), name, (0,-2,1666)), colour)
-    if not koa:
+    if obj.name == "Netrunner":
+        panel = [Vector(KEY_WIDTH)*x + Vector(KEY_HEIGHT)*y for x, y in ((-1,-1),(1,-1),(1,1),(-1,1))]
+        mesh("Prop", (panel, [(0,1,2,3)]), teal).display_type = 'WIRE'
+    elif not koa:
         mesh("Prop", native(models/"longarms.bin","rifle",(578.993,68.519,1040.993)), cloth)
     for s in ("R","L"):
         for bone, rows in [

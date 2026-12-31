@@ -2,7 +2,8 @@
  * All cues sample the current pose and playback time. No animation
  * state is carried across a seek, a costume change or a new encounter. */
 import type { Bones } from "@/features/play/people/bones";
-import { dot, sub } from "@/features/play/people/frames";
+import { add, dot, sub, type V } from "@/features/play/people/frames";
+import { keyCentre, phantomKeys } from "@/features/likeness/performance/keys";
 import type { Bearing } from "./bearing";
 import type { Mode } from "./moves";
 
@@ -57,10 +58,10 @@ type Attention = Pick<Bones, "head" | "handR" | "handL">;
 // Take the target from the solved wrist, after arm reach and springs.
 // Use the midpoint between the eyes, forward of the head pivot. A
 // nearer point needs both pupils to travel slightly toward the nose.
-function follow(bones: Attention, right: number) {
+function follow(bones: Attention, right: number, target?: V) {
   const { head, handL, handR } = bones;
   const delta = sub(
-    [
+    target ?? [
       handL.o[0] + right * (handR.o[0] - handL.o[0]),
       handL.o[1] + right * (handR.o[1] - handL.o[1]),
       handL.o[2] + right * (handR.o[2] - handL.o[2]),
@@ -119,6 +120,7 @@ export function expression(
       0,
     ];
   const home = mode === "home";
+  const runner = home && idleAt !== null && phantomKeys(p);
   const { cycle, arrived, free } = idleBeat(p, home ? idleAt : null, false);
   const cheek = free * hold(cycle, 1.98, 4.95, 0.72);
   const lift = free * (0.62 * hold(cycle, 1.43, 2.61, 0.31) + 0.45 * hold(cycle, 1.59, 4.58, 0.59));
@@ -148,8 +150,20 @@ export function expression(
     across = subject;
     down = 0;
   } else if (attend > 0 && inspecting) {
+    // Look ahead to the next key in screen space. The wrist itself is
+    // several inches below the projected text and to one side.
+    const target =
+      runner && bones
+        ? add(keyCentre(bones.handL), [
+            0.035 * hold(cycle, 2.06, 2.77, 0.16) -
+              0.038 * hold(cycle, 2.64, 3.52, 0.14) +
+              0.024 * hold(cycle, 3.54, 4.15, 0.17),
+            0,
+            0,
+          ])
+        : undefined;
     const point =
-      bones && follow(bones, role === "netrunner" ? 0.52 : role === "medtech" ? 0.13 : 1);
+      bones && follow(bones, role === "netrunner" ? 0.52 : role === "medtech" ? 0.13 : 1, target);
     across += ((point?.across ?? 0) - across) * attend;
     down += ((point?.down ?? 1) - down) * attend;
     near = (point?.near ?? 0.87) * attend;
@@ -164,8 +178,8 @@ export function expression(
   return [
     blink,
     limit(across),
-    limit(brow),
-    limit(smile),
+    limit(runner ? 0.75 * brow + 0.12 * (1 - attend) : brow),
+    limit(runner ? 0.64 * smile + (wary ? 0 : 0.12) * (1 - attend) * (1 - hurt) : smile),
     limit(down),
     limit(arch + 0.21 * across),
     limit(jaw),

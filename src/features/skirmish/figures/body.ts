@@ -72,6 +72,7 @@ import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
 import { risen } from "./rise";
 import { spotOn } from "./studio";
 import { projectionOf } from "./projection";
+import { keyHands, phantomKeys } from "../../likeness/performance/keys";
 
 export type Build = { woman: boolean; build: number };
 export const restOf = (spec: Build): Bones => bonesOf(skeleton(REST, spec));
@@ -170,7 +171,7 @@ export class Body {
       this.rag
     )
       return;
-    return projectionOf(this.bones, this.bearing, this.idleAt);
+    return projectionOf(this.bones, this.bearing, this.idleAt, this.fingers?.[0]);
   }
   private sling: Transfer | undefined;
   private lettingGo = 0;
@@ -1100,6 +1101,18 @@ export class Body {
     this.bones = this.bearing?.coat ? coatBones(k, this.hem, wrist) : bonesOf(k, this.hem, wrist);
     if (this.strolls && !this.kind && this.fingers) {
       onJacket(this.bones, this.fingers, this.now[AT.cuffs]!, this.now[AT.cuffs + 1]!);
+      if (
+        (this.now[AT.typing]! > 0.001 || this.now[AT.typing + 1]! > 0.001) &&
+        !this.move &&
+        !this.quiet &&
+        this.bearing &&
+        phantomKeys(this.bearing)
+      )
+        keyHands(this.bones, this.fingers, [
+          this.now[AT.typing]!,
+          this.now[AT.typing + 1]!,
+          this.now[AT.typing + 2]!,
+        ]);
     }
     if (this.lift)
       this.bones = Object.fromEntries(
