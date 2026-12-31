@@ -713,6 +713,8 @@ describe("how it ends", () => {
     expect((await card()).over).toBeNull();
     await say("I'm thinking about it", said({ story: { did: [], quits: true } }));
     expect((await card()).over).toBeNull();
+    await say("I ask what changes when I quit.", said({ story: { did: [], quits: true } }));
+    expect((await card()).over).toBeNull();
     await say("Tell him I'm out. I quit.", said({ story: { did: [], quits: true } }));
     expect((await card()).over).toBeTruthy();
   });

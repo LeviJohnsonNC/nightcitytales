@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   simpleAgreement,
+  holdingOffOnTravel,
   acceptsWork,
   declinesWork,
   leavesWork,
@@ -33,8 +34,22 @@ describe("the player makes the decision", () => {
     "stays at the phone for %s",
     (words) => expect(simpleAgreement(words)).toBe("stay"),
   );
+  it("asks about a trip without going, or takes the ride before asking", () => {
+    expect(holdingOffOnTravel("I ask where I hand it over.")).toBe("stay");
+    expect(holdingOffOnTravel("I ask how I get to the Afterlife.")).toBe("route");
+    expect(holdingOffOnTravel("I take the cab and ask what they know.")).toBeUndefined();
+  });
   const cargo = { after: "a case of film", the: "the case", broker: "Dana Li" };
   it.each([
+    "Do I decline",
+    "Don't tell her I pass.",
+    "Don't assume I'm out.",
+    "I haven’t told you I’m in.",
+    "I ask what I do after I accept.",
+    "I ask when I pass.",
+    "Tell me why I’m out.",
+    "No way I pass.",
+    "I pass or I take the job.",
     "I don't accept",
     "If I take the job, how long do I have?",
     "I’m in the car",
@@ -77,6 +92,9 @@ describe("the player makes the decision", () => {
   it.each([
     "Yes",
     "Tell him yes.",
+    "I accept. Where do I go?",
+    "I accept and ask where I need to go.",
+    "I accept. I ask where I hand it over.",
     "I’m in, and I head there",
     "I'll take the job. Who else knows?",
     "Count me in",
@@ -89,6 +107,10 @@ describe("the player makes the decision", () => {
   it.each([
     "No, thanks.",
     "I’ll pass",
+    "Tell her I’m out.",
+    "No, I can't take it.",
+    "Thanks, I'll pass.",
+    "I tell my fixer I refuse the job.",
     "Find someone else.",
     "Not for that money. Find somebody else.",
     "I turn down the offer.",
@@ -96,6 +118,10 @@ describe("the player makes the decision", () => {
     expect(declinesWork(words)).toBe(true);
   });
   it.each([
+    "I ask her why I quit.",
+    "I ask what changes when I quit.",
+    "I haven't decided whether I quit.",
+    "Let me know why I quit.",
     "I won't quit.",
     "Why should I give up?",
     "I drop the gun",
@@ -119,6 +145,12 @@ describe("the player makes the decision", () => {
     (s) => expect(leavesWork(s)).toBe(true),
   );
   it.each([
+    ["sold", "I ask how I sell it."],
+    ["handed_over", "I ask where I hand it over."],
+    ["handed_over", "I want to know where I deliver the case to Dana."],
+    ["handed_over", "I accept. I ask where I hand it over."],
+    ["taken", "I check when I can pick it up."],
+    ["gone", "I ask how I destroy the film."],
     ["sold", "I sell my rifle to pay for it"],
     ["sold", "I ask him to sell it"],
     ["sold", "She asks me to take it and sell it."],
@@ -142,6 +174,7 @@ describe("the player makes the decision", () => {
     expect(transfersCargo(cargo, action, s)).toBe(false),
   );
   it.each([
+    ["handed_over", "I hand it to Dana and ask what she saw."],
     ["handed_over", "I pass Dana Li the film."],
     ["handed_over", "I hand over the case to my fixer."],
     ["handed_over", "Here you go."],
@@ -165,6 +198,7 @@ describe("the player makes the decision", () => {
   it("doesn't pick an ending based on a shared word", () => {
     const choose = (s: string) => choosesEnding(s, "give Ali the tapes", ["Ali", "Jim"], "Ali");
     for (const s of [
+      "I ask when I give Ali the tapes.",
       "I look at the tapes",
       "I won't give Ali the tapes",
       "Should I give Ali the tapes?",
@@ -199,6 +233,7 @@ describe("a complication stays alive until someone deals with it", () => {
     ["I refuse to turn down the buyer", "buyer", false],
     ["I decline the offer", "buyer", true],
     ["I refuse the buyer’s offer", "buyer", true],
+    ["I check how I disable the tracker", "tag", false],
     ["I disable the tracker", "tag", true],
     ["I disable my phone", "tag", false],
     ["What if I disable the tracker?", "tag", false],

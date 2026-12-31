@@ -936,6 +936,28 @@ describe("how it ends", () => {
     expect((await card())!.over).toBe("quit");
   });
 
+  it("answers a question at the meeting without handing over or selling the item", async () => {
+    await gotIt();
+    const { meeting, broker } = (await card())!;
+    goTo(meeting!.placeKey);
+    const before = cash();
+    const minute = db.campaign.minute;
+    await say(
+      "I ask where I hand it over.",
+      said({ ...doing({ thing: "handed_over" }), time: "a while" }),
+    );
+    const line = db.events.filter((e) => e.type === "life_narration").at(-1)?.summary;
+    expect(line).toContain(meeting!.name);
+    expect(line).toContain(broker);
+    expect((await card())!.over).toBeNull();
+    await say("I ask how I sell it.", said({ ...doing({ thing: "sold" }), time: "a while" }));
+    expect((await card())!.over).toBeNull();
+    expect(cash()).toBe(before);
+    expect(db.campaign.minute).toBe(minute);
+    await say("I hand it over", said(doing({ thing: "handed_over" })));
+    expect((await card())!.over).toBe("delivered");
+  });
+
   it("requires a real transfer of this item to the right recipient, at the agreed meeting", async () => {
     await gotIt();
     const meeting = (await card())!.meeting!;

@@ -735,8 +735,10 @@ function decisionQuestion(
     !move?.quits
   ) {
     const { the, broker, worth, meeting } = ask.job;
-    if (turn.job.thing === "handed_over" && meeting && !meeting.here)
-      return `You still have ${the}. ${broker} is waiting at ${meeting.at}.`;
+    if (turn.job.thing === "handed_over" && meeting)
+      return meeting.here
+        ? `You're at ${meeting.at} to meet ${broker}. You still have ${the}. What do you do?`
+        : `You still have ${the}. ${broker} is waiting at ${meeting.at}.`;
     if (
       turn.job.thing === "sold" &&
       worth &&

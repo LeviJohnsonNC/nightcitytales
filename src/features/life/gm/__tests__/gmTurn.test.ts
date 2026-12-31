@@ -770,6 +770,24 @@ describe("work", () => {
     expect(types().filter((type) => type === "mission_started")).toHaveLength(1);
   });
 
+  it.each([
+    ["Don’t assume I’m out.", "no"],
+    ["I ask what I do after I accept.", "yes"],
+    ["I haven’t told you I’m in.", "yes"],
+  ] as const)("keeps the offer and clock when a broker mishears %s", async (words, offer) => {
+    await onTheTable();
+    const before = db.campaign.minute;
+    turns = [said({ offer, time: "a while" })];
+    await say(words);
+    expect(db.campaign.phase).toBe("hook");
+    expect(db.campaign.minute).toBe(before);
+    expect(types()).not.toContain("mission_started");
+    expect(types()).not.toContain("hook_declined");
+    expect(db.events.filter((e) => e.type === "life_narration").at(-1)?.summary).toContain(
+      "still waiting",
+    );
+  });
+
   it("keeps the offer when somebody else is being instructed", async () => {
     await onTheTable();
     const before = db.campaign.minute;

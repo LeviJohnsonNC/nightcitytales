@@ -25,7 +25,9 @@ Use your own words. Leave the rest of this guide closed until you finish.
   and inspect the die. A recovered result should agree with the first throw.
   A miss may leave another option if you have a different way to try it.
 - A quick retrieval gives you a pickup deadline and a meeting place. What
-  you saw on site is still in your file after a night away.
+  you saw on site is still in your file after a night away. At the meeting,
+  ask where to deliver the item. Check that you still have it. Then say
+  exactly what you want to do with it.
 - A friend's request starts with that person. The file distinguishes a
   caller from someone actually beside you. Generated stories can also open
   with a person the character already knows.

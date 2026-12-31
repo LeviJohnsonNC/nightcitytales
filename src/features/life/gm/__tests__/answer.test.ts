@@ -432,6 +432,15 @@ describe("what the game does for it", () => {
       { offered, player: "I accept. How far to the Afterlife?" },
     );
     expect(agreed).toMatchObject({ offer: "yes", minutes: 0, does: [] });
+    const next = await answer(
+      { ...trip, offer: "yes" },
+      { offered, player: "I accept. I ask how I get to the Afterlife." },
+    );
+    expect(next).toMatchObject({ offer: "yes", minutes: 0, does: [] });
+    expect(next.scene).toContain(travelMinutes(ask().location, place, "foot") + " min on foot");
+    const handoff = await answer(trip, { offered, player: "I ask where I hand it over." });
+    expect(handoff).toMatchObject({ minutes: 0, does: [], costs: [], offer: "none" });
+    expect(handoff.scene).not.toContain("get out of the cab");
   });
 
   it.each([

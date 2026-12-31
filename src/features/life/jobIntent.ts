@@ -6,26 +6,34 @@ const plain = (s: string) => s.replace(/[‘’]/g, "'").replace(/\s+/g, " ").tr
 const uncertain =
   /\b(?:if|unless|maybe|whether|perhaps|might|could|would|should|suppose|possibly|consider(?:ing)?|think(?:ing)? (?:about|I|we)|pretend|almost|instead of|not yet|what about|how much|what happens|wonder|debate|price check|how about|before I|about to|plan to|try to decide)\b/i;
 const negative =
-  /\b(?:no|not|never|without|refuse|refusing|decline|declining|rather than|avoid|stop|instead|(?:don|didn|won|wouldn|shouldn|can|isn|aren|doesn)'?t|cannot)\b/i;
+  /\b(?:no|not|never|without|refuse|refusing|decline|declining|rather than|avoid|stop|instead|(?:don|didn|won|wouldn|shouldn|can|isn|aren|doesn|haven|hasn|hadn|wasn|weren)'?t|cannot)\b/i;
 const reported =
   /\b(?:ask(?:s|ed)? (?:me |them |him |her )?(?:if|whether)|says?|said|heard|suggests?|(?:tells?|told|asks?|asked|wants?|wanted|orders?|ordered) (?:me|us) to|told me|you should|quote|quotes|text reads)\b/i;
 const quoted = /["“”]|(?:^|\s)'[^']+'(?:[.,!\s]|$)/;
+
+// An indirect question has an action in it too ("I ask where I hand
+// it over"). Keep a complete instruction before a separate question.
+const indirectQuestion =
+  /\b(?:ask(?:s|ed|ing)?|check(?:ing)?|find out|let me know|want to know|need to know|show me|tell me|explain|look up|wonder(?:ing)?)\b[^.!?]*\b(?:who|whom|whose|what|when|where|why|how|which)\b/i;
+function beforeQuestion(text: string) {
+  // Keep delimiters so any earlier commands retain their exact wording.
+  const clauses = text.split(/((?<=[.!]) |,? (?:and(?: then)?|then) )/i);
+  const at = clauses.findIndex(
+    (line) =>
+      /^(?:who|what|which|where|when|why|how|can|could|does|(?:do|did|have|must) (?:I|we)|am I|will|is|are|has|was|tell me|explain)\b/i.test(
+        line,
+      ) || indirectQuestion.test(line),
+  );
+  return at === -1 ? text : clauses.slice(0, Math.max(0, at - 1)).join("");
+}
 
 /** Don't take a proposed option, somebody else's words or a question for
  * permission. An explicit answer followed by a separate question still counts. */
 export function decisionWords(input: string): string {
   const text = plain(input);
   if (quoted.test(text) || /\b(?:or|but|unless|if|on condition)\b/i.test(text)) return "";
-  const first = text.split(
-    /(?<=[.!])\s+(?=(?:who|what|when|where|how|why|do|can|could|will|is|are)\b)/i,
-  )[0]!;
+  const first = beforeQuestion(text);
   if (!first || first.includes("?") || uncertain.test(first) || negative.test(first)) return "";
-  if (
-    /^(?:who|what|where|when|why|how|can|does|do I|will|is|are|has|was|tell me|explain)\b/i.test(
-      first,
-    )
-  )
-    return "";
   if (
     reported.test(first) &&
     !/the way (?:she|he|they) said/i.test(first) &&
@@ -60,9 +68,10 @@ export function acceptsWork(input: string) {
 }
 
 export function declinesWork(input: string) {
-  const s = plain(input);
+  const s = beforeQuestion(plain(input));
   if (
     quoted.test(s) ||
+    /\bor\b/i.test(s) ||
     s.includes("?") ||
     uncertain.test(s) ||
     reported.test(s) ||
@@ -80,7 +89,9 @@ export function declinesWork(input: string) {
     /(?:^|[.!] )(?:(?:please|just|go|no)\b,? )?(?:(?:find|ask|hire|get) (?:somebody|someone) else(?: to (?:take|do|handle) (?:it|the (?:job|gig)))?|(?:I )?turn down (?:the (?:offer|job)|this job)|count me out)(?=$|[.!])/i.test(
       s,
     ) ||
-    /\b(?:I(?:'ll| will)? (?:decline|pass|refuse)(?: on)?(?: (?:it|this one|the (?:offer|job|gig|work)))?|I'?m out|I (?:won't|will not|can't|cannot) take (?:it|the job))(?=$|[.,!])/i.test(
+    // Refusing in your own voice or telling the other person. An embedded
+    // "I'm out" in "Don't assume I'm out" is not a refusal.
+    /(?:^|[.!] )(?:(?:no(?: thanks)?|thanks|sorry|fine)[, ]+|(?:I )?(?:tell|text|message) (?:\p{L}+ ){1,3})?(?:I(?:'ll| will)? (?:decline|pass|refuse)(?: on)?(?: (?:it|this one|the (?:offer|job|gig|work)))?|I'?m out|I (?:won't|will not|can't|cannot) take (?:it|the job))(?=$|[.,!])/iu.test(
       s,
     )
   );
@@ -385,20 +396,21 @@ export function holdingOffOnTravel(input: string): "route" | "stay" | undefined 
   if (
     !first.includes("?") &&
     !quoted.test(first) &&
-    /(?:^|\bthen |\band |, )(?:(?:i|we)(?:'ll|'m|'re| will| am| are)? )?(?:head(?:ing)?|go(?:ing)?|drive|ride|walk|run|travel|return|take (?:a|the) (?:cab|taxi)) (?:back |over )?(?:to|there|home|for|out|over)\b/i.test(
+    /(?:^|\bthen |\band |, )(?:(?:i|we)(?:'ll|'m|'re| will| am| are)? )?(?:(?:head(?:ing)?|go(?:ing)?|drive|ride|walk|run|travel|return) (?:back |over )?(?:to|there|home|for|out|over)|take (?:a|the) (?:cab|taxi)(?=[,.!]|$| (?:to|there|home|back|over|and|then)))\b/i.test(
       first,
     ) &&
     !/\b(?:if|unless|maybe|whether|or|instead of)\b/i.test(first)
   )
     return;
   if (
-    /\b(?:directions|travel time|how (?:long|far)|how (?:do|would|can) (?:i|we) get|(?:check|compare|look up|map|plan|plot|pull up|show|see|ask about)\b[^.!?]{0,45}\b(?:routes?|ways?|distance|ride|drive|journey|trip|map|fare|eta))\b/i.test(
+    /\b(?:directions|travel time|how (?:long|far)|how (?:(?:do|would|can) (?:i|we)|(?:i|we)(?: can)?|to) get|(?:check|compare|look up|map|plan|plot|pull up|show|see|ask about)\b[^.!?]{0,45}\b(?:routes?|ways?|distance|ride|drive|journey|trip|map|fare|eta))\b/i.test(
       s,
     )
   )
     return "route";
   if (
     reported.test(s) ||
+    indirectQuestion.test(s) ||
     s.includes("?") ||
     /\b(?:wait here|stay where|without (?:going|leaving))\b/i.test(s) ||
     /^(?:what|when|where|why|who|how|tell me|if|should|could|would|can i|can we|i wonder)\b/i.test(
