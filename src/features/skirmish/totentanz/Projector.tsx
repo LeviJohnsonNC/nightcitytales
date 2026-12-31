@@ -4,11 +4,13 @@ import type { BarFight } from "./case";
 import { lengthOf, lineAt, type Moment } from "./score";
 import type { Mix } from "./sound";
 import { openClub } from "./stage";
+import type { CloseUp } from "./actors";
 
 export type Reel = Omit<Moment, "t" | "clock"> & { stopped: boolean };
 type Line = ReturnType<typeof lineAt>;
 type Props = {
   game: BarFight;
+  closeUp?: CloseUp | undefined;
   reel: Reel;
   quiet: boolean;
   paused: boolean;
@@ -19,7 +21,7 @@ type Props = {
 
 /** The pilot has its own canvas. Keep a single set of model textures
  * through all replays. Discard the context when handing over to combat. */
-export function Projector({ game, reel, quiet, paused, audio, ready, done }: Props) {
+export function Projector({ game, closeUp, reel, quiet, paused, audio, ready, done }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [subtitle, setSubtitle] = useState<Line>(null);
   const settings = useRef({ reel, quiet, paused, audio, ready, done });
@@ -59,7 +61,7 @@ export function Projector({ game, reel, quiet, paused, audio, ready, done }: Pro
     node.addEventListener("webglcontextlost", fail);
     const wait = setTimeout(fail, 20000);
     void Promise.resolve()
-      .then(() => (stopped ? null : openClub(gl, game)))
+      .then(() => (stopped ? null : openClub(gl, game, closeUp)))
       .then((paint) => {
         if (stopped || !paint) return;
         clearTimeout(wait);
@@ -139,7 +141,7 @@ export function Projector({ game, reel, quiet, paused, audio, ready, done }: Pro
       node.remove();
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [game]);
+  }, [game, closeUp]);
   return (
     <>
       <div className="tz-screen" ref={ref} aria-hidden />

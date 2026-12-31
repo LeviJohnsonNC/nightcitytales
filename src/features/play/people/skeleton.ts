@@ -92,7 +92,7 @@ export const shoulderOffset = ({ woman, build }: Proportions) =>
 const hipOffset = (spec: Proportions) => (spec.woman ? 0.098 : 0.094);
 const THIGH = 0.435,
   SHIN = 0.425;
-const UPPER = 0.285,
+export const UPPER = 0.285,
   FORE = 0.262;
 export const armReach = (bendDegrees: number) =>
   Math.sqrt(UPPER ** 2 + FORE ** 2 + 2 * UPPER * FORE * Math.cos(bendDegrees * rad));

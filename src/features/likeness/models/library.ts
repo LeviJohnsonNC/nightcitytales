@@ -169,10 +169,10 @@ class Shapes {
   }
 }
 
-function lighting(gl: GL, kind: Lighting, finish: string, combat: boolean) {
+function lighting(gl: GL, kind: Lighting, finish: string, combat: boolean, corrective: string) {
   const program = gl.createProgram();
   for (const [stage, code] of [
-    [gl.VERTEX_SHADER, vertex(kind)],
+    [gl.VERTEX_SHADER, vertex(kind, corrective)],
     [gl.FRAGMENT_SHADER, fragment(kind, finish, combat)],
   ] as const) {
     const shader = gl.createShader(stage)!;
@@ -253,8 +253,9 @@ class Library {
     kind: Lighting,
     private readonly finish: string,
     combat: boolean,
+    private readonly corrective: string,
   ) {
-    this.light = lighting(gl, kind, finish, combat);
+    this.light = lighting(gl, kind, finish, combat, corrective);
   }
   /** Promote a shared context once per capability. A new outfit may
    * need the full range of surfaces. Taking the same context to the
@@ -264,7 +265,7 @@ class Library {
     const old = this.light;
     const surfaces = old.kind === kind ? kind : "mixed";
     if (old.kind === surfaces && (!combat || old.combat)) return;
-    this.light = lighting(this.gl, surfaces, this.finish, old.combat || combat);
+    this.light = lighting(this.gl, surfaces, this.finish, old.combat || combat, this.corrective);
     this.gl.deleteProgram(old.program);
   }
   private once(name: string, task: () => Promise<void>) {
@@ -326,7 +327,13 @@ export function needsCombatShader(mode: Mode, packs: ReadonlySet<string>) {
 }
 
 const catalogs = new WeakMap<GL, Library>();
-export function library(gl: GL, packs: ReadonlySet<string>, mode: Mode, finish = "") {
+export function library(
+  gl: GL,
+  packs: ReadonlySet<string>,
+  mode: Mode,
+  finish = "",
+  corrective = "",
+) {
   // The signature file carries the Solo's original head. Any selection
   // that could mix it with a fitted face must keep both branches.
   const kind: Lighting = !needsFittings(packs)
@@ -337,7 +344,7 @@ export function library(gl: GL, packs: ReadonlySet<string>, mode: Mode, finish =
   const combat = needsCombatShader(mode, packs);
   let store = catalogs.get(gl);
   if (!store) {
-    store = new Library(gl, kind, finish, combat);
+    store = new Library(gl, kind, finish, combat, corrective);
     catalogs.set(gl, store);
     gl.canvas.addEventListener("webglcontextlost", () => catalogs.delete(gl), { once: true });
   } else store.include(kind, combat);

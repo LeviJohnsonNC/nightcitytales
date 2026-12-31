@@ -28,6 +28,7 @@ import {
   type Take,
 } from "./case";
 import { armedKrail } from "./stage";
+import type { CloseUp } from "./actors";
 import { Projector, type Reel } from "./Projector";
 import { lineAt, reaction } from "./score";
 import { soundstage } from "./sound";
@@ -157,7 +158,7 @@ function Menu({ play, close, reset }: { play: Run; close: () => void; reset: () 
   );
 }
 
-export default function Totentanz() {
+export default function Totentanz({ closeUp }: { closeUp?: CloseUp }) {
   const [game] = useState(() => barFight(opening()));
   useEffect(() => {
     const previous = document.title;
@@ -362,6 +363,7 @@ export default function Totentanz() {
       {status !== "still" && (
         <Projector
           game={game}
+          closeUp={closeUp}
           reel={reel}
           paused={menu}
           audio={audio}
@@ -406,7 +408,7 @@ export default function Totentanz() {
             </>
           )}
           <small>
-            Unsaved preview
+            Unsaved preview{closeUp ? " · Ember performance study" : ""}
             {status === "still"
               ? " · Still mode. 3D unavailable."
               : reduced

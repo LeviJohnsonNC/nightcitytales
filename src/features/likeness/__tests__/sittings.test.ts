@@ -402,7 +402,27 @@ describe("paired portrait fittings", () => {
     ...heads.map((name) => [detailFile(name), boardFile(name)] as const),
     ["totentanz/krail", "board-totentanz/krail"] as const,
     ["totentanz/ember", "board-totentanz/ember"] as const,
+    ["performance/ember", "board-performance/ember"] as const,
   ];
+  it.each(["", "board-"])(
+    "retains Ember’s topology, fittings, UVs and expression channels in the %sreview mesh",
+    (prefix) => {
+      const base = file(prefix + "totentanz/ember"),
+        sculpt = file(prefix + "performance/ember");
+      expect(sculpt.pieces).toEqual(base.pieces);
+      expect(sculpt.indices.length).toBe(base.indices.length);
+      expect(sculpt.indices.every((index, i) => index === base.indices[i])).toBe(true);
+      expect(sculpt.vertices.length).toBe(base.vertices.length);
+      let moved = 0;
+      for (let i = 0; i < base.vertices.length; i++) {
+        if (base.vertices[i] === sculpt.vertices[i]) continue;
+        const offset = i % STRIDE;
+        if (offset < 6) moved++;
+        else if (offset < 8 || offset >= 11) throw Error("Changed a rig or material byte at " + i);
+      }
+      expect(moved).toBeGreaterThan(100);
+    },
+  );
   it("keeps the fixed rim and moving lid on separate triangles at both distances", () => {
     // The shader reads the sign of W once per triangle so adjacent pixels
     // use the same texture derivatives all the way to the edge of the rim.

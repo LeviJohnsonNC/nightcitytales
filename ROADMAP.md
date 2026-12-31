@@ -83,6 +83,11 @@ the boots through the hips and shoulders. Hands catch pockets and straps, come
 free for a walk and settle on furniture, instruments and weapons. Check the first
 step, an interrupted sit and the change from guard to aim in the same outfit.
 
+[Koa, Echo and Ember](docs/character-performance/REVIEW.md) have three unsaved
+before-and-after comparisons. Check the wrist turn, rifle lift and reaction at
+the Totentanz rail at full and half speed. Hold any extension to the rest of
+the cast or saved characters until the owner reviews the three performances.
+
 [Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
 gunfire. The moving board and seven homes show wear, weather and working fixtures.
 Follow a conversation at home or save a picture without the controls. The combat camera
