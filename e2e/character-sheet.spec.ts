@@ -307,6 +307,76 @@ test("adventure receipts, current injuries and the first key stay separate from 
   expect(requests).toEqual([]);
 });
 
+test("Life opens the sheet over an existing scene and returns focus without writing a turn", async ({
+  page,
+  isMobile,
+}) => {
+  const rows = adventureRows();
+  const flags = [
+    ...rows.campaign_flags,
+    { flag: "opening_choice", value: "take_work" },
+    { flag: "cast_seed", value: 42 },
+    { flag: "world_tick_day", value: 63 },
+    { flag: "oracle_wire", value: { day: 63, key: "nothing", chased: false } },
+  ];
+  Object.assign(rows.campaigns[0]!, {
+    location_key: "g2",
+    current_mission_id: null,
+    campaign_flags: flags,
+    encounters: [],
+    mission_progress: [],
+  });
+  const scene = {
+    id: "night-63",
+    type: "life_narration",
+    seq: 210,
+    summary: "The street is quiet.",
+    data: {},
+  };
+  const data = {
+    ...rows,
+    campaign_flags: flags,
+    campaign_events: [scene, ...rows.campaign_events],
+    campaign_scene_items: [],
+    campaign_places: [],
+    campaign_situations: [],
+    campaign_clocks: [],
+    campaign_truths: [],
+  };
+  const requests = await savedCharacter(page, data);
+  // Life can seed the next job and current situations when a scene loads.
+  // Once the player opens their status, only reads may go through.
+  const setup = "**/rest/v1/{campaign_flags,campaign_situations}?*";
+  await page.route(setup, (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ json: route.request().postDataJSON() })
+      : route.fallback(),
+  );
+  await page.route("**/rest/v1/rpc/life_income_day", (route) => route.fulfill({ json: [] }));
+  await page.goto("/play/campaign-1");
+  const status = page.getByRole("button", { name: "Zero — open full status" });
+  await expect(status).toBeVisible({ timeout: 60_000 });
+  await page.unroute(setup);
+  await status.click();
+  const open = page.getByRole("button", { name: "Character", exact: true });
+  await open.click();
+  const sheet = page.getByRole("dialog", { name: /Zero.*Character sheet/ });
+  await expect(sheet.getByRole("heading", { name: "Hit points 24 / 40" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /The jacket held/ })).toContainText("Job 20");
+  await sheet.getByRole("tab", { name: "Skills" }).click();
+  if (isMobile) {
+    await sheet.getByText("First Aid", { exact: true }).scrollIntoViewIfNeeded();
+    await expect(sheet.getByRole("button", { name: "Close character sheet" })).toBeInViewport();
+  }
+  await sheet
+    .getByRole("button", { name: isMobile ? "Close character sheet" : "Return to game" })
+    .click();
+  await expect(sheet).toBeHidden();
+  await expect(open).toBeFocused();
+  await expect(page).toHaveURL(/\/play\/campaign-1$/);
+  expect(requests).toEqual([]);
+});
+
 test("the same sheet in Aftermath closes one layer at a time without leaving the game", async ({
   page,
 }) => {

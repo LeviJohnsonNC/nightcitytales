@@ -152,7 +152,10 @@ export async function savedCharacter(page: Page, rows = savedRows()) {
     if (route.request().method() === "GET" && Object.hasOwn(rows, table)) {
       if (table === "campaign_events" && "campaign_events" in rows) {
         const events = rows.campaign_events as { type: string; seq: number }[];
-        const types = searchParams.get("type")?.slice(4, -1).split(",");
+        const filter = searchParams.get("type");
+        const types = filter?.startsWith("eq.")
+          ? [filter.slice(3)]
+          : filter?.slice(4, -1).split(",");
         const before = searchParams.get("seq")?.split(".")[1];
         const newest = searchParams.get("order") === "seq.desc";
         const page = events
