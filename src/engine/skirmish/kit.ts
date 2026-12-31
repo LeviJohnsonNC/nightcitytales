@@ -5,19 +5,17 @@ import { isPuppet } from "./bosses";
 import { CARDS, firstTime, byCard, holds } from "./cards";
 import { goFor, whips } from "./fight";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
+import { load, nextRound, refill } from "./rounds";
 import { beside, metresOf, shotOdds, soak } from "./odds";
 import { singe } from "./room";
-import { chromeOf, gunOf, roleCostOf, roleMoveOf, SKIRMISH, type ChromeId } from "./rules";
+import { chromeOf, gunOf, SKIRMISH, type ChromeId } from "./rules";
 import { away, gunIn, made, person, type Turn } from "./turn";
 import type { Fighter, Skirmish, SkirmishAction } from "./types";
-import { flies, reachOf, standing, walkTo, youIn } from "./who";
+import { costNow, flies, ownMove, reachOf, standing, walkTo, youIn } from "./who";
 
 type Chrome = Extract<SkirmishAction, { kind: "chrome" }>;
 type Role = Extract<SkirmishAction, { kind: "role" }>;
 const { chrome: C } = SKIRMISH;
-/** What only their Role can do, as somebody of their Rank has it. */
-export const ownMove = <W extends Skirmish["who"]>(state: Skirmish, who: W) =>
-  roleMoveOf(who, state.rank);
 const SPENT = "It needs time to cool down.";
 export const LOCKED = "They've locked you out of it this turn.";
 
@@ -202,7 +200,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       ? "You have nothing left for that."
       : "You only get to do that once.";
   if (state.locked) return LOCKED;
-  const cost = roleCostOf(state.who, state.rank);
+  const cost = action.how === "patch" && holds(state, "no_hands") ? 0 : costNow(state);
   if (state.actions < cost) return cost > 1 ? "That takes your whole turn." : "No actions left.";
   const you = youIn(state);
   const foe = foeAt(state, action.targetId);
@@ -253,6 +251,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       if (!foe) return "Pick somebody.";
       if (flies(foe)) return "It has no bank account.";
       if (foe.boss || isPuppet(foe)) return "This one is not for sale.";
+      if (foe.loyal) return "This one laughs. There isn't enough money.";
       if (foe.hp < foe.hpMax && !ownMove(state, "exec").hurt)
         return "You've hurt them. It's personal now.";
       return inView(state, foe) ? null : "They have to see you.";
@@ -339,14 +338,16 @@ export function ridePath(state: Skirmish, at: Tile): Tile[] | null {
 
 export function doRole(turn: Turn, action: Role) {
   const { state, you } = turn;
-  turn.spend(roleCostOf(state.who, state.rank));
+  const handsFree = action.how === "patch" && holds(state, "no_hands");
+  if (handsFree) byCard(turn, "no_hands");
+  else turn.spend(costNow(state));
   const foe = foeAt(state, action.targetId)!;
   const spend = (n = 1) => (state.special -= n);
   switch (state.who) {
     case "solo": {
-      spend();
       if (byHandNow(state)) {
         oneAfterAnother(turn);
+        spend();
         break;
       }
       const all = foesInView(state)
@@ -357,6 +358,13 @@ export function doRole(turn: Turn, action: Role) {
       turn.say({ type: "volley", id: you.id, targets: all.map(({ f }) => f.id) });
       for (const { f } of all) if (!f.down) turn.fire(you, f, { volley: true });
       state.shots++;
+      const kind = all.some(({ f }) => f.down) && holds(state, "never_empty") && nextRound(state);
+      if (kind && !state.outcome && refill(state, kind) > 0) {
+        byCard(turn, "never_empty");
+        load(state, kind);
+        turn.say({ type: "reload", id: you.id, ...(kind !== "basic" && { round: kind }) });
+      }
+      spend();
       break;
     }
     case "netrunner": {
@@ -364,6 +372,10 @@ export function doRole(turn: Turn, action: Role) {
       spend(ownMove(state, "netrunner")[how].uses);
       turn.say({ type: "hack", id: you.id, targetId: foe.id, how });
       const also = how === "turn" ? null : catchesIt(state, foe, how);
+      const shot =
+        how === "jam" && holds(state, "in_their_hands") && !state.done?.includes("in_their_hands");
+      if (shot) firstTime(turn, "in_their_hands", foe.id);
+      if (shot) goesOff(turn, foe);
       turn.trouble(foe, how === "jam" ? "jammed" : how === "turn" ? "turned" : "blind");
       if (also) {
         firstTime(turn, "it_spreads", also.id);
@@ -372,12 +384,12 @@ export function doRole(turn: Turn, action: Role) {
       break;
     }
     case "tech": {
-      spend();
       const nth = state.order.filter((id) => state.fighters[id]!.role === "turret").length;
       const turret = made("turret", nth ? `turret_${nth + 1}` : "turret", action.at!, "you");
       const { hp, armor, skill } = ownMove(state, "tech").turret;
       turn.join({ ...turret, hp, hpMax: hp, armor, skill });
       turn.say({ type: "deploy", id: you.id, made: turret.id, at: action.at! });
+      spend();
       if (holds(state, "ugly_thing")) {
         state.loud = state.round;
         byCard(turn, "ugly_thing", turret.id);
@@ -408,13 +420,14 @@ export function doRole(turn: Turn, action: Role) {
       }
       break;
     case "rockerboy":
-      spend();
       noise(turn);
+      spend();
       break;
     case "media":
       spend();
       state.lit = ownMove(state, "media").rounds;
       turn.say({ type: "live", id: you.id });
+      if (holds(state, "not_on_camera") && !state.done?.includes("not_on_camera")) state.shy = true;
       break;
     case "lawman": {
       spend();
@@ -434,12 +447,17 @@ export function doRole(turn: Turn, action: Role) {
     }
     case "exec": {
       spend();
+      state.paid = state.round;
       const field = walkTo(state, foe.tile);
       const path = pathTo(field, state.door) ?? [foe.tile];
       const earned = holds(state, "notice_period") && onTheWayOut(turn, foe);
       foe.down = foe.gone = true;
       turn.say({ type: "paid", id: you.id, targetId: foe.id, path, ...(earned && { earned }) });
       turn.free(foe.id);
+      if (holds(state, "they_talk")) {
+        state.tip = { label: "They told you where", tenths: 10, left: 1 };
+        firstTime(turn, "they_talk", foe.id);
+      }
       turn.check();
       break;
     }
@@ -447,6 +465,14 @@ export function doRole(turn: Turn, action: Role) {
       spend();
       ride(turn, action.at!);
   }
+}
+/** The round that was in it, where they were holding it. */
+function goesOff(turn: Turn, foe: Fighter) {
+  const [least, most] = CARDS.in_their_hands.damage as [number, number];
+  const damage = soak(turn.between([least, most]), foe.armor);
+  turn.hurt(foe, damage, turn.you);
+  turn.say({ type: "burst", id: foe.id, damage, hp: foe.hp });
+  turn.settleDown(foe, turn.you);
 }
 /** Whoever is near enough to somebody to get what is done to them as well. */
 export function catchesIt(state: Skirmish, foe: Fighter, how: "jam" | "blind"): Fighter | null {
@@ -558,6 +584,19 @@ function noise(turn: Turn) {
     firstTime(turn, "front_row", id);
     turn.stagger(f, you.tile, false);
   }
+  aFan(turn);
+}
+/** Whoever got the worst of it was at the show once, and has seen enough. */
+function aFan(turn: Turn) {
+  const { state } = turn;
+  if (!holds(state, "always_a_fan") || state.done?.includes("always_a_fan") || !state.exit) return;
+  const [fan] = standing(state, "them")
+    .filter((f) => !f.boss && !f.loyal && !flies(f) && !isPuppet(f) && !f.broken)
+    .filter((f) => f.hp < f.hpMax * CARDS.always_a_fan.share)
+    .sort((a, b) => a.hp - b.hp);
+  if (!fan) return;
+  firstTime(turn, "always_a_fan", fan.id);
+  fan.broken = true;
 }
 /** Whoever is near enough to a wall of noise to be put on their knees by it. */
 export const frontRow = (state: Skirmish): Fighter[] =>
@@ -613,6 +652,12 @@ function ride(turn: Turn, at: Tile) {
     turn.settleDown(f, you);
     turn.stagger(f, you.tile, false);
   }
+  if (!holds(state, "high_beams")) return;
+  const lit = standing(state, "them").filter(
+    (f) => !flies(f) && metresOf(f.tile, at) <= CARDS.high_beams.metres,
+  );
+  if (lit.length) byCard(turn, "high_beams");
+  for (const f of lit) turn.trouble(f, "blind");
 }
 /** Whether the gun in hand could be fired at all. */
 export const armed = (state: Skirmish) => {

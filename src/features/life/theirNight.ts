@@ -20,6 +20,7 @@ import { turningOf, upAndAbout } from "@/features/campaign/friendState";
 import { goodAtOf } from "@/features/campaign/fromBefore";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import { keyOf } from "@/features/campaign/people";
+import { atMost2 } from "@/engine/tales/deal";
 import { goodAt, hashed } from "@/engine/stories/partner";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 
@@ -48,10 +49,12 @@ export function nextTheirNight(on: {
   const last = Math.max(-Infinity, ...offered.flatMap((o) => (isTheirs(o.id) ? [o.on ?? 0] : [])));
   if (day < last + THEIR_NIGHTS.apart) return null;
   const ids = offered.map((o) => o.id);
-  const tier = Math.max(
-    0,
-    JOB_TIERS.findIndex((t) => t.id === on.tier.id),
-  ) as TaleTier;
+  const tier = atMost2(
+    Math.max(
+      0,
+      JOB_TIERS.findIndex((t) => t.id === on.tier.id),
+    ) as TaleTier,
+  );
   const { feud } = on;
   if (feud?.now.at === "night" && day >= feud.now.from && !askedBefore(feud.key, ids).length) {
     const { key, name } = feud;

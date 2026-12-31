@@ -268,6 +268,13 @@ describe("a file with a campaign behind it", () => {
     expect(s.knownFor).toEqual({ level: 4, line: "Stories are all over the local area." });
   });
 
+  it("says what they do once people know, whether or not they know the name", () => {
+    const known = "Blows things up";
+    expect(live({ known }).knownFor).toEqual({ level: 4, line: "Blows things up." });
+    const nobody = live({ known, reputation: { level: 0, whoKnows: null } });
+    expect(nobody.knownFor).toEqual({ level: 0, line: "Blows things up." });
+  });
+
   it("skips bodies when there are none, and fame when there is none", () => {
     const s = live({
       tally: { jobsFinished: 0, bodies: 0 },

@@ -88,6 +88,8 @@ export type Fighter = {
   spent: boolean;
   /** How many times they have been into somebody's chrome. */
   breaches: number;
+  /** No money moves them. */
+  loyal?: true;
   /** Not enough left of them to get back up, or they have been got up once already. */
   beyond: boolean;
   /** On the player's side, down, and with so many of the player's turns left. Without it,
@@ -262,6 +264,10 @@ export type Skirmish = {
   extra?: number;
   /** Something done beforehand that makes the first few of their shots likelier. */
   sure?: Sure;
+  /** What somebody who was paid to go home told them on the way out. */
+  tip?: Sure;
+  /** They are live, and nobody has shot at them since. */
+  shy?: true;
   /** Everything they could go for somebody with, the best of it first. */
   arms?: Arm[];
   grenades: Bag;
@@ -299,8 +305,14 @@ export type Skirmish = {
   done?: readonly CardId[];
   /** The round everybody in sight of a turret goes for it in, and nobody else. */
   loud?: number;
+  /** The round somebody was last paid to go home in. */
+  paid?: number;
   /** Whoever is with them has already had their go off the back of one of theirs, this turn. */
   covered?: boolean;
+  /** Their turret has had its one look down their sights this turn. */
+  pointed?: boolean;
+  /** What is left of the vest that was in the stash. */
+  vest?: number;
   /** They have shouted at whoever is with them to get down (`heads_up`). */
   warned?: true;
   /** Whoever has something to say while it goes on, what they have said, and when they last did. */
@@ -495,6 +507,8 @@ export type SkirmishEvent =
   | { type: "rush"; id: string }
   /** Something they picked as they got better, doing what it does. */
   | { type: "card"; id: string; card: CardId }
+  /** A gun going off in the hands of whoever has it. */
+  | { type: "burst"; id: string; damage: number; hp: number }
   | { type: "stood"; id: string }
   | { type: "kick"; id: string; from: string; hp: number }
   | { type: "trouble"; id: string; what: Trouble }

@@ -3,7 +3,7 @@
  * Whoever plays this game should not read on. */
 import type { PlannedGoal } from "../stories/fightPlan";
 import type { StoryStep } from "../stories/storyTypes";
-import { wordsFor, type Deal } from "../tales/deal";
+import { atMost2, wordsFor, type Deal } from "../tales/deal";
 import { by, is, nothing } from "../tales/tale";
 import type { OwnFlame } from "./flames";
 import { asThemselves, type Night, type Pal } from "./night";
@@ -32,7 +32,7 @@ export function flameNight(d: Deal, pal: Pal<OwnFlame>, drawn: string): Night {
   const den = d.place(d.pick(["stores", "ruin"] as const));
   const boss = crew.boss.first;
   const Crew = crew.Name;
-  const fee = FEE[d.tier]!;
+  const fee = FEE[atMost2(d.tier)]!;
   const lost = ["one.lost"];
   const before = { not: ["end", "through"] };
   const Thing = thing.replace(/^the/, "The");

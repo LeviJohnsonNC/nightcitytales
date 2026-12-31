@@ -1050,12 +1050,13 @@
     }
   },
   "roleMoves": {
-    "note": "One for each Role, once a fight, as somebody of Rank 4 has it: nobody starts lower. `ranks` is what every step after that changes, and `gives` is how the player is told.",
+    "note": "One for each Role, once a fight, as somebody of Rank 4 has it: nobody starts lower. `part` is how much of it the last one of a fight is worth: that much of the damage, a turret that tough that shoots worse and takes the whole turn, or somebody who takes an action to buy. `shakes` is the tenths off everybody shooting at somebody who is live. `ranks` is what every step after that changes, and `gives` is how the player is told.",
     "solo": {
       "name": "Clear the room",
       "uses": 1,
       "tenths": 1,
-      "more": 0
+      "more": 0,
+      "part": 1
     },
     "netrunner": {
       "name": "Get in their head",
@@ -1081,8 +1082,10 @@
       "turret": {
         "hp": 22,
         "armor": 4,
-        "skill": 11
-      }
+        "skill": 11,
+        "more": 0
+      },
+      "part": 1
     },
     "medtech": {
       "name": "The black case",
@@ -1101,13 +1104,16 @@
       "uses": 1,
       "metres": 13,
       "squares": 2,
-      "damage": [5, 9]
+      "damage": [5, 9],
+      "part": 1
     },
     "media": {
       "name": "Go live",
       "uses": 1,
+      "cost": 1,
       "rounds": 3,
-      "tenths": 0
+      "tenths": 0,
+      "shakes": 0
     },
     "lawman": {
       "name": "Backup",
@@ -1123,14 +1129,16 @@
       "name": "Buy them out",
       "uses": 1,
       "cost": 2,
-      "hurt": false
+      "hurt": false,
+      "part": 1
     },
     "fixer": {
       "name": "The stash",
       "uses": 1,
       "radius": 3.6,
       "damage": [18, 24],
-      "range": 30
+      "range": 30,
+      "part": 1
     },
     "nomad": {
       "name": "Bring the car round",
@@ -1152,13 +1160,20 @@
         },
         {
           "at": 8,
-          "gives": "Twice a fight.",
-          "uses": 2
+          "gives": "Twice a fight, and every shot does 40% less the second time.",
+          "uses": 2,
+          "part": 0.6
+        },
+        {
+          "at": 9,
+          "gives": "Every one of those shots hits for 3 more, and the second time is nearly as good.",
+          "more": 3,
+          "part": 0.8
         },
         {
           "at": 10,
-          "gives": "Every one of those shots hits for 5 more.",
-          "more": 5
+          "gives": "The second time is as good as the first.",
+          "part": 1
         }
       ],
       "netrunner": [
@@ -1179,6 +1194,11 @@
           "turn": {
             "uses": 1
           }
+        },
+        {
+          "at": 9,
+          "gives": "Seven in the tank.",
+          "uses": 7
         },
         {
           "at": 10,
@@ -1202,17 +1222,26 @@
         },
         {
           "at": 8,
-          "gives": "Two turrets.",
-          "uses": 2
-        },
-        {
-          "at": 10,
-          "gives": "Plated, and it hardly misses.",
+          "gives": "Plated, and it hits harder.",
           "turret": {
             "hp": 40,
             "armor": 6,
-            "skill": 14
+            "more": 1
           }
+        },
+        {
+          "at": 9,
+          "gives": "A bigger gun on it, and it shoots straighter.",
+          "turret": {
+            "skill": 14,
+            "more": 2
+          }
+        },
+        {
+          "at": 10,
+          "gives": "A second one, thrown together: it takes your whole turn, and it won't last.",
+          "uses": 2,
+          "part": 0.3
         }
       ],
       "medtech": [
@@ -1266,9 +1295,15 @@
           "metres": 18
         },
         {
+          "at": 9,
+          "gives": "Three times a fight, and the last one does a third less.",
+          "uses": 3,
+          "part": 0.7
+        },
+        {
           "at": 10,
-          "gives": "Three times a fight.",
-          "uses": 3
+          "gives": "The last one is as loud as the first.",
+          "part": 1
         }
       ],
       "media": [
@@ -1284,12 +1319,19 @@
         },
         {
           "at": 8,
-          "gives": "The light stays on for 6 turns.",
+          "gives": "It takes no action, and stays on for 6 turns.",
+          "cost": 0,
           "rounds": 6
         },
         {
+          "at": 9,
+          "gives": "Nobody likes being filmed: they are 10% worse at hitting you while it is on.",
+          "shakes": 1
+        },
+        {
           "at": 10,
-          "gives": "And you are 20% better at hitting whoever is in it.",
+          "gives": "They are 20% worse at hitting you, and you are 20% better at hitting them.",
+          "shakes": 2,
           "tenths": 2
         }
       ],
@@ -1335,13 +1377,20 @@
         },
         {
           "at": 8,
-          "gives": "Two of them.",
-          "uses": 2
+          "gives": "It takes no action at all.",
+          "cost": 0
+        },
+        {
+          "at": 9,
+          "gives": "Two of them, and the second takes an action.",
+          "uses": 2,
+          "part": 0.5
         },
         {
           "at": 10,
-          "gives": "Three of them.",
-          "uses": 3
+          "gives": "Two of them, and neither takes an action unless it is the same turn.",
+          "uses": 2,
+          "part": 1
         }
       ],
       "fixer": [
@@ -1357,13 +1406,19 @@
         },
         {
           "at": 8,
-          "gives": "Two shots in it.",
-          "uses": 2
+          "gives": "32 to 42 damage.",
+          "damage": [32, 42]
+        },
+        {
+          "at": 9,
+          "gives": "Two shots in it, and the second does half.",
+          "uses": 2,
+          "part": 0.5
         },
         {
           "at": 10,
-          "gives": "34 to 44 damage.",
-          "damage": [34, 44]
+          "gives": "The second shot is as good as the first.",
+          "part": 1
         }
       ],
       "nomad": [

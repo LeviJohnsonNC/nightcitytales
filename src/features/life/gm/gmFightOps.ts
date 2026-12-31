@@ -581,6 +581,10 @@ async function settle(
       ? gunsLeft(fight.fight, [...result.dead, ...result.down])
       : 0;
   const parts = guns * CARD_DOES.for_parts.each;
+  // Somebody the police would like a word with, whoever they were.
+  const alive =
+    result.ending === "won" && bundle.cards.includes("reward_money") ? result.down.length : 0;
+  const reward = alive * CARD_DOES.reward_money.each;
   // What is gone out of their pockets was put back as the fight closed (`usedUp`).
   const restocked =
     bundle.cards.includes("in_the_trunk") &&
@@ -699,6 +703,15 @@ async function settle(
       type: "life_action",
       summary: `Stripped ${guns === 1 ? "a gun" : `${guns} guns`} for parts: ${parts}eb.`,
       data: { card: "for_parts", day: bundle.clock.day, amount: parts },
+    });
+  }
+  if (reward) {
+    await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks + reward });
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      type: "life_action",
+      summary: `The reward for ${alive === 1 ? "one of them" : `${alive} of them`}, alive: ${reward}eb.`,
+      data: { card: "reward_money", day: bundle.clock.day, amount: reward },
     });
   }
   if (restocked)

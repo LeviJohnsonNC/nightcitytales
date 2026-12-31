@@ -115,7 +115,8 @@ export type RapSheet = {
   stamp: string;
   /** Where they were last seen, as the atlas names it. */
   lastSeen: { label: string; value: string } | null;
-  /** The printed Reputation line, when the character has earned a Level. */
+  /** What people say they do, once anybody does, or the printed Reputation line. Level 0 is
+   * somebody whose work is known and whose name is not. */
   knownFor: { level: number; line: string } | null;
   stats: RapStat[];
   edge: string | null;
@@ -170,6 +171,7 @@ export type RapSheetSource = {
     jobsFinished: number;
     bodies: number;
     reputation: { level: number; whoKnows: string | null };
+    known?: string | null;
     standings: FactionStanding[];
     dead: boolean;
   };
@@ -365,8 +367,11 @@ export function rapSheet(source: RapSheetSource): RapSheet {
         ? { label: "HOME TURF", value: home }
         : null,
     knownFor:
-      campaign && campaign.reputation.level > 0 && campaign.reputation.whoKnows
-        ? { level: campaign.reputation.level, line: campaign.reputation.whoKnows }
+      campaign?.known || (campaign && campaign.reputation.level > 0 && campaign.reputation.whoKnows)
+        ? {
+            level: campaign.reputation.level,
+            line: campaign.known ? `${campaign.known}.` : campaign.reputation.whoKnows!,
+          }
         : null,
     stats,
     edge: marks ? say(marks.edges) : null,
@@ -463,6 +468,7 @@ export function sourceFromCampaign(input: {
   standings: FactionStanding[];
   tally: Pick<CampaignTally, "jobsFinished" | "bodies">;
   reputation: { level: number; whoKnows: string | null };
+  known?: string | null | undefined;
   dead: boolean;
 }): RapSheetSource {
   const base = baseSource(input.character);
@@ -489,6 +495,7 @@ export function sourceFromCampaign(input: {
       jobsFinished: input.tally.jobsFinished,
       bodies: input.tally.bodies,
       reputation: input.reputation,
+      known: input.known ?? null,
       standings: input.standings,
       dead: input.dead,
     },

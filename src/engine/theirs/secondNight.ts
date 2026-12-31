@@ -1,7 +1,7 @@
 /** The second of the friend's own nights, for somebody who was there for the first or missed
  * it. House rule from end to end. Whoever plays this game should not read on. */
 import type { PlannedGoal } from "../stories/fightPlan";
-import { wordsFor, type Deal } from "../tales/deal";
+import { atMost2, wordsFor, type Deal } from "../tales/deal";
 import { by, is, nothing } from "../tales/tale";
 import { asThemselves, good, type Before, type Night, type Pal } from "./night";
 
@@ -32,8 +32,8 @@ export function secondNight(d: Deal, pal: Pal, drawn: string, before: Before): N
   const yard = d.place("stores");
   const boss = crew.boss.first;
   const Crew = crew.Name;
-  const price = PRICE[d.tier]!;
-  const off = OFF[d.tier]!;
+  const price = PRICE[atMost2(d.tier)]!;
+  const off = OFF[atMost2(d.tier)]!;
   const over = ["end.won", "end.calm", "end.back", "paid.off"];
   const why =
     before === "home" || before === "bye"

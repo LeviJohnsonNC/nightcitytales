@@ -91,6 +91,7 @@ export function shotOdds(
     | "traits"
     | "flares"
     | "sure"
+    | "tip"
   >,
   shooter: Fighter,
   target: Fighter,
@@ -148,6 +149,8 @@ export function shotOdds(
     add(shield.level === "half" ? "Half cover" : "Full cover", -O[shield.level], true);
   else if (!rails) add(lit ? "Lit up from above" : "Nothing in the way", O.open);
   if (lit) add("Playing to the camera", roleMoveOf("media", state.rank).tenths);
+  if (state.lit > 0 && target.id === "you")
+    add("Being filmed", -roleMoveOf("media", state.rank).shakes, true);
   if (you && state.hidden) add("They never saw you", SKIRMISH.hide.tenths);
   if (you && shield.level !== "none" && has("sharp")) add("Image Enhance", T.sharp);
   const sees_ = you && has("dark");
@@ -185,8 +188,7 @@ export function shotOdds(
     if (state.injury === "arm" && !oneHanded(gun) && !state.numb && !has("arms"))
       add("Ruined arm", -arm.tenths);
     if (state.injury === "eye") add("One eye", -(metres > eye.past ? eye.far : eye.tenths));
-    const { sure: ready } = state;
-    if (ready) add(ready.label, helps(ready, parts));
+    for (const ready of [state.sure, state.tip]) if (ready) add(ready.label, helps(ready, parts));
     add("Luck", as.luck ?? 0);
   }
   const all = parts.reduce((sum, p) => sum + p.tenths, 0);

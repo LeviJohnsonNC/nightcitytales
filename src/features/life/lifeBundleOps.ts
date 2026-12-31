@@ -82,7 +82,7 @@ import {
   settleHomeBill,
   type LivedIn,
 } from "@/features/campaign/homeRoom";
-import { cardsOf } from "@/features/campaign/climbing";
+import { cardsOf, knownIn } from "@/features/campaign/climbing";
 import { petsOf, type AtHomePets } from "@/features/campaign/homePet";
 import { guestsIn, guestsNow, type AtHomeGuests } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
@@ -267,6 +267,8 @@ export type LifeBundle = {
   left: ReturnType<typeof leftBy>;
   /** What they picked as they got better (`engine/climb.ts`). */
   cards: CardId[];
+  /** What people who have never met them say they do, once anybody does. */
+  known: string | null;
   /** Whoever wants them dead, and what has come of it so far. */
   feud: Feud | null;
 };
@@ -309,6 +311,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     jobRows,
     incomeRows,
     cards,
+    known,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
     listSituations(campaignId),
@@ -343,6 +346,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       : [],
     lifeIncomeDay(campaignId, full.campaign.day),
     cardsOf(campaignId),
+    knownIn(campaignId, character.roleAbility?.rank ?? 0),
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
@@ -436,6 +440,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     settled: settledJobs,
     jobsFinished: tallyFrom(full.flags).jobsFinished,
     npcs: cast.npcs,
+    rank: character.roleAbility?.rank,
   });
   const filter = seedFilterFrom(climb.tier, standingsFrom(factionRows));
   const dead = readTheDead(full.flags);
@@ -596,6 +601,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ties: tiesNow({ campaignId, npcs: cast.npcs, closer: closer.now, rows: closer.rows }),
     left: leftBy(settledJobs),
     cards,
+    known,
     feud,
     want: wants.now,
     insideWith: wants.now?.id === "inside" ? doorOf(full.flags) : null,
@@ -657,6 +663,7 @@ export function climbFrom(input: {
   settled: CampaignEvent[];
   jobsFinished: number;
   npcs: CampaignNpc[];
+  rank?: number | undefined;
 }): LifeBundle["climb"] {
   const reputation = reputationFromLedger(input.settled);
   const fixer = castMemberInRole(input.npcs, "fixer");
@@ -664,6 +671,7 @@ export function climbFrom(input: {
     reputation: reputation.level,
     jobsFinished: input.jobsFinished,
     fixerDisposition: fixer?.disposition ?? null,
+    ...(input.rank !== undefined && { rank: input.rank }),
   });
   return { reputation, tier };
 }

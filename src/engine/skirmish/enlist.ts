@@ -276,6 +276,7 @@ export function theOthers(
     profile: Pick<ThreatProfile, "key" | "ref" | "dex" | "attackSkill" | "move"> | null;
     /** What they fight as, where a story says so. All of it is that one's, body and all. */
     as?: Other["role"];
+    loyal?: boolean;
   }[],
 ): Other[] {
   const seen = new Map<string, number>();

@@ -1,29 +1,28 @@
 /** The scene after a job, over their own picture: what they did, the bar filling, what the Rank
  * brings and the two cards. The same thing opens from under their face in Life, so closing the
  * game in the middle of it loses nothing. */
-import { cardOf, roleAbilityOf, type CardId, type Deal } from "@/engine";
+import { cardOf, roleAbilityOf, TOP_RANK, type CardId, type Deal } from "@/engine";
 import type { Climbing } from "@/features/campaign/climbing";
 import { CardFace } from "./CardFace";
-import { howFar, rankBrings, whyThis } from "./climbWords";
+import { howFar, nextUp, rankBrings, whyThis } from "./climbWords";
 import "./climb.css";
 
 export function ClimbBar({ climbing, filling }: { climbing: Climbing; filling?: boolean }) {
   const { climb, last } = climbing;
   const { next, points } = climb;
-  const from = next?.from ?? 0;
-  const share = (at: number) =>
-    next ? Math.min(1, Math.max(0, (at - from) / (next.at - from))) : 1;
+  const { from } = next;
+  const share = (at: number) => Math.min(1, Math.max(0, (at - from) / (next.at - from)));
   return (
     <div className="climb-bar">
       <p>
         <b>Rank {climb.rank}</b>
-        <span>{next ? `Rank ${next.rank}` : "Top"}</span>
+        <span>{nextUp(climb)}</span>
       </p>
       <div
         role="meter"
-        aria-label={next ? `Points to Rank ${next.rank}` : "Points"}
+        aria-label={`Points to ${next.rank > TOP_RANK ? "another card" : `Rank ${next.rank}`}`}
         aria-valuemin={from}
-        aria-valuemax={next?.at ?? points}
+        aria-valuemax={next.at}
         aria-valuenow={points}
       >
         <i
@@ -52,14 +51,19 @@ function Pick({
   busy: boolean;
   onTake: (rank: number, card: CardId) => void;
 }) {
+  const top = deal.rank > TOP_RANK;
   return (
     <section
       className="climb-pick"
-      aria-label={`Pick a card for Rank ${deal.rank}`}
+      aria-label={top ? "Pick another card" : `Pick a card for Rank ${deal.rank}`}
       key={deal.rank}
     >
-      <h4>Rank {deal.rank}. Pick one.</h4>
-      <p>The other one is gone until you're past Rank 10.</p>
+      <h4>{top ? "Another card. Pick one." : `Rank ${deal.rank}. Pick one.`}</h4>
+      <p>
+        {top
+          ? "The other one goes to the bottom of the pile."
+          : "The other one is gone until you're past Rank 10."}
+      </p>
       <div className="climb-two">
         {deal.cards.map((card) => (
           <CardFace key={card.id} card={card} why={whyThis(card, role)}>
@@ -143,8 +147,12 @@ export function ClimbView({
           </p>
         )}
         {!over && !deal && hand.next && (
-          <section className="climb-next" aria-label={`At Rank ${hand.next.rank}`}>
-            <h4>At Rank {hand.next.rank} you pick one of these</h4>
+          <section className="climb-next" aria-label="What comes next">
+            <h4>
+              {hand.next.rank > TOP_RANK
+                ? "Next you pick one of these"
+                : `At Rank ${hand.next.rank} you pick one of these`}
+            </h4>
             <div className="climb-two">
               {hand.next.cards.map((card) => (
                 <CardFace key={card.id} card={card} why={whyThis(card, role)} small />

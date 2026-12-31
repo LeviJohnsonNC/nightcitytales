@@ -33,7 +33,7 @@ export function ClimbPanel({ bundle }: { bundle: LifeBundle }) {
       {next && (
         <p className="text-xs text-muted-foreground">
           {next.name} at Reputation {next.minReputation} and {next.minJobsFinished} jobs done (you
-          have {reputation.level} and {jobs}).
+          have {reputation.level} and {jobs}), or at Rank {next.minRank}, whoever has heard of you.
         </p>
       )}
       <p className="text-xs text-muted-foreground">
