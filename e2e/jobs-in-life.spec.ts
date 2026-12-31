@@ -687,3 +687,80 @@ test("large type reflows the job file, long replies, draft and dice", async ({ p
   expect(await ledger(page)).toMatchObject({ checks: 1 });
   await clean();
 });
+
+test("Opera keeps a complete investigation and a single payout through return to Life", async ({
+  page,
+}) => {
+  const clean = await open(page, "opera");
+  const file = page.getByRole("button", { name: "Job file" });
+  const intent = page.locator("#life-intent");
+  const visit = async (name: RegExp, count: number) => {
+    await file.click({ timeout: 12000 });
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name }).click({ timeout: 6500 });
+    await expect.poll(async () => (await ledger(page)).travel).toBe(count);
+  };
+  const initial = await ledger(page);
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await type(page, "I hear the client out.");
+  await expect(page.locator(".life-passage .job-speaker")).toContainText("Mr. Harrow");
+  await visit(/Go to .*Symphony Hall/i, 2);
+  const calm = page.getByRole("button", { name: "Back down" });
+  await expect(calm).toBeVisible();
+  await clean();
+  await calm.click();
+  await expect(intent).toBeEditable();
+  await type(page, "I look at what they left behind.");
+  await expect(intent).toBeEditable();
+  await page.reload();
+  await file.waitFor({ timeout: 65000 });
+  await visit(/Go to .*Chapel Steps/i, 3);
+  await type(page, "I watch those boarded doors.");
+  const roll = page.getByRole("button", { name: "Roll d10" });
+  await expect(roll).toBeEnabled();
+  await page.getByRole("button", { name: "Dedicate one more Luck Point" }).click();
+  await roll.click();
+  await expect(intent).toBeEditable();
+  await type(page, "I give Mr. Harrow the address.");
+  const end = page.getByRole("button", { name: "See how it ends" });
+  await expect(end).toBeVisible();
+  await expect(intent).toHaveCount(0);
+  await clean();
+  const before = await ledger(page);
+  expect(before).toMatchObject({
+    phase: "job",
+    checks: 1,
+    travel: 3,
+    settled: 0,
+    started: 1,
+    luck: 4,
+  });
+  await page.reload();
+  await end.click({ timeout: 65000 });
+  const back = page.getByRole("button", { name: "Back to the street" });
+  await expect(back).toBeEnabled();
+  await fits(page, ".after-return");
+  await clean();
+  expect(await ledger(page)).toMatchObject({
+    phase: "aftermath",
+    settled: 1,
+    cash: initial.cash + 800,
+  });
+  await page.reload();
+  await back.click({ timeout: 65000 });
+  await expect(intent).toBeEditable();
+  await page.reload();
+  await expect(intent).toBeEditable({ timeout: 65000 });
+  await expect(file).toHaveCount(0);
+  expect(await ledger(page)).toMatchObject({
+    phase: "life",
+    started: 1,
+    checks: 1,
+    travel: 3,
+    settled: 1,
+    luck: 5,
+    cash: initial.cash + 800,
+  });
+  await clean();
+});

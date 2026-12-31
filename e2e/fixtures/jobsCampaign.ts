@@ -1,6 +1,7 @@
 // Playwright substitutes only the network boundaries. Reloads read the saved
 // ledger. A scripted narrator makes controls and distances reproducible.
 import { fakeBackend, freshDb, type Db } from "@/features/life/__tests__/lifeTurnHarness";
+import { dueFight } from "@/features/life/gm/storyAnswer";
 import type { GmAnswer, GmAsk } from "@/features/life/gm/schema";
 
 const stored = sessionStorage.getItem("jobs-campaign");
@@ -61,8 +62,6 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
     throw new Error("The reply was interrupted.");
   }
   const long = player.includes("full account");
-  const callBack =
-    !rolled && player.includes("call back") && story?.simply.find((s) => s.id === "friend.tells");
   const introduces = story && !rolled && player.includes("hear the client");
   const campus = story?.rolls.find((s) => s.id === "campus.ask");
   const ask = campus && !rolled && /students/.test(player);
@@ -72,50 +71,65 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
   const reach = job?.here && /pick up/i.test(player);
   const deliver = job?.inHand && /hand (it|the)/i.test(player);
   const agreed = /I'm in|take the job/i.test(player);
+  // Select only actions the real campaign currently offers the narrator.
+  const chosen = introduces
+    ? "harrow.meet"
+    : player.includes("left behind")
+      ? "hall.paper"
+      : player.includes("the address")
+        ? "end.harrow"
+        : player.includes("call back")
+          ? "friend.tells"
+          : null;
+  const free = !rolled && story?.simply.find((s) => s.id === chosen);
+  const investigate =
+    !rolled && player.includes("boarded doors") && story?.rolls.find((s) => s.id === "carts.watch");
+  const incident = story?.happens?.fight === "opera" && !rolled ? dueFight(data) : null;
+  function narration() {
+    if (long)
+      return [
+        "A hundred voices on the same wire. You hear her laugh before you hear her name.",
+        ...Array.from(
+          { length: 5 },
+          (_, i) =>
+            "She slides another sheet under the glass. This time someone has torn the corner off the list. At the bottom, a scrawl in green pen. A phone number and a date. Page " +
+            (i + 1) +
+            ".",
+        ),
+        "One last name. She lets you read it and feeds the list into the shredder.",
+      ].join("\n\n");
+    if (incident) return story!.happens!.is;
+    if (introduces) return "Mr. Harrow says, “Quiet means no police and no reporters.”";
+    if (free) return free.gives;
+    if (investigate) return "You have a good view from the foot of the steps.";
+    if (story?.waiting)
+      return "You hear a little breath of relief. “All right. I’ll wait for you.”";
+    if (story && rolled)
+      return rolled.worked
+        ? "Your Agent lights up with a reply."
+        : "A student recognizes you from a picture.";
+    if (rolled)
+      return rolled.worked
+        ? "The door clicks shut behind you. Your footsteps are the only sound in the corridor."
+        : "The guard turns. You can see your reflection in her glasses.";
+    if (trying)
+      return "The desk clerk looks down at her screen. One of the guards is still watching the door.";
+    if (reach) return "The weight shifts as you lift the crate. Something rattles inside.";
+    if (deliver) return "Your contact takes the crate, thumb already on the latch.";
+    if (job?.meeting?.here)
+      return "Two fingers lift from a corner booth. Your contact has kept you a seat.";
+    if (job?.here)
+      return "Behind the desk a woman taps the same spot on her monitor twice.\n\n“Got a name for me?”";
+    if (job)
+      return "Your Agent buzzes. A pin lands on the map.\n\n“Keep the seal on it, all right?”";
+    if (!story && !data.offered)
+      return "The train clears the crossing. People start to move again.";
+    return data.location === "u2"
+      ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
+      : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.";
+  }
   return {
-    scene: long
-      ? [
-          "A hundred voices on the same wire. You hear her laugh before you hear her name.",
-          ...Array.from(
-            { length: 5 },
-            (_, i) =>
-              "She slides another sheet under the glass. This time someone has torn the corner off the list. At the bottom, a scrawl in green pen. A phone number and a date. Page " +
-              (i + 1) +
-              ".",
-          ),
-          "One last name. She lets you read it and feeds the list into the shredder.",
-        ].join("\n\n")
-      : introduces
-        ? "Mr. Harrow says, “Quiet means no police and no reporters.”"
-        : callBack
-          ? callBack.gives
-          : story?.waiting
-            ? "You hear a little breath of relief. “All right. I’ll wait for you.”"
-            : story && rolled
-              ? rolled.worked
-                ? "Your Agent lights up with a reply."
-                : "A student recognizes you from a picture."
-              : rolled
-                ? rolled.worked
-                  ? "The door clicks shut behind you. Your footsteps are the only sound in the corridor."
-                  : "The guard turns. You can see your reflection in her glasses."
-                : trying
-                  ? "The desk clerk looks down at her screen. One of the guards is still watching the door."
-                  : reach
-                    ? "The weight shifts as you lift the crate. Something rattles inside."
-                    : deliver
-                      ? "Your contact takes the crate, thumb already on the latch."
-                      : job?.meeting?.here
-                        ? "Two fingers lift from a corner booth. Your contact has kept you a seat."
-                        : job?.here
-                          ? "Behind the desk a woman taps the same spot on her monitor twice.\n\n“Got a name for me?”"
-                          : job
-                            ? "Your Agent buzzes. A pin lands on the map.\n\n“Keep the seal on it, all right?”"
-                            : !data.story && !data.offered
-                              ? "The train clears the crossing. People start to move again."
-                              : data.location === "u2"
-                                ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
-                                : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.",
+    scene: narration(),
     after: player,
     minutes: 0,
     costs: [],
@@ -123,34 +137,47 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
     does: [],
     hands: [],
     faces: [],
-    check: ask
+    check: investigate
       ? {
-          skillId: way?.skill ?? "persuasion",
-          dv: campus!.dv!,
+          skillId: "perception",
+          dv: investigate.dv!,
           stakes: {
-            win: "Hear what they know.",
-            lose: way?.risk ?? campus!.risk!,
+            win: "Learn who uses the door.",
+            lose: investigate.risk!,
             cash: "none",
             item: "",
             bet: 0,
-            step: "campus.ask",
-            ...(way && { via: way.via }),
+            step: investigate.id,
           },
         }
-      : trying
+      : ask
         ? {
-            skillId: "athletics",
-            dv: 13,
+            skillId: way?.skill ?? "persuasion",
+            dv: campus!.dv!,
             stakes: {
-              win: "Get through the entrance before the guard turns.",
-              lose: "The guard gets a good look at you.",
-              item: "",
+              win: "Hear what they know.",
+              lose: way?.risk ?? campus!.risk!,
               cash: "none",
+              item: "",
               bet: 0,
-              past: ["way", "eyes"],
+              step: "campus.ask",
+              ...(way && { via: way.via }),
             },
           }
-        : null,
+        : trying
+          ? {
+              skillId: "athletics",
+              dv: 13,
+              stakes: {
+                win: "Get through the entrance before the guard turns.",
+                lose: "The guard gets a good look at you.",
+                item: "",
+                cash: "none",
+                bet: 0,
+                past: ["way", "eyes"],
+              },
+            }
+          : null,
     offer: agreed ? "yes" : "none",
     job:
       reach || deliver
@@ -162,28 +189,30 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
             quits: null,
           }
         : null,
-    story: callBack
-      ? { did: [callBack.id], met: callBack.who ? [callBack.who] : [], quits: false, costs: 0 }
-      : introduces
-        ? { did: ["harrow.meet"], met: ["harrow"], quits: false, costs: 0 }
+    story: incident
+      ? { did: [], seen: story!.happens!.id, met: [], quits: false, costs: 0 }
+      : free
+        ? { did: [free.id], met: free.who ? [free.who] : [], quits: false, costs: 0 }
         : null,
     unsaid: false,
-    notes: introduces
-      ? {
-          where: data.place.name,
-          view: { at: data.location, speaker: { id: "harrow", kind: "story" } },
-        }
-      : fight
+    notes: incident
+      ? { where: data.place.name, fight: incident }
+      : introduces
         ? {
-            where: "By the front desk",
-            fight: {
-              against: job!.guards!.map(({ id, name, kind, look }) => ({ id, name, kind, look })),
-              others: [],
-              crowd: "empty",
-              wants: "beat",
-            },
+            where: data.place.name,
+            view: { at: data.location, speaker: { id: "harrow", kind: "story" } },
           }
-        : { where: data.place.name },
+        : fight
+          ? {
+              where: "By the front desk",
+              fight: {
+                against: job!.guards!.map(({ id, name, kind, look }) => ({ id, name, kind, look })),
+                others: [],
+                crowd: "empty",
+                wants: "beat",
+              },
+            }
+          : { where: data.place.name },
     met: [],
     noticed: [],
     people: { remember: [], warmer: [], settled: [], numbers: [] },

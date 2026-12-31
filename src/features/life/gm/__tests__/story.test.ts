@@ -773,6 +773,51 @@ describe("A Night at the Opera from the opening", () => {
     expect(turns).toHaveLength(0);
     expect((await loadLife(CAMPAIGN_ID)).campaign.location_key).toBe(destination.placeKey);
   };
+  it("saves a one-time incident with the arrival and does not replay it after backing down", async () => {
+    await stage();
+    await visit("hall");
+    expect(pendingFight(db.events)).toMatchObject({ stage: "start", fight: { story: "opera" } });
+    expect(moves().at(-1)).toMatchObject({ seen: ["opera"] });
+    const { id } = pendingFight(db.events) as { id: string };
+    turns = [said()];
+    await endStandoff(CAMPAIGN_ID, { fight: id, move: "leave" });
+    await say("I look at what they left behind.", doing("hall.paper"));
+    expect(pendingFight(db.events)).toBeNull();
+    expect(
+      moves()
+        .flatMap((m) => m["seen"] ?? [])
+        .filter((i) => i === "opera"),
+    ).toHaveLength(1);
+    expect(moves().at(-1)).toMatchObject({ did: ["hall.paper"] });
+    await visit("campus");
+    await visit("hall");
+    expect(pendingFight(db.events)).toBeNull();
+  }, 30000);
+  it("recognises older fight receipts without granting facts from a missing scene", async () => {
+    await stage();
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const run = bundle.story!;
+    const { planStoryArrival } = await import("../../lifeStoryOps");
+    const { storyForGm } = await import("../../lifeStory");
+    // No other event, even from this story, can be saved by travelling here.
+    expect(planStoryArrival(bundle, "opera")).toBeUndefined();
+    const at = run.story.spots.find((s) => s.id === "hall")!;
+    bundle.campaign.location_key = at.placeKey;
+    expect(planStoryArrival(bundle, "office")).toBeUndefined();
+    expect(planStoryArrival(bundle, "opera")?.move?.type).toBe("story_moved");
+    const ask = () =>
+      storyForGm({ ...bundle, quiet: false, warned: [], cash: bundle.vitals.eurobucks })?.told;
+    expect(ask()?.happens?.id).toBe("opera");
+    run.moves.push({
+      missionId: run.story.id,
+      day: bundle.clock.day,
+      fight: { id: "opera", ending: "left" },
+    });
+    expect(ask()?.happens?.id).not.toBe("opera");
+    expect(ask()?.simply.map((s) => s.id)).toContain("hall.paper");
+    expect(planStoryArrival(bundle, "opera")).toBeUndefined();
+  });
+
   it("takes a different approach, leaves, returns, survives a fight and reaches Life with the receipt", async () => {
     await stage();
     const way = await campus();

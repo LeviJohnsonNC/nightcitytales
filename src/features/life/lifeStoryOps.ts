@@ -6,6 +6,7 @@
 import {
   closeStory,
   closeTheStory,
+  eventsHere,
   goalInWords,
   isTheirs,
   LEDGER_EVENTS,
@@ -215,6 +216,20 @@ export async function readUpOnStory(bundle: LifeBundle): Promise<string | null> 
   if (!lead?.step.hint) return null;
   await step(bundle, bundle.story!, { hinted: [lead.step.id] });
   return lead.step.hint;
+}
+
+/** A trip can reveal the next authored event. Nothing the model proposes
+ * (a purchase, a roll, another step, an ending) is part of the trip. */
+export function planStoryArrival(
+  bundle: LifeBundle,
+  seen: string | undefined,
+): ReturnType<typeof planStoryScene> {
+  const on = onTheStory(bundle);
+  if (!seen || !on || !bundle.story) return;
+  const expected = eventsHere(bundle.story.story, on.now, on.at).next;
+  if (expected?.id !== seen) return;
+  const { move } = planStep(bundle, bundle.story, { seen: [seen] });
+  return move ? { move } : undefined;
 }
 
 /** What a scene did to the story with no roll in it (`GmAnswer.story`, already held to what

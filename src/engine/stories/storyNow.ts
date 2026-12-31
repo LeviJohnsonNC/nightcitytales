@@ -213,7 +213,16 @@ export function eventsHere(story: Story, now: StoryNow, at: Standing) {
   const spots = spotsHere(story, now, at).map((s) => s.id);
   const near = (e: StoryEvent) => !e.at || spots.includes(e.at);
   return {
-    next: story.events.find((e) => !now.flags.has(e.id) && near(e) && holds(e.when, now)) ?? null,
+    // An older arrival could save the fight and its resolution without
+    // recording the event. Respect that receipt. Do not invent its clues.
+    next:
+      story.events.find(
+        (e) =>
+          !now.flags.has(e.id) &&
+          !(e.fight && now.flags.has(e.fight + ".over")) &&
+          near(e) &&
+          holds(e.when, now),
+      ) ?? null,
     going: story.events.filter(
       (e) => now.flags.has(e.id) && e.until && near(e) && !holds(e.until, now),
     ),

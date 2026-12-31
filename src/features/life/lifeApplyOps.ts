@@ -100,7 +100,7 @@ import { downtimeView, recoveredVitals } from "@/features/downtime/downtimeModel
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import { seenToOn } from "./gm/tonight";
 import type { GmAnswer } from "./gm/schema";
-import { planStoryScene } from "./lifeStoryOps";
+import { planStoryArrival, planStoryScene } from "./lifeStoryOps";
 import { planJobScene } from "./lifeJobOps";
 import { commitJobAction } from "./jobAction";
 import type { LifeTurnResult } from "./lifeTurn.server";
@@ -380,14 +380,14 @@ export async function applyResponse(
 
   const atStake = gm?.check ? gmStakesEventData(gm.check.stakes) : {};
   const onJob = !turn.options && (bundle.job || bundle.story);
-  const change =
-    !onJob || turn.fixedResult
-      ? undefined
-      : gm?.job
-        ? planJobScene(bundle, gm.job)
-        : gm?.story
-          ? planStoryScene(bundle, gm.story)
-          : undefined;
+  const change = (() => {
+    if (!onJob) return;
+    if (turn.fixedResult)
+      return turn.arrived ? planStoryArrival(bundle, gm?.story?.seen) : undefined;
+    if (gm?.job) return planJobScene(bundle, gm.job);
+    if (gm?.story) return planStoryScene(bundle, gm.story);
+    return;
+  })();
   const offerRoll = onJob && !turn.fixedResult && response.proposedActions.find(isCheck);
   const jobPrompt = offerRoll ? checkPrompt(bundle, offerRoll, atStake) : undefined;
   if (onJob) {
