@@ -1,8 +1,13 @@
 # The new fight's sounds
 
-`public/audio/skirmish/` holds 133 short recordings, about 1.6 MB together, for the
+`public/audio/skirmish/` holds 134 short recordings, about 1.6 MB together, for the
 [new fight](skirmish.md). `src/features/skirmish/sound/skirmishSound.ts` names them and says how
 many takes each has; a test holds the folder to that list.
+
+The first impact of a player attack uses `glassLand.mp3` from the shared dice mix.
+This short contact comes from an original Sound effect mixed with a wooden tray
+resonance. It follows both the dice and combat sound switches. The fight still
+sets the timing for every hit.
 
 [Heywood Docks](heywood.md) adds a synthesized rain loop on the ambience bus. The six-second
 stereo buffer in `src/features/skirmish/sound/rain.ts` uses its own seeded noise and short
@@ -14,7 +19,7 @@ level. Rain, fire and the room echo recede together. Footfalls and warnings stay
 runner plants, the bus returns to full gain, preserving any drop in rain from Vesper's mark.
 A shotgun gets a 3 dB low shelf at 165 Hz. The surface supplies its own impact sound.
 
-Most of the 133 clips are real recordings, all in the public domain (CC0), so no credit is required. These are the
+Most of the clips are real recordings, all in the public domain (CC0), so no credit is required. These are the
 people to thank all the same, all on [OpenGameArt](https://opengameart.org). The low thumps, the
 alarm, the heartbeat, the two turn notes, the amplifier, the drones, the engine, the tires, the siren,
 the laser, the steam, the fire, the arcing current, the flamethrower, the railgun, the microwaver, the

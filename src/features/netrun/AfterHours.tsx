@@ -37,6 +37,8 @@ import { Network } from "./Network";
 import { Wordmark } from "./Wordmark";
 import { useSound } from "./sound";
 import { objective } from "./commands";
+import { prepareThrow, reduceDiceMotion } from "@/features/dice/glass";
+import { prepareDiceSound } from "@/features/dice/fx";
 import { Showdown } from "./Showdown";
 import "./netrun.css";
 import "./signal.css";
@@ -237,6 +239,11 @@ export function AfterHours({ live }: { live?: Live } = {}) {
   const main = useRef<HTMLElement>(null);
   const last = run.history[run.history.length - 1];
   const active = online(run);
+  useEffect(() => {
+    if (!active || reduceDiceMotion()) return;
+    prepareThrow(10);
+    if (sound.enabled) prepareDiceSound(false);
+  }, [active, sound.enabled]);
   function update(next: Run) {
     setPanel(null);
     setRun(next);
@@ -348,7 +355,7 @@ export function AfterHours({ live }: { live?: Live } = {}) {
         </div>
       </header>
       {active ? (
-        <Network run={run} act={act} log={() => setPanel("log")} />
+        <Network run={run} act={act} paused={!!pending} log={() => setPanel("log")} />
       ) : live && run.live ? (
         <section className="nr-reader">
           <img
@@ -432,6 +439,7 @@ export function AfterHours({ live }: { live?: Live } = {}) {
         <Showdown
           checks={pending.history.at(-1)!.checks}
           play={sound.play}
+          audible={sound.enabled}
           finish={() => deliver(pending)}
         />
       )}

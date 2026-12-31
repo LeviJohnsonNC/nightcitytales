@@ -10,6 +10,7 @@ import {
   payloadOf,
   readAttackEventData,
   readDeathSaveEventData,
+  readPlayerCheckData,
   readSkillCheckEventData,
   readNarrationPlace,
   readWalkOnsEventData,
@@ -545,5 +546,34 @@ describe("haggle", () => {
     expect(haggleOn(events, "a", 2)).toEqual({ won: true, percent: 10 });
     expect(haggleOn(events, "a", 3)).toBeNull();
     expect(haggleOn(events, "b", 1)).toBeNull();
+  });
+});
+
+describe("the player check shown after a reload", () => {
+  it("keeps the prompt, skill, question and Luck cost with a saved roll", () => {
+    const data = {
+      prompt_event_id: "q1",
+      skill_name: "Basic Tech",
+      intent: "Test the reader",
+      luck_spent: 2,
+    };
+    expect(readPlayerCheckData(data)).toEqual({
+      promptId: "q1",
+      skillName: "Basic Tech",
+      intent: "Test the reader",
+      luckSpent: 2,
+    });
+    expect(readPlayerCheckData({ ...data, auto: true })).toBeNull();
+  });
+
+  it("still reads old receipts without bringing back automatic rolls", () => {
+    expect(readPlayerCheckData({ prompt_event_id: "q0" })).toEqual({
+      promptId: "q0",
+      skillName: "Skill",
+      intent: "",
+      luckSpent: 0,
+    });
+    expect(readPlayerCheckData({ skill_name: "First Aid" })).toBeNull();
+    expect(readPlayerCheckData(null)).toBeNull();
   });
 });

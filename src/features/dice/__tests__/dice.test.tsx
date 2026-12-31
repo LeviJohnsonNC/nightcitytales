@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { statSkillCheck } from "@/engine";
 import { onSkip, resetStagger, skipAll, staggerDelay } from "../cascade";
-import { playCrit, playSettle, playTumble } from "../fx";
+import { playGlass } from "../fx";
 import { HoloDie } from "../HoloDie";
 import { RollMath } from "../RollMath";
 
@@ -106,9 +106,9 @@ describe("outside a browser", () => {
     expect(() => renderToStaticMarkup(<HoloDie sides={10} value={7} />)).not.toThrow();
     expect(() => renderToStaticMarkup(<HoloDie sides={6} value={null} />)).not.toThrow();
     expect(() => {
-      playTumble(0.5);
-      playSettle(7, 10);
-      playCrit();
+      playGlass();
+      playGlass("critical");
+      playGlass("land");
     }).not.toThrow();
   });
 });

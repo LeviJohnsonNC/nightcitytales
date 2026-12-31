@@ -342,9 +342,13 @@
   overflow: auto;
   text-align: center;
 }
+/* Keep the last NET frame behind the die. A full-screen live blur competes
+   with the throw on devices without accelerated canvas compositing. */
+.netrun:has(.nr-reveal[open]) .nr-space * {
+  animation-play-state: paused;
+}
 .nr-reveal::backdrop {
-  background: #020919bf;
-  backdrop-filter: blur(4px);
+  background: #020919d9;
 }
 .nr-race {
   --accent: #68ecff;
@@ -533,9 +537,6 @@
   .nr-fracture {
     display: none;
   }
-}
-.nr-face:last-child .holo-body {
-  filter: hue-rotate(132deg);
 }
 .nr-face:last-child > span {
   color: #ff98c6;

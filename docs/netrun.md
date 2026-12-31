@@ -112,8 +112,10 @@ tuning. The rules live in `src/data/rules/netrun.json`.
   The control node uses a projected relay over a new cyberspace painting.
   The camera keeps the stockroom in frame as the shutters open.
 - `Showdown.tsx` plays the engine's check records in order using the shared
-  holographic d10. The pending result is fixed before playback starts.
-  Skipping reveals that same result, including any counterattack.
+  [glass d10](glass-rolls/REVIEW.md). The pending result is fixed before
+  playback starts. Skipping reveals that same result, including any counterattack.
+  The scenery pauses during the throw. Both NET sound and dice sound must be
+  on to hear it.
 - No account, campaign writes, live combat, new inventory, GM calls or deployment
   are required. Replaying reuses the dice seed. The temporary checkpoint copies
   the complete state, including the dice cursor.

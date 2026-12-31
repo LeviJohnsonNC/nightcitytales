@@ -523,6 +523,13 @@
 .tz-roll strong {
   display: none;
 }
+.tz-dice {
+  display: flex;
+  gap: 4px;
+}
+.tz-dice .glass-die {
+  width: clamp(56px, 10vh, 86px);
+}
 .tz-roll .tz-code {
   width: max-content;
   padding: 8px 10px;

@@ -117,10 +117,11 @@ function draw(ctx: CanvasRenderingContext2D, t: number, open: boolean) {
   ctx.restore();
 }
 
-export function Relay({ run }: { run: Run }) {
+export function Relay({ run, paused }: { run: Run; paused: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const open = jobAt(run).door;
   useEffect(() => {
+    if (paused) return;
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -143,7 +144,7 @@ export function Relay({ run }: { run: Run }) {
       motion.removeEventListener("change", start);
       cancelAnimationFrame(id);
     };
-  }, [open]);
+  }, [open, paused]);
   return (
     <div
       aria-hidden="true"

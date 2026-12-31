@@ -131,9 +131,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - **A death** ends in an obituary, not a box: the hit that did it and the Death
   Save that failed, set down like receipts, what the player last had the
   character do, who is left and how they felt, and what the run amounted to.
-- Every check shows its chance before the die — a word, a percentage and a gauge,
-  and what one more point of Luck is worth — made of the modifiers the roll will
-  use.
+- A check shows the odds and what one more point of Luck would buy, using the
+  same modifiers the engine will roll with. The [glass die](docs/glass-rolls/REVIEW.md)
+  lands beside the total. A natural 10 or 1 brings out the second die. Open
+  **Roll details** to see how the numbers add up.
 
 The Life response schema cannot express a job transition: only the player's own yes
 starts one. The narrator is not asked to stay in its lane; it is not given the words to

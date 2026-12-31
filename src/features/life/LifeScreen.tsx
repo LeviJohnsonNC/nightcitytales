@@ -83,6 +83,7 @@ const LiveDeck = lazy(() =>
 import { LifeJobCard } from "./LifeJobCard";
 import { StoryCard } from "./StoryCard";
 import { callsBy } from "./lifeStory";
+import { useRollDetails } from "@/features/life/useRollDetails";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
   currentLifeRoll,
@@ -961,6 +962,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     setShopOpen(false);
     if (here || (await life.arriveAt(at))) setHomeOpen(true);
   };
+  const detailsFor = useRollDetails();
   const landedSummary = useRef<HTMLDivElement>(null);
   const restoreRollFocus = useRef(false);
   useEffect(() => {
@@ -1498,6 +1500,24 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     !showAll && showComposer && !life.held && !inside && !life.atNeighborhoodScene
       ? firstMoment(bundle.events)
       : null;
+  // A new lead can appear once the roll is saved. Keep that below its
+  // receipt so it never displaces the die just as the player reads it.
+  const shopLead = life.phase === "life" &&
+    !first &&
+    !life.fight &&
+    !life.atNeighborhoodScene &&
+    !call &&
+    !inside &&
+    !life.held &&
+    !life.pendingCheck && (
+      <ShopLead
+        bundle={bundle}
+        vehicle={life.vehicleRule}
+        busy={life.busy || life.travelBusy}
+        depart={life.depart}
+        browse={openShop}
+      />
+    );
   const arrival =
     first?.lead && (first.choice === "take_work" ? lucyHook : life.narration) ? first : null;
   const composer = (
@@ -1857,22 +1877,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       travel={life.travelTo}
                     />
                   )}
-                  {life.phase === "life" &&
-                    !first &&
-                    !life.fight &&
-                    !life.atNeighborhoodScene &&
-                    !call &&
-                    !inside &&
-                    !life.held &&
-                    !life.pendingCheck && (
-                      <ShopLead
-                        bundle={bundle}
-                        vehicle={life.vehicleRule}
-                        busy={life.busy || life.travelBusy}
-                        depart={life.depart}
-                        browse={openShop}
-                      />
-                    )}
+                  {!checkResult && shopLead}
                   {life.hook && !lucyHook && <HookCard life={life} />}
                   {life.job && reader && !life.held && !life.fight && (
                     <aside className="my-3 space-y-2 border border-accent/60 bg-black/70 p-4 text-sm">
@@ -1964,9 +1969,12 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     </p>
                     {checkResult && (
                       <LifeCheckResult
+                        disclosure={detailsFor(resultPrompt!)}
                         key={resultPrompt}
                         roll={checkResult}
                         skillName={saved?.skillName ?? activeAttempt?.pending.skillName ?? "Skill"}
+                        intent={saved?.intent || activeAttempt?.pending.intent}
+                        luckLeft={saved && !life.checkBusy ? luckLeft : undefined}
                         summaryRef={landedSummary}
                         status={resultStatus}
                         recovery={
@@ -1995,8 +2003,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         }
                       />
                     )}
+                    {checkResult && shopLead}
                     {canRoll && (
                       <LifeCheckCard
+                        disclosure={detailsFor(canRoll.eventId)}
                         key={canRoll.eventId}
                         pending={canRoll}
                         focusHeading={!!lucyHook}

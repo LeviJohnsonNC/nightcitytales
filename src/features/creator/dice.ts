@@ -73,6 +73,7 @@ export type Tumble = {
   rolls: number[];
   result: RollResult;
   says: string;
+  critical?: "success" | "failure" | null;
 };
 export type Decision = {
   dice: Tumble[];
@@ -284,6 +285,7 @@ function theRest(state: ChargenState, rng: RNG): Decision {
         sides: 10,
         rolls,
         result: played.result,
+        critical: played.result.critical,
         says: success ? "Made it" : "Missed",
       });
     } else dice.push({ label, ...thrown, says: "And that was that" });

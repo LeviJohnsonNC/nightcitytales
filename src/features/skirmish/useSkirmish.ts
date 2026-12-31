@@ -54,6 +54,7 @@ import {
 } from "./skirmishModel";
 import { NOTHING_NEAR, rigged, rigsAt, type RigWay } from "./roomModel";
 import { dockRain } from "./dockWeather";
+import { isDiceSoundEnabled } from "@/features/dice/fx";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { Director } from "./stage/director";
 import { nameOf, partOf, type Casting } from "./skirmishCast";
@@ -135,11 +136,21 @@ export function useSkirmish(
   const leaving = useRef(0);
 
   useEffect(() => {
-    director.chance = setDie;
+    // Shots and melee already have a soundtrack. Put a single, quiet glass
+    // contact on the first player impact, through the fight's own mute.
+    let armed = false;
+    director.chance = (next) => {
+      if (next?.roll === null) armed = next.mine;
+      else if (next) {
+        if (armed && next.mine && isDiceSoundEnabled()) sound.play("glassLand", 0, 0.32);
+        armed = false;
+      }
+      setDie(next);
+    };
     return () => {
       director.chance = null;
     };
-  }, [director]);
+  }, [director, sound]);
 
   /** Somebody else is going to have this fight, and nothing has happened in it yet. */
   const recast = useCallback(
