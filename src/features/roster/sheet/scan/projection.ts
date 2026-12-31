@@ -7,7 +7,7 @@ export type Point = [number, number, number];
 export type Site = { at: Point; yaw: number; span: number };
 export type Camera = { target: Point; yaw: number; span: number };
 export type Size = { width: number; height: number };
-export type Marker = { id: string; name: string; site: Site };
+export type Marker = { id: string; itemId: string; category: string; name: string; site: Site };
 const tau = 2 * Math.PI;
 export const turn = (yaw: number) => yaw - tau * Math.round(yaw / tau);
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -130,7 +130,13 @@ export function markersFor(items: Implant[], look: Likeness): Marker[] {
       parent?.item_id === "cyberleg",
     );
     const name = entry.side ? `${entry.item.name} · ${entry.side}` : entry.item.name;
-    return { id: entry.id, name, site: { ...site, at: fit(site.at) } };
+    return {
+      id: entry.id,
+      itemId: entry.item_id,
+      category: entry.item.category,
+      name,
+      site: { ...site, at: fit(site.at) },
+    };
   });
 }
 
@@ -189,7 +195,7 @@ export function projection({ width, height }: Size, { target, yaw, span }: Camer
 }
 export type View = ReturnType<typeof projection>;
 
-/** Distribute callouts across two rails. The list in the inspector remains
+/** Distribute callouts across two rails. The list in the toolbar remains
  * available even when a dense cluster can't fit in this particular viewport. */
 export function labelsFor(
   markers: Marker[],
@@ -202,16 +208,21 @@ export function labelsFor(
     .filter((p) => p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height)
     .sort((a, b) => Number(b.id === selected) - Number(a.id === selected) || a.y - b.y);
   const occupied: number[][] = [[], []];
+  const pins: { x: number; y: number }[] = [];
   const gap = width < 480 ? 44 : 49;
   return placed.flatMap((m) => {
+    // A socket and its options can occupy exactly the same point. Leave one
+    // target here; zooming separates nearby sites and the menu lists them all.
+    if (pins.some((p) => Math.hypot(p.x - m.x, p.y - m.y) < 20)) return [];
     const left = m.x < width * 0.39;
     const desired = m.y - (m.y < height * 0.42 ? height * 0.066 : height * 0.041);
-    for (const rail of [left ? 0 : 1, left ? 1 : 0]) {
-      for (let n = 0; n < 7; n++) {
-        const y = clamp(desired + Math.ceil(n / 2) * (n % 2 === 0 ? gap : -gap), 26, height - 26);
+    for (let n = 0; n < 7; n++) {
+      const y = clamp(desired + Math.ceil(n / 2) * (n % 2 === 0 ? gap : -gap), 26, height - 26);
+      for (const rail of [left ? 0 : 1, left ? 1 : 0]) {
         const track = occupied[rail]!;
-        if (track.some((other) => Math.abs(other - y) < gap)) continue;
+        if (track.some((other) => Math.abs(other - y) < gap - 0.01)) continue;
         track.push(y);
+        pins.push(m);
         return [{ ...m, left: rail === 0, labelY: y }];
       }
     }

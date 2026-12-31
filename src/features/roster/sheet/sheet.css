@@ -142,6 +142,11 @@
 }
 .cs-intro {
   text-shadow: 0 2px 14px #000a;
+  /* The portrait remains tappable behind the title on small screens. */
+  pointer-events: none;
+}
+.cs-intro :is(button, p) {
+  pointer-events: auto;
 }
 .cs-handle {
   font-size: 1.1em;
@@ -609,6 +614,18 @@
 .cs-home button:hover {
   color: var(--ice);
 }
+@media (min-width: 861px) and (max-height: 749px) {
+  .cs-home {
+    min-height: calc(12.3 * var(--u));
+  }
+}
+@media (min-width: 861px) and (max-height: 500px) {
+  .cs-identity {
+    position: relative;
+    height: auto;
+    align-self: start;
+  }
+}
 @media (max-width: 1150px) and (min-width: 861px) {
   .cs {
     grid-template-columns: 34% minmax(0, 1fr);
@@ -657,8 +674,8 @@
   .cs-photo {
     left: 22%;
   }
-  .cs-photo .roster-image {
-    object-position: 50% 26% !important;
+  .cs-photo .roster-zoom .roster-image {
+    object-position: 50% 15% !important;
   }
   .cs-photo::after {
     background:
@@ -834,6 +851,13 @@
 @media (max-width: 365px) {
   .cs-tabs {
     gap: 0;
+    padding-inline: 2px;
+  }
+  .cs-tabs button,
+  .cs-tabs button:last-child {
+    min-width: 36px;
+    padding: 0 0.14em;
+    font-size: clamp(14px, 4.5vw, 16px);
   }
   .cs .cs-role {
     font-size: 15px;

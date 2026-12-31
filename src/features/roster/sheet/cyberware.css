@@ -6,8 +6,7 @@
 .cs-toll > *,
 .cs-scan-tools,
 .cs-scan-tools button,
-.cs-attached,
-.cs-installed :is(summary, button) {
+.cs-attached {
   display: flex;
   align-items: center;
 }
@@ -51,6 +50,7 @@
   height: 0.85em;
 }
 .cs-lab {
+  scroll-margin-top: var(--tab-h);
   display: grid;
   grid-template-columns: minmax(0, 59fr) minmax(0, 41fr);
   height: max(560px, calc(100svh - var(--tab-h) - var(--toll-h)));
@@ -65,11 +65,14 @@
   scrollbar-color: #536071 transparent;
 }
 .cs-scanner {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
   margin-right: 3%;
   position: relative;
+}
+.cs-viewport {
   background:
     linear-gradient(#1dc6fb0a 1px, transparent 1px) 50% 50%/ 40px 40px,
     linear-gradient(90deg, #1dc6fb0a 1px, transparent 1px) 50% 50%/40px 40px,
@@ -80,6 +83,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 3;
   --edge: linear-gradient(var(--ice), var(--ice));
   --marks: repeating-linear-gradient(transparent 0 10px, #04d9fc80 10px 11px);
   background:
@@ -112,7 +116,7 @@
   overflow: hidden;
   isolation: isolate;
   user-select: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   cursor: grab;
 }
 .cs-viewport:active {
@@ -228,23 +232,37 @@
   width: 21px;
   height: 21px;
 }
+.cs-marker .cs-pin[data-close="true"]::after {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 1px solid #ffb3ce;
+  box-shadow:
+    0 0 0 1px var(--pink),
+    0 0 17px var(--pink);
+}
 .cs-tag {
   right: 1.7%;
   max-width: 40%;
-  height: auto;
-  min-height: 44px;
   transform: translateY(-50%);
-  line-height: 1.04;
+  line-height: 1;
   z-index: 1;
-  font-size: clamp(15px, calc(1.39 * var(--u)), 27px);
-  padding: 4px 0.46em;
+  font-size: clamp(15px, 4.15cqi, 20px);
+  padding: 0 0.6em;
   text-shadow: 0 1px 3px black;
+}
+.cs-tag span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .cs-tag::before {
   content: "";
   position: absolute;
-  inset: 12% 0;
-  transform: skewX(-12deg);
+  inset: 4% 0;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   background: #020509c9;
   z-index: -1;
 }
@@ -279,6 +297,10 @@
 .cs-scan-tools button:hover {
   color: var(--ice);
 }
+.cs-scan-tools .cs-list {
+  color: var(--ice);
+  gap: 0.12em;
+}
 .cs-scan-tools button span {
   font-style: italic;
 }
@@ -292,7 +314,7 @@
 .cs-implant h3 {
   font-size: clamp(30px, calc(3.48 * var(--u)), 75px);
   letter-spacing: -0.018em;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 .cs-implant .cs-inspect-art {
   height: clamp(114px, calc(13 * var(--u)), 305px);
@@ -373,22 +395,12 @@
 .cs-reader :is(button, summary, a):hover {
   color: var(--ice);
 }
-.cs-installed :is(summary, button) {
-  width: 100%;
-  gap: 0.5em;
-  min-height: 44px;
-}
-.cs-installed summary span {
-  margin-left: auto;
-  color: var(--ice);
-}
-.cs-installed button {
+.cs-installed [role="menuitem"] {
   justify-content: space-between;
-  border-top: 1px solid var(--rule);
-  text-align: left;
+  border-top: 1px solid #ffffff30;
 }
-.cs-installed [aria-pressed="true"] {
-  color: var(--pink);
+.cs-installed [aria-current="true"] {
+  color: #37f4fa;
 }
 .cs-credit {
   display: inline-block;
@@ -418,7 +430,7 @@
     font-size: max(28px, calc(2.94 * var(--u)));
   }
 }
-@media (max-width: 1000px) {
+@container (width < 465px) {
   .cs-scan-tools button span {
     display: none;
   }
@@ -491,5 +503,13 @@
   }
   .cs-sockets {
     max-width: 350px;
+  }
+}
+@container (width < 335px) {
+  .cs-scan-tools button {
+    min-width: 38px;
+  }
+  .cs-scan-tools {
+    padding-inline: 0;
   }
 }

@@ -12,7 +12,7 @@
  * closes or the shape changes, so a long visit does not hold a pile of PNGs.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Share2 } from "lucide-react";
+import { Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -95,7 +95,13 @@ export function RapSheetButton({
 }
 
 /** Only mounted while the tab or the dialog is visible. */
-export function RapSheetMaker({ source }: { source: RapSheetSource }) {
+export function RapSheetMaker({
+  source,
+  inline = false,
+}: {
+  source: RapSheetSource;
+  inline?: boolean;
+}) {
   const [format, setFormat] = useState<RapFormat>("post");
   const [made, setMade] = useState<Made | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,6 +110,10 @@ export function RapSheetMaker({ source }: { source: RapSheetSource }) {
 
   const sheet = rapSheet(source);
   const portraitPath = source.portraitPath;
+
+  useEffect(() => {
+    assets.current = null;
+  }, [source.id, portraitPath]);
 
   useEffect(() => {
     let cancelled = false;
@@ -165,7 +175,7 @@ export function RapSheetMaker({ source }: { source: RapSheetSource }) {
   const sharable = made ? canShareFiles(made.blob, sheet.filename) : false;
 
   return (
-    <div className="space-y-4">
+    <div className={inline ? "cs-studio" : "space-y-4"}>
       <div className="flex gap-2" role="group" aria-label="Shape">
         {(Object.keys(RAP_FORMATS) as RapFormat[]).map((f) => (
           <Button
@@ -176,14 +186,34 @@ export function RapSheetMaker({ source }: { source: RapSheetSource }) {
             aria-pressed={f === format}
             onClick={() => setFormat(f)}
           >
-            {RAP_FORMATS[f].label}
+            {inline && (
+              <i
+                aria-hidden
+                style={{ aspectRatio: `${RAP_FORMATS[f].width}/${RAP_FORMATS[f].height}` }}
+              />
+            )}
+            <span>
+              {RAP_FORMATS[f].label}
+              {inline && (
+                <small>
+                  {RAP_FORMATS[f].width} × {RAP_FORMATS[f].height} px
+                </small>
+              )}
+            </span>
           </Button>
         ))}
       </div>
 
       <div
-        className="relative mx-auto flex w-full items-center justify-center border border-hairline bg-black/40"
-        style={{ aspectRatio: `${spec.width} / ${spec.height}`, maxHeight: "62vh" }}
+        className={
+          inline
+            ? "cs-proof"
+            : "relative mx-auto flex w-full items-center justify-center border border-hairline bg-black/40"
+        }
+        style={
+          inline ? undefined : { aspectRatio: `${spec.width} / ${spec.height}`, maxHeight: "62vh" }
+        }
+        aria-busy={busy}
       >
         {made && made.format === format ? (
           <img
@@ -194,18 +224,23 @@ export function RapSheetMaker({ source }: { source: RapSheetSource }) {
           />
         ) : (
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
-            {error ?? (busy ? "Pulling the file…" : "")}
+            {busy ? "Pulling the file…" : ""}
           </p>
         )}
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-
-      <div className="flex flex-wrap gap-2">
+      <div className={inline ? "cs-save" : "flex flex-wrap gap-2"}>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <Button onClick={save} disabled={!made || busy}>
+          {inline && <Download aria-hidden />}
           Save image
         </Button>
         {sharable && (
           <Button variant="outline" onClick={share} disabled={busy}>
+            {inline && <Share2 aria-hidden />}
             Share…
           </Button>
         )}

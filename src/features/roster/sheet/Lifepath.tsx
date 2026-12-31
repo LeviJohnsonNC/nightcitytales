@@ -14,8 +14,8 @@ import { rapSheet, sourceFromCharacter } from "@/features/rapsheet/rapSheetModel
 import { rolePicture } from "@/features/creator/pictures";
 import type { SavedSheet } from "./saved";
 
-export function Lifepath({ file }: { file: SavedSheet }) {
-  const { state, home, role, data, sheet } = file;
+export function LifeStory({ file, print = false }: { file: SavedSheet; print?: boolean }) {
+  const { state, role, data } = file;
   const { roleId } = state;
   const general = readGeneralLifepath(state.lifepath.general);
   const past = readRoleLifepath(state.lifepath.roleSpecific, roleId);
@@ -30,6 +30,44 @@ export function Lifepath({ file }: { file: SavedSheet }) {
     ...general.enemies.flatMap(enemySentences),
   ];
   const work = roleId ? roleLifepathSentences(roleId, past.entries) : [];
+  return (
+    <>
+      <section>
+        <h2 className="cs-section">Lifepath</h2>
+        <h3>{[state.name, state.pronouns, state.age].filter(Boolean).join(" · ")}</h3>
+        {state.selfDescription && <p>{state.selfDescription}</p>}
+        {memories.length > 0 && <p>{memories.join(" ")}</p>}
+        {!memories.length && !state.selfDescription && <p>No personal history recorded.</p>}
+      </section>
+      {people.length > 0 && (
+        <section>
+          <h2 className="cs-section">People in your life</h2>
+          <div className="cs-people">
+            {people.map((p) => (
+              <figure key={p.relation}>
+                {!print && p.image && <img src={p.image} alt="" />}
+                <figcaption>
+                  <small>{p.relation}</small>
+                  {p.name}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+      {work.length > 0 && (
+        <section>
+          <h2 className="cs-section">{role} Lifepath</h2>
+          {work.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
+export function Lifepath({ file }: { file: SavedSheet }) {
+  const { home, data, sheet } = file;
   const fallback = rolePicture(data.character.role);
   const { plan } = sheet.finance;
   return (
@@ -61,37 +99,7 @@ export function Lifepath({ file }: { file: SavedSheet }) {
         </div>
       </div>
       <p>{plan.rentNote ?? plan.firstMonthNote}</p>
-      <section>
-        <h2 className="cs-section">Lifepath</h2>
-        <h3>{[state.name, state.pronouns, state.age].filter(Boolean).join(" · ")}</h3>
-        {state.selfDescription && <p>{state.selfDescription}</p>}
-        {memories.length > 0 && <p>{memories.join(" ")}</p>}
-        {!memories.length && !state.selfDescription && <p>No personal history recorded.</p>}
-      </section>
-      {people.length > 0 && (
-        <section>
-          <h2 className="cs-section">People in your life</h2>
-          <div className="cs-people">
-            {people.map((p) => (
-              <figure key={p.relation}>
-                {p.image && <img src={p.image} alt="" />}
-                <figcaption>
-                  <small>{p.relation}</small>
-                  {p.name}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
-      {work.length > 0 && (
-        <section>
-          <h2 className="cs-section">{role} Lifepath</h2>
-          {work.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </section>
-      )}
+      <LifeStory file={file} />
       <details>
         <summary>Reputation ladder</summary>
         <p>

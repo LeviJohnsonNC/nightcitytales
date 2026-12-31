@@ -1,62 +1,80 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Likeness } from "@/engine/likeness";
 import { anatomy } from "./anatomy";
 import type { Size, View } from "./projection";
 import { createPainter, type Painter } from "./renderer";
 
-export function ScanCanvas({ look, view, size }: { look: Likeness; view: View; size: Size }) {
+type Surface = { canvas: HTMLCanvasElement; painter: Painter };
+type Props = { look: Likeness; view: View; size: Size; techhair: boolean };
+
+export function ScanCanvas({ look, view, size, techhair }: Props) {
   const pane = useRef<HTMLDivElement>(null);
-  const painter = useRef<Painter | null>(null);
-  const [status, setStatus] = useState("Loading scan…");
+  const [surface, ready] = useState<Surface>();
+  const [error, setError] = useState(false);
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let live = true;
-    const canvas = document.createElement("canvas");
-    canvas.setAttribute("aria-hidden", "true");
-    const target = pane.current!;
-    target.append(canvas);
-    const lost = () => setStatus("Scan interrupted.");
-    canvas.addEventListener("webglcontextlost", lost);
+    let surface: Surface | undefined;
+    function dispose() {
+      if (!surface) return;
+      const { canvas, painter } = surface;
+      canvas.removeEventListener("webglcontextlost", recover);
+      painter.dispose();
+      canvas.remove();
+      surface = undefined;
+    }
+    function recover() {
+      dispose();
+      retry((n) => n + 1);
+    }
     anatomy(look)
       .then((model) => {
         if (!live) return;
-        painter.current = createPainter(canvas, model);
-        setStatus("");
+        surface = createPainter(model, attempt === 0);
+        surface.canvas.setAttribute("aria-hidden", "true");
+        surface.canvas.addEventListener("webglcontextlost", recover);
+        pane.current!.append(surface.canvas);
+        ready(surface);
       })
       .catch(() => {
-        if (live) setStatus("Scan unavailable.");
+        if (live) setError(true);
       });
     return () => {
       live = false;
-      canvas.removeEventListener("webglcontextlost", lost);
-      painter.current?.dispose();
-      painter.current = null;
-      canvas.remove();
+      dispose();
     };
   }, [look, attempt]);
-  useEffect(() => {
-    const canvas = pane.current?.querySelector("canvas");
-    if (!canvas || !painter.current || status) return;
-    const ratio = Math.min(window.devicePixelRatio, 2, 1500 / Math.max(size.width, size.height));
-    const width = Math.max(1, Math.round(size.width * ratio)),
-      height = Math.max(1, Math.round(size.height * ratio));
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+  // Draw on demand, in the same frame as the DOM hotspots. During a drag
+  // the software path uses fewer pixels, then resolves the still frame.
+  useLayoutEffect(() => {
+    if (!surface || !surface.canvas.isConnected) return;
+    const { canvas, painter } = surface;
+    function draw(limit: number) {
+      const ratio = Math.min(devicePixelRatio, 2, limit / Math.max(size.width, size.height));
+      const width = Math.max(1, Math.round(size.width * ratio));
+      const height = Math.max(1, Math.round(size.height * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      painter.draw(view, techhair);
     }
-    painter.current.draw(view);
-  }, [view, size, status]);
+    if (!painter.software) return draw(1500);
+    draw(440);
+    const timer = window.setTimeout(() => draw(980), 125);
+    return () => clearTimeout(timer);
+  }, [view, size, surface, techhair]);
   return (
     <>
       <div className="cs-canvas" ref={pane} />
-      {status && (
+      {(!surface || error) && (
         <div className="cs-scan-status" role="status">
-          {status}
-          {status !== "Loading scan…" && (
+          {error ? "Scan unavailable." : "Loading scan…"}
+          {error && (
             <button
               type="button"
               onClick={() => {
-                setStatus("Loading scan…");
+                setError(false);
                 retry((n) => n + 1);
               }}
             >

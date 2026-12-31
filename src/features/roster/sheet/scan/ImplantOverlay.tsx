@@ -56,45 +56,126 @@ function Cartridge() {
   );
 }
 
-export function ImplantOverlay({
-  marker,
-  view,
-  cartridge,
-}: {
-  marker: Marker;
-  view: View;
-  cartridge: boolean;
-}) {
-  const { at } = marker.site;
-  const { x, y } = view.point(at);
-  const scale = view.scale * (cartridge ? 1 : 0.68);
-  const width =
-    0.28 + 0.72 * Math.abs(view.c * Math.cos(marker.site.yaw) + view.s * Math.sin(marker.site.yaw));
+/** The junction sits at the nape, with contacts above the first spinal lead. */
+function Junction() {
   return (
-    <g transform={`translate(${x} ${y}) scale(${scale * width} ${scale})`}>
-      <g className="cs-nerve" fill="none" strokeLinecap="round">
-        {[-1, 1].map((side) => (
-          <g key={side} transform={`scale(${side} 1)`}>
-            <path
-              d="M0 1 C23 -9 59 -15 91 -62 L135 -78 M0 16 C42 23 71 -12 107 -10 S152 -28 182 -42 M0 9 Q16 30 66 47 T114 102 M0 -30 Q43 -52 57 -103"
-              stroke="#ff005c"
-              strokeWidth="4.7"
-              opacity=".48"
-            />
-            <path
-              d="M0 1 C23 -9 59 -15 91 -62 L135 -78 M0 16 C42 23 71 -12 107 -10 S152 -28 182 -42 M0 9 Q16 30 66 47 T114 102 M0 -30 Q43 -52 57 -103"
-              stroke="#ffe0ec"
-              strokeWidth="1.1"
-            />
-            <path
-              d="M0 -35 Q42 -89 18 -141 M0 13 Q22 25 62 4 T140 4 M0 23 Q86 95 52 138 M0 13 Q29 60 31 115 M0 36 L6 113 M0 -29 Q49 -40 61 -88 M0 -12 Q13 -8 77 -53 M22 19 Q62 13 142 49 M91 -62 Q103 -85 104 -91"
-              stroke="#ff93c8"
-              strokeWidth=".83"
-            />
-          </g>
-        ))}
+    <g strokeLinejoin="round">
+      {[0, 90, 180, 270].map((angle) => (
+        <g key={angle} transform={`rotate(${angle})`}>
+          <path
+            d="M-12 -9 L-22 -13 L-24 -26 L-18 -31 L-8 -31 L-3 -26 L-5 -13 Z"
+            fill="#141c29"
+            stroke="#8c9cb7"
+            strokeWidth="1.1"
+          />
+          <path
+            d="M-17 -14 L-20 -24 L-17 -27 H-11 L-7 -23"
+            fill="none"
+            stroke="#b2c4d6"
+            strokeWidth="1.6"
+          />
+          <path d="M-18 -12 L-6 -18 M-7 -28 L-7 -24" stroke="#e09e67" strokeWidth="1.1" />
+        </g>
+      ))}
+      <circle r="17" fill="#242339" stroke="#e4eff9" strokeWidth="1.2" />
+      <circle r="14.5" fill="none" stroke="#f4b77e" strokeWidth="2.6" strokeDasharray="2 4" />
+      <circle r="12" fill="#410b31" stroke="#ff1676" strokeWidth="2" />
+      <circle r="8.7" fill="#fb2068" stroke="#ffe3ff" />
+    </g>
+  );
+}
+
+function Wrist() {
+  return (
+    <g transform="rotate(7)">
+      <path d="M-27 -6 Q0 -14 27 -6 L27 7 Q0 0 -27 7Z" stroke="#c6d9ec" fill="#1b2638" />
+      <rect x="-19" y="-12" width="38" height="23" rx="4" fill="#1c2433" stroke="#b3c5d1" />
+      <rect x="-16" y="-9" width="32" height="17" rx="3" fill="#45052a" stroke="#ff2685" />
+      <path
+        d="M-13 1H-8L-5 -4 L-2 4L2 -6L5 3L8 0H13"
+        stroke="#ff9eb7"
+        strokeWidth="2"
+        fill="none"
+      />
+    </g>
+  );
+}
+
+function Lens() {
+  return (
+    <g strokeWidth="1.3">
+      <circle r="18" fill="#091324" stroke="#abb9cf" />
+      <circle r="15" fill="#2e3447" stroke="#ca9352" strokeDasharray="3 2" />
+      <circle r="11" fill="#53103b" stroke="#ff0070" />
+      <circle r="7" fill="#f90c82" stroke="#ffe6ff" />
+      <circle r="4" fill="#390723" />
+    </g>
+  );
+}
+
+// Positions along the spinal bundles, in mm from the selected implant.
+// The branches wrap forward around the shoulders as the scan rotates.
+function Leads({ view, neck }: { view: View; neck: boolean }) {
+  const wires = [-1, 1].map((side) => {
+    function p(x: number, y: number, z: number) {
+      return `${side * view.c * x + view.s * z} ${y}`;
+    }
+    const bundle = neck
+      ? `M0 0 Q${p(24, -13, 5)} ${p(45, -42, 24)} M0 8 C${p(5, 52, 1)} ${p(10, 55, -20)} ${p(3, 147, -35)} M0 10 C${p(9, 61, 4)} ${p(62, 61, 11)} ${p(91, 90, 26)}`
+      : `M0 3 C${p(31, -15, 3)} ${p(51, -2, 8)} ${p(70, -34, 21)} Q${p(94, -67, 22)} ${p(148, -58, 54)}
+      M0 14 C${p(47, 25, 0)} ${p(86, -17, 15)} ${p(111, -7, 24)} Q${p(139, 2, 28)} ${p(180, -21, 51)}
+      M0 6 C${p(24, 13, 0)} ${p(45, 39, 5)} ${p(68, 39, 7)} Q${p(94, 46, 10)} ${p(114, 91, 26)}
+      M0 -21 C${p(28, -39, 0)} ${p(40, -54, 3)} ${p(21, -104, 33)}`;
+    const veins = neck
+      ? `M0 1 Q${p(42, -3, 1)} ${p(52, -29, 36)} M0 7 Q${p(6, 64, 1)} ${p(67, 83, 1)} M0 5 Q${p(27, 19, 1)} ${p(34, 51, 11)} M0 21 Q${p(4, 97, -19)} ${p(15, 139, -20)}`
+      : `M0 -35 Q${p(17, -89, 27)} ${p(8, -140, 32)}
+       M0 13 Q${p(22, 25, 0)} ${p(62, 4, 5)} T${p(140, 4, 21)}
+       M0 23 Q${p(86, 95, 9)} ${p(52, 138, 31)}
+       M0 13 Q${p(29, 60, 9)} ${p(31, 115, 19)}
+       M0 36 L${p(6, 113, 14)} M0 -29 Q${p(25, -68, 11)} ${p(10, -89, 31)}
+       M0 -12 Q${p(13, -8, 2)} ${p(77, -53, 19)} M0 11 Q${p(62, 13, 9)} ${p(142, 49, 39)}
+       M0 -7 C${p(68, -15, 9)} ${p(73, -58, 21)} ${p(114, -48, 40)}`;
+    return (
+      <g key={side}>
+        <path d={bundle} stroke="#ff005c" strokeWidth="4.5" opacity=".53" />
+        <path d={bundle} stroke="#ffe0ec" strokeWidth="1.15" />
+        <path d={veins} stroke="#ff93c8" strokeWidth=".87" />
       </g>
-      {cartridge && <Cartridge />}
+    );
+  });
+  return (
+    <g className="cs-nerve" fill="none" strokeLinecap="round">
+      {wires}
+    </g>
+  );
+}
+
+export function ImplantOverlay({ marker, view }: { marker: Marker; view: View }) {
+  const { at, yaw } = marker.site;
+  const { x, y } = view.point(at);
+  const width = 0.28 + 0.72 * Math.abs(view.c * Math.cos(yaw) + view.s * Math.sin(yaw));
+  const cartridge = marker.itemId === "sandevistan" || marker.itemId === "kerenzikov";
+  const neck = marker.itemId === "neural_link";
+  if (marker.itemId === "techhair") return null;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${view.scale})`}>
+      {(neck || cartridge) && <Leads view={view} neck={neck} />}
+      <g transform={`scale(${width} 1)`}>
+        {cartridge ? (
+          <Cartridge />
+        ) : neck ? (
+          <Junction />
+        ) : marker.itemId === "skinwatch" ? (
+          <Wrist />
+        ) : marker.category === "cyberoptics" ? (
+          <Lens />
+        ) : (
+          <g className="cs-nerve" fill="none" stroke="#ff509c" strokeWidth="1.5">
+            <circle r="21" strokeDasharray="21 5" />
+            <circle r="25" strokeDasharray="1 5" />
+          </g>
+        )}
+      </g>
     </g>
   );
 }

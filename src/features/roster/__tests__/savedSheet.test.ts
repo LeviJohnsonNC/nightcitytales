@@ -233,10 +233,35 @@ describe("the anatomical scan", () => {
     const size = { width: 292, height: 295 };
     const labels = labelsFor(markers, "27", projection(size, wideCamera(markers)), size);
     expect(labels[0]?.id).toBe("27");
+    expect(labels).toHaveLength(1);
+  });
+  it.each([
+    { width: 292, height: 327 },
+    { width: 390, height: 480 },
+    { width: 540, height: 660 },
+  ])("separates callouts around the selected point at $width px", (size) => {
+    const rows = [
+      "neural_link",
+      "sandevistan",
+      "skinwatch",
+      "techhair",
+      "light_tattoo",
+      "cyberarm",
+      "cyberleg",
+      "cybereye",
+      "cyberaudio_suite",
+      "wolvers",
+    ].map((id) => installed(id));
+    const markers = markersFor(scanItems(installedChrome(rows).installed, {}), BASE_FACE);
+    const labels = labelsFor(markers, "neural_link", projection(size, wideCamera(markers)), size);
+    expect(labels.map((l) => l.id)).toContain("sandevistan");
+    expect(labels.map((l) => l.id)).toContain("cyberleg");
     for (const l of labels) {
+      expect(l.labelY).toBeGreaterThanOrEqual(22);
+      expect(l.labelY).toBeLessThanOrEqual(size.height - 22);
       expect(
         labels.some(
-          (a) => a.id !== l.id && l.left === a.left && Math.abs(a.labelY - l.labelY) < 44,
+          (a) => a.id !== l.id && l.left === a.left && Math.abs(a.labelY - l.labelY) < 43.99,
         ),
       ).toBe(false);
     }

@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { AppearanceButton } from "@/features/likeness/AppearanceButton";
-import { CharacterSheet } from "@/features/chargen/CharacterSheet";
+import { PrintSheet } from "./sheet/PrintSheet";
 import { RoleAbilityTrigger } from "@/features/chargen/RoleAbilityModal";
 import { ROLE_ICON } from "@/features/skirmish/skirmishIcons";
 import { downloadCharacterJson } from "@/features/chargen/characterExport";
@@ -161,15 +161,7 @@ export function CharacterDetail({ id, userId }: { id: string; userId: string }) 
 
         <SheetTabs file={file} userId={userId} />
       </div>
-      <div className="cs-print">
-        <CharacterSheet
-          state={state}
-          build={build}
-          sheet={sheet}
-          improvementPoints={file.ip}
-          cashOnHand={file.cash}
-        />
-      </div>
+      <PrintSheet file={file} />
     </>
   );
 }

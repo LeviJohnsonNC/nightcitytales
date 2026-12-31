@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMinWidth } from "@/hooks/use-min-width";
 import { ChevronRight } from "lucide-react";
+import { outfitOf, outfitPieces } from "@/engine/outfits";
+import { outfitStill } from "@/features/creator/pictures";
 import { ItemInfo } from "@/features/chargen/ItemInfo";
 import { ITEM_FLAVOR } from "@/features/chargen/itemFlavor";
 import { HardwareArt } from "./HardwareArt";
@@ -14,7 +16,34 @@ const sections = [
   ["fashion", "Outfit"],
 ] as const;
 
-function Inspection({ line }: { line: KitLine }) {
+type Piece = { line: KitLine; frame: SavedSheet["model"]["traits"]["frame"] };
+
+function styleFor({ item }: KitLine) {
+  if (item && "styleId" in item && outfitPieces(item.styleId).includes(item.id))
+    return outfitOf(item.styleId);
+  return null;
+}
+
+function GearArt({ line, frame, large = false }: Piece & { large?: boolean }) {
+  const style = styleFor(line);
+  if (style && line.item && "slot" in line.item)
+    return (
+      <span className="cs-outfit" data-piece={line.item.slot}>
+        <img src={outfitStill(style.id, frame)} alt="" />
+      </span>
+    );
+  return (
+    <HardwareArt
+      kind={line.kind}
+      id={line.id}
+      name={line.name}
+      head={line.location === "head"}
+      large={large}
+    />
+  );
+}
+
+function Inspection({ line, frame }: Piece) {
   const { item, kind, name, location, currentSp, count, cost } = line;
   const weapon = item && "damage" in item ? item : null;
   const armor = item && "sp" in item ? item : null;
@@ -22,13 +51,14 @@ function Inspection({ line }: { line: KitLine }) {
     (item && ("notes" in item ? item.notes : null)) ||
     (item && "description" in item && item.description);
   const flavor = ITEM_FLAVOR[line.id];
+  const style = styleFor(line);
   return (
     <div className="cs-inspection" aria-live="polite">
       <div className="cs-section">{location ?? kind}</div>
       <h3>{name}</h3>
-      {kind !== "fashion" && (
+      {(kind !== "fashion" || style) && (
         <div className="cs-inspect-art">
-          <HardwareArt kind={kind} id={line.id} name={name} head={location === "head"} large />
+          <GearArt line={line} frame={frame} large />
         </div>
       )}
       {flavor && <p className="cs-flavor">{flavor}</p>}
@@ -92,6 +122,21 @@ function Inspection({ line }: { line: KitLine }) {
           </div>
         )}
       </dl>
+      {style && (
+        <>
+          <h4 className="cs-section">{style.name}</h4>
+          <dl className="cs-facts">
+            <div>
+              <dt>Fits in</dt>
+              <dd>{style.fits}</dd>
+            </div>
+            <div>
+              <dt>Stands out</dt>
+              <dd>{style.out}</dd>
+            </div>
+          </dl>
+        </>
+      )}
       {notes && <p>{notes}</p>}
       {item &&
         (kind === "weapon" || kind === "armor" || kind === "gear" || kind === "ammunition") && (
@@ -104,6 +149,7 @@ function Inspection({ line }: { line: KitLine }) {
 }
 
 export function Gear({ file, initial }: { file: SavedSheet; initial: string | undefined }) {
+  const { frame } = file.model.traits;
   const [selected, setSelected] = useState(initial);
   const split = useMinWidth(621);
   const picked = useRef<HTMLButtonElement>(null);
@@ -142,12 +188,7 @@ export function Gear({ file, initial }: { file: SavedSheet; initial: string | un
                       aria-expanded={!split ? active === line : undefined}
                       onClick={() => setSelected(!split && active === line ? undefined : line.key)}
                     >
-                      <HardwareArt
-                        kind={line.kind}
-                        id={line.id}
-                        name={line.name}
-                        head={line.location === "head"}
-                      />
+                      <GearArt line={line} frame={frame} />
                       <span>
                         {line.name}
                         {line.location && (
@@ -161,7 +202,7 @@ export function Gear({ file, initial }: { file: SavedSheet; initial: string | un
                     </button>
                     {!split && active === line && (
                       <div className="cs-inline-detail">
-                        <Inspection line={active} />
+                        <Inspection line={active} frame={frame} />
                       </div>
                     )}
                   </div>
@@ -171,7 +212,7 @@ export function Gear({ file, initial }: { file: SavedSheet; initial: string | un
           </div>
           {split && active && (
             <div className="cs-side-detail">
-              <Inspection line={active} />
+              <Inspection line={active} frame={frame} />
             </div>
           )}
         </div>

@@ -187,7 +187,7 @@
   background: linear-gradient(90deg, #ff13622b, #ff136204);
   border-left: 3px solid var(--pink);
 }
-.cs-gear-line :is(img, .cs-fallback) {
+.cs-gear-line > :is(img, .cs-fallback, .cs-outfit) {
   width: 26%;
   object-fit: contain;
   height: clamp(52px, 4.6vw, 90px);
@@ -247,6 +247,33 @@
   width: 80px;
   height: auto;
 }
+/* The wardrobe stills share one pose. Frame just the selected garment. */
+.cs-outfit {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1.2;
+  mask-image: linear-gradient(transparent, black 9% 90%, transparent);
+}
+.cs .cs-outfit img {
+  max-width: none;
+  width: auto;
+  height: 380%;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -115%;
+}
+.cs .cs-outfit[data-piece="Bottoms"] img {
+  height: 300%;
+  top: -163%;
+}
+.cs .cs-outfit[data-piece="Footwear"] img {
+  height: 460%;
+  top: -363%;
+}
 .cs-inspection p,
 .cs-life p,
 .cs-life li,
@@ -276,6 +303,9 @@
   text-align: right;
   font-size: 1.04em;
   font-weight: 700;
+}
+.cs-facts dt {
+  flex: none;
 }
 .cs-catalog {
   font-size: 16px;
@@ -380,14 +410,96 @@
 .cs-people figcaption {
   line-height: 1.08;
 }
-.cs-rap [role="group"] {
-  margin-block: 1em;
+.cs-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 30%);
+  grid-template-rows: auto 1fr;
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+.cs-proof {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: clamp(410px, 75svh, 960px);
+  background:
+    radial-gradient(ellipse, #03303f88, transparent 75%),
+    repeating-linear-gradient(-45deg, #12192442 0 1px, transparent 1px 6px);
+}
+.cs-proof p {
+  color: var(--paper);
+}
+.cs-studio [role="group"],
+.cs-save {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65em;
+}
+.cs-studio [role="group"] button {
+  justify-content: start;
+  padding: 0.82em;
+  gap: 0.62em;
+  height: auto;
+  text-align: left;
+  border: 1px solid var(--rule);
+  background: #090c13;
+  color: var(--paper);
+}
+.cs-studio small {
+  display: block;
+  font-weight: 500;
+}
+.cs-studio i {
+  height: 1.9em;
+  border: 2px solid;
+}
+.cs-save {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--gap);
 }
 .cs-rap button {
   min-height: 44px;
   font: 700 max(18px, 1em) var(--face);
 }
+.cs-studio [role="group"] button[aria-pressed="true"] {
+  border-color: var(--ice);
+  color: var(--ice);
+  background: #04191c;
+}
+.cs-save button:first-of-type {
+  background: var(--pink);
+  color: #050408;
+}
+.cs-studio [role="group"] button:hover,
+.cs-rap button:enabled:hover {
+  background: var(--ice);
+  color: #050408;
+}
 @media (max-width: 620px) {
+  .cs-studio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .cs-proof {
+    grid-area: auto;
+    height: clamp(290px, 53svh, 128vw);
+  }
+  .cs-studio [role="group"],
+  .cs-save {
+    flex-direction: row;
+  }
+  .cs-studio [role="group"] button,
+  .cs-save button {
+    flex: 1;
+    padding: 0.45em;
+    justify-content: center;
+    gap: 0.45em;
+  }
+  .cs-save {
+    padding-top: 0;
+    border: none;
+  }
   .cs-inventory {
     display: block;
   }

@@ -9,7 +9,8 @@ import { Gear } from "./Gear";
 import { Lifepath } from "./Lifepath";
 
 const Cyberware = lazy(() => import("./Cyberware"));
-const tabs = ["Overview", "Skills", "Gear", "Cyberware", "Lifepath", "Rap sheet"] as const;
+// Radix uses each value as part of the tab and panel IDs.
+const tabs = ["Overview", "Skills", "Gear", "Cyberware", "Lifepath", "RapSheet"] as const;
 type Tab = (typeof tabs)[number];
 
 function readPins(key: string) {
@@ -62,7 +63,7 @@ export function SheetTabs({ file, userId }: { file: SavedSheet; userId: string }
       <Tabs.List className="cs-tabs" ref={list} aria-label="Character sheet">
         {tabs.map((tab) => (
           <Tabs.Trigger key={tab} value={tab}>
-            {tab}
+            {tab === "RapSheet" ? "Rap sheet" : tab}
           </Tabs.Trigger>
         ))}
       </Tabs.List>
@@ -90,11 +91,11 @@ export function SheetTabs({ file, userId }: { file: SavedSheet; userId: string }
       <Tabs.Content value="Lifepath">
         <Lifepath file={file} />
       </Tabs.Content>
-      <Tabs.Content value="Rap sheet">
+      <Tabs.Content value="RapSheet">
         <div className="cs-rap">
           <h2 className="cs-section">Rap sheet</h2>
           <p>Made on this device. The image stays here unless you share it.</p>
-          <RapSheetMaker source={sourceFromCharacter(file.data)} />
+          <RapSheetMaker source={sourceFromCharacter(file.data)} inline />
         </div>
       </Tabs.Content>
     </Tabs.Root>

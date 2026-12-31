@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Fingerprint, List } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight, Fingerprint } from "lucide-react";
 import { RIPPERDOC_RULES } from "@/engine/catalog";
 import { SKIRMISH, type ChromeId } from "@/engine/skirmish/rules";
 import { CHROME } from "@/features/skirmish/skirmishGear";
@@ -127,11 +127,18 @@ export default function Cyberware({ file }: { file: SavedSheet }) {
   const [expanded, setExpanded] = useState(false);
   const pane = useRef<HTMLDivElement>(null);
   const inspector = useRef<HTMLDivElement>(null);
-  const installedList = useRef<HTMLDetailsElement>(null);
+  const lab = useRef<HTMLDivElement>(null);
+  const previous = useRef(expanded);
+  useLayoutEffect(() => {
+    if (previous.current === expanded) return;
+    previous.current = expanded;
+    const fill = expanded && matchMedia("(max-width: 860px)").matches;
+    (fill ? lab : pane).current?.scrollIntoView({ block: "start" });
+  }, [expanded]);
   useEffect(() => {
     if (!expanded) return;
     const handle = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setExpanded(false);
+      if (e.key === "Escape" && !e.defaultPrevented) setExpanded(false);
     };
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
@@ -139,7 +146,6 @@ export default function Cyberware({ file }: { file: SavedSheet }) {
   function select(id: string) {
     setFocal({ id });
     if (inspector.current) inspector.current.scrollTop = 0;
-    if (installedList.current) installedList.current.open = false;
     if (!expanded) pane.current?.scrollIntoView({ block: "start" });
   }
   return (
@@ -158,13 +164,12 @@ export default function Cyberware({ file }: { file: SavedSheet }) {
           Humanity lost <b>{v.lost ?? "—"}</b>
         </span>
       </div>
-      <div className="cs-lab">
+      <div className="cs-lab" ref={lab}>
         <Scanner
           markers={markers}
           selected={current?.id}
           look={model.traits}
           select={select}
-          cartridge={current?.item_id === "sandevistan" || current?.item_id === "kerenzikov"}
           expanded={expanded}
           expand={() => setExpanded(!expanded)}
           focal={focal}
@@ -178,25 +183,6 @@ export default function Cyberware({ file }: { file: SavedSheet }) {
               <p>{unmatched.length ? "No mapped implants." : "No cyberware installed."}</p>
             </div>
           )}
-          {markers.length > 0 && (
-            <details ref={installedList} className="cs-installed">
-              <summary>
-                <List aria-hidden />
-                Installed <span>{markers.length}</span>
-              </summary>
-              {markers.map((m) => (
-                <button
-                  type="button"
-                  key={m.id}
-                  aria-pressed={m.id === current?.id}
-                  onClick={() => select(m.id)}
-                >
-                  {m.name}
-                  <ChevronRight aria-hidden />
-                </button>
-              ))}
-            </details>
-          )}
           {unmatched.length > 0 && (
             <div>
               <h3 className="cs-section">Also on file</h3>
@@ -206,7 +192,7 @@ export default function Cyberware({ file }: { file: SavedSheet }) {
             </div>
           )}
           <a className="cs-credit" target="_blank" rel="noreferrer" href="/models/scan.txt">
-            Anatomy credits ↗
+            Anatomy credits ↗︎
           </a>
         </div>
       </div>

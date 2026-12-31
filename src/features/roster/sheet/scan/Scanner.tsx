@@ -1,5 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Expand, Minimize, Minus, Plus, Rotate3D } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Expand,
+  List,
+  Minimize,
+  Minus,
+  Plus,
+  Rotate3D,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { Likeness } from "@/engine/likeness";
 import { ImplantOverlay } from "./ImplantOverlay";
 import { ScanCanvas } from "./ScanCanvas";
@@ -18,7 +35,6 @@ export function Scanner({
   look,
   select,
   selected,
-  cartridge,
   expanded,
   expand,
   focal,
@@ -27,7 +43,6 @@ export function Scanner({
   look: Likeness;
   select: (id: string) => void;
   selected: string | undefined;
-  cartridge: boolean;
   expanded: boolean;
   expand: () => void;
   focal: { id: string } | null;
@@ -39,7 +54,7 @@ export function Scanner({
   const drag = useRef<{ id: number; x: number; y: number; from: Camera } | null>(null);
   const tween = useRef(0);
   const focus = markers.find((m) => m.id === selected);
-  const view = projection(size, camera);
+  const view = useMemo(() => projection(size, camera), [size, camera]);
   const labels = labelsFor(markers, selected, view, size);
   useEffect(() => {
     const el = viewport.current!;
@@ -118,9 +133,9 @@ export function Scanner({
           drag.current = null;
         }}
       >
-        <ScanCanvas look={look} view={view} size={size} />
+        <ScanCanvas look={look} view={view} size={size} techhair={focus?.itemId === "techhair"} />
         <svg className="cs-traces" aria-hidden width={size.width} height={size.height}>
-          {focus && <ImplantOverlay marker={focus} view={view} cartridge={cartridge} />}
+          {focus && <ImplantOverlay marker={focus} view={view} />}
           {labels.map((l) => {
             const end = l.left ? size.width * 0.17 : size.width * 0.83;
             const bend =
@@ -143,6 +158,7 @@ export function Scanner({
               type="button"
               tabIndex={-1}
               className="cs-pin"
+              data-close={inspecting && l.id === selected}
               aria-label={`Locate ${l.name}`}
               style={{ left: l.x, top: l.y }}
               onClick={() => select(l.id)}
@@ -151,11 +167,12 @@ export function Scanner({
               type="button"
               className="cs-tag"
               data-left={l.left}
+              title={l.name}
               style={{ top: l.labelY }}
               aria-pressed={l.id === selected}
               onClick={() => select(l.id)}
             >
-              {l.name}
+              <span>{l.name}</span>
             </button>
           </div>
         ))}
@@ -181,6 +198,31 @@ export function Scanner({
         >
           <ChevronRight />
         </button>
+        {markers.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className="cs-list"
+              aria-label={`Installed cyberware, ${markers.length} items`}
+              title="Installed cyberware"
+            >
+              <List aria-hidden />
+              {markers.length}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" className="cs-menu cs-installed" collisionPadding={10}>
+              <DropdownMenuLabel>Installed cyberware</DropdownMenuLabel>
+              {markers.map((m) => (
+                <DropdownMenuItem
+                  key={m.id}
+                  onSelect={() => select(m.id)}
+                  aria-current={m.id === selected}
+                >
+                  {m.name}
+                  {m.id === selected && <Check aria-hidden />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         <button
           type="button"
           aria-label="Zoom out"
