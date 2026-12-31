@@ -12,7 +12,14 @@ import { generateObject } from "ai";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
-import { dueArcBeat, resolvePosition, seededRng } from "@/engine";
+import {
+  A_NIGHT_AT_THE_OPERA,
+  dueArcBeat,
+  generateJob,
+  resolvePosition,
+  seededRng,
+  storyMission,
+} from "@/engine";
 import { CAMPAIGN_ID, fakeBackend, reply } from "@/features/life/__tests__/lifeTurnHarness";
 import { LifeWireResponseSchema, normalizeLifeResponse } from "@/features/life/lifeResponse";
 import { LIFE_PROMPT_VERSION, LIFE_SYSTEM_PROMPT } from "@/features/life/lifeSystemPrompt";
@@ -33,6 +40,7 @@ let db = nightOut("t10");
 let items: SceneItem[] = [];
 /** Whether there is a job about tonight. */
 let working = false;
+let pilot: Visit["pilot"];
 vi.mock("@/lib/backend", () => fakeBackend(() => db));
 vi.mock("@/lib/backend/campaigns", () => fakeBackend(() => db));
 vi.mock("@/lib/backend/life", () => fakeBackend(() => db));
@@ -107,8 +115,14 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
   const system = body.messages[0]!.content;
   const user = String(body.messages.at(-1)!.content);
   if (system === ONE_GM) {
-    const { rolled, prices } = JSON.parse(user) as { rolled?: object; prices: { id: string }[] };
-    return {
+    const { rolled, prices, player, job, story } = JSON.parse(user) as {
+      rolled?: object;
+      prices: { id: string }[];
+      player: string;
+      job?: object;
+      story?: object;
+    };
+    const answer: GmTurn = {
       after: "a favour",
       area: "",
       speaker: "",
@@ -143,13 +157,45 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
             learns: false,
             step: "",
           },
-      buys: rolled ? [] : [{ item: prices[0]!.id, quantity: 1 }],
+      buys: rolled || pilot ? [] : [{ item: prices[0]!.id, quantity: 1 }],
       time: "a while",
       where: "the bar",
       remember: [{ who: "stranger", what: "fact", fact: "Likes noodles.", days: -1 }],
       settled: [],
       numbers: [],
       warmer: [],
+    };
+    if (!pilot) return answer;
+    if (!(pilot === "opera" ? story : job)) throw Error("No active Job in the GM packet.");
+    // Deliberately misread a personal search as a lead and leaving a room as
+    // quitting. The live driver and normalizer must keep both promises open.
+    const quits = /walk away|back out/.test(player);
+    const search = player.includes("sunglasses");
+    const roll = !rolled && (search || player.includes("slip through"));
+    return {
+      ...answer,
+      after: player,
+      where: "",
+      scene: quits ? "You drop the job." : rolled ? "The rain stops." : "Traffic rolls past.",
+      job: job && quits ? { past: [], heard: false, thing: "none", fixed: false, quits } : null,
+      story: story && quits ? { did: [], quits } : null,
+      remember: [],
+      time: "moments",
+      roll: roll
+        ? {
+            skill: search ? "perception" : "stealth",
+            dv: 13,
+            against: "",
+            win: search ? "Find your glasses." : "Get inside unseen.",
+            lose: search ? "Spend another minute looking." : "Someone sees you.",
+            cash: "none",
+            bet: 0,
+            item: search ? "sunglasses" : "",
+            past: search ? [] : ["way"],
+            learns: false,
+            step: search ? "any" : "",
+          }
+        : null,
     } satisfies GmTurn;
   }
   if (system === LIFE_SYSTEM_PROMPT)
@@ -229,6 +275,8 @@ export type Played = {
   /** What the player reads, in order. */
   parts: string[];
   rolls: Roll[];
+  /** Full driver wait to the first response, before any automatic roll. */
+  replyMs?: number;
   cost: number;
   minutes: number;
   notes: string[];
@@ -236,6 +284,9 @@ export type Played = {
 const tick = (from: { day: number; minute: number }, to: { day: number; minute: number }) =>
   (to.day - from.day) * 1440 + to.minute - from.minute;
 
+const { jobCard } = await import("@/features/life/lifeJob");
+const { storyCard } = await import("@/features/life/lifeStory");
+const { postHookOffer } = await import("@/features/life/postHookOffer");
 const { liveTurn, loadLife, commitLifeCheck } = await import("@/features/life/lifeOps");
 const { arcPeopleFor, saveFiredBeat, situationForBeat } = await import("@/features/campaign/arcs");
 /** A beat of the friend's own story, the way the world tick would send it. */
@@ -255,13 +306,22 @@ async function life(visit: Visit): Promise<Played[]> {
   db = nightOut(visit.location);
   items = [];
   working = !!visit.work;
+  pilot = visit.pilot;
+  if (pilot) {
+    fixDice(visit, -1);
+    const mission = pilot === "opera" ? storyMission(A_NIGHT_AT_THE_OPERA) : generateJob(0x110);
+    await postHookOffer(CAMPAIGN_ID, "life", mission);
+  }
   if (visit.trouble) await troubleFinds(visit.trouble);
   const out: Played[] = [];
   for (const [i, player] of visit.says.slice(0, TURNS).entries()) {
     const rng = fixDice(visit, i);
     const from = db.events.length;
     const before = { cash: db.vitals.eurobucks, ...clock() };
-    await liveTurn(await loadLife(CAMPAIGN_ID), player);
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const begin = performance.now();
+    await liveTurn(bundle, player);
+    const replyMs = Math.round(performance.now() - begin);
     // Press Roll on whatever this message put up, as the player would.
     for (let press = 0; press < 3; press++) {
       const b = await loadLife(CAMPAIGN_ID);
@@ -284,6 +344,7 @@ async function life(visit: Visit): Promise<Played[]> {
     const now = db.events.slice(from);
     out.push({
       player,
+      ...(pilot && { replyMs }),
       parts: now.filter((e) => e.type === "life_narration").map((e) => e.summary!),
       rolls: now
         .filter((e) => e.type === "skill_check")
@@ -320,7 +381,28 @@ for (const visit of practice.length ? practice : VISITS) {
         for (const t of turns) expect(t.parts.join("").trim()).not.toBe("");
         mkdirSync(OUT, { recursive: true });
         writeFileSync(join(OUT, `${mode}-${visit.id}-life.json`), JSON.stringify(turns, null, 2));
-        if (mode === "offline") {
+        if (visit.pilot) {
+          const loaded = await loadLife(CAMPAIGN_ID);
+          const card = visit.pilot === "opera" ? storyCard(loaded) : jobCard(loaded);
+          expect(card?.over).toBeNull();
+          expect(db.campaign.phase).toBe("job");
+          for (const kind of ["mission_started", "travelled"])
+            expect(db.events.filter((e) => e.type === kind)).toHaveLength(1);
+          if (turns[1] && visit.pilot === "opera") {
+            // Looking for a personal item must not clear a story step.
+            expect(turns[1].notes.some((line) => line.startsWith("story_moved:"))).toBe(false);
+          }
+          if (mode === "offline" && turns[1]) {
+            expect(turns[1].rolls.map((r) => r.skill)).toEqual([
+              visit.pilot === "opera" ? "Perception" : "Stealth",
+            ]);
+            expect(turns[1].parts.length).toBeGreaterThan(1);
+            if (turns[2]) {
+              expect(turns[2].parts.join(" ")).toContain("still on the job");
+              expect(turns[2]).toMatchObject({ cost: 0, minutes: 0, rolls: [] });
+            }
+          }
+        } else if (mode === "offline") {
           expect(turns.some((t) => t.rolls.length > 0)).toBe(true);
           expect(turns.some((t) => t.parts.length > 1)).toBe(true);
         }

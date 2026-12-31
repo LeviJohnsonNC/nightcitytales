@@ -113,8 +113,29 @@ local storage and scripted GM responses, and control the dice. They never
 need a hosted save. Optional `JOBS_REVIEW` writes private screenshots to a
 local folder. Keep those out of source control.
 
-Use `REPEAT=3 bun run eval` with an approved model budget to evaluate the
-live prompts. The local substitutes check wiring only.
+## Rehearse the opening with One GM
+
+These optional practice visits use a disposable save and the real GM packet,
+normalizer, roll and follow-up. They leave the original blind visits unchanged.
+Use the existing One GM runner separately for each pilot.
+
+```sh
+ONE_GM=offline VISIT=jobs-opera bunx vitest run --config vitest.evals.config.ts evals/oneGm/play.eval.ts
+ONE_GM=offline VISIT=jobs-retrieval bunx vitest run --config vitest.evals.config.ts evals/oneGm/play.eval.ts
+```
+
+Offline replies deliberately misinterpret the player. Both runs check that
+the agreement and trip happen once and the job stays open. Each records
+the time to the first reply in `replyMs`, excluding the automatic roll and
+follow-up. This measures the local turn driver, including any cached reply.
+It cannot establish live model quality or phone latency.
+
+For an approved live review, use the same visit names and the existing
+metered One GM setup with `ONE_GM=live`. The meter needs a configured provider
+and a spending limit. Use a fresh private `OUT` directory per independent
+sample to avoid replaying cached answers. Read the transcripts for character
+voice, repeated requests and revealed information. Keep them out of Git.
+`REPEAT=3 bun run eval` runs the wider narrator suite separately.
 
 ## Measure the mix
 
