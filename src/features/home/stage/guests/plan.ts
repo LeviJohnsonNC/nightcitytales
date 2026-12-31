@@ -114,13 +114,22 @@ export function planAtHome(
 ): Step[] {
   const { activity, with: key } = action;
   if (!!key !== !!guest) return [];
+  const meal = activity === "coffee" || activity === "dinner" ? activity : undefined;
   const first = (use: Use, goods?: readonly string[]) => {
     const items = home.items.filter(
       (it) => goodOf(it.good)?.uses?.includes(use) && (!goods || goods.includes(it.good)),
     );
     if (goods) items.sort((a, b) => goods.indexOf(a.good) - goods.indexOf(b.good));
     for (const it of items) {
-      const d = standing(doingOf(home, start, it.id, use, taken));
+      // The coffee maker can be anywhere on a table. Keep the pour
+      // visible from this camera without reaching across the tabletop.
+      const cost = meal
+        ? (p: Spot) =>
+            2 * separation(p, it) + 8 * Math.max(0, Math.hypot(p.x - it.x, p.y - it.y) - 0.75)
+        : undefined;
+      const d = standing(
+        doingOf(home, start, it.id, use, meal && guest ? [...taken, guest] : taken, cost),
+      );
       if (d) return d;
     }
     return undefined;
@@ -129,7 +138,6 @@ export function planAtHome(
   const mug = key ? mugOf(key) : 0;
   const steps: Step[] = [];
   let from = start;
-  const meal = activity === "coffee" || activity === "dinner" ? activity : undefined;
   if (meal) {
     const coffee = meal === "coffee";
     const prep = coffee

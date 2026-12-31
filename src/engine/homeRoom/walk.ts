@@ -182,10 +182,11 @@ const ROUND_IT = new Set<Use>([
   "tease",
 ]);
 /** Where somebody could stand to get at a thing: in front of it first, then either end. */
-function besides(item: Item, good: Good): Spot[] {
+function besides(item: Item, good: Good, cushions: number[] = []): Spot[] {
   const [w, d] = good.size;
   const gap = 0.34;
   const front: [number, number][] = [
+    ...cushions.map((x): [number, number] => [x, -d / 2 - gap]),
     [0, -d / 2 - gap],
     [w * 0.3, -d / 2 - gap],
     [-w * 0.3, -d / 2 - gap],
@@ -244,6 +245,8 @@ export function doingOf(
   use: Use,
   /** Where anybody else already is. */
   taken: readonly Spot[] = [],
+  /** A preference among reachable, unoccupied places to stand. */
+  cost?: (at: Spot) => number,
 ): Doing | { reason: string } {
   const item = home.items.find((it) => it.id === id);
   const good = item && goodOf(item.good);
@@ -270,19 +273,30 @@ export function doingOf(
       }
     }
   }
+  // Walk up to the free cushion nearest the walker. Two people aiming
+  // at the same sofa shouldn't both stop in front of its middle.
+  const distance = (p: Spot) => Math.hypot(p.x - from.x, p.y - from.y);
+  const cushions =
+    use === "sit" && good.sit && good.sit.length > 1
+      ? good.sit
+          .filter((p) => free(spotOnItem(item, p), 0.3))
+          .sort((a, b) => distance(spotOnItem(item, a)) - distance(spotOnItem(item, b)))
+          .map(([x]) => x)
+      : [];
   const stands =
     use === "watch" || use === "dance"
       ? before(holder, goodOf(holder.good)!)
-      : besides(holder, goodOf(holder.good)!);
+      : besides(holder, goodOf(holder.good)!, cushions);
   let best: { stand: Spot; way: Spot[]; far: number } | null = null;
   for (const [i, stand] of stands.entries()) {
     if (!openAt(g, stand) || wallBetween(planOf(home.plan), item, stand)) continue;
-    if ((use === "dance" || use === "watch") && !free(stand, 0.6)) continue;
+    if ((cost || use === "dance" || use === "watch") && !free(stand, 0.6)) continue;
     const way = wayTo(home, from, stand, true);
     if (!way) continue;
     const far =
       way.slice(1).reduce((n, p, k) => n + Math.hypot(p.x - way[k]!.x, p.y - way[k]!.y), 0) +
-      i * 0.6;
+      i * 0.6 +
+      (cost?.(stand) ?? 0);
     if (!best || far < best.far) best = { stand, way, far };
   }
   if (!best) return { reason: `You can't get to the ${good.name.toLowerCase()}.` };

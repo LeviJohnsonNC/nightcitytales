@@ -69,6 +69,12 @@ describe("what the two of them do", () => {
       expect(cushions).toContainEqual(last!.you.at);
       expect(cushions).toContainEqual(last!.guest!.at);
       expect(last!.you.at).not.toEqual(last!.guest!.at);
+      const [a, b] = [last!.you.stand, last!.guest!.stand] as const;
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.55);
+      for (const d of [last!.you, last!.guest!]) {
+        expect(d.stand.x).toBeCloseTo(d.at.x);
+        expect(d.way.at(-1)).toMatchObject({ x: d.stand.x, y: d.stand.y });
+      }
       expect(last!.you.way[0]).toEqual(meet!.you.stand);
       expect(JSON.stringify(home)).toBe(before);
     },
@@ -98,9 +104,26 @@ describe("what the two of them do", () => {
       expect(steps.at(-1)?.you.at).not.toEqual(steps.at(-1)?.guest?.at);
     },
   );
+  const projected = (a: typeof here, b: typeof here) =>
+    Math.abs(a.x - b.x + a.y - b.y) / Math.SQRT2;
+  const apart = (a: typeof here, b: typeof here) => 4 * Math.max(0, 0.95 - projected(a, b));
+  it("keeps the coffee maker in view and within reach on the far side of the table", () => {
+    const room = kitchen();
+    const maker = room.items.find((it) => it.good === "coffee_maker")!;
+    const prep = planAtHome(
+      room,
+      { activity: "coffee", with: "yuri" },
+      alreadyHome(room, false),
+      guest,
+      [],
+      undefined,
+      apart,
+    )[0]!.you;
+    expect(prep.item).toBe(maker.id);
+    expect(projected(prep.stand, maker)).toBeGreaterThan(0.4);
+    expect(Math.hypot(prep.stand.x - maker.x, prep.stand.y - maker.y)).toBeLessThan(0.8);
+  });
   it("keeps both faces visible across the floor, even if they started on the other side", () => {
-    const projected = (a: typeof here, b: typeof here) =>
-      Math.abs(a.x - b.x + a.y - b.y) / Math.SQRT2;
     const pair = planAtHome(
       kitchen(),
       { activity: "dinner", with: "yuri", seat: "floor" },
@@ -108,7 +131,7 @@ describe("what the two of them do", () => {
       guest,
       [],
       undefined,
-      (a, b) => 4 * Math.max(0, 0.95 - projected(a, b)),
+      apart,
     ).at(-1)!;
     expect(projected(pair.you.at, pair.guest!.at)).toBeGreaterThan(0.8);
   });
@@ -124,6 +147,38 @@ describe("what the two of them do", () => {
     expect(mugsOn(moveIn(), people)).toEqual([]);
     expect(mugsOn(home, {})).toEqual([]);
   });
+  it.each([
+    ["watch", "tv"],
+    ["dance", "radio"],
+  ] as const)(
+    "gives both people room to %s without changing the power switch",
+    (activity, device) => {
+      let room = add(earn(moveIn(), 12000), "table", 4.5, 4.5);
+      room = add(room, device, 4.5, 4.5);
+      room = add(room, "sofa", 4.25, 1.25, 2);
+      const set = room.items.find((it) => it.good === device)!;
+      set.on = false;
+      const [step] = planAtHome(
+        room,
+        { activity, with: "yuri" },
+        here,
+        guest,
+        [],
+        undefined,
+        apart,
+      );
+      expect(step?.power).toBe(set.id);
+      expect(set.on).toBe(false);
+      const seat = step!.you.at,
+        other = step!.guest!.at;
+      expect(Math.hypot(seat.x - other.x, seat.y - other.y)).toBeGreaterThan(0.55);
+      if (activity === "watch") {
+        expect(step!.guest!.item).toBe(room.items.find((it) => it.good === "sofa")!.id);
+        expect(step!.you.item).toBe(step!.guest!.item);
+        expect(step!.guest!.screen).toBe(set.id);
+      }
+    },
+  );
   it("advertises only activities the room can show", () => {
     expect(canShow(moveIn(), "watch")).toBe(false);
     expect(canShow(moveIn(), "shower")).toBe(false);
