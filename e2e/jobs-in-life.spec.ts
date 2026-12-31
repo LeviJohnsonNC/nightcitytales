@@ -816,3 +816,42 @@ test("the longer original Opera phone reply still leaves the action on screen", 
   await expect(draft).toHaveValue("I call the fixer back.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844);
 });
+
+test("a long break restores an earned change and the remaining risk without replay", async ({
+  page,
+}) => {
+  const clean = await open(page, "quick");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await type(page, "I duck past the guard.");
+  const roll = page.getByRole("button", { name: "Roll d10" });
+  const takeBreak = async () => {
+    await page.evaluate(() => {
+      const last = (window as unknown as { jobsDb: Db }).jobsDb.events.at(-1)!;
+      last.created_at = new Date(Date.now() - 4 * 3_600_000).toISOString();
+    });
+    await page.reload();
+  };
+  await expect(roll).toBeEnabled();
+  await takeBreak();
+  await expect(roll).toBeEnabled({ timeout: 65000 });
+  const resume = page.locator(".job-reminder");
+  await expect(resume).toHaveCount(0);
+  await roll.click();
+  await expect(page.locator(".life-entry textarea")).toBeEditable();
+  await expect(resume).toHaveCount(0);
+  const before = await ledger(page);
+  await takeBreak();
+  await expect(resume).toBeVisible({ timeout: 65000 });
+  await expect(resume).toContainText("You got inside and past the guards.");
+  await expect(resume.locator("p")).toHaveCount(2);
+  await capture(page, "quick-resume");
+  expect(await ledger(page)).toEqual(before);
+  await clean();
+  await page.getByText("Where you left off", { exact: true }).click();
+  await expect(resume.locator("p").first()).not.toBeVisible();
+  await type(page, "I pick up the crate.");
+  await expect(page.locator(".job-strip > .job-go")).toBeEnabled();
+  await expect(resume).toHaveCount(0);
+  await clean();
+});

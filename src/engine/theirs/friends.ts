@@ -110,7 +110,7 @@ const FRIENDS: Record<string, Own> = {
       look: { as: "courier", gender: "female", hair: "tied", dye: "black", color: "orange" },
     },
     pitch:
-      "“You know I call my sister on Sundays. Everybody knows that. What I don’t tell people is that nobody picks up. It’s six years. I pay for the line so that I can hear her say to leave a message.” There’s a long bit with only the engine in it. “It’s Sunday. Somebody picked up. I can’t pay you, and I don’t know what it is. I’m not asking you to do anything clever. I’m asking you to come.”",
+      "“You know I call my sister on Sundays. Everybody knows that. What I don’t tell people is that nobody picks up. It’s six years. I pay for the line so that I can hear her say to leave a message.” There’s a long bit with only the engine in it. “This time somebody picked up. I can’t pay you, and I don’t know what it is. I’m not asking you to do anything clever. I’m asking you to come.”",
     ask: "Go with Teo, and find out who answered her sister’s phone",
     lost: "Marisol did runs with her, in the van, the first year. It was Teo’s license and Marisol’s jokes. One night there was a package that neither of them had asked about. They came for it in the tunnel, six or seven of them. Teo had gone round to the front to sign for something. When she got back the shutter was down. She heard it. She never got it up again. Nobody found anything of Marisol to bury, only a shoe. So Teo pays for a phone.",
     knew: "Marisol Vasquez has been dead for six years. She was in the back of the van when they came for a package, and Teo was round the front.",

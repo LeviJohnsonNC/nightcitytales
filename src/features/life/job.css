@@ -572,3 +572,21 @@ body:has(.job-file[open]) {
     }
   }
 }
+
+.job-reminder {
+  border-left: 2px solid #a7e5e4;
+  color: #e1e6e6;
+  padding-inline: 0.75rem;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.job-reminder summary {
+  color: #a7e5e4;
+  cursor: pointer;
+  padding-block: 0.6rem;
+  font-weight: 650;
+}
+.job-reminder p + p {
+  margin-top: 0.35rem;
+}

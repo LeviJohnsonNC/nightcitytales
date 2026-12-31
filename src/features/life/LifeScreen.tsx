@@ -81,6 +81,7 @@ import { actionsFor, jobAt, online, type Run } from "@/engine/netrun/afterHours"
 const LiveDeck = lazy(() =>
   import("@/features/netrun/AfterHours").then((m) => ({ default: m.AfterHours })),
 );
+import { JobReminder } from "./JobShell";
 import { LifeJobCard } from "./LifeJobCard";
 import { OpeningCaller, StoryCard } from "./StoryCard";
 import { callsBy, firstCall } from "./lifeStory";
@@ -109,6 +110,7 @@ import { pickupFight } from "@/engine/openJob";
 import { feudPlanFor } from "./gm/feudTurn";
 import { ResourceStrip } from "./hud/ResourceStrip";
 import {
+  awayLongEnough,
   formatMoney,
   readDayBrief,
   statusView,
@@ -1785,6 +1787,18 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       )}
                     </aside>
                   )}
+                  {(life.job || life.story) &&
+                    showComposer &&
+                    !waiting &&
+                    !agreement &&
+                    !call &&
+                    awayLongEnough(bundle.events.at(-1)?.created_at, Date.now()) && (
+                      <JobReminder
+                        change={bundle.job?.lastChange ?? bundle.story?.lastChange}
+                        story={life.story}
+                        job={life.job}
+                      />
+                    )}
                   {life.job && (
                     <LifeJobCard
                       job={life.job}

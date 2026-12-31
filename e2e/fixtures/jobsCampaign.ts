@@ -15,7 +15,10 @@ if (new URL(location.href).searchParams.has("media")) {
   db.character.character.role = "media";
   db.character.roleAbility!.ability_id = "credibility";
 }
-export const api = fakeBackend(() => db);
+export const api = fakeBackend(
+  () => db,
+  () => new Date().toISOString(),
+);
 window.addEventListener("pagehide", () =>
   sessionStorage.setItem("jobs-campaign", JSON.stringify(db)),
 );

@@ -16,7 +16,6 @@ import {
   nextToLearn,
   type JobEnding,
   type JobMove,
-  type JobPart,
   type LifeFight,
   type LifeFightResult,
 } from "@/engine";
@@ -39,14 +38,17 @@ import {
 } from "./lifeStoryOps";
 
 type Step = Omit<JobMove, "missionId" | "day">;
-const listed = (parts: readonly JobPart[]) =>
-  parts.map((p) => ({ way: "the way in", eyes: "whoever is watching", hold: "what holds it" })[p]);
 
 /** What a step reads as in the player's own log. */
 function inWords(job: LifeJob, step: Step): string {
   const { the } = job.file;
   const said = [
-    step.past?.length && `Past ${listed(step.past).join(" and ")}.`,
+    step.past?.includes("way")
+      ? step.past.includes("eyes")
+        ? "You got inside and past the guards."
+        : "You got inside."
+      : step.past?.includes("eyes") && "You got past the guards.",
+    step.past?.includes("hold") && !step.taken && `You got ${the} loose.`,
     step.saw?.length && step.saw.map((part) => job.file.parts[part].what).join(" "),
     step.learned?.length && step.learned.map((part) => job.file.parts[part].knack).join(" "),
     step.taken && `You have ${the}.`,

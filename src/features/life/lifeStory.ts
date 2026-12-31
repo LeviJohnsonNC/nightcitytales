@@ -481,6 +481,7 @@ export function storyCard(
       });
   }
   const goal = firstOf(story.goal, now)!;
+  const noticed = now.heat >= 3 ? ("a lot" as const) : now.heat ? ("some" as const) : null;
   return {
     title: mission.title,
     ...(now.waiting && { meetingAt: now.waiting.placeKey }),
@@ -554,7 +555,13 @@ export function storyCard(
       ...o,
       does: partnerDoes(o.as),
     })),
-    noticed: now.heat >= 3 ? ("a lot" as const) : now.heat ? ("some" as const) : null,
+    noticed,
+    warning:
+      noticed === "a lot"
+        ? "A lot of people know what you are asking about."
+        : noticed
+          ? "Somebody has noticed you asking."
+          : null,
   };
 }
 

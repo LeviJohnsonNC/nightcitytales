@@ -171,7 +171,7 @@ export function freshDb(over: { location?: string; day?: number; eurobucks?: num
 }
 
 /** The fake adapter, bound to whatever `db()` returns at call time. */
-export function fakeBackend(db: () => Db) {
+export function fakeBackend(db: () => Db, eventTime: () => string = at) {
   const clone = <T>(value: T): T => structuredClone(value);
   const event = (row: Record<string, unknown>): CampaignEvent => {
     // A browser fixture can resume the same ledger in a fresh page.
@@ -181,7 +181,7 @@ export function fakeBackend(db: () => Db) {
       seq,
       beat_id: null,
       roll: null,
-      created_at: at(),
+      created_at: eventTime(),
       summary: null,
       data: {},
       ...row,
@@ -664,7 +664,12 @@ export function fakeBackend(db: () => Db) {
         event({ ...p.scene, data: { ...(p.scene.data as object), jobRequest: p.request } });
       if ("prompt" in p && p.prompt) event(p.prompt);
       if (p.kind === "retract")
-        event({ campaign_id: p.campaign, type: "check_retracted", data: { prompt_event_id: pid } });
+        event({
+          campaign_id: p.campaign,
+          type: "check_retracted",
+          summary: "Took back the unrolled check.",
+          data: { prompt_event_id: pid },
+        });
       if (row) event(row);
       if (p.kind === "fight") {
         if (

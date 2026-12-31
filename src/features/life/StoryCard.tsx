@@ -15,10 +15,6 @@ type Person = StoryOnScreen["people"][number];
 
 /** How much of what they know is on the card before they ask for the rest. */
 const NEWEST = 4;
-const NOTICED = {
-  some: "Somebody has noticed you asking.",
-  "a lot": "A lot of people know what you are asking about.",
-};
 
 export function OpeningCaller({
   caller,
@@ -207,7 +203,7 @@ export function StoryCard({
         onClose={onClose}
       />
     );
-  const { knows, places, here, pointers, people, noticed } = story;
+  const { knows, places, here, pointers, people, warning } = story;
   const shown = all ? knows : knows.slice(0, NEWEST);
   return (
     <JobShell
@@ -277,7 +273,7 @@ export function StoryCard({
           </ul>
         </div>
       )}
-      {noticed && <p className="text-xs text-amber-400">{NOTICED[noticed]}</p>}
+      {warning && <p className="text-xs text-amber-400">{warning}</p>}
     </JobShell>
   );
 }

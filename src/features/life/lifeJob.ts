@@ -32,6 +32,7 @@ import {
   type MissionRuntime,
   type TravelModeRule,
 } from "@/engine";
+import { readStoryMoved } from "@/engine/ledger";
 import { progressToRuntime } from "@/features/campaign/missionState";
 import type { Campaign, CampaignEvent, FullCampaign } from "@/lib/backend";
 
@@ -44,6 +45,8 @@ export type JobRun = {
   mission: Mission;
   /** Most recent mission, NET or job row at the time of the read. */
   seq?: number;
+  /** An earned change already recorded in this job’s Journal. */
+  lastChange?: string;
   runtime: MissionRuntime;
   broker: { key: string; name: string };
   /** Facts obtained in negotiation. Older rows are read from that exact offer. */
@@ -86,7 +89,31 @@ const jobProgress = (type: string) =>
     LEDGER_EVENTS.storyMoved,
     LEDGER_EVENTS.netAction,
   ].includes(type);
-type Row = Pick<CampaignEvent, "type" | "data"> & { seq?: number };
+type Row = Pick<CampaignEvent, "type" | "data"> & Partial<Pick<CampaignEvent, "seq" | "summary">>;
+
+/** Only Journal entries from the current agreement. A saved opening already
+ * has its own deadline on screen. Do not use a GM note as a fallback. */
+export function lastJobChange(since: readonly Row[], missionId: string) {
+  for (let i = since.length - 1; i >= 0; i--) {
+    const row = since[i]!;
+    if (row.type === "mission_started") break;
+    if (
+      !row.summary ||
+      /^(Something (changed|moved) on the job\.|Pick it up by the end of day |It has to be settled by the end of day )/.test(
+        row.summary,
+      )
+    )
+      continue;
+    const move =
+      row.type === LEDGER_EVENTS.jobMoved
+        ? readJobMoved(row.data)
+        : row.type === LEDGER_EVENTS.storyMoved
+          ? readStoryMoved(row.data)
+          : null;
+    if (move?.missionId === missionId) return row.summary;
+  }
+  return null;
+}
 
 /** What every job played in Life has, and the rows written since it was taken. */
 export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: Row[] }) | null {
@@ -97,6 +124,8 @@ export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: R
     .map((e) => e.type === "mission_started" && payloadOf(e)["missionId"] === missionId)
     .lastIndexOf(true);
   const started = payloadOf(rows[from] ?? {});
+  const since = rows.slice(from + 1);
+  const lastChange = from >= 0 && lastJobChange(since, missionId);
   const prior = from >= 0 ? rows.slice(0, from) : [];
   const offerIndex = prior.map((e) => e.type).lastIndexOf("hook_offered");
   const offered = payloadOf(prior[offerIndex] ?? {});
@@ -138,7 +167,8 @@ export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: R
     ),
     ...(terms.length && { terms }),
     ...(latest?.seq && { seq: latest.seq }),
-    since: rows.slice(from + 1),
+    ...(lastChange && { lastChange }),
+    since,
   };
 }
 
@@ -354,6 +384,7 @@ export function jobCard({
           },
     told: toldLines(job),
     lastSeen: !here && !!job.visited,
+    onAlert: !!(here && !now.inHand && !fighting && now.alarm && now.guards.length),
     inTheWay,
     // With somebody swinging at them, whether anybody has noticed is not a question.
     mood: here && !now.inHand && !fighting ? now.mood : null,

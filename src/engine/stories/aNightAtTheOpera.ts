@@ -55,7 +55,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       short: "Find Lucy Rhinemeyer",
-      is: "Mr. Harrow is waiting by the noodle truck at Night City University. Go and hear it from him.",
+      is: "The family wants Lucy found quietly. Mr. Harrow speaks for them.",
     },
   ],
 

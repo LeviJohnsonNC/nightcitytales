@@ -3,6 +3,8 @@
 import { useRef, type ReactNode } from "react";
 import { FolderOpen, Navigation, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { JobOnScreen } from "./LifeJobCard";
+import type { StoryOnScreen } from "./StoryCard";
 import type { GoPlace } from "./GoThere";
 import type { Ready } from "@/engine/homeRoom";
 import { readyDoes } from "@/features/home/homeWords";
@@ -205,5 +207,38 @@ export function JobShell({
         </div>
       </dialog>
     </section>
+  );
+}
+
+/** After a real break, recall one change and one concern from the file.
+ * Keep the decision itself free of extra reading when it is time to roll. */
+export function JobReminder({
+  change,
+  job,
+  story,
+}: {
+  change: string | undefined;
+  job: JobOnScreen | null;
+  story: StoryOnScreen | null;
+}) {
+  const obstacle = job?.inTheWay[0];
+  const risk =
+    story?.warning ??
+    story?.pointers[0] ??
+    (job?.onAlert
+      ? job.mood
+      : obstacle
+        ? (job?.lastSeen ? "Last seen at the site · " : "") + obstacle.what
+        : null);
+  const note = change ?? story?.knows[0] ?? story?.here[0];
+  const lines = [note, risk && !note?.includes(risk) ? risk : null].filter(Boolean);
+  if (!lines.length) return null;
+  return (
+    <details className="job-reminder" open={lines.join(" ").length <= 200}>
+      <summary>Where you left off</summary>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </details>
   );
 }
