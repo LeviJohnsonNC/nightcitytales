@@ -15,6 +15,10 @@ const Cyberware = lazy(() => import("./Cyberware"));
 const RolePanel = lazy(() => import("./roles/RolePanel"));
 const roleTabs: Record<string, string> = {
   netrunner: "Cyberdeck",
+  fixer: "Network",
+  rockerboy: "Gigs",
+  media: "Stories",
+  lawman: "Service",
   nomad: "Garage",
   solo: "Armory",
   medtech: "Medkit",
