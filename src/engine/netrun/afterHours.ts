@@ -112,17 +112,31 @@ function trial() {
   return (practice ??= bodega());
 }
 
+export function validInterfaceRank(rank: number) {
+  return Number.isInteger(rank) && rank >= 1 && rank <= rules.bands.at(-1)!.through;
+}
+
+/** A disposable deck test uses the character's real Rank, independent of
+ * the two selectable difficulties of the public After Hours trial. */
+export function practiceRun(rank: number) {
+  if (!validInterfaceRank(rank)) throw new Error("Invalid Interface rank.");
+  return initialRun({ ...defaults, rank, pressure: false });
+}
+
 export function newRun(setup: Settings = defaults, live?: LiveSite): Run {
   const { rank, seed } = setup;
   if (
-    (live
-      ? !Number.isInteger(rank) || rank < 1 || rank > rules.bands.at(-1)!.through
-      : !rules.ranks.includes(rank)) ||
+    (live ? !validInterfaceRank(rank) : !rules.ranks.includes(rank)) ||
     !Number.isInteger(seed) ||
     seed < 0 ||
     seed > rules.lastSeed
   )
     throw new Error("Invalid prototype settings.");
+  return initialRun(setup, live);
+}
+
+function initialRun(setup: Settings, live?: LiveSite): Run {
+  const { rank } = setup;
   return {
     setup: { ...setup },
     ...(live && { live }),

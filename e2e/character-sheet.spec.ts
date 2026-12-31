@@ -43,7 +43,7 @@ test("the filed sheet links each shortcut to its details and keeps the player's 
   const tab = (name: string) => page.getByRole("tab", { name });
   const panel = page.getByRole("tabpanel");
   await expect(page.getByRole("tablist", { name: "Character sheet" }).getByRole("tab")).toHaveCount(
-    6,
+    7,
   );
   await expect(panel).toContainText("370 eb");
   await expect(page.locator(".cs-day")).toContainText(/Day 01.*0 jobs/);
