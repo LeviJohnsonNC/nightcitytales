@@ -18,6 +18,13 @@ async function open(page: Page, pilot: "opera" | "quick" | "tale" | "personal", 
   page.on("pageerror", (error) => failures.push(error.message));
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
+    // Opening Radio asks for local track metadata, even while music is off.
+    if (
+      url.hostname === "127.0.0.1" &&
+      route.request().method() === "HEAD" &&
+      /^\/src\/assets\/creator\/.*\.(mp3|m4a)$/.test(url.pathname)
+    )
+      return route.fallback();
     if (url.hostname === "127.0.0.1" && route.request().method() === "GET") return route.fallback();
     if (url.hostname !== "fonts.googleapis.com") failures.push(url.pathname);
     return route.abort();
@@ -444,5 +451,73 @@ test("a job standoff names the stakes before a move and saves a throw once", asy
   await page.reload();
   await expect(page.locator("#life-job")).toBeVisible({ timeout: 60000 });
   expect(await ledger(page)).toMatchObject({ checks: 1, luck: 4 });
+  await clean();
+});
+
+type SoundAudit = Window & { roomLoops: AudioBufferSourceNode[] };
+test("Life sound stays opt-in and carries one room through the agreement, then yields to a fight", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/audio/life-v1/")) requests.push(r.url().split("/").at(-1)!);
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("nct.music", "off");
+    const w = window as unknown as SoundAudit;
+    w.roomLoops = [];
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop && this.buffer && this.buffer.duration > 40) w.roomLoops.push(this);
+      return original.apply(this, args);
+    };
+  });
+  const state = () =>
+    page.evaluate(() => {
+      const loops = (window as unknown as SoundAudit).roomLoops;
+      return {
+        count: loops.length,
+        state: loops.at(-1)?.context.state,
+        music: localStorage.getItem("nct.music"),
+      };
+    });
+  const radio = page.getByRole("button", { name: "Radio", exact: true });
+  const master = page.getByRole("switch", { name: "Life sound", exact: true });
+  const clean = await open(page, "quick");
+  await radio.click({ timeout: 10000 });
+  await expect(master).toHaveAttribute("aria-checked", "false");
+  expect(requests).toEqual([]);
+  await master.click();
+  await expect.poll(state).toMatchObject({ count: 1, state: "running", music: "off" });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  await expect(page.locator("#life-job")).toBeVisible();
+  expect(await state()).toMatchObject({ count: 1, state: "running", music: "off" });
+  expect(requests.filter((r) => r === "home.mp3")).toHaveLength(1);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(state).toMatchObject({ state: "suspended" });
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.locator("#life-intent").click();
+  await expect.poll(state).toMatchObject({ count: 2, state: "running" });
+  await page.locator(".job-strip > .job-go").click();
+  await expect.poll(async () => (await ledger(page)).travel).toBe(1);
+  await type(page, "I stand up to the guard.");
+  await expect(page.locator("#life-standoff")).toBeVisible();
+  await expect.poll(state).toMatchObject({ state: "suspended" });
+  await radio.click({ timeout: 10000 });
+  await master.click();
+  await expect(master).toHaveAttribute("aria-checked", "false");
+  const total = requests.length;
+  await page.reload();
+  await expect(page.locator("#life-standoff")).toBeVisible({ timeout: 60000 });
+  expect(requests).toHaveLength(total);
+  expect(await state()).toMatchObject({ count: 0, music: "off" });
   await clean();
 });

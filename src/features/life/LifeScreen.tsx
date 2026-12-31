@@ -686,7 +686,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     onTravel: life.depart,
     travelBusy: life.busy || life.held,
   });
-  const soundControls = useLifeSound(life, inside || atlas.open);
+  const reader = bundle ? netReader(bundle) : null;
+  const session = connecting ?? (reader && online(reader.run) ? reader.run : null);
+  const inDeck = !!(session && bundle?.job?.net && !life.held && !life.fight);
+  const soundControls = useLifeSound(life, inside || atlas.open || inDeck);
   const lucyHook = life.hook?.missionId === A_NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
   const [picked, setPicked] = useState<{
@@ -958,9 +961,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     return <p className="p-8 text-sm text-destructive">{life.error.message}</p>;
   if (!bundle) return null;
 
-  const reader = netReader(bundle);
-  const session = connecting ?? (reader && online(reader.run) ? reader.run : null);
-  if (session && bundle.job?.net && !life.held && !life.fight)
+  if (session && bundle.job?.net && inDeck)
     return (
       <Suspense fallback={<p>Linking deck…</p>}>
         <LiveDeck
