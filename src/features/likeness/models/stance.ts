@@ -1,3 +1,4 @@
+import { roleAtRest, leadGesture, type Gesture } from "../performance/roles";
 import { phantomKeys } from "../performance/keys";
 import { add, at, turned, WORLD, type Frame, type V } from "@/features/play/people/frames";
 import {
@@ -47,7 +48,7 @@ export type Rest = {
 };
 
 export const behindBack = (p: Bearing) =>
-  p.presence !== "exec" && p.load === 0 && !p.coat && p.injury !== "arm";
+  p.presence !== "exec" && !roleAtRest(p) && p.load === 0 && !p.coat && p.injury !== "arm";
 
 /** Plant the boots once. Solve the height of each hip over its ankle
  * using the actual tilt and separation of the sockets. Leave flex in
@@ -156,6 +157,20 @@ export function foldArms(row: Row, chest: Frame, pad: number) {
   row.set([-0.84, -0.85, 0.06], AT.aim);
 }
 
+// Hand, distance from the centreline, clearance over the outer layer
+// and height relative to the chest. Keep the belt clear below it.
+const strap = {
+  rockerboy: ["right", 0.107, 0.031, -0.092],
+  solo: ["left", -0.146, 0.028, -0.13],
+  tech: ["left", -0.129, 0.034, -0.148],
+  medtech: ["right", 0.121, 0.029, -0.047],
+  media: ["right", 0.089, 0.052, -0.118],
+  exec: ["right", 0.102, 0.037, -0.072],
+  lawman: ["right", 0.085, 0.044, -0.084],
+  fixer: ["right", 0.118, 0.042, -0.053],
+  nomad: ["left", -0.143, 0.032, -0.098],
+} as const;
+
 /** Stay clear of a slung gun or packed belt. Each cuff moves with
  * the strap, plate or sleeve carrying the weight. */
 function inUniform(row: Row, p: Bearing, chest: Frame, breath: number, contact: number) {
@@ -224,8 +239,10 @@ export function fittedRest(
   shift: number,
   turn: number,
   gesture: number,
+  action?: Gesture,
 ) {
   const { load, hurt, mood, presence: id } = p;
+  const role = roleAtRest(p);
   const style = character[mood];
   const scan = Math.sin(t * 0.79);
   const rise = Math.sin(t * 1.46);
@@ -243,6 +260,16 @@ export function fittedRest(
   row[AT.head + 1] =
     rest.nod + 1.16 * rise - 2.25 * lead + 5 * hurt + (mood === "loose" ? -1.3 : 0);
   if (phantomKeys(p)) row[AT.head + 1]! -= 3.75;
+  if (role) {
+    // Keep the chin clear of a high collar. Ease the turn toward the
+    // person in front of them before the first glance to either side.
+    row[AT.head]! -= 0.74 * focus;
+    if (role === "solo") row[AT.head]! -= 9;
+    if (role === "media") row[AT.head]! -= 8;
+    if (role === "rockerboy") row[AT.head]! += 12;
+    row[AT.head + 1]! -= (mood === "restless" ? 3.45 : 2.15) + 1.4 * load;
+  }
+  if (action) leadGesture(row, p, action);
   // In the editor the player turns the face to a known angle and can
   // extend hardware from either forearm. Take the weight on one leg
   // but keep a straight sight line and both hands outside the jacket.
@@ -264,9 +291,26 @@ export function fittedRest(
   row[AT.cuffs] = row[AT.cuffs + 1] = 0;
   if (inspect || p.injury === "arm") return;
 
+  // An active hand releases its own contact after fitting.
+  const contact = action ? 1 : 1 - gesture;
   const strapped = p.coat || load > 0 || (phantomKeys(p) && p.beltRig);
+  if (role && !p.injury && p.front !== undefined && (strapped || p.beltRig || p.toolRoll)) {
+    // One hand can carry a strap while the other clears the occupied
+    // belt. Account for the actual cut and plate rather than reaching
+    // to the same point on a vest and a heavy coat.
+    const [side, x, y, z] = strap[role];
+    fastener(
+      row,
+      chest,
+      side,
+      [x, p.front + y, z + 0.003 * rise],
+      [side === "right" ? 0.43 : -0.43, -0.35, -1],
+    );
+    row[AT.cuffs + Number(side === "left")] = contact;
+    return;
+  }
   if (!p.injury && strapped && (p.front !== undefined || id === "visitor")) {
-    inUniform(row, p, chest, 0.004 * rise, 1 - gesture);
+    inUniform(row, p, chest, 0.004 * rise, contact);
     return;
   }
 
@@ -298,7 +342,7 @@ export function fittedRest(
     }
     return;
   }
-  if (p.role === "lawman") {
+  if (!role && p.role === "lawman") {
     // Reach over the opposite forearm, with the elbows below the fold.
     const pad = 0.065 * load + (p.coat ? 0.02 : 0);
     foldArms(row, chest, pad);
@@ -320,11 +364,63 @@ export function fittedRest(
   function pocket(side: 1 | -1, x: number, y: number, z: number, elbow: V) {
     const belt = turned(WORLD, hip, row[AT.hipYaw]!, row[AT.lean]! * 0.45, row[AT.hipRoll]!);
     const edge: V = [side * (x + ease), y + ease, z];
-    row[AT.pocket] = side * (1 - gesture);
+    row[AT.pocket] = side * contact;
     row.set(at(belt, edge), side > 0 ? AT.right : AT.left);
     // Send the elbow back before out. The tool roll needs more room.
     const flare = id === "tech" ? 1 : 0.56 + 2.7 * width;
     row.set([elbow[0] * flare, elbow[1], elbow[2]], side > 0 ? AT.rightElbow : AT.leftElbow);
+  }
+  if (role && !kit) {
+    // The thumb follows the pelvis, a lapel follows the chest. Keep the
+    // other elbow close to the ribs with the hand open at the thigh.
+    const lapel = (x: number, depth: number, z: number) => {
+      fastener(row, chest, "right", [x, depth, z + 0.003 * rise], [0.43, -0.34, -1]);
+      row[AT.cuffs] = contact;
+    };
+    const edge = p.front ?? 0.132;
+    switch (role) {
+      case "rockerboy":
+        pocket(1, 0.197, 0.066, 0.134, [0.51, -1, -0.2]);
+        break;
+      case "solo":
+        // No visible harness on a shirt. Keep both hands available.
+        row[AT.left + 1]! += 0.055;
+        row[AT.left + 2]! += 0.029;
+        break;
+      case "tech":
+        if (id === "tech") pocket(-1, 0.177, 0.177, 0.154, [-0.75, -1, -0.22]);
+        else pocket(-1, 0.201, 0.067, 0.134, [-0.48, -1, -0.18]);
+        break;
+      case "medtech":
+        fastener(
+          row,
+          chest,
+          "left",
+          [-0.135, edge + 0.023, -0.072 + 0.003 * rise],
+          [-0.36, -0.41, -1],
+        );
+        row[AT.cuffs + 1] = contact;
+        break;
+      case "media":
+        if (id === "media") lapel(0.08, 0.186, -0.112);
+        else pocket(-1, 0.194, 0.08, 0.148, [-0.63, -1, -0.24]);
+        break;
+      case "exec":
+        lapel(0.104, edge + 0.044, -0.073);
+        break;
+      case "lawman":
+        pocket(1, 0.206, 0.069, 0.127, [0.46, -1, -0.25]);
+        break;
+      case "fixer":
+        lapel(0.126, edge + 0.027, -0.049);
+        if (id !== "fixer") pocket(-1, 0.206, 0.066, 0.131, [-0.63, -1, -0.13]);
+        break;
+      case "nomad":
+        fastener(row, chest, "left", [-0.151, edge + 0.016, -0.21], [-0.6, -0.87, -0.45]);
+        row[AT.cuffs + 1] = contact;
+        break;
+    }
+    return;
   }
   // A dress or an apron covers the pocket. Keep the hands on the
   // clothes that are actually there. Vary the height of the contact.
@@ -332,17 +428,17 @@ export function fittedRest(
     const fore = 0.185 + ease * 1.25;
     fastener(row, chest, "left", [-0.034, fore + 0.067, -0.236], [-0.63, -0.55, -0.85]);
     fastener(row, chest, "right", [0.076, fore, -0.22], [0.54, -0.39, -1]);
-    row[AT.cuffs] = row[AT.cuffs + 1] = 1 - gesture;
+    row[AT.cuffs] = row[AT.cuffs + 1] = contact;
     row.set([-0.82, -0.56, -0.28], AT.aim);
   } else if (!kit && id === "shopkeeper") {
     fastener(row, chest, "left", [-0.096, 0.168 + ease, -0.107], [-0.44, -0.45, -1]);
-    row[AT.cuffs + 1] = 1 - gesture;
+    row[AT.cuffs + 1] = contact;
   } else if (!kit && id === "evening") {
     fastener(row, chest, "left", [-0.172, 0.11 + ease, -0.194], [-0.74, -0.85, -0.4]);
-    row[AT.cuffs + 1] = 1 - gesture;
+    row[AT.cuffs + 1] = contact;
   } else if (!kit && id === "mercy") {
     fastener(row, chest, "right", [0.138, 0.146, -0.042], [0.42, -0.22, -1]);
-    row[AT.cuffs] = 1 - gesture;
+    row[AT.cuffs] = contact;
   } else if (!kit && id === "media") {
     // Hook the near camera strap, above the lens and clear of the housing.
     fastener(row, chest, "right", [0.067, 0.184, -0.1 + rise * 0.0035], [0.64, -0.58, -0.81]);
@@ -356,7 +452,7 @@ export function fittedRest(
     pocket(-1, 0.177, 0.177, 0.154, [-0.94, -0.9, -0.27]);
   } else if (!kit && id === "netrunner" && phantomKeys(p)) {
     fastener(row, chest, "left", [-0.108, 0.149, -0.05 + rise * 0.004], [-0.45, -0.28, -1]);
-    row[AT.cuffs + 1] = 1 - gesture;
+    row[AT.cuffs + 1] = contact;
   } else if (phantomKeys(p) && !p.beltRig) {
     // Thumb at the near pocket. Leave the other hand free to turn
     // palm up before the tapping hand leaves the belt.

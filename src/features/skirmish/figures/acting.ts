@@ -2,8 +2,10 @@
  * All cues sample the current pose and playback time. No animation
  * state is carried across a seek, a costume change or a new encounter. */
 import type { Bones } from "@/features/play/people/bones";
-import { add, dot, sub, type V } from "@/features/play/people/frames";
+import { add, dot, mix, sub, type V } from "@/features/play/people/frames";
 import { keyCentre, phantomKeys } from "@/features/likeness/performance/keys";
+import { ease, hold } from "@/features/likeness/performance/curves";
+import { roleAtRest } from "@/features/likeness/performance/roles";
 import type { Bearing } from "./bearing";
 import type { Mode } from "./moves";
 
@@ -18,12 +20,7 @@ export const character = {
   watchful: { cadence: 1.04, shift: 0.024, gaze: 38, twist: 14, forward: 3 },
 };
 
-export const ease = (t: number) => {
-  const k = Math.max(0, Math.min(1, t));
-  return k * k * (3 - 2 * k);
-};
-export const hold = (time: number, start: number, end: number, edge: number) =>
-  ease((time - start) / edge) * ease((end - time) / edge);
+export { ease, hold };
 
 const limit = (a: number) => Math.min(1, Math.max(-1, a));
 
@@ -79,6 +76,117 @@ function follow(bones: Attention, right: number, target?: V) {
   };
 }
 
+/** Let the eyes settle on a specific contact. The head starts to turn
+ * after the first glance and the eyes come back before the hands drop. */
+function playerFace(
+  p: Bearing,
+  role: NonNullable<ReturnType<typeof roleAtRest>>,
+  cycle: number,
+  blink: number,
+  seek: number,
+  breath: number,
+  bones?: Attention,
+  subject?: number,
+): Expression {
+  const working = hold(cycle, 1.36, 4.64, 0.48);
+  const beat = hold(cycle, 2.02, 4.55, 0.56);
+  const answer = hold(cycle, 3.32, 4.93, 0.43);
+  const survey = glance(cycle, 0, 0, 0.59, 0.7);
+  let across = glance(cycle, -0.19, -0.61, 0.1, 0.14) - 0.84 * survey + 0.16 * seek * (1 - working);
+  let down = 0.08 + 0.13 * survey - 0.067 * seek;
+  let near = 0;
+  let brow = (p.mood === "watchful" ? -0.12 : 0.055) + 0.06 * seek;
+  let smile = p.mood === "loose" ? 0.14 : 0.045;
+  let arch = 0.085 * seek;
+  let jaw = 0.04 * breath;
+  const glanceAt = (right: number, offset: V, amount = working) => {
+    if (!amount || !bones) return;
+    const centre = add(mix(bones.handL.o, bones.handR.o, right), offset);
+    const q = follow(bones, right, centre);
+    across += (q.across * 0.81 - across) * amount;
+    down += (q.down * 0.82 - down) * amount;
+    near = q.near * amount;
+  };
+  switch (role) {
+    case "rockerboy":
+      // An acknowledgement on the second beat.
+      across += 0.36 * hold(cycle, 1.31, 2.12, 0.18);
+      smile += 0.38 * beat;
+      brow += 0.24 * hold(cycle, 1.6, 2.91, 0.34);
+      arch += 0.29 * beat;
+      jaw += 0.14 * hold(cycle, 2.2, 2.93, 0.3);
+      break;
+    case "solo":
+      across -= 0.64 * hold(cycle, 1.28, 2.64, 0.26) + 0.17 * beat;
+      across += 0.38 * hold(cycle, 3.35, 4.16, 0.21);
+      brow -= 0.22 * beat;
+      jaw -= 0.35 * working;
+      break;
+    case "tech":
+      glanceAt(1, [0.029, -0.012, 0.037]);
+      brow -= 0.24 * beat;
+      arch += 0.26 * hold(cycle, 2.98, 3.62, 0.23);
+      jaw -= 0.26 * beat;
+      smile += 0.23 * answer;
+      break;
+    case "medtech":
+      glanceAt(0, [-0.02, -0.014, 0.036], hold(cycle, 1.36, 4.14, 0.41));
+      brow -= 0.15 * beat;
+      jaw -= 0.18 * beat;
+      smile += 0.16 * answer;
+      break;
+    case "media":
+      glanceAt(0.5, [0, 0.061, 0.077]);
+      brow -= 0.21 * hold(cycle, 2.38, 3.27, 0.31);
+      arch += 0.22 * working;
+      smile += 0.28 * answer;
+      break;
+    case "exec":
+      glanceAt(
+        0,
+        [-0.084 + 0.066 * hold(cycle, 2.63, 4.05, 0.55), 0, 0.037],
+        hold(cycle, 1.41, 3.6, 0.37),
+      );
+      arch -= 0.32 * answer;
+      smile += 0.28 * answer;
+      jaw -= 0.17 * beat;
+      break;
+    case "lawman":
+      across -= 0.38 * hold(cycle, 1.38, 3.11, 0.25);
+      down += 0.29 * beat;
+      brow -= 0.17 * working;
+      arch += 0.34 * hold(cycle, 2.03, 3.32, 0.34);
+      jaw += 0.15 * hold(cycle, 3.32, 3.97, 0.23);
+      break;
+    case "fixer":
+      down += 0.18 * hold(cycle, 1.66, 3.31, 0.44);
+      across += 0.23 * hold(cycle, 2.88, 3.71, 0.31);
+      arch -= 0.43 * beat;
+      brow += 0.19 * answer;
+      smile += 0.32 * answer;
+      jaw -= 0.22 * hold(cycle, 2.11, 3.63, 0.34);
+      break;
+    case "nomad":
+      down += 0.22 * beat;
+      across += 0.34 * hold(cycle, 1.28, 2.63, 0.38);
+      blink = Math.max(blink, 0.66 * hold(cycle, 2.73, 3.48, 0.34));
+      brow -= 0.24 * beat;
+      jaw -= 0.25 * beat;
+      smile += 0.13 * answer;
+      break;
+  }
+  return [
+    blink,
+    limit(subject ?? across),
+    limit(brow - 0.4 * p.hurt),
+    limit(smile * (1 - p.hurt) - p.hurt * 0.56),
+    subject === undefined ? limit(down) : 0,
+    limit(arch + 0.12 * (subject ?? across)),
+    limit(jaw + 0.2 * p.hurt),
+    subject === undefined ? near : 0,
+  ];
+}
+
 /** A blink closes quickly and reopens over twice as many frames. */
 export function expression(
   p: Bearing,
@@ -122,6 +230,8 @@ export function expression(
   const home = mode === "home";
   const runner = home && idleAt !== null && phantomKeys(p);
   const { cycle, arrived, free } = idleBeat(p, home ? idleAt : null, false);
+  const player = home && idleAt !== null ? roleAtRest(p) : undefined;
+  if (player) return playerFace(p, player, cycle, blink, seek, inhale, bones, subject);
   const cheek = free * hold(cycle, 1.98, 4.95, 0.72);
   const lift = free * (0.62 * hold(cycle, 1.43, 2.61, 0.31) + 0.45 * hold(cycle, 1.59, 4.58, 0.59));
   const loose = mood === "loose";

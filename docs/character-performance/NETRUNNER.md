@@ -60,7 +60,7 @@ The matched pairs use the creator's exact appearance in the apartment renderer f
 
 The normal Netrunner idle in creation, the wardrobe and the apartment uses the game's existing rig. Blender supplies two wrist paths and a finger curve. The game's arm solver adjusts the reach to the body, the wrist springs blend into the next action and the eyes lead the taps. The projected highlight follows the solved index fingertip. The export is 3,155 bytes. No Blender runtime or new animation dependency ships.
 
-The [Koa, Echo and Ember comparisons](REVIEW.md) remain opt-in. Visitors, arm injuries, close inspection, combat, other Roles, saved data and painted portraits keep their existing paths.
+The [Koa, Echo and Ember comparisons](REVIEW.md) remain opt-in. The Netrunner pass left visitors, arm injuries, close inspection, combat, other Roles, saved data and painted portraits on their existing paths.
 
 ### Edit the gesture
 
@@ -82,4 +82,4 @@ bun run test src/features/likeness/__tests__/netrunner.test.ts
 
 [Verification record](NETRUNNER-PROGRESS.md) · [Pull request #643](https://github.com/LeviJohnsonNC/nightcitytales/pull/643)
 
-The examples are unsaved. A physical iPhone and a signed-in campaign remain unverified. Owner visual review is the next step before merge or a wider cast change.
+The examples are unsaved. A physical iPhone and a signed-in campaign remain unverified. The owner approved this pass and #643 merged. See the [other nine Role comparisons](ROLES.md) for the follow-up.

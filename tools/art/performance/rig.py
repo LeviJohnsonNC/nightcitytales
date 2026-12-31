@@ -1,4 +1,4 @@
-"""Build the two editable body actions. No Blender code ships to the client."""
+"""Build editable body actions. No Blender code ships to the client."""
 
 from math import radians, degrees, sin
 
@@ -86,7 +86,7 @@ def armature(name):
         else:
             # A free prop can be keyed as a unit. Pocket contact is in belt space.
             bone("Wrist." + side, origin + (.32 * Y), .096,
-                 "Pelvis" if name == "Koa" else "Prop")
+                 "Pelvis" if name == "Koa" else "Prop" if "Prop" in edit else None)
             bone("Pole." + side, origin - .31 * Z, .088, "Clavicle." + side)
     bpy.ops.object.mode_set(mode='OBJECT')
     rig.data.display_type = 'STICK'

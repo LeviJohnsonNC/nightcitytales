@@ -45,8 +45,8 @@ export type Pose = {
   pocket?: number;
   /** Each hand settling on a strap or sleeve, right then left. */
   cuffs?: readonly [number, number];
-  /** Right and left wrist turn, then index extension on the projected keyboard. */
-  typing?: readonly [number, number, number];
+  /** Right and left wrist turn, then the finger action at contact. */
+  wrists?: readonly [number, number, number];
   /** Contact with a shouldered sight, blended by the pose springs. */
   sight?: number;
   /** Which way whatever is in the right hand points. */
@@ -138,16 +138,10 @@ export function chestFrame(
   return { ...spine, o: at(spine, [across, -0.012, 0.405]) };
 }
 
-export type Skeleton = ReturnType<typeof skeleton>;
-export function skeleton(pose: Pose, spec: Proportions) {
-  const shoulder = shoulderOffset(spec),
-    hipWide = hipOffset(spec);
-  const lean = pose.lean ?? 0;
-  const hipRoll = pose.hipRoll ?? 0;
-  const pelvis = turned(WORLD, pose.hip, pose.hipYaw ?? 0, lean * 0.45, hipRoll);
-  const chest = chestFrame(pose.hip, pose.yaw ?? 0, lean, pose.roll ?? 0, hipRoll);
+/** The same moving landmarks for the reach targets and the solved bones. */
+export function headFrame(chest: Frame, lean: number, hipRoll: number, angles: Pose["head"]) {
   const neck = at(chest, [0, -0.012, 0.175]);
-  const [turn = 0, nod = 0] = pose.head ?? [];
+  const [turn = 0, nod = 0] = angles ?? [];
   // The neck levels a standing gaze. Release that compensation
   // gradually while reclining so a sleeper can rise without a snap.
   const level = Math.max(0, Math.min(1, (82 - Math.abs(lean)) / 29));
@@ -160,6 +154,18 @@ export function skeleton(pose: Pose, spec: Proportions) {
     y: mul(face.y, big),
     z: mul(face.z, big),
   };
+  return { neck, head };
+}
+
+export type Skeleton = ReturnType<typeof skeleton>;
+export function skeleton(pose: Pose, spec: Proportions) {
+  const shoulder = shoulderOffset(spec),
+    hipWide = hipOffset(spec);
+  const lean = pose.lean ?? 0;
+  const hipRoll = pose.hipRoll ?? 0;
+  const pelvis = turned(WORLD, pose.hip, pose.hipYaw ?? 0, lean * 0.45, hipRoll);
+  const chest = chestFrame(pose.hip, pose.yaw ?? 0, lean, pose.roll ?? 0, hipRoll);
+  const { neck, head } = headFrame(chest, lean, hipRoll, pose.head);
   const shoulders = {
     r: at(chest, [shoulder, -0.01, 0.108]),
     l: at(chest, [-shoulder, -0.01, 0.108]),

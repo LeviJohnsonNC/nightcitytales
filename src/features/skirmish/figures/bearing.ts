@@ -5,6 +5,7 @@ import type { CharacterId, Injury } from "@/engine/skirmish";
 import type { Wardrobe } from "@/engine/homeRoom/wardrobe";
 import type { Likeness } from "@/engine/likeness";
 import { buildBulk, strapDepthMm } from "../../likeness/models/loadout";
+import { gestureAt, reachForGesture, roleAtRest } from "../../likeness/performance/roles";
 import { keyTargets, phantomKeys, tapDirection } from "../../likeness/performance/keys";
 import type { Equipment } from "../../likeness/equipment";
 import type { V } from "../../play/people/frames";
@@ -403,20 +404,24 @@ export function atEase(
   const runner = phantomKeys(p);
   const tap = runner ? free * hold(cycle, 1.8, 4.92, 0.73) : gesture;
   const support = runner ? free * hold(cycle, 1.49, 5.14, 0.84) : gesture;
-  fittedRest(row, p, HABITS[p.role].rest, spec, t, shift, turn, support);
+  const role = roleAtRest(p);
+  const action = role && free ? gestureAt(role, cycle) : undefined;
+  fittedRest(row, p, HABITS[p.role].rest, spec, t, shift, turn, action?.lift ?? support, action);
   row[AT.head]! += style.gaze * glanceAt;
   row[AT.head + 1]! += (mood === "watchful" ? 3.6 : -3.2) * Math.abs(glanceAt);
 
   // Look where the hands are going before they get there. A shift of
   // attention back to the room releases the hands on the way down.
   const look = free * hold(cycle, 1.46, 4.81, 0.66);
-  if (runner) {
+  if (role) {
+    if (action) reachForGesture(row, p, action);
+  } else if (runner) {
     if (support || look) {
       const { left, right, index } = keyTargets(cycle, load);
       // The palm opens first. The other hand unhooks from the pocket,
       // clears the waistband and reaches over the keys from above.
       if (row[AT.pocket]) row[AT.pocket] = 1 - ease(2 * tap);
-      row.set([tap, support, index], AT.typing);
+      row.set([tap, support, index], AT.wrists);
       moveHand(row, AT.left, left, support);
       moveHand(row, AT.leftElbow, [-0.21 - 0.13 * load, -0.29, -1], support);
       moveHand(row, AT.right, right, tap);
@@ -605,7 +610,7 @@ export function freeHands(
   pocket = 0,
 ) {
   const { t, cycle, arrived, gesture: moving } = idleBeat(p, idleAt, quiet);
-  const gesture = phantomKeys(p) ? 0 : moving;
+  const gesture = phantomKeys(p) || roleAtRest(p) ? 0 : moving;
   for (let i = 0; i < 8; i++) {
     let extend = signs[p.role][i]!;
     if (p.role === "netrunner" && i < 3)
