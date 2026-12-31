@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Fingerprint } from "lucide-react";
 import { RIPPERDOC_RULES } from "@/engine/catalog";
 import { SKIRMISH, type ChromeId } from "@/engine/skirmish/rules";
-import { CHROME } from "@/features/skirmish/skirmishGear";
+import { CHROME, INJURY } from "@/features/skirmish/skirmishGear";
+import { MENDING, type LastingInjury } from "@/features/campaign/injury";
 import { HardwareArt } from "./HardwareArt";
 import { Meter } from "./Overview";
-import type { Implant, SavedSheet } from "./saved";
-import { markersFor } from "./scan/projection";
+import type { Implant } from "./saved";
+import type { SheetFile } from "./living";
+import { injuryMarker, markersFor } from "./scan/projection";
 import { Scanner } from "./scan/Scanner";
 import "./cyberware.css";
 
@@ -21,10 +23,12 @@ function Details({
   current,
   items,
   select,
+  day,
 }: {
   current: Implant;
   items: Implant[];
   select: (id: string) => void;
+  day: number | undefined;
 }) {
   const { item, capacity, loss } = current;
   const parent = items.find((row) => row.id === current.foundational_for);
@@ -54,6 +58,12 @@ function Details({
         <p>{lead}</p>
       )}
       <dl className="cs-facts">
+        {day != null && (
+          <div>
+            <dt>Fitted</dt>
+            <dd>Day {day}</dd>
+          </div>
+        )}
         <div>
           <dt>Installation</dt>
           <dd>{item.install}</dd>
@@ -115,15 +125,53 @@ function Details({
   );
 }
 
-export default function Cyberware({ file }: { file: SavedSheet }) {
+function InjuryReport({ injury }: { injury: LastingInjury }) {
+  const { name, does } = INJURY[injury.part];
+  return (
+    <div className="cs-inspection cs-implant" aria-live="polite">
+      <h2 className="cs-section">Lasting injury{injury.day > 0 && " / Day " + injury.day}</h2>
+      <h3 className="cs-damaged">{name}</h3>
+      <p>{does}</p>
+      <dl className="cs-facts">
+        <div>
+          <dt>Treatment</dt>
+          <dd>Ripperdoc</dd>
+        </div>
+        <div>
+          <dt>Cost</dt>
+          <dd>{MENDING.cost} eb</dd>
+        </div>
+        <div>
+          <dt>Time</dt>
+          <dd>{MENDING.hours} hours</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+export default function Cyberware({
+  file,
+  initial,
+}: {
+  file: SheetFile;
+  initial: string | undefined;
+}) {
   const { vitals: v, implants, unmatched, model } = file;
-  const markers = useMemo(() => markersFor(implants, model.traits), [implants, model.traits]);
-  const [focal, setFocal] = useState<{ id: string } | null>(null);
+  const injury = file.live?.injury;
+  const markers = useMemo(() => {
+    const pins = markersFor(implants, model.traits);
+    if (injury) pins.unshift(injuryMarker(injury.part, INJURY[injury.part].name, model.traits));
+    return pins;
+  }, [implants, model.traits, injury]);
+  const [focal, setFocal] = useState<{ id: string } | null>(initial ? { id: initial } : null);
   const current =
     implants.find((i) => i.id === focal?.id) ??
     implants.find((i) => i.item_id === "neural_link") ??
     implants.find((i) => i.capacity) ??
     implants[0];
+  const examining = injury && (focal?.id === "injury" || !current);
+  const fitted = file.live?.cyberware.find((row) => row.id === current?.id);
   const [expanded, setExpanded] = useState(false);
   const pane = useRef<HTMLDivElement>(null);
   const inspector = useRef<HTMLDivElement>(null);
@@ -138,10 +186,21 @@ export default function Cyberware({ file }: { file: SavedSheet }) {
   useEffect(() => {
     if (!expanded) return;
     const handle = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) setExpanded(false);
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Collapse before a surrounding sheet can close. An open dropdown or
+      // portrait has focus in its own portal and handles its own Escape.
+      if (
+        e.target instanceof Node &&
+        e.target !== document.body &&
+        !pane.current?.closest(".cs")?.contains(e.target)
+      )
+        return;
+      e.stopPropagation();
+      e.preventDefault();
+      setExpanded(false);
     };
-    window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
+    window.addEventListener("keydown", handle, true);
+    return () => window.removeEventListener("keydown", handle, true);
   }, [expanded]);
   function select(id: string) {
     setFocal({ id });
@@ -167,7 +226,7 @@ export default function Cyberware({ file }: { file: SavedSheet }) {
       <div className="cs-lab" ref={lab}>
         <Scanner
           markers={markers}
-          selected={current?.id}
+          selected={examining ? "injury" : current?.id}
           look={model.traits}
           select={select}
           expanded={expanded}
@@ -175,8 +234,15 @@ export default function Cyberware({ file }: { file: SavedSheet }) {
           focal={focal}
         />
         <div className="cs-reader" ref={inspector}>
-          {current ? (
-            <Details current={current} items={implants} select={select} />
+          {examining && injury ? (
+            <InjuryReport injury={injury} />
+          ) : current ? (
+            <Details
+              current={current}
+              items={implants}
+              select={select}
+              day={fitted?.source_character_cyberware_id ? undefined : fitted?.installed_day}
+            />
           ) : (
             <div className="cs-inspection">
               <h2 className="cs-section">Cyberware</h2>

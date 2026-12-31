@@ -54,6 +54,8 @@ export function Scanner({
   const drag = useRef<{ id: number; x: number; y: number; from: Camera } | null>(null);
   const tween = useRef(0);
   const focus = markers.find((m) => m.id === selected);
+  const hasInjury = markers.some((m) => m.category === "injury");
+  const listName = hasInjury ? "Injury and cyberware" : "Installed cyberware";
   const view = useMemo(() => projection(size, camera), [size, camera]);
   const labels = labelsFor(markers, selected, view, size);
   useEffect(() => {
@@ -144,7 +146,13 @@ export function Scanner({
               <path
                 key={l.id}
                 d={`M${l.x} ${l.y} L${bend} ${l.labelY} H${end}`}
-                stroke={l.id === selected ? "var(--pink)" : "var(--ice)"}
+                stroke={
+                  l.category === "injury"
+                    ? "#ffb540"
+                    : l.id === selected
+                      ? "var(--pink)"
+                      : "var(--ice)"
+                }
                 fill="none"
                 strokeWidth={l.id === selected ? 2.5 : 1.5}
               />
@@ -153,7 +161,12 @@ export function Scanner({
         </svg>
         <div className="cs-sweep" key={selected} />
         {labels.map((l) => (
-          <div className="cs-marker" key={l.id} data-active={l.id === selected}>
+          <div
+            className="cs-marker"
+            key={l.id}
+            data-active={l.id === selected}
+            data-injury={l.category === "injury"}
+          >
             <button
               type="button"
               tabIndex={-1}
@@ -202,14 +215,14 @@ export function Scanner({
           <DropdownMenu>
             <DropdownMenuTrigger
               className="cs-list"
-              aria-label={`Installed cyberware, ${markers.length} items`}
-              title="Installed cyberware"
+              aria-label={`${listName}, ${markers.length} items`}
+              title={listName}
             >
               <List aria-hidden />
               {markers.length}
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" className="cs-menu cs-installed" collisionPadding={10}>
-              <DropdownMenuLabel>Installed cyberware</DropdownMenuLabel>
+              <DropdownMenuLabel>{listName}</DropdownMenuLabel>
               {markers.map((m) => (
                 <DropdownMenuItem
                   key={m.id}

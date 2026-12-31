@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { savedCharacter, savedRows } from "./savedCharacter";
+import { adventureRows, savedCharacter, savedRows } from "./savedCharacter";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -204,8 +204,113 @@ test("a sparse file keeps its role art and actions when the scan or campaign is 
   await page.getByRole("button", { name: "Retry scan" }).click();
   await expect(page.locator(".cs-canvas canvas")).toBeVisible();
   await expect(page.locator(".cs-pin")).toHaveCount(0);
+  await page.route("**/rest/v1/campaigns?*", (route) => {
+    requests.push("GET /rest/v1/campaigns");
+    return route.fulfill({ status: 400, json: { message: "Offline" } });
+  });
   await page.getByRole("button", { name: "Start Adventure" }).click();
   await expect(page.locator(".cs").getByRole("alert")).toContainText("Offline");
   expect(requests).toEqual(["GET /rest/v1/campaigns"]);
   expect(errors).toEqual([]);
+});
+
+test("adventure receipts, current injuries and the first key stay separate from the saved character", async ({
+  page,
+}) => {
+  const { errors, requests } = await openSheet(page, adventureRows());
+  const tab = (name: string) => page.getByRole("tab", { name });
+  const panel = page.getByRole("tabpanel");
+  await expect(page.locator(".cs-day")).toContainText(/Day 63.*20 jobs/);
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Hit points 24 / 40" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Humanity 36 / 60" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Very Heavy Pistol/ })).toContainText("3/8");
+  await expect(panel.getByRole("button", { name: /Light Armorjack/ })).toContainText("body 7 SP");
+  await expect(panel.getByRole("button", { name: /Stealth/ })).toContainText("15");
+  await expect(panel).toContainText("3,840 eb");
+  await expect(panel).toContainText("Dock 14 Studio Apartments");
+  await expect(panel).toContainText("Rep 5");
+  await expect(panel).toContainText("IP 40");
+  const key = panel.getByRole("button", { name: /The jacket held/ });
+  await expect(key).toContainText("−16 HP");
+  await expect(key).toContainText("−4 SP");
+  await expect(key).toContainText("+1,500 eb");
+  await checkPanel(page);
+  await key.click();
+  const dialog = page.getByRole("dialog", { name: /History/ });
+  await expect(dialog.getByAltText(/204 keyring/)).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "The last ferry" })).toBeVisible();
+  await expect(dialog.locator("ol > li")).toHaveCount(20);
+  await dialog.locator("summary").click();
+  await expect(dialog).toContainText("Targeting Scope installed");
+  await page.keyboard.press("Escape");
+  await expect(key).toBeFocused();
+  await panel.getByRole("button", { name: /Ruined arm/ }).click();
+  await expect(panel.getByRole("heading", { name: "Ruined arm" })).toBeVisible();
+  await expect(panel).toContainText("500 eb");
+  await expect(panel.locator(".cs-marker[data-injury=true]")).toHaveCount(1);
+  await panel.getByRole("button", { name: "Injury and cyberware, 7 items" }).click();
+  await page.getByRole("menuitem", { name: /Targeting Scope/ }).click();
+  await expect(panel.getByRole("heading", { name: "Targeting Scope" })).toBeVisible();
+  await expect(panel).toContainText("Day 58");
+  await tab("Gear").click();
+  await expect(panel.getByText(/Flashbang/)).toHaveCount(0);
+  await expect(panel.getByText("×9")).toBeVisible();
+  await tab("Lifepath").click();
+  await expect(panel.getByText("Studio Apartment", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "View saved character" }).click();
+  await expect(panel).toContainText("370 eb");
+  await expect(panel.getByRole("heading", { name: "Humanity 46 / 60" })).toBeVisible();
+  await expect(panel).toContainText("First night in Night City");
+  await expect(panel).not.toContainText("Ruined arm");
+  await page.getByRole("button", { name: "View current adventure" }).click();
+  await expect(key).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".cs-print")).toContainText("Ruined arm");
+  await expect(page.locator(".cs-print")).toContainText("Targeting Scope");
+  expect(errors).toEqual([]);
+  expect(requests).toEqual([]);
+});
+
+test("the same sheet in Aftermath closes one layer at a time without leaving the game", async ({
+  page,
+}) => {
+  const rows = adventureRows();
+  Object.assign(rows.campaigns[0]!, {
+    phase: "aftermath",
+    current_mission_id: null,
+    campaign_flags: [],
+    encounters: [],
+    mission_progress: [],
+  });
+  const requests = await savedCharacter(page, {
+    ...rows,
+    ...{ campaign_places: [], campaign_situations: [], campaign_clocks: [] },
+  });
+  await page.goto("/play/campaign-1");
+  const open = page.getByRole("button", { name: "Character sheet", exact: true });
+  await expect(open).toBeVisible({ timeout: 60_000 });
+  await open.click();
+  const sheet = page.getByRole("dialog", { name: /Zero.*Character sheet/ });
+  await expect(sheet.getByRole("heading", { name: "Hit points 24 / 40" })).toBeVisible();
+  const memory = sheet.getByRole("button", { name: /The jacket held/ });
+  await memory.click();
+  const history = page.getByRole("dialog", { name: /History/ });
+  await expect(history).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(history).toBeHidden();
+  await expect(memory).toBeFocused();
+  await sheet.getByRole("button", { name: /Ruined arm/ }).click();
+  await sheet.getByRole("button", { name: "Expand scan" }).click();
+  await expect(sheet.getByRole("button", { name: "Collapse scan" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet.getByRole("button", { name: "Expand scan" })).toBeVisible();
+  await sheet.getByRole("tab", { name: "Skills" }).click();
+  await expect(sheet.getByText("40 IP", { exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /Spend IP/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(open).toBeFocused();
+  await expect(page).toHaveURL(/\/play\/campaign-1$/);
+  expect(requests).toEqual([]);
 });

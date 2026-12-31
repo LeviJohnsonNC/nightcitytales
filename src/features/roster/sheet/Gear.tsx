@@ -5,7 +5,7 @@ import { outfitOf, outfitPieces } from "@/engine/outfits";
 import { outfitStill } from "@/features/creator/pictures";
 import { ItemInfo } from "@/features/chargen/ItemInfo";
 import { ITEM_FLAVOR } from "@/features/chargen/itemFlavor";
-import { HardwareArt } from "./HardwareArt";
+import { HardwareArt, damaged } from "./HardwareArt";
 import type { KitLine, SavedSheet } from "./saved";
 
 const sections = [
@@ -38,6 +38,7 @@ function GearArt({ line, frame, large = false }: Piece & { large?: boolean }) {
       id={line.id}
       name={line.name}
       head={line.location === "head"}
+      worn={damaged(line)}
       large={large}
     />
   );
@@ -56,6 +57,8 @@ function Inspection({ line, frame }: Piece) {
     <div className="cs-inspection" aria-live="polite">
       <div className="cs-section">{location ?? kind}</div>
       <h3>{name}</h3>
+      {line.broken && <p className="cs-damaged">Broken</p>}
+      {damaged(line) && <p className="cs-damaged">Damaged armor</p>}
       {(kind !== "fashion" || style) && (
         <div className="cs-inspect-art">
           <GearArt line={line} frame={frame} large />
@@ -75,7 +78,11 @@ function Inspection({ line, frame }: Piece) {
             </div>
             <div>
               <dt>Magazine</dt>
-              <dd>{weapon.magazine ?? "—"}</dd>
+              <dd>
+                {line.loaded != null && weapon.magazine != null
+                  ? line.loaded + " / " + weapon.magazine + " loaded"
+                  : (weapon.magazine ?? "—")}
+              </dd>
             </div>
             <div>
               <dt>Rate of fire</dt>
@@ -193,6 +200,7 @@ export function Gear({ file, initial }: { file: SavedSheet; initial: string | un
                         {line.name}
                         {line.location && (
                           <small>
+                            {line.worn === false ? "Carried · " : ""}
                             {line.location} {line.currentSp != null && `· ${line.currentSp} SP`}
                           </small>
                         )}

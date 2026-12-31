@@ -99,6 +99,10 @@ export type KitLine = {
   currentSp: number | null;
   count: number;
   cost: number | null;
+  /** Campaign quantities are individual rounds. A null magazine is untracked. */
+  loaded?: number | null;
+  worn?: boolean;
+  broken?: boolean;
 };
 
 function gearOnFile(data: FullCharacter, lines: CartLine[]): KitLine[] {

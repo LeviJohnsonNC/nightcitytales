@@ -153,6 +153,15 @@ function Leads({ view, neck }: { view: View; neck: boolean }) {
 export function ImplantOverlay({ marker, view }: { marker: Marker; view: View }) {
   const { at, yaw } = marker.site;
   const { x, y } = view.point(at);
+  if (marker.category === "injury") {
+    return (
+      <g transform={`translate(${x} ${y}) scale(${view.scale})`} stroke="#ffb540" fill="none">
+        <circle r="68" strokeWidth="4" strokeDasharray="1.5 4" />
+        <circle r="57" strokeWidth="2" strokeDasharray="72 17.54" fill="#ff780033" />
+        <path d="M-84 0h39M84 0H45M0 -84v39M0 84V45" strokeWidth="2" />
+      </g>
+    );
+  }
   const width = 0.28 + 0.72 * Math.abs(view.c * Math.cos(yaw) + view.s * Math.sin(yaw));
   const cartridge = marker.itemId === "sandevistan" || marker.itemId === "kerenzikov";
   const neck = marker.itemId === "neural_link";

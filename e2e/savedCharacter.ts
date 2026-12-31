@@ -29,6 +29,7 @@ const user = {
 };
 export function savedRows() {
   return {
+    campaigns: [] as Record<string, unknown>[],
     characters: [
       {
         id: "zero",
@@ -136,7 +137,7 @@ export async function savedCharacter(page: Page, rows = savedRows()) {
     localStorage.setItem("nct.music", "off");
   }, user);
   await page.route("**/*.supabase.co/**", (route) => {
-    const { pathname } = new URL(route.request().url());
+    const { pathname, searchParams } = new URL(route.request().url());
     if (pathname === "/auth/v1/user") return route.fulfill({ json: user });
     if (pathname.startsWith("/storage/v1/object/sign/")) {
       return route.fulfill({ json: { signedURL: "/local/" + pathname.split("/").at(-1) } });
@@ -149,10 +150,163 @@ export async function savedCharacter(page: Page, rows = savedRows()) {
     }
     const table = pathname.split("/").at(-1)!;
     if (route.request().method() === "GET" && Object.hasOwn(rows, table)) {
+      if (table === "campaign_events" && "campaign_events" in rows) {
+        const events = rows.campaign_events as { type: string; seq: number }[];
+        const types = searchParams.get("type")?.slice(4, -1).split(",");
+        const before = searchParams.get("seq")?.split(".")[1];
+        const newest = searchParams.get("order") === "seq.desc";
+        const page = events
+          .filter(
+            (row) => (!types || types.includes(row.type)) && (!before || row.seq < Number(before)),
+          )
+          .sort((a, b) => (newest ? b.seq - a.seq : a.seq - b.seq))
+          .slice(0, Number(searchParams.get("limit") ?? events.length));
+        return route.fulfill({ json: page });
+      }
       return route.fulfill({ json: rows[table as keyof typeof rows] });
     }
     requests.push(route.request().method() + " " + pathname);
     return route.fulfill({ status: 400, json: { message: "Offline" } });
   });
   return requests;
+}
+
+/** The same saved character after twenty jobs, with only her adventure's
+ * live rows damaged. All network calls stay intercepted by savedCharacter. */
+export function adventureRows() {
+  const saved = savedRows();
+  saved.character_role_ability[0]!.rank = 10;
+  saved.character_finance[0]!.improvement_points = 40;
+  saved.character_skills.find((s) => s.skill_id === "stealth")!.level = 8;
+  saved.character_skills.find((s) => s.skill_id === "perception")!.level = 7;
+  const campaign = {
+    id: "campaign-1",
+    character_id: "zero",
+    user_id: user.id,
+    day: 63,
+    minute: 1200,
+    phase: "life",
+    name: "Night City",
+    status: "active",
+    housing_id: "studio_apartment",
+    home_place_key: "j2",
+    location_key: "j2",
+    lifestyle_id: "kibble",
+    bills_paid_through_day: 60,
+  };
+  return {
+    ...saved,
+    campaigns: [campaign],
+    campaign_vitals: [
+      {
+        campaign_id: campaign.id,
+        eurobucks: 3840,
+        hp_current: 24,
+        hp_max: 40,
+        seriously_wounded_threshold: 20,
+        humanity_current: 36,
+        humanity_max: 60,
+        luck_current: 5,
+      },
+    ],
+    campaign_inventory: saved.character_gear.map((row) => ({
+      ...row,
+      campaign_id: campaign.id,
+      kind: "gear",
+      equipped: true,
+      condition: "ok",
+      current_sp: row.slot === "body" ? 7 : row.current_sp,
+      ammo_loaded: row.item_id === "very_heavy_pistol" ? 3 : null,
+      quantity:
+        row.item_id === "basic_ammo" ? 9 : row.item_id === "flashbang_ammo" ? 0 : row.quantity,
+    })),
+    campaign_cyberware: [
+      ...saved.character_cyberware,
+      chrome("cybereye", 7),
+      chrome("targeting_scope", 3, "cybereye-id"),
+    ].map((row, i) => ({
+      ...row,
+      campaign_id: campaign.id,
+      installed_day: i >= 4 ? 58 : 1,
+      source_character_cyberware_id: i >= 4 ? null : row.id,
+    })),
+    campaign_flags: [
+      { flag: "campaign_tally", value: { jobsFinished: 20, jobsTaken: 20, bodies: 1 } },
+      { flag: "lasting_injury", value: { day: 63, part: "arm" } },
+    ],
+    campaign_factions: [],
+    campaign_npcs: [],
+    mission_progress: [],
+    campaign_events: [
+      {
+        type: "ip_awarded",
+        id: "award",
+        seq: 103,
+        data: { day: 63, kind: "job", award: { ip: 40 } },
+      },
+      {
+        type: "role_rank_raised",
+        id: "rank",
+        seq: 102,
+        data: { ability_id: "interface", from_rank: 9, to_rank: 10, cost: 0 },
+      },
+      {
+        type: "skill_raised",
+        id: "raise",
+        seq: 101,
+        data: { skill_id: "stealth", from_level: 7, to_level: 8, cost: 160 },
+      },
+      {
+        type: "skill_raised",
+        id: "raise2",
+        seq: 100,
+        data: { skill_id: "perception", from_level: 6, to_level: 7, cost: 140 },
+      },
+      {
+        type: "moved_house",
+        id: "keys",
+        seq: 89,
+        data: {
+          day: 61,
+          from_place: null,
+          from_housing: "cargo_container",
+          from_lifestyle: "kibble",
+          to_place: "j2",
+          to_housing: "studio_apartment",
+          to_lifestyle: "kibble",
+          deposit: 0,
+          rent: 1500,
+          lifestyle_cost: 100,
+        },
+      },
+      ...Array.from({ length: 20 }, (_, i) => ({
+        type: "job_settled",
+        id: "job-" + i,
+        seq: 90 - 2 * i,
+        data:
+          i === 0
+            ? {
+                day: 63,
+                findings: ["seen", "loud", "witness"].map((observation) => ({
+                  observation,
+                  count: 1,
+                })),
+                payment: { agreed: 1500, paid: 1500 },
+                mechanical: {
+                  hp: { before: 40, after: 24, lost: 16 },
+                  armor: [{ before: 11, after: 7, ablated: 4, location: "body" }],
+                },
+                frame: {
+                  title: "The last ferry",
+                  peak: { kind: "close_call", headline: "One step from the water." },
+                },
+              }
+            : {
+                day: 63 - 3 * i,
+                findings: [{ observation: "clean", count: 1 }],
+                payment: { agreed: 1000, paid: 500 },
+              },
+      })),
+    ],
+  };
 }

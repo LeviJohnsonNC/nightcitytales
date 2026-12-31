@@ -1,15 +1,17 @@
+import { injuryName } from "@/features/campaign/injury";
 import { REPUTATION } from "@/engine";
 import { RosterPortrait } from "../RosterPortrait";
 import { LifeStory } from "./Lifepath";
-import type { KitLine, SavedSheet } from "./saved";
+import type { KitLine } from "./saved";
+import type { SheetFile } from "./living";
 import "./print.css";
 
-function specification({ item, location, currentSp, cost }: KitLine) {
+function specification({ item, location, currentSp, cost, loaded }: KitLine) {
   if (item && "damage" in item)
     return [
       item.skill,
       item.damage,
-      item.magazine != null && `Mag ${item.magazine}`,
+      item.magazine != null && `Mag ${loaded != null ? loaded + "/" : ""}${item.magazine}`,
       `ROF ${item.rof}`,
       `Hands ${item.handsRequired}`,
     ]
@@ -29,16 +31,21 @@ function specification({ item, location, currentSp, cost }: KitLine) {
 
 /** A complete, ink-friendly record for both browser print and the menu.
  * No interactive controls or offscreen canvases are needed to print it. */
-export function PrintSheet({ file }: { file: SavedSheet }) {
-  const { build, sheet, data, vitals: v, gear, home } = file;
+export function PrintSheet({ file }: { file: SheetFile }) {
+  const { build, sheet, vitals: v, gear, home } = file;
   const { name, handle, roleAbility } = build;
   const { plan } = sheet.finance;
   return (
     <div className="cs-print">
       <div className="cp-id">
-        <RosterPortrait entry={data.character} />
+        <RosterPortrait entry={file.data.character} />
         <div>
-          <small>Night City Tales / Character sheet</small>
+          <small>
+            Night City Tales /{" "}
+            {file.live
+              ? "Day " + file.live.campaign.day + " · " + file.live.tally.jobsFinished + " jobs"
+              : "Character sheet"}
+          </small>
           <h1>
             {name}
             {handle && handle !== name && ` “${handle}”`}
@@ -51,7 +58,7 @@ export function PrintSheet({ file }: { file: SavedSheet }) {
             Cash <b>{file.cash} eb</b>
           </p>
           <p>
-            Reputation <b>{REPUTATION.startingValue}</b>
+            Reputation <b>{file.live?.reputation.level ?? REPUTATION.startingValue}</b>
           </p>
           <p>
             Improvement points <b>{file.ip}</b>
@@ -77,6 +84,11 @@ export function PrintSheet({ file }: { file: SavedSheet }) {
             {v.humanity ?? "—"} / {v.humanityMax ?? "—"}
           </b>
         </span>
+        {file.live?.injury && (
+          <span>
+            Injury <b>{injuryName(file.live.injury)}</b>
+          </span>
+        )}
         <span>
           Humanity lost <b>{v.lost ?? "—"}</b>
         </span>
@@ -166,7 +178,7 @@ export function PrintSheet({ file }: { file: SavedSheet }) {
         {file.unmatched.map((name, i) => (
           <p key={i}>{name}</p>
         ))}
-        {!data.cyberware.length && <p>No cyberware installed.</p>}
+        {!file.implants.length && !file.unmatched.length && <p>No cyberware installed.</p>}
         <h2>Home</h2>
         <p>
           {[home.housing, home.place, home.location]

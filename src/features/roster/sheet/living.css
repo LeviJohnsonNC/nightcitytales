@@ -1,0 +1,313 @@
+/* One frame in the same place through every job. Keep the day and the
+ * physical keepsake in view together at laptop heights. */
+.cs-day {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55em;
+  min-height: 40px;
+  margin-bottom: 0.35em;
+  font: italic 800 max(18px, calc(1.75 * var(--u)))/1 var(--face);
+  text-shadow: 1px 2px 6px black;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+.cs-day::before {
+  content: "";
+  width: 0.64em;
+  height: 0.64em;
+  border-radius: 50%;
+  background-color: var(--ice);
+  box-shadow: 0 0 11px #04feff5c;
+}
+.cs-day svg {
+  width: 0.9em;
+}
+.cs-day:hover:is(button),
+.cs-retry {
+  color: var(--ice);
+}
+.cs-today {
+  display: inline-flex;
+  align-items: center;
+}
+.pc-fit.cs-now {
+  width: min(94vw, 36rem);
+}
+.cs-now .pc-stage {
+  height: min(67dvh, 40rem);
+}
+.cs-now .pc-camera {
+  flex-wrap: wrap;
+}
+.cs-in-play .cs-actions {
+  flex-direction: row-reverse;
+}
+.cs-in-play .cs-actions .cs-back {
+  display: flex;
+}
+.cs-identity[data-hurt="true"] .cs-photo::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 0% 32%, #ff4b003d, transparent 49%),
+    linear-gradient(123deg, transparent 43%, #21c2ff25 74%, transparent);
+  mix-blend-mode: screen;
+}
+.cs-wound b,
+.cs-damaged,
+.cs-inspection .cs-damaged {
+  color: #ffc160;
+}
+.cs-top-skills b {
+  display: inline-flex;
+  align-items: center;
+}
+.cs-top-skills b svg {
+  width: 0.74em;
+  stroke-width: 3;
+}
+.cs-equipped[data-damaged="true"] img {
+  filter: drop-shadow(0 0 0.55em #ff9c232f);
+}
+.cs-memory {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 37%) minmax(0, 1fr) auto;
+  align-items: center;
+  margin-inline: calc(-1 * var(--gap));
+  padding-right: var(--gap);
+  background: linear-gradient(105deg, #0e1420, #0b0c15 62%, #070812);
+  border-block: 1px solid #373443;
+  min-height: calc(6.8 * var(--u));
+  text-align: left;
+  gap: 1.3%;
+  line-height: 1.04;
+  transition: border-color 0.2s;
+}
+.cs-memory:hover {
+  border-color: var(--ice);
+}
+.cs-memory img {
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, black 78%, transparent);
+}
+.cs-memory span {
+  grid-column: 2;
+  display: block;
+  padding-block: 0.5em;
+}
+.cs-memory strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: clip;
+  font: italic 800 1.46em/1.06 var(--face);
+  overflow-wrap: anywhere;
+}
+.cs-memory small {
+  display: block;
+  margin-top: 0.3em;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.95em;
+  white-space: pre-wrap;
+  line-height: 1.18;
+}
+.cs-memory b {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  color: var(--ice);
+}
+.cs-memory b svg {
+  width: 1em;
+}
+.cs-history {
+  font: inherit;
+  color: var(--paper);
+  background: #090c12;
+  margin: auto;
+  width: min(39rem, 95vw);
+  max-height: 88dvh;
+  border: 1px solid #454b59;
+  padding: 0 var(--gap) var(--gap);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.cs-history::backdrop {
+  background: #020309d9;
+}
+.cs-history header,
+.cs-first {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+.cs-history header {
+  position: sticky;
+  top: 0;
+  padding-block: 0.6em;
+  background: #090c12;
+  z-index: 1;
+}
+.cs-history header h2 {
+  flex: 1;
+}
+.cs-history header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--rule);
+}
+.cs-history header button:hover {
+  color: var(--ice);
+}
+.cs-history h3 {
+  font-size: 1.28em;
+  font-weight: 700;
+}
+.cs-history p,
+.cs-history li li,
+.cs-history ul {
+  color: var(--muted);
+}
+.cs-history small,
+.cs-history .cs-bill {
+  color: var(--ice);
+}
+.cs-history small {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.cs-history ol > li,
+.cs-history details {
+  padding-block: 0.8em;
+  border-top: 1px solid #494e5a;
+}
+.cs-history summary {
+  font-size: 1.08em;
+  color: var(--ice);
+}
+.cs-history section {
+  font-size: 0.91em;
+  margin-block: 0.8em;
+}
+.cs-first {
+  padding-bottom: 1em;
+}
+.cs-first img {
+  width: 40%;
+}
+@media (min-width: 861px) {
+  .cs .cs-overview {
+    gap: calc(0.6 * var(--u));
+    padding-block: var(--u) max(1svh, env(safe-area-inset-bottom));
+  }
+  .cs-vitals .cs-conditions {
+    margin-top: var(--u);
+  }
+  .cs-overview .cs-home {
+    min-height: calc(12.1 * var(--u));
+  }
+  .cs-overview .cs-top-skills button {
+    min-height: max(36px, calc(2.65 * var(--u)));
+  }
+  .cs-overview .cs-equipped img {
+    height: calc(6.3 * var(--u));
+    transform: scale(1.2);
+  }
+  .cs-overview .cs-equipped[data-damaged="true"] img {
+    transform: scale(1.28);
+  }
+  .cs-home > div {
+    flex-shrink: 0;
+  }
+  .cs-home .cs-address {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 1150px) {
+  .cs-memory {
+    font-size: 16px;
+  }
+  .cs-actions {
+    gap: 0.45em;
+    flex-wrap: wrap;
+  }
+  .cs-actions > :is(button, a) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 860px) {
+  .cs-day {
+    margin: 0 0 0.22em;
+    font-size: 18px;
+    min-height: 34px;
+  }
+  .cs-memory {
+    min-height: 102px;
+  }
+  .cs-home .cs-address {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 600px) {
+  .cs-memory {
+    min-height: 114px;
+    grid-template-columns: minmax(0, 37%) minmax(0, 1fr);
+    gap: 0 2%;
+    padding-block: 0.2rem;
+  }
+  .cs-memory img {
+    grid-row: 1/3;
+    object-fit: contain;
+    background: #020405;
+  }
+  .cs-memory span {
+    align-self: end;
+    padding-bottom: 0;
+  }
+  .cs-memory strong {
+    font-size: 1.27em;
+  }
+  .cs-memory b {
+    grid-column: 2;
+    align-self: start;
+    padding-block: 0.45em;
+  }
+  .cs-memory small {
+    font-size: 15px;
+    white-space: normal;
+  }
+  .cs-first {
+    flex-direction: column;
+    align-items: start;
+    gap: 0.5em;
+  }
+  .cs-first img {
+    width: 100%;
+    height: 106px;
+    object-fit: cover;
+  }
+  .cs-now .pc-surface {
+    bottom: 5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-memory {
+    transition: none;
+  }
+}

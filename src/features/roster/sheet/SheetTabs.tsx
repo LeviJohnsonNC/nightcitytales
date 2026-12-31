@@ -2,7 +2,8 @@ import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { RapSheetMaker } from "@/features/rapsheet/RapSheetButton";
 import { sourceFromCharacter } from "@/features/rapsheet/rapSheetModel";
-import { pinnedSkills, PIN_LIMIT, type SavedSheet } from "./saved";
+import { pinnedSkills, PIN_LIMIT } from "./saved";
+import type { SheetFile } from "./living";
 import { Overview } from "./Overview";
 import { Skills } from "./Skills";
 import { Gear } from "./Gear";
@@ -23,7 +24,15 @@ function readPins(key: string) {
   return undefined;
 }
 
-export function SheetTabs({ file, userId }: { file: SavedSheet; userId: string }) {
+export function SheetTabs({
+  file,
+  userId,
+  inPlay = false,
+}: {
+  file: SheetFile;
+  userId: string;
+  inPlay?: boolean;
+}) {
   const [page, setPage] = useState<{ tab: Tab; target: string | undefined }>();
   const key = `nct.pins.${userId}.${file.data.character.id}`;
   const [keys, setKeys] = useState(() => readPins(key));
@@ -74,18 +83,18 @@ export function SheetTabs({ file, userId }: { file: SavedSheet; userId: string }
           skills={(id) => show("Skills", id)}
           gear={(id) => show("Gear", id)}
           lifepath={() => show("Lifepath")}
-          cyberware={() => show("Cyberware")}
+          cyberware={(id) => show("Cyberware", id)}
         />
       </Tabs.Content>
       <Tabs.Content value="Skills">
-        <Skills file={file} pins={pinned} toggle={toggle} initial={page?.target} />
+        <Skills inPlay={inPlay} file={file} pins={pinned} toggle={toggle} initial={page?.target} />
       </Tabs.Content>
       <Tabs.Content value="Gear">
         <Gear file={file} initial={page?.target} />
       </Tabs.Content>
       <Tabs.Content value="Cyberware">
         <Suspense fallback={<p role="status">Opening scanner…</p>}>
-          <Cyberware file={file} />
+          <Cyberware file={file} initial={page?.target} />
         </Suspense>
       </Tabs.Content>
       <Tabs.Content value="Lifepath">
@@ -95,7 +104,7 @@ export function SheetTabs({ file, userId }: { file: SavedSheet; userId: string }
         <div className="cs-rap">
           <h2 className="cs-section">Rap sheet</h2>
           <p>Made on this device. The image stays here unless you share it.</p>
-          <RapSheetMaker source={sourceFromCharacter(file.data)} inline />
+          <RapSheetMaker source={file.live?.source ?? sourceFromCharacter(file.data)} inline />
         </div>
       </Tabs.Content>
     </Tabs.Root>

@@ -3,15 +3,18 @@ import { Pin, Search, TrendingUp } from "lucide-react";
 import { getSkill, type SheetSkillLine } from "@/engine";
 import { SkillInfo } from "@/features/chargen/SheetInfo";
 import { SpendIpCard } from "../SpendIpCard";
-import { PIN_LIMIT, type SavedSheet } from "./saved";
+import { PIN_LIMIT } from "./saved";
+import type { SheetFile } from "./living";
 
 export function Skills({
+  inPlay,
   file,
   pins,
   toggle,
   initial,
 }: {
-  file: SavedSheet;
+  inPlay: boolean;
+  file: SheetFile;
   pins: SheetSkillLine[];
   toggle: (key: string) => void;
   initial: string | undefined;
@@ -38,7 +41,7 @@ export function Skills({
     <div className="cs-skills cs-pane">
       <div className="cs-toolbar">
         <h2 className="cs-section">Skills</h2>
-        {file.ip > 0 || spend ? (
+        {(!inPlay && file.ip > 0) || spend ? (
           <button
             type="button"
             className="cs-cta"
@@ -51,7 +54,13 @@ export function Skills({
           <span>{file.ip} IP</span>
         )}
       </div>
-      {spend && <SpendIpCard character={file.data} improvementPoints={file.ip} />}
+      {spend && (
+        <SpendIpCard
+          character={file.data}
+          improvementPoints={file.ip}
+          {...(file.live && { campaignId: file.live.campaign.id, stats: file.sheet.stats })}
+        />
+      )}
       <div className="cs-search">
         <label>
           <Search aria-hidden />

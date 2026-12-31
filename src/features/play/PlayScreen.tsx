@@ -597,12 +597,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
             actions={
               <>
                 <MapButton bundle={bundle} />
-                <SheetDrawer
-                  character={bundle.character}
-                  cashOnHand={bundle.vitals.eurobucks}
-                  inventory={bundle.inventory}
-                  cyberware={bundle.cyberware}
-                />
+                <SheetDrawer bundle={bundle} />
               </>
             }
           />

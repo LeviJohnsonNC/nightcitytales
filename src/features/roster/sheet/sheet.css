@@ -4,6 +4,7 @@
 @import "@fontsource/barlow-condensed/latin-700.css";
 @import "@fontsource/barlow-condensed/latin-800-italic.css";
 @import "./pages.css";
+@import "./living.css";
 
 @media screen {
   .cs-print {
