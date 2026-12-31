@@ -1,4 +1,4 @@
-/** The player's own character, at home: wearing their gear, with hands free. */
+/** The same resident can wear Home, Street or their equipped gear without changing inventory. */
 import { CHARACTERS } from "@/engine/skirmish";
 import { type Implant } from "../likeness/chrome";
 import { homeLooks } from "../likeness/style";

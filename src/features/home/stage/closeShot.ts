@@ -3,11 +3,11 @@
  * a second person, a pet or the screen they are watching. */
 import { flatten, type Camera, type Screen, type V3, type View } from "./view";
 
-type Subject = { at: { x: number; y: number }; head: number; feet: number };
+type Subject = { at: { x: number; y: number }; head: number; feet: number; reclining?: boolean };
 export function closeShot(
   view: View,
   room: Screen,
-  { at, head, feet }: Subject,
+  { at, head, feet, reclining }: Subject,
   face: number,
   other?: V3,
   words = 0,
@@ -20,7 +20,7 @@ export function closeShot(
   // 'room' already excludes the HUD. Reserve space above the hair and
   // under a walking foot, even with the shortest available phone crop.
   // Use the standing height, independent of the current gait or gesture.
-  let x = low.x + 0.28 * gaze;
+  let x = low.x + (reclining ? 0 : 0.28 * gaze);
   let y = (high.y + low.y) / 2 + 0.03;
   let wide = 3.12;
   let actors = high.y - low.y;

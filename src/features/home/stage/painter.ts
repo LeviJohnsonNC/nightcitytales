@@ -250,6 +250,7 @@ export class Painter {
   private lampCasters = "";
   private home: HomeRoom;
   private hidden: ReadonlySet<number> = new Set();
+  private occupied: number | undefined;
   private hour: Hour = "night";
   private sweep = -100;
   private front: Shot | null = null;
@@ -377,14 +378,16 @@ export class Painter {
     return made;
   }
 
-  setHome(home: HomeRoom, hidden: ReadonlySet<number> = new Set()) {
+  setHome(home: HomeRoom, hidden: ReadonlySet<number> = new Set(), occupied?: number) {
     const same =
       home === this.home &&
+      occupied === this.occupied &&
       hidden.size === this.hidden.size &&
       [...hidden].every((i) => this.hidden.has(i));
     if (same) return;
     this.home = home;
     this.hidden = hidden;
+    this.occupied = occupied;
     this.furnish();
   }
   setHour(hour: Hour) {
@@ -418,7 +421,7 @@ export class Painter {
     this.whose = [0];
     for (const it of home.items) {
       if (this.hidden.has(it.id) || this.gone(it)) continue;
-      const { mesh } = this.model(it);
+      const { mesh } = this.model(it.id === this.occupied ? { ...it, occupied: true } : it);
       this.whose.push(it.id);
       things.push({
         mesh,

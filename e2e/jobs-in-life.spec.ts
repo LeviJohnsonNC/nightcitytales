@@ -468,6 +468,41 @@ test("Opera names the client, lets me withdraw a question and keeps the quote", 
   await clean();
 });
 
+test("a Job draft and its limits follow me home and back before I travel", async ({ page }) => {
+  const clean = await open(page, "quick");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  const reply = page.locator("#life-intent");
+  await expect(reply).toBeEditable();
+  const before = await ledger(page);
+  const room = page.getByAltText(/Your apartment with|Example floor plan/);
+  await expect(room).toBeVisible();
+  await reply.fill("I take a shift here.");
+  await expect(page.locator("#life-limit")).toContainText("Paid local work");
+  await page.getByRole("button", { name: "Your place", exact: true }).click();
+  const foot = page.locator(".hm-foot");
+  const apartment = foot.locator("textarea");
+  await expect(apartment).toHaveValue("I take a shift here.", { timeout: 65000 });
+  await expect(foot).toContainText("Paid local work");
+  const say = foot.getByRole("button", { name: "Say", exact: true });
+  await expect(say).toBeDisabled();
+  await apartment.press("Enter");
+  await expect(apartment).toHaveValue("I take a shift here.");
+  const words = "I ask when the guard changes shift.";
+  await apartment.fill(words);
+  await expect(say).toBeEnabled();
+  await apartment.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await page.getByRole("button", { name: "Scene", exact: true }).click();
+  await expect(reply).toHaveValue(words);
+  await expect(room).toBeVisible();
+  expect(await ledger(page)).toEqual(before);
+  await reply.clear();
+  await page.locator(".job-strip > .job-go").click();
+  await expect(page.locator(".life-hero")).toContainText("Danger Gal Offices");
+  await expect(room).toHaveCount(0);
+  expect(await ledger(page)).toMatchObject({ started: 1, travel: 1 });
+  await clean();
+});
+
 test("a job suggestion is a draft and unavailable work takes no turn", async ({ page }) => {
   const clean = await open(page, "quick");
   await page.getByRole("button", { name: "Take the job" }).click();

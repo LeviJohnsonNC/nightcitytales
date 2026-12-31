@@ -31,7 +31,6 @@ import { dwellerOf, visibleHurt } from "@/features/home/dweller";
 import { dressed } from "@/features/home/friends";
 import { shortName } from "@/features/home/guestWords";
 import { HomeKeeper } from "@/features/home/homeKeeper";
-import { keepPicture } from "@/features/home/homePicture";
 import { HomeView } from "@/features/home/HomeView";
 import { CityProjector } from "@/features/home/CityProjector";
 import type { TripRequest } from "@/engine/mapTravel";
@@ -42,12 +41,14 @@ import { nextFor } from "./lifeApplyOps";
 import { TalkAcross, type Talk } from "./TalkAcross";
 import type { useLife } from "./useLife";
 import { WorkshopSheet } from "./WorkshopSheet";
+import type { HomeScene } from "./homeScene";
 
 type Life = ReturnType<typeof useLife>;
 
 export function AtHome({
   life,
   home: found,
+  scene,
   talk,
   onMap,
   planning,
@@ -55,6 +56,7 @@ export function AtHome({
 }: {
   life: Life;
   home: LivedIn;
+  scene: HomeScene | undefined;
   planning: boolean;
   onMap: (
     button: HTMLButtonElement,
@@ -101,20 +103,41 @@ export function AtHome({
   useEffect(() => void (now.current = life));
 
   // Nobody is being spoken to once they have gone home.
-  const visitor = to && bundle.guests.kept.here.some((g) => g.key === to.key) ? to : null;
+  const visitor =
+    to &&
+    (bundle.guests.here.some((g) => g.key === to.key) ||
+      scene?.people.some((p) => p.key === to.key))
+      ? to
+      : null;
 
   const { npcs, homeVisit } = bundle;
+  const friends = useMemo(
+    () => dressed(friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n))))),
+    [npcs, clock.day],
+  );
   const visiting = useMemo(
     () => ({
-      friends: dressed(
-        friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n)))),
-      ),
+      friends,
+      scene: scene && {
+        seq: scene.seq,
+        people: dressed(scene.people).map((friend, i) => ({
+          friend,
+          by: scene.people[i]!.by,
+          speaking: scene.people[i]!.speaking,
+        })),
+      },
       when: { day: clock.day, minute: clock.minute, visit: homeVisit, seed: id },
       // Nobody drops in on somebody in the middle of something.
-      open: bundle.phase === "life" && !bundle.job && !bundle.story && !life.held,
+      open:
+        bundle.phase === "life" &&
+        !bundle.job &&
+        !bundle.story &&
+        !life.held &&
+        !scene?.people.length,
     }),
     [
-      npcs,
+      friends,
+      scene,
       homeVisit,
       clock.day,
       clock.minute,
@@ -232,7 +255,6 @@ export function AtHome({
     return () => {
       off();
       document.removeEventListener("visibilitychange", hidden);
-      keepPicture(id, found.at, stage.picture());
       void keeper.current?.done();
       void kept.flush();
       void round.flush();

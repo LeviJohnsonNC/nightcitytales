@@ -13,6 +13,9 @@ import { LifeMast } from "./LifeStatus";
 import { jobReceiptTurn, lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
+import { homeScene } from "./homeScene";
+import { besideNow } from "./gm/tonight";
+import { keyOf } from "@/features/campaign/people";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { askTagFrom, negotiationStakes } from "./hookOffer";
 import { AgentCallStrip } from "./AgentCallStrip";
@@ -143,7 +146,7 @@ import { FavoursSheet } from "./FavoursSheet";
 import { HomeSheet } from "./HomeSheet";
 import type { Talk } from "./TalkAcross";
 import { homeOf } from "@/features/campaign/home";
-import { pictureOf } from "@/features/home/homePicture";
+import { useHomePicture } from "@/features/home/homePicture";
 import { ClimbIntro } from "./ClimbIntro";
 import { climbLogLine } from "@/features/campaign/climbNews";
 import { ClimbStrip } from "@/features/climb/ClimbScene";
@@ -676,6 +679,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // Theirs only while they are standing in it, and not with somebody swinging at them.
   const myRoom = bundle?.homeRoom && homeOf(bundle).here ? bundle.homeRoom : null;
   const inside = homeOpen && !!myRoom && !life.fight;
+  const homePicture = useHomePicture(myRoom && !inside && !life.fight ? bundle : null);
   const atlas = useCityMap({
     compact: true,
     bundle,
@@ -715,7 +719,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const [submitted, setSubmitted] = useState("");
   const sending = useRef(false);
   const send = async (input: string, card?: LifeActionCard) => {
-    if (sending.current || life.busy || !input.trim()) return;
+    if (sending.current || life.busy || !input.trim()) return false;
     sending.current = true;
     setSubmitted(card?.label ?? input);
     try {
@@ -733,6 +737,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
         setDraft("");
         setPicked(undefined);
       }
+      return result !== false;
     } finally {
       sending.current = false;
       setSubmitted("");
@@ -1017,6 +1022,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   };
 
   const locationKey = bundle.campaign.location_key ?? DEFAULT_START;
+  const residents = [bundle.character.character.name, bundle.character.character.handle ?? ""];
   // Who is in the scene, as faces: the people this passage names (when the
   // engine has them here) and the walk-ons it tagged. A place's usual roles
   // that the passage never brings in are not shown.
@@ -1025,11 +1031,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const localPerson = castHere(bundle);
   const site = onTheJob(bundle);
   const storyNames = life.story?.people.map((p) => p.name);
+  const beside = myRoom ? besideNow(bundle.events, locationKey, bundle.clock.day) : [];
   const faces = sceneFaces({
     text: life.narration?.text ?? "",
     walkOns: life.narration?.walkOns.filter((person) => person.name !== speaker || !speaker) ?? [],
     present: [
       ...bundle.guests.here,
+      ...bundle.npcs.filter((npc) => beside.includes(keyOf(npc)) && npc.status !== "dead"),
       ...(localPerson && !bundle.guests.here.length ? [localPerson] : []),
     ]
       .map((p) => p.name)
@@ -1312,8 +1320,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     contacts: bundle.npcs,
     dead: bundle.dead,
     localPerson,
-    atHome: !!atHome,
-    homePicture: myRoom ? pictureOf(bundle.campaign.id, myRoom.at) : null,
+    atHome: !!myRoom || !!atHome,
+    residents,
+    homePicture,
     mission: bundle.job?.mission ?? bundle.story?.mission,
     player: artExchange.player?.summary ? playerWords(artExchange.player.summary) : null,
     blocked: !!life.hook || !!call || !!life.narration?.before || !!life.fight,
@@ -1449,6 +1458,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   /** The story's text box, for a screen that has taken the scene's place. */
   const talkFrom = (onScene: () => void): Talk => ({
     onSay: async (text) => (await life.act(text)) !== false,
+    ...(life.job || life.story ? { limit: jobIncomeLimit } : {}),
+    ...(life.actionError && { error: life.actionError.message }),
     busy: life.busy,
     last: life.narration?.text ?? null,
     waitingOnRoll: !!life.pendingCheck,
@@ -1493,7 +1504,25 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
               planning={atlas.open}
               key={myRoom.at}
               home={myRoom}
-              talk={talkFrom(() => setHomeOpen(false))}
+              scene={homeScene(
+                bundle,
+                locationKey,
+                residents,
+                life.narration?.event,
+                faces,
+                speaker,
+              )}
+              talk={{
+                ...talkFrom(() => setHomeOpen(false)),
+                draft: { value: draft, change: setDraft },
+                // The room and scene share the same draft, including the
+                // cost of an unchanged suggestion. Addressing someone in
+                // the room explicitly makes it a different action.
+                ...(working && {
+                  onSay: (text: string) =>
+                    send(text, text === draft.trim() ? pickedForThisTurn : undefined),
+                }),
+              }}
               viewSwitch={homeSwitch}
             />
           </Suspense>

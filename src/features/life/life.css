@@ -1722,6 +1722,42 @@
 .life-spread > .life-hero > img {
   animation: life-scene-reveal 220ms ease-out;
 }
+/* The cutaway needs both corners in view. Extend the district behind
+   it to fill the extra sky on tall screens and the sides on phones. */
+.life-apartment-fill {
+  position: absolute;
+  inset: -2rem;
+  z-index: -3;
+  filter: blur(24px) brightness(0.7);
+}
+.life-apartment-fill > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.life-spread > .life-hero > img.life-apartment {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100% - 6rem);
+  bottom: 6rem;
+  margin: auto;
+  object-fit: contain;
+  mask-image:
+    linear-gradient(transparent, black 6%, black 91%, transparent),
+    linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+  mask-composite: intersect;
+}
+@media (max-width: 63.99rem) {
+  .life-spread > .life-hero:has(.life-apartment)::after {
+    background: linear-gradient(35deg, #0d1015f5 5%, #0d101599 32%, transparent 62%);
+  }
+  .life-spread > .life-hero > img.life-apartment {
+    inset: 0 0 0 auto;
+    max-width: 64%;
+    max-height: 100%;
+  }
+}
 @keyframes life-scene-reveal {
   from {
     opacity: 0.55;

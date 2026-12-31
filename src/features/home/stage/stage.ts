@@ -1,7 +1,6 @@
 /** The home on the page: what the camera is looking at, what the hand is doing, and who is in
  * it. It asks the engine what may be done and draws what comes back; React only reads it. */
 import {
-  AS_WORN,
   type Wardrobe,
   buy,
   doingOf,
@@ -304,12 +303,14 @@ export class HomeStage {
       };
       const plan = planOf(this.home.plan);
       const door = { x: plan.door.at + plan.door.wide / 2, y: 0.45 };
-      await this.person.become(this.dressed(), door);
+      const resume = this.guests.resumeAt(this.home);
+      await this.person.become(this.dressed(), resume ?? door);
       if (this.closed) return;
       // Look back towards the doorway after coming in. Set this once for
       // the entrance so turning the room still reveals the back of the coat.
       const facing = Math.atan2(this.view.to[1], this.view.to[0]) + 0.33;
-      this.person.goTo(this.home, { x: plan.width * 0.56, y: plan.depth * 0.46 }, facing);
+      if (!resume)
+        this.person.goTo(this.home, { x: plan.width * 0.56, y: plan.depth * 0.46 }, facing);
       this.resize();
       // From a little way off, and then in.
       this.aim(0);
@@ -328,7 +329,7 @@ export class HomeStage {
         if (this.home.items.find((i) => i.id === this.preview)?.good === "dock")
           this.company.displayDock();
       } else {
-        this.say(LINES.arrive[plan.shell]);
+        if (!resume) this.say(LINES.arrive[plan.shell]);
         this.company.cameIn();
         this.guests.open();
       }
@@ -347,6 +348,7 @@ export class HomeStage {
     cancelAnimationFrame(this.frames);
     document.removeEventListener("visibilitychange", this.resetClock);
     this.company.close();
+    this.guests.close();
     this.person?.dispose();
     this.painter?.dispose();
   }
@@ -711,7 +713,7 @@ export class HomeStage {
     };
   }
   private dressed(): Dweller {
-    return { ...this.who, look: inMirror(this.who, this.home.wardrobe ?? AS_WORN) };
+    return { ...this.who, look: inMirror(this.who, this.home.wardrobe) };
   }
   /** A change of clothes travels with the room without entering the furniture undo stack. */
   async wear(wardrobe: Wardrobe) {
@@ -936,29 +938,6 @@ export class HomeStage {
       Math.min(wide / across, tall / high),
       Math.min(wide / (across * 0.62), (tall / high) * 0.8),
     );
-  }
-  /** The whole room as it is now, as a picture to keep. */
-  picture(): string | null {
-    const { painter, person } = this;
-    if (!painter || !person || !this.seen.ready || this.seen.failed) return null;
-    const { width: W, depth: D } = planOf(this.home.plan);
-    const [w, h] = [900, 1000];
-    painter.resize(w, h, 1);
-    const at = flatten(this.view, [W / 2, D / 2, 0.82]);
-    const zoom = w / ((W + D) * Math.SQRT1_2 + 0.4);
-    const now = performance.now();
-    painter.setHome(
-      this.asLit(this.home),
-      new Set([...person.hides(this.home), ...this.guests.hides(this.home)]),
-    );
-    painter.frame(now, { x: at.x, y: at.y, zoom }, (live) => {
-      person.draw(live, this.home, now);
-      this.guests.draw(live, now);
-      this.company.draw(live);
-    });
-    const picture = this.canvas.toDataURL("image/jpeg", 0.82);
-    this.resize();
-    return picture;
   }
   // Grab the next complete back buffer before WebGL discards it. No
   // second stage, permanent readback or change to the Life thumbnail.
@@ -1617,7 +1596,8 @@ export class HomeStage {
       if (this.landing && this.landing.t < 0.2)
         for (const it of withTops(this.home, this.landing.id)) hidden.add(it.id);
     }
-    painter.setHome(before ? shown : this.asLit(shown), before ? undefined : hidden);
+    const sleeper = !before && person.using?.use === "sleep" ? person.using.item : undefined;
+    painter.setHome(before ? shown : this.asLit(shown), before ? undefined : hidden, sleeper);
     const over = before || tool.kind !== "hand" || this.over < BOXES ? 0 : this.over;
     const clean = this.seen.clear || !!this.print || !!this.city;
     const { at } = person.tall;
@@ -1713,16 +1693,18 @@ export class HomeStage {
       }
       return;
     }
-    if (person.doing || person.walking || this.still) return void (this.bored = 0);
+    if (person.doing || person.walking || this.still || this.guests.inConversation)
+      return void (this.bored = 0);
     this.bored += dt;
     if (this.bored < 11) return;
     this.bored = 0;
-    const list = this.home.items.filter(
-      (it) =>
-        it.id !== this.lastUse && this.usesOf(it.id).some((u) => u !== "sleep" && u !== "shower"),
-    );
+    const list = this.home.items.flatMap(({ id }) => {
+      if (id === this.lastUse) return [];
+      const use = this.usesOf(id).find((u) => u !== "sleep" && u !== "shower" && u !== "soak");
+      return use ? [{ id, use }] : [];
+    });
     const it = list[Math.floor(Math.random() * list.length)];
-    if (it) return void this.use(it.id, this.usesOf(it.id)[0]!, true);
+    if (it) return void this.use(it.id, it.use, true);
     const { width, depth } = planOf(this.home.plan);
     person.goTo(this.home, {
       x: 0.6 + Math.random() * (width - 1.2),
@@ -2078,8 +2060,7 @@ export class HomeStage {
       (!this.seen.bubble && !this.seen.guests.some((g) => g.said))
     )
       return;
-    const { at, head } = this.person.tall;
-    const player = onScreen(this.view, this.camera, this.size, [at.x, at.y, head + 0.22]);
+    const player = onScreen(this.view, this.camera, this.size, this.person.aboveHead);
     const heads = [player];
     const guest = this.guests.talkingWith;
     if (guest)

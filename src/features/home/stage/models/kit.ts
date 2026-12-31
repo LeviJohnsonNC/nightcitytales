@@ -11,6 +11,8 @@ export type Kit = {
   second: Hex;
   glow: Hex;
   on: boolean;
+  /** Where the sleeper lies, in bed coordinates. */
+  sleeper?: Good["lie"];
   /** A picture on the sheet, so many pixels across and high. */
   picture: (name: string, color: Hex, w: number, h: number, words?: string, kind?: number) => Rect;
   /** What is written on it, and which of its shapes it is. */

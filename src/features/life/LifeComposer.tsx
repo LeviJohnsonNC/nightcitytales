@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Textarea } from "@/components/ui/textarea";
+import { useReplyKeys } from "./useReplyKeys";
 
 type Props = {
   draft: string;
@@ -27,7 +28,7 @@ export function LifeComposer({
   job = false,
   unavailable,
 }: Props) {
-  const composing = useRef(false);
+  const keys = useReplyKeys((field) => field.form?.requestSubmit());
   const input = useRef<HTMLTextAreaElement>(null);
   // The first reply grows in the page. Follow it only while typing, when
   // a line wraps or the keyboard changes how much of the page is visible.
@@ -96,24 +97,7 @@ export function LifeComposer({
           value={draft}
           readOnly={busy}
           onChange={(e) => onDraft(e.target.value)}
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={() => {
-            composing.current = false;
-          }}
-          onKeyDown={(e) => {
-            if (
-              e.key !== "Enter" ||
-              e.shiftKey ||
-              composing.current ||
-              e.nativeEvent.isComposing ||
-              e.nativeEvent.keyCode === 229
-            )
-              return;
-            e.preventDefault();
-            if (!e.repeat) e.currentTarget.form?.requestSubmit();
-          }}
+          {...keys}
         />
         <div className="life-entry-actions">
           <button

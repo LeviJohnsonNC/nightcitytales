@@ -123,6 +123,9 @@ is not a gun. In order, each on the owner's word:
    a first home to pick.~~ ~~Furniture shops.~~
    ~~Trophies, a piece for each Role and a gun rack.~~ Merged, not yet played.
    The **Scene / Your place** switch opens the room from the story and takes the player back.
+   [Apartment continuity](docs/home.md#in-the-game) adds the furnished Life view, people from the
+   current scene, shared replies, a Home outfit by default and revised sleep and washing animations.
+   Awaiting player review.
 3. A home that lives. ~~Some Humanity back, and one preparation before a job.~~ Merged, not yet played.
    The [same preparation](docs/home.md#reasons-to-go-home) now works from the furniture and Get ready.
    ~~A stray cat and a robot dog.~~ Merged, not yet played. ~~Visitors.~~ Built, not yet played.

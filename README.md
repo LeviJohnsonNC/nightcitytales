@@ -79,7 +79,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - [Character appearance](docs/character-likeness.md) carries a player's face, hair, complexion and
   build into the apartment and the moving combat board. Create a look during character creation
   or edit it from an existing character's sheet without starting another adventure.
-  [Worn armor and carried gear](docs/player-equipment.md) follow that character into both scenes.
+  Your character wears **Home** clothes in the apartment by default. Choose **Gear** in the
+  wardrobe to see [worn armor and carried gear](docs/player-equipment.md) at home.
   [Installed cyberware](docs/player-cyberware.md) follows the same figure. Use the shield button
   at home to check armor condition and preview concealed weapons. Set the first arm, leg,
   eye or ear under Appearance → Details. Open the [wardrobe](docs/player-style.md) with
@@ -93,7 +94,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   save a picture of the room on your device. Try the lighting and camera in `/test-home`.
 - A [home to walk about in, furnish and paint](docs/home.md) the player's own way, with money they earned: seven
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
-  character. The best furniture is out in the city, in six shops that never have the same things two weeks running, and
+  character. Life shows the furnished room. Switch to **Your place** to continue a conversation
+  there with your reply still in the box. The best furniture is out in the city, in six shops that never have the same things two weeks running, and
   what nobody sells turns up in a box by the door when something worth remembering happens. Nights there give back some of the Humanity chrome took, and one thing done there before a job helps once on it. A stray cat turns up at the door, and there is a robot dog for sale. People who like them come over, sit down and have opinions about the place. `/test-home` is the same thing with play money and no account.
 - [Go shopping](docs/shopping-pilot/REVIEW.md) from Life. Follow a tip across town, ask The Swap
   what helps a pinned friend, try a rifle against your current gun at Toggle’s Temple or see a lamp

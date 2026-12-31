@@ -16,6 +16,7 @@ import {
 } from "@/engine/homeRoom";
 import { BUILT } from "@/features/play/people/figureParts";
 import { grasp, fretting, strap } from "./grasp";
+import { bather, spray } from "./bathing";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
 import { castBearing } from "@/features/skirmish/figures/castBearing";
 import { Body, SQUARE, turnBy, wrap } from "@/features/skirmish/figures/body";
@@ -24,12 +25,25 @@ import { Studio, type Dressed, type Rgb, type Sitter } from "@/features/skirmish
 import { figureOf, type Part } from "@/features/skirmish/skirmishCast";
 import { settling, ACTS, IDLE, PROJECT, type Heard, type Puff } from "./acts";
 import { Builder, type Mesh } from "./build";
-import { chrome, cloth, curve, enamel, lit, matt, shaded, steel } from "./models/kit";
+import { chrome, curve, enamel, lit, matt, steel } from "./models/kit";
 import { guitarShape, sling } from "./models/having";
 import type { Live } from "./painter";
 import { unit, type V3 } from "./view";
 
 const PACE = 1.5;
+// Omit everything tucked under the quilt. Even with heavy boots or a
+// different build the soles and knees can't break through it.
+const ABOVE_QUILT = [
+  "chest",
+  "head",
+  "armR",
+  "foreR",
+  "handR",
+  "armL",
+  "foreL",
+  "handL",
+  "grip",
+] as const;
 /** How fast they get going, and pull up, in metres a second every second. */
 const PICK_UP = 5;
 type Phase = "walk" | "in" | "back" | "do" | "out";
@@ -200,24 +214,11 @@ const PROPS: Record<string, () => Mesh> = {
     guitarShape(b, "#c8452f");
     return b.done();
   },
-  blanket: () => {
-    const b = new Builder();
-    b.cushion(0, 0.27, 0.0, 0.88, 1.42, 0.37, cloth("#5b6456"), 3);
-    b.cushion(0, -0.4, 0.12, 0.84, 0.2, 0.17, cloth(shaded("#5b6456", 1.4)), 3);
-    return b.done();
-  },
   zed: () => {
     const b = new Builder();
-    b.tube(
-      [
-        [-0.05, 0, 0.06],
-        [0.05, 0, 0.06],
-        [-0.05, 0, -0.06],
-        [0.05, 0, -0.06],
-      ],
-      0.011,
-      lit({ glow: "#9fd8ff", on: true }, 2.2),
-    );
+    const glow = lit({ glow: "#9fd8ff", on: true }, 1.6);
+    for (const z of [-0.06, 0.04]) b.box(0, 0, z, 0.106, 0.012, 0.02, glow);
+    b.at(0, 0, 0, () => b.box(0, 0, -0.066, 0.021, 0.012, 0.132, glow), { roll: 40 });
     return b.done();
   },
   ...Object.fromEntries(
@@ -336,6 +337,15 @@ export class Person {
   get facing() {
     return this.body?.face ?? 0;
   }
+  /** A conversation that's already happening when the room comes into
+   * view. Plant both feet in the right direction before the first paint. */
+  faceNow(toward: Spot) {
+    const body = this.body;
+    if (!body || this.busy || this.walking) return;
+    this.arrival = null;
+    body.heading = body.face = Math.atan2(toward.y - body.at.y, toward.x - body.at.x);
+    body.settle();
+  }
   get at(): Spot {
     return this.busy && this.busy.phase !== "walk"
       ? this.busy.doing.stand
@@ -361,11 +371,24 @@ export class Person {
     return this.way.length ? [this.at, this.way.at(-1)!] : [this.at];
   }
   /** Which way they are, on the page and off the floor. */
-  get tall(): { at: Spot; feet: number; head: number } {
+  get tall() {
     const at = this.body?.at ?? { x: 0, y: 0 };
-    const use = this.using?.use;
+    const doing = this.using;
+    const use = doing?.use;
+    if (doing && (use === "sleep" || use === "soak")) {
+      const feet = doing.at.z;
+      return { at, feet, head: feet + (use === "sleep" ? 0.46 : 0.94), reclining: true };
+    }
     const low = use === "sit" || use === "watch" || use === "keys" || use === "ride";
     return { at, feet: low ? 0.3 : 0.05, head: low ? 1.35 : 1.75 * (this.body?.size ?? 1) };
+  }
+  get aboveHead(): V3 {
+    const { at, head, reclining } = this.tall;
+    if (reclining && this.body) {
+      const p = this.body.spot("head");
+      return [p.x, p.y, p.z + 0.4];
+    }
+    return [at.x, at.y, head + 0.22];
   }
   /** Moved over a bit, for somebody else. */
   nudge(by: Spot, open: (p: Spot) => boolean) {
@@ -378,7 +401,7 @@ export class Person {
   hides(home: HomeRoom): number[] {
     const { busy } = this;
     const out: number[] = [];
-    if (busy && busy.phase !== "walk" && busy.doing.use === "play") out.push(busy.doing.item);
+    if (busy && busy.doing.use === "play" && graspWeight(busy) > 0.5) out.push(busy.doing.item);
     if (this.bag !== null && home.items.some((it) => it.id === this.bag)) out.push(this.bag);
     return out;
   }
@@ -455,6 +478,9 @@ export class Person {
       // the usual exit here would snap the person all the way onto the seat.
       busy.phase = "back";
     } else if (busy.phase === "do") {
+      // A sleep symbol belongs to the sleeper. Don't leave one hovering
+      // over an empty bed or carry it into the next action.
+      if (busy.doing.use === "sleep") this.bits = this.bits.filter((b) => b.what !== "zed");
       if (this.body?.as) busy.fromPose = this.body.as;
       busy.release = busy.t;
       busy.phase = "out";
@@ -567,7 +593,9 @@ export class Person {
     // Seats are placed in room metres. The skeleton is scaled when drawn.
     const z = doing.at.z / body.size;
     const seat =
-      doing.use === "sit" ? home.items.find((it) => it.id === doing.item)?.good : undefined;
+      doing.use === "sit" || doing.use === "sleep"
+        ? home.items.find((it) => it.id === doing.item)?.good
+        : undefined;
     busy.t = busy.phase === "back" ? Math.max(0, busy.t - dt) : busy.t + dt;
     this.speed = body.pace = 0;
     const slow = doing.use === "sleep" ? 0.85 : 0.5;
@@ -668,10 +696,9 @@ export class Person {
     const body = this.body!;
     const r = (n: number) => (Math.random() - 0.5) * n;
     const p = turnBy(body.heading)([at[0] + r(0.05), at[1] + r(0.05), at[2] + z]);
-    const wide = what === "water" ? 0.34 : 0;
     const bit: Bit = {
       what,
-      at: [body.at.x + p[0] + r(wide), body.at.y + p[1] + r(wide), p[2]],
+      at: [body.at.x + p[0], body.at.y + p[1], p[2]],
       speed: [0, 0, 0],
       t: 0,
       life: 1,
@@ -679,7 +706,6 @@ export class Person {
     };
     if (what === "steam")
       Object.assign(bit, { speed: [r(0.1), r(0.1), 0.42], life: 1.7, size: 0.09 });
-    else if (what === "water") Object.assign(bit, { speed: [0, 0, -3.4], life: 0.6, size: 0.012 });
     else if (what === "drops")
       Object.assign(bit, { speed: [r(0.2), r(0.2), -0.4], life: 0.34, size: 0.012 });
     else if (what === "sweat")
@@ -691,8 +717,6 @@ export class Person {
         size: 0.8 + Math.random() * 0.5,
       });
     this.bits.push(bit);
-    if (what === "water" && Math.random() < 0.18)
-      this.puff("steam", [0, 0, 0.3 + Math.random() * 1.2], 0);
   }
   private air(dt: number) {
     for (const b of this.bits) {
@@ -767,12 +791,31 @@ export class Person {
   }
 
   draw(live: Live, home: HomeRoom, now: number, projecting = false) {
-    this.drawBag(live, home);
     const body = projecting ? this.atProjector() : this.body;
     if (!body) return;
+    const { busy } = this;
+    if (busy && busy.phase !== "walk") {
+      const { use, item } = busy.doing;
+      // Change behind the screen, including on a reversed entrance. The
+      // dressed figure stays intact for the walk out and the next action.
+      const inside = busy.phase === "do" || (busy.phase === "out" ? busy.t < 0.26 : busy.t >= 0.24);
+      if (inside && (use === "shower" || use === "soak")) {
+        bather(live, body, use === "soak");
+        if (use === "shower" && busy.phase === "do") {
+          const stall = home.items.find((it) => it.id === item);
+          if (stall) spray(live, stall, busy.t);
+        }
+        this.drawBits(live, now);
+        return;
+      }
+    }
+    this.drawBag(live, home);
     const { gl, view } = live;
+    const sleeping = this.using?.use === "sleep" ? this.using : null;
+    const covered = sleeping && home.items.find((it) => it.id === sleeping.item)?.good !== "pod";
     const sitter: Sitter = {
       id: "you",
+      only: covered ? ABOVE_QUILT : undefined,
       fingers: body.fingers,
       projection: body.projection,
       pocket: body.pocket,
@@ -866,14 +909,11 @@ export class Person {
     if (!busy || busy.phase === "walk") return;
     const { prop } = ACTS[busy.doing.use];
     if (!prop) return;
-    const put = (matrix: Float32Array) => live.mesh(`prop/${prop}`, PROPS[prop]!, matrix);
-    if (prop === "blanket") {
-      if (busy.phase === "do")
-        put(this.held([0, 0, busy.doing.at.z / body.size + 0.01], [1, 0, 0], [0, 1, 0], [0, 0, 1]));
-      return;
-    }
+    // Wait for the reaching hand. On release let go before it moves away.
+    const clear = Math.min(1, (graspWeight(busy) - 0.5) * 3);
+    if (clear <= 0) return;
     const held = grasp(prop, body.bones, body.size);
-    put(this.held(held.o, held.x, held.y, held.z));
+    live.mesh(`prop/${prop}`, PROPS[prop]!, this.held(held.o, held.x, held.y, held.z), { clear });
     if (prop === "guitar")
       for (const back of [false, true]) {
         const { o, x, y, z } = strap(body.bones.chest, held, body.size, back);
@@ -881,6 +921,7 @@ export class Person {
           back ? "prop/sling-back" : "prop/sling-front",
           () => sling(back),
           this.held(o, x, y, z),
+          { clear },
         );
       }
   }
@@ -890,7 +931,7 @@ export class Person {
       const fade = Math.sin(Math.PI * Math.min(1, b.t * 1.05)) ** 0.7;
       if (b.what === "steam")
         return live.spot(b.at, b.size * (1 + b.t * 1.8), [0.8, 0.86, 0.92, 0.13 * fade]);
-      if (b.what === "water" || b.what === "drops" || b.what === "sweat")
+      if (b.what === "drops" || b.what === "sweat")
         return live.spot(b.at, b.size, [0.72, 0.9, 1, 0.75]);
       const k = b.size * (b.what === "zed" ? 0.6 + b.t * 0.9 : 1);
       const lean = Math.sin(now / 420 + i) * 0.25;
@@ -931,6 +972,8 @@ export class Person {
   }
   /** Gone, and wherever they are next they walk in there. */
   clear() {
+    // An outstanding fitting for an actor who left must not put them back.
+    this.fitting++;
     this.body = this.busy = this.next = this.bag = this.step = null;
     this.way = [];
     this.arrival = null;

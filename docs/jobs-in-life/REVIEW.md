@@ -27,6 +27,9 @@ Use your own words. Leave the rest of this guide closed until you finish.
 - A friend's request starts with that person. The file distinguishes a
   caller from someone actually beside you. Generated stories can also open
   with a person the character already knows.
+- Accept at home. Switch from **Scene** to **Your place** while writing a
+  reply. Edit it there and switch back. A paid shift should stay unavailable
+  in both views. Leave for the first stop and check the change of scenery.
 - Open your status and **Character** during a job. Read the sheet and close it
   without losing a half-written reply. In Aftermath, **Sheet** opens the same
   character. **History** should show the job and the payment you just saw.

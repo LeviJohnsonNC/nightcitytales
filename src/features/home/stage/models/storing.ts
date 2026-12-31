@@ -1,5 +1,6 @@
 /** Tables, shelves, and what stands in the kitchen and behind the shower door. */
 import type { Builder } from "../build";
+import { NOZZLE } from "../bathing";
 import {
   black,
   chrome,
@@ -630,8 +631,8 @@ export const STORING: Record<string, Make> = {
       0.011,
       chrome,
     );
-    b.drum(0, 0.14, 1.965, 0.11, 0.022, chrome);
-    b.drum(0, 0.14, 1.958, 0.09, 0.006, lit(k, 3));
+    b.drum(NOZZLE[0], NOZZLE[1], NOZZLE[2] + 0.007, 0.11, 0.022, chrome);
+    b.drum(...NOZZLE, 0.09, 0.006, lit(k, 3));
     b.drum(0.1, 0.43, 1.05, 0.03, 0.03, chrome, { sides: 12 });
     b.box(-0.28, 0.41, 1.2, 0.26, 0.09, 0.014, chrome);
     b.drum(-0.34, 0.41, 1.214, 0.024, 0.13, plastic("#e0a32e"), { sides: 10 });

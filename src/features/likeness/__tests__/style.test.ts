@@ -17,6 +17,20 @@ const source = () =>
     ),
   )!.outfits;
 describe("the apartment mirror", () => {
+  it("defaults to home clothes without overwriting a deliberate choice or the combat loadout", () => {
+    const who = source();
+    const home = inMirror(who, readHome(room)?.wardrobe);
+    expect(home.style?.wardrobe.wear).toBe("home");
+    expect(home.kit).toMatchObject({ body: null, head: null, layer: "ribbed", weapons: [] });
+    expect(readWardrobe({ color: "ice" })).toMatchObject({ wear: "home", color: "ice" });
+    for (const wear of WARDROBE.wear) {
+      const saved = readHome({ ...room, wardrobe: { ...AS_WORN, wear } });
+      expect(inMirror(who, saved?.wardrobe).style?.wardrobe.wear).toBe(wear);
+    }
+    expect(inMirror(who, AS_WORN).kit).toEqual(who.look.kit);
+    expect(combatStyle(who.look, "solo").kit).toEqual(who.look.kit);
+  });
+
   it("accepts only known cosmetic choices and carries them to a new apartment", () => {
     expect(readHome(room)).not.toHaveProperty("wardrobe");
     expect(readHome({ ...room, wardrobe: "invalid" })).not.toHaveProperty("wardrobe");
