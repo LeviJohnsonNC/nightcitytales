@@ -363,6 +363,55 @@ export function simpleAgreement(input: string): "stay" | "go" | undefined {
   return undefined;
 }
 
+/** A proposed trip is usually enough. Veto a refusal, a hypothetical or
+ * looking up the way. Preserve actual instructions, including to a driver. */
+export function holdingOffOnTravel(input: string): "route" | "stay" | undefined {
+  const s = plain(input);
+  if (!s) return;
+  if (
+    /\b(?:stay(?:ing)? (?:right )?(?:here|put)|not (?:going|leaving|heading)|(?:don't|do not|won't|never|refuse to) (?:go|head|walk|leave|take|drive|get|travel)|not yet|cancel (?:the )?(?:trip|ride|cab))\b/i.test(
+      s,
+    )
+  )
+    return "stay";
+  if (
+    /^(?:(?:can|could|will|would) you )?(?:please )?(?:take|drive|bring|get) (?:me|us) (?:to|there|home)\b/i.test(
+      s,
+    )
+  )
+    return;
+  // A question after a clear direction doesn't take it back.
+  const first = s.split(/[.!] /)[0]!;
+  if (
+    !first.includes("?") &&
+    !quoted.test(first) &&
+    /(?:^|\bthen |\band |, )(?:(?:i|we)(?:'ll|'m|'re| will| am| are)? )?(?:head(?:ing)?|go(?:ing)?|drive|ride|walk|run|travel|return|take (?:a|the) (?:cab|taxi)) (?:back |over )?(?:to|there|home|for|out|over)\b/i.test(
+      first,
+    ) &&
+    !/\b(?:if|unless|maybe|whether|or|instead of)\b/i.test(first)
+  )
+    return;
+  if (
+    /\b(?:directions|travel time|how (?:long|far)|how (?:do|would|can) (?:i|we) get|(?:check|compare|look up|map|plan|plot|pull up|show|see|ask about)\b[^.!?]{0,45}\b(?:routes?|ways?|distance|ride|drive|journey|trip|map|fare|eta))\b/i.test(
+      s,
+    )
+  )
+    return "route";
+  if (
+    reported.test(s) ||
+    s.includes("?") ||
+    /\b(?:wait here|stay where|without (?:going|leaving))\b/i.test(s) ||
+    /^(?:what|when|where|why|who|how|tell me|if|should|could|would|can i|can we|i wonder)\b/i.test(
+      s,
+    ) ||
+    /\b(?:if|whether|unless|maybe|might|perhaps|consider(?:ing)?|thinking (?:of|about)|before (?:i|we) (?:leave|go|head))\b/i.test(
+      s,
+    )
+  )
+    return "stay";
+  return undefined;
+}
+
 /** A bad negotiation tag must not turn shopping, a bill or a greeting into
  * a costly push. Requests for the quoted price are ordinary questions. */
 export function pushesTerms(input: string, ask: "risk" | "pay" | "patron") {

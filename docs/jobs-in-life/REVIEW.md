@@ -100,8 +100,9 @@ Try a quick double click with a slow connection, then different destinations
 in two tabs. In a Job the clock, location, known places and travel receipt
 save together. A typed instruction, the trip and the next scene can commit
 separately. Some NPC and place visits also span calls. A lost connection
-can leave an existing action without its follow-up. Verify reconnection in a real campaign and inspect the saved
-events before treating any client message as evidence of a second charge.
+can leave an existing action without its follow-up. Verify reconnection in a
+real campaign and inspect the saved events before treating any client
+message as evidence of a second charge.
 The event ledger is append-only, with the existing trust model for its owner.
 
 ## Reproduce the checks

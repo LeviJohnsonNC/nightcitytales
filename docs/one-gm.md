@@ -227,9 +227,11 @@ notes, people, travel quotes and withdrawal. The map and file use the same earne
 **The agreement belongs to the player.** A question, someone's reported words or a different
 purchase cannot by themselves accept an invitation, spend the fee or deliver the item.
 `jobIntent.ts` checks what the player said alongside the GM's structured proposal and
-the engine's available choices. On a misunderstanding, take the check back before rolling.
+the engine's available choices. If a route question gets misread as a departure, the
+player stays put. For an explicitly named destination the atlas can supply both the
+walk and the cab time. On a misunderstanding, take the check back before rolling.
 After the throw, an interrupted reply can use the saved result. The one GM prompt is
-`one-3.20.0`. The Life suggestions prompt is `2.33.0`.
+`one-3.21.0`. The Life suggestions prompt is `2.33.0`.
 
 1. **The game makes the job up, from its own number** (`engine/openJob.ts` over
    `src/data/missions/open-jobs.json`, `houseRule: true`, not playtested): the thing, the

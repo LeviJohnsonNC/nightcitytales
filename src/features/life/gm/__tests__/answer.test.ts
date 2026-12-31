@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { venueProfile } from "@/engine/venueProfile";
-import { getPlace } from "@/engine";
+import { getPlace, resolveDestination, travelMinutes } from "@/engine";
 import { plannedSceneAreas, savedPilotArea } from "../../sceneArea";
 import { ONE_GM } from "../prompt";
 import { answerGm, gmPacket, type Reply } from "../answer.server";
@@ -411,6 +411,44 @@ describe("what the game does for it", () => {
       { direction: "north", blocks: 4 },
     ]);
     expect(await trip({})).toEqual([]);
+  });
+
+  it("quotes both journey times for a named place and never confirms a place only the model named", async () => {
+    const trip = { go: { ...go, to: "Afterlife" }, scene: "You get out of the cab." };
+    const place = resolveDestination("Afterlife")!;
+    const asked = { offered, player: "How long to the Afterlife?" };
+    const info = await answer(trip, asked);
+    expect(info).toMatchObject({ minutes: 0, does: [], costs: [], offer: "none" });
+    expect(info.scene).toContain(travelMinutes(ask().location, place, "cab") + " min by cab");
+    expect(info.scene).toContain(travelMinutes(ask().location, place, "foot") + " min on foot");
+    const unrevealed = await answer(trip, {
+      offered,
+      player: "How long would it take to find the client?",
+    });
+    expect(unrevealed.does).toEqual([]);
+    expect(unrevealed.scene).not.toMatch(/Afterlife|get out of the cab|[0-9]/i);
+    const agreed = await answer(
+      { ...trip, offer: "yes" },
+      { offered, player: "I accept. How far to the Afterlife?" },
+    );
+    expect(agreed).toMatchObject({ offer: "yes", minutes: 0, does: [] });
+  });
+
+  it.each([
+    "Please take me to the Afterlife.",
+    "Can you drive us to the Afterlife?",
+    "I take a cab to the Afterlife. Who is there?",
+    "I head to the Afterlife without calling ahead.",
+    "I walk to the Afterlife and say hello.",
+    "I ask the driver to take me to the Afterlife.",
+    "I check the route, then drive to the Afterlife.",
+    "Find me a bar and take me there.",
+    "I'm going to the Afterlife on foot.",
+    "I take the cab and ask what they know about this neighborhood.",
+  ])("keeps a clear instruction to leave · %s", async (player) => {
+    expect(
+      (await answer({ go: { ...go, to: "Afterlife" } }, { offered, player })).does,
+    ).toMatchObject([{ kind: "travel" }]);
   });
 
   it("keeps them where they are until the dice, or the door, are done with them", async () => {

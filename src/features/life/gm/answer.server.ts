@@ -7,6 +7,7 @@
 import { generateObject } from "ai";
 import {
   describePosition,
+  travelMinutes,
   FACEDOWN_CHECK_ID,
   getPlace,
   getSkill,
@@ -57,6 +58,7 @@ import type { JobPart, JobThing } from "@/engine/jobMoves";
 import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
 import { droppedIt, saidYes, saidNo } from "../hookOffer";
 import {
+  holdingOffOnTravel,
   pushesTerms,
   retrievalQuestion,
   aboutCargo,
@@ -686,6 +688,24 @@ function sceneView(
 /** They are handing money over, in their own words. */
 const PAYS_UP = /\b(?:pay|paid|paying|owed?|debts?|settle|squared?|money|cash|eddies|eb)\b/i;
 
+/** Don't repeat an invented departure. A time estimate is only for a
+ * place the player named. Never confirm a hidden stop proposed by the GM. */
+function heldTrip(ask: GmAsk, go: GmTurn["go"]) {
+  if (!go || ask.arrived || !(ask.offered || ask.story || ask.job)) return;
+  const hold = holdingOffOnTravel(ask.player);
+  if (!hold) return;
+  const here = `You stay at ${ask.place.name}.`;
+  if (hold === "stay") return here;
+  const named = go.to.trim();
+  const to =
+    named && ask.player.toLowerCase().includes(named.toLowerCase()) && resolveDestination(named);
+  if (!to) return `${here} Which destination do you want to check?`;
+  if (to === ask.location) return `You're already at ${ask.place.name}.`;
+  const cab = travelMinutes(ask.location, to, "cab");
+  const foot = travelMinutes(ask.location, to, "foot");
+  return `Your Agent shows ${describePosition(to)}. ${cab} min by cab, ${foot} min on foot. ${here}`;
+}
+
 /** Don't publish a false ending in the narration or leave its invented
  * receipts and promises behind. A genuine unresolved choice costs nothing. */
 function decisionQuestion(
@@ -912,9 +932,10 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
 
   const story = storyDone(ask, turn, { rolling: !!check || pushing, fighting: !!fight, nameOf });
   const moved = check || pushing || fight ? null : jobDone(ask, turn);
-  const clarification = repeated
+  const decision = repeated
     ? "That approach is closed for today. What would you do differently?"
     : decisionQuestion(ask, turn, moved, story, offer);
+  const clarification = decision ?? (!pushing && heldTrip(ask, turn.go));
   if (!settled && !fight && (!check || repeated) && clarification)
     return {
       scene: clarification,
@@ -925,7 +946,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       hands: [],
       does: [],
       call: ask.onTheLine ?? "",
-      offer: "none",
+      offer: !decision && (offer === "yes" || offer === "no") ? offer : "none",
       job: null,
       story: null,
       minutes: 0,

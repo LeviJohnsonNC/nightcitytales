@@ -413,6 +413,34 @@ describe("getting to it", () => {
       expect(jobIncomeLimit(s), s).toBeNull();
   });
 
+  it.each([
+    "How long would a cab to the Afterlife take?",
+    "What happens if I go to the Afterlife?",
+    "I check the route to the Afterlife on my Agent.",
+    "I ask the driver for directions to the Afterlife.",
+    "I don't go to the Afterlife.",
+    "Everyone says I should go to the Afterlife.",
+    "I'm staying here for now.",
+    "Take a cab to the Afterlife?",
+    "I check my map without leaving.",
+    "The driver says, “Go to the Afterlife.”",
+  ])(
+    "keeps time and position when the GM mistakes a question or refusal for a trip · %s",
+    async (words) => {
+      const start = await loadLife(CAMPAIGN_ID);
+      const first = db.events.length;
+      const go = { to: "Afterlife", kind: "", heading: "", blocks: 0, how: "cab" as const };
+      await say(words, said({ go, scene: "You get in the cab." }), said());
+      expect(db.campaign.location_key).toBe(start.campaign.location_key);
+      expect(db.campaign.minute).toBe(start.clock.minute);
+      expect(
+        db.events
+          .slice(first)
+          .some((e) => e.type === "travelled" || e.summary?.includes("get in the cab")),
+      ).toBe(false);
+    },
+  );
+
   it("takes one typed trip from the saved departure scene, including after midnight", async () => {
     db.campaign.minute = 1439;
     const before = await loadLife(CAMPAIGN_ID);
