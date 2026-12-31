@@ -85,8 +85,14 @@ step, an interrupted sit and the change from guard to aim in the same outfit.
 
 [Koa, Echo and Ember](docs/character-performance/REVIEW.md) have three unsaved
 before-and-after comparisons. Check the wrist turn, rifle lift and reaction at
-the Totentanz rail at full and half speed. Hold any extension to the rest of
-the cast or saved characters until the owner reviews the three performances.
+the Totentanz rail at full and half speed.
+
+The [Netrunner](docs/character-performance/NETRUNNER.md) introduced fitted
+hands and three deliberate taps in character creation and the apartment. The
+[other nine Roles](docs/character-performance/ROLES.md) now have individual
+stances, gestures and expressions for both cameras. Review the rest, contact
+and return for each, then interrupt a gesture with a walk in the apartment.
+Physical phone and signed-in campaign checks remain open.
 
 [Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
 gunfire. The moving board and seven homes show wear, weather and working fixtures.
@@ -854,13 +860,13 @@ What it found, 100 careers a row, 180 days, 500eb to start, every Role evenly:
   Reputation (`reputation-deeds.json`), and the better tiers need Reputation 3
   and 5. That is the stated trade between heat and fame, and a test now pins it
   so it stays a decision; but it means the quietest play has no climb in work at
-  all. Whether that is wanted is the owner's.
+  all. Since the leveling plan's part 3 it does: Rank opens better work too (`minRank`).
 - **The climb has a flat second half.** A loud crew reaches the Reputation cap
   and serious work by about day 40, and from there nothing new arrives in
   work or name. The cap was 6 and is 7 since character creation's part 3: a second big
   night, for somebody already at 6. Nothing earns 8 or more. What is
-  left to climb is Skills, and the Ranks and cards past 7
-  that [the leveling plan](docs/leveling-plan.md) has as its part 3.
+  left to climb is Skills, and since [the leveling plan](docs/leveling-plan.md)'s part 3 Ranks to 10,
+  a card every 120 points after that, and blood work.
 - **The first Role Rank takes about nine weeks of weekly jobs** (day 63 at a job
   every 7 days, 84 at 14), and a Skill Level about three jobs (day 21). Saving
   for the Rank means no Skill raises at all in that time; buying Skills means no
@@ -1385,8 +1391,8 @@ Graded on what a player experiences, not on what the engine models somewhere.
 
 **3. Role Rank — shipped, and since replaced.** Ranks are no longer bought. They come by
 themselves from the points a job was worth, with a card to pick at each
-([the plan](docs/leveling-plan.md), parts 1 and 2 built 2026-12-30, up to Rank 7 and with two
-cards for every Role). `spend_ip_on_role_rank` is still what writes one, at a cost of 0. What follows is how it was.
+([the plan](docs/leveling-plan.md), all three parts built 2026-12-30, up to Rank 10 and past it, with three
+cards for every Role; not played by the owner yet). `spend_ip_on_role_rank` is still what writes one, at a cost of 0. What follows is how it was.
 
 - `spend_ip_on_role_rank` (migration `20261002030000`) buys one Rank at 60 I.P.
   times the new Rank (`ip-costs.json`, so Rank 4 → 5 is 300), up to 10. It
@@ -1456,9 +1462,9 @@ cards for every Role). `spend_ip_on_role_rank` is still what writes one, at a co
   trade between heat and fame. Reputation is the best deed so far; it is
   derived on every Life load and never stored. Levels 7 and up are headlines;
   the Screamsheet prints them, but no deed earns them yet.
-- Job tiers (`job-tiers.json`, house rule): street, steady and serious work,
+- Job tiers (`job-tiers.json`, house rule): street, steady, serious and blood work,
   each a pair of fees and force sizes, so better pay is a harder fight. The
-  tier is the highest that both Reputation and jobs finished reach, one lower
+  tier is the highest that both Reputation and jobs finished reach, or that Rank does, one lower
   while the fixer is cold. `pickJobSeed` enforces it by choosing among 64 seeds
   rather than editing a job, so a stored id still names the same job; a sweep
   test holds every tier to being filled 195 times in 200.

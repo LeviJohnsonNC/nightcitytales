@@ -11,6 +11,7 @@ import {
   countLines,
   dealsTo,
   handOf,
+  knownFor,
   isDue,
   ipAwardedEventData,
   markOf,
@@ -170,25 +171,24 @@ const raise = (to: number) =>
   row("role_rank_raised", { ability_id: "operator", from_rank: to - 1, to_rank: to, cost: 0 });
 
 describe("the climb", () => {
-  it("comes at the marks, and stops at the top there is", () => {
+  it("comes at the marks, and past the top one is a card every so often", () => {
     expect(climbOf(4, []).next).toEqual({ rank: 5, from: 0, at: 20 });
     expect(climbOf(4, [award(20)]).due).toBe(5);
     expect(climbOf(4, [award(50), award(20)]).due).toBe(5);
     expect(climbOf(4, [award(50), award(30)]).due).toBe(6);
-    expect(
-      climbOf(
-        4,
-        Array.from({ length: 40 }, () => award(50)),
-      ),
-    ).toMatchObject({
-      due: TOP_RANK,
-      next: null,
-    });
+    const long = Array.from({ length: 13 }, () => award(50));
+    expect(climbOf(4, long)).toMatchObject({ due: TOP_RANK, past: 1, next: { rank: 12 } });
   });
 
   it("goes on from their own Rank's mark for somebody who is ahead", () => {
     expect(climbOf(6, [award(30)])).toMatchObject({ due: 6, points: markOf(6) + 30 });
-    expect(climbOf(9, [award(50)])).toMatchObject({ due: 9, next: null });
+    expect(climbOf(9, [award(50)])).toMatchObject({ due: 9, next: { rank: 10 } });
+  });
+  it("counts from the day they got to the top, however far ahead they came to it", () => {
+    const paid = [award(50), raise(10)];
+    expect(climbOf(10, paid)).toMatchObject({ due: 10, past: 0, points: markOf(10) });
+    expect(climbOf(10, [...paid, award(100), award(60)])).toMatchObject({ past: 1 });
+    expect(climbOf(10, [award(100), award(60)])).toMatchObject({ began: 10, past: 1 });
   });
 });
 
@@ -205,6 +205,13 @@ describe("how somebody goes about things", () => {
     expect(waysOf([fight(true, pal()), fight(true, pal())])).toContain("company");
     expect(waysOf([check("persuasion"), check("trading"), check("stealth")])[0]).toBe("talk");
     expect(waysOf([check("stealth"), check("stealth"), check("persuasion")])[0]).toBe("unseen");
+  });
+
+  it("is what people say they do from Rank 8, and nobody says anything before that", () => {
+    const rows = [fight(true), fight(true), shot("Assault rifle"), shot("Heavy pistol")];
+    expect(knownFor(7, rows)).toBeNull();
+    expect(knownFor(8, rows)).toMatch(/long way off/);
+    expect(knownFor(10, [])).toBeNull();
   });
 
   it("says nothing on one night's evidence, or on rolls that failed", () => {
@@ -225,12 +232,37 @@ describe("the deal", () => {
   const took = (rank: number, one: string, two: string) =>
     row("card_taken", cardTakenEventData({ rank, took: one, left: two } as never));
 
+  it("gives back what was turned down past the top Rank, one pick at a time", () => {
+    const rows: ClimbRow[] = [];
+    const left: string[] = [];
+    for (let rank = 5; rank <= 10; rank++) {
+      rows.push(award(markOf(rank) - markOf(rank - 1)), raise(rank));
+      const [deal] = hand(rank, rows).owed;
+      expect(deal!.rank).toBe(rank);
+      left.push(deal!.cards[1].id);
+      rows.push(took(rank, deal!.cards[0].id, deal!.cards[1].id));
+    }
+    expect(hand(10, rows).owed).toEqual([]);
+    rows.push(...Array.from({ length: 6 }, () => award(50)));
+    const { owed, next } = hand(10, rows);
+    expect(owed).toHaveLength(1);
+    expect(next).toBeNull();
+    expect(owed[0]!.rank).toBe(11);
+    expect(owed[0]!.cards.map((c) => c.id)).toEqual(left.slice(0, 2));
+    expect(owed[0]!.cards.every((c) => c.because === "back")).toBe(true);
+    rows.push(took(11, left[1]!, left[0]!));
+    // Turned down again, it goes to the bottom of the pile.
+    const again = hand(10, rows).owed[0]!;
+    expect(again.rank).toBe(12);
+    expect(again.cards.map((c) => c.id)).toEqual(left.slice(2, 4));
+  });
+
   it("has a Fixer's own card at five and seven, and never the same card twice", () => {
     for (const preset of [null, ...presetsFor("fixer").map((p) => p.id)]) {
       const rows = [award(50), raise(5), award(50), raise(6), award(50), award(10), raise(7)];
       const { owed, next } = hand(7, rows, preset);
       expect(owed.map((d) => d.rank)).toEqual([5, 6, 7]);
-      expect(next).toBeNull();
+      expect(next!.rank).toBe(8);
       expect(owed[0]!.cards[0].id).toBe("within_reach");
       expect(owed[2]!.cards[0].id).toBe("made_calls");
       expect(owed[1]!.cards.every((c) => c.because !== "role")).toBe(true);
@@ -308,10 +340,10 @@ describe("everybody else's", () => {
       took: cardsTaken(rows),
     };
   };
-  it("has two of their own for each Role that is dealt any, and two for every way to play", () => {
+  it("has three of their own for each Role that is dealt any, and two for every way to play", () => {
     for (const role of ROLES) {
       expect(dealsTo(role)).toBe(true);
-      expect(CARD_IDS.filter((id) => cardOf(id).by === role)).toHaveLength(2);
+      expect(CARD_IDS.filter((id) => cardOf(id).by === role)).toHaveLength(3);
     }
     for (const way of waysAsMade("fixer", null))
       expect(CARD_IDS.filter((id) => cardOf(id).by === way)).toHaveLength(2);

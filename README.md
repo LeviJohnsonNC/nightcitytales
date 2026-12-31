@@ -80,8 +80,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   [Installed cyberware](docs/player-cyberware.md) follows the same figure. Use the shield button
   at home to check armor condition and preview concealed weapons. Set the first arm, leg,
   eye or ear under Appearance → Details. Open the [wardrobe](docs/player-style.md) with
-  the shirt button to try street clothes, change your stance and watch your Role's idle
-  gesture. The moving combat board uses your equipped gear. The
+  the shirt button to try street clothes, change your stance and watch your Role's
+  [idle gesture](docs/character-performance/ROLES.md). The moving combat board uses your equipped gear. The
   [3D cast](docs/character-cast/REVIEW.md) shows what carries between the mirror,
   the apartment, the people you meet and the close-ups in a fight.
 - [Night City After Dark](docs/after-dark.md) lights the moving board and the apartment.

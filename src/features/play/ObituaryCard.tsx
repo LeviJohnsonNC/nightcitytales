@@ -21,6 +21,7 @@ import {
   type ObituaryTone,
   type Receipt,
 } from "@/features/campaign/obituary";
+import { knownIn } from "@/features/campaign/climbing";
 import { THEN_AND_NOW_EVENTS, thenAndNow } from "@/features/campaign/thenAndNow";
 import { listCampaignEventsOfTypes } from "@/lib/backend";
 import { RapSheetButton } from "@/features/rapsheet/RapSheetButton";
@@ -150,6 +151,11 @@ function HowFar({ bundle }: { bundle: PlayBundle }) {
 export function ObituaryCard({ bundle }: { bundle: PlayBundle }) {
   const { character, campaign, vitals } = bundle;
   const portrait = usePortraitUrl(character.character.portrait_path);
+  const known = useQuery({
+    queryKey: ["known-as", campaign.id],
+    queryFn: () => knownIn(campaign.id, character.roleAbility?.rank ?? 0),
+    staleTime: Infinity,
+  });
   const o = useMemo(
     () =>
       obituary({
@@ -286,6 +292,7 @@ export function ObituaryCard({ bundle }: { bundle: PlayBundle }) {
             standings: bundle.factionStandings,
             tally: bundle.tally,
             reputation: bundle.reputation,
+            known: known.data,
             dead: true,
           })}
         />

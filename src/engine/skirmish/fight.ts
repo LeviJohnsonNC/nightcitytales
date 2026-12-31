@@ -347,6 +347,7 @@ export type Other = {
   armor: number;
   skill: number;
   move: number;
+  loyal?: boolean;
 };
 /** A fight anywhere, between anybody. */
 export function startFight(
@@ -408,6 +409,7 @@ export function startFight(
       guns: spec?.gun ? [spec.gun] : [],
       loaded: spec?.gun ? [gunOf(spec.gun).magazine] : [],
       blade: spec?.blade ?? null,
+      ...(o.loyal && { loyal: true as const }),
     };
     const strong = (self.rank ?? SKIRMISH.knows.rank) - SKIRMISH.knows.rank;
     const all = crown(one, strong);
@@ -766,14 +768,17 @@ function does(
       turn.walk(you, pathTo(field, action.to)!);
       break;
     }
-    case "shoot":
+    case "shoot": {
       turn.spend(1);
-      turn.fire(you, state.fighters[action.targetId]!, {
+      const [aimed, had] = [state.fighters[action.targetId]!, state.fighters[action.targetId]!.hp];
+      turn.fire(you, aimed, {
         ...(action.how && { how: action.how }),
         ...(luck && { luck }),
       });
       state.shots++;
+      if (aimed.hp === had) turn.pointed(aimed);
       break;
+    }
     case "strike": {
       const target = state.fighters[action.targetId]!;
       turn.spend(1);
@@ -919,9 +924,13 @@ function does(
     case "role":
       if (state.who === "fixer") {
         turn.spend(1);
+        blast(turn, action.at!, "launcher", "frag");
+        if (holds(state, "and_a_vest") && !state.done?.includes("and_a_vest")) {
+          firstTime(turn, "and_a_vest");
+          state.vest = CARDS.and_a_vest.takes;
+        }
         state.special--;
         if (!state.special) state.stash = null;
-        blast(turn, action.at!, "launcher", "frag");
       } else doRole(turn, action);
       break;
     case "end":

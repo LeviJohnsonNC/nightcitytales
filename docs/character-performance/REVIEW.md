@@ -6,6 +6,8 @@
 
 ![Koa checks his cuff, Echo carries the rifle and Ember sizes up Krail. The original is on the left in every pair.](comparison.webp)
 
+For the first Role change, see the [Netrunner in character creation and at home](NETRUNNER.md).
+
 ## Try the three performances
 
 Run `bun run dev` on this branch. Open one of these paths on that server. No sign-in or save is required.

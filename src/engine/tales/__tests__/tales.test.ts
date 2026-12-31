@@ -36,7 +36,7 @@ const SOUR: TaleTie = { ...WARM, feels: "sour", key: "vega", name: "Vega", is: "
 function some(plot: string, truth: string, most: number): Story[] {
   const out: Story[] = [];
   for (let n = 1; out.length < most; n++) {
-    const tier = (out.length % 3) as TaleTier;
+    const tier = (out.length % 4) as TaleTier;
     const tie = [WARM, SOUR, undefined][out.length % 3];
     const id = taleId({ plot, seed: Math.imul(n, 2654435761) >>> 0, tier, ...(tie && { tie }) });
     if (truthIn(id) === truth) out.push(taleStory(id)!);

@@ -72,6 +72,8 @@ import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
 import { risen } from "./rise";
 import { spotOn } from "./studio";
 import { projectionOf } from "./projection";
+import { gestureHands, lowerHands, roleAtRest } from "../../likeness/performance/roles";
+import { keyHands, phantomKeys } from "../../likeness/performance/keys";
 
 export type Build = { woman: boolean; build: number };
 export const restOf = (spec: Build): Bones => bonesOf(skeleton(REST, spec));
@@ -170,7 +172,7 @@ export class Body {
       this.rag
     )
       return;
-    return projectionOf(this.bones, this.bearing, this.idleAt);
+    return projectionOf(this.bones, this.bearing, this.idleAt, this.fingers?.[0]);
   }
   private sling: Transfer | undefined;
   private lettingGo = 0;
@@ -652,6 +654,18 @@ export class Body {
     if (!free) this.stepOn(want, dt);
     const lift =
       running || walking ? 20 + 75 * going : this.move ? Math.min(42, 13 + this.move.t * 0.29) : 42;
+    let release = upper;
+    if (
+      this.strolls &&
+      !this.quiet &&
+      !this.kind &&
+      !this.move &&
+      this.bearing &&
+      roleAtRest(this.bearing)
+    ) {
+      if (this.idleAt === null) release = lowerHands(this.now, want, upper);
+      else if (this.idleAt < 0.32) release = Math.min(upper, 8 + 25 * this.idleAt);
+    }
     const h = dt / n;
     for (let s = 0; s < n; s++)
       for (let i = 0; i < CHANNELS; i++) {
@@ -660,7 +674,12 @@ export class Body {
           continue;
         }
         const arm = i >= AT.right && i < AT.right + 6;
-        const rate = (i >= AT.lean && i < AT.rightFoot) || i >= AT.aim ? upper : firm;
+        const rate =
+          (i >= AT.right && i < AT.rightFoot) || i >= AT.wrists
+            ? release
+            : (i >= AT.lean && i < AT.rightFoot) || i >= AT.aim
+              ? upper
+              : firm;
         const w = rate * QUICK[i]! * (arm && this.limp ? 0.6 : 1);
         const damp = running || walking ? 1 : 0.74;
         this.speed[i]! += (w * w * (want[i]! - this.now[i]!) - 2 * damp * w * this.speed[i]!) * h;
@@ -1100,6 +1119,21 @@ export class Body {
     this.bones = this.bearing?.coat ? coatBones(k, this.hem, wrist) : bonesOf(k, this.hem, wrist);
     if (this.strolls && !this.kind && this.fingers) {
       onJacket(this.bones, this.fingers, this.now[AT.cuffs]!, this.now[AT.cuffs + 1]!);
+      if (
+        (this.now[AT.wrists]! > 0.001 || this.now[AT.wrists + 1]! > 0.001) &&
+        !this.move &&
+        !this.quiet &&
+        this.bearing
+      ) {
+        const action: V = [
+          this.now[AT.wrists]!,
+          this.now[AT.wrists + 1]!,
+          this.now[AT.wrists + 2]!,
+        ];
+        const role = roleAtRest(this.bearing);
+        if (role) gestureHands(this.bones, this.fingers, role, action);
+        else if (phantomKeys(this.bearing)) keyHands(this.bones, this.fingers, action);
+      }
     }
     if (this.lift)
       this.bones = Object.fromEntries(

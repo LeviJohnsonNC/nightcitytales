@@ -4,18 +4,24 @@ import { add, at, dot, mix, mul, sub, type V } from "@/features/play/people/fram
 import type { Bones } from "@/features/play/people/bones";
 import { hold, idleBeat } from "./acting";
 import type { Bearing } from "./bearing";
+import { roleAtRest } from "../../likeness/performance/roles";
+import { keyPanel, phantomKeys } from "../../likeness/performance/keys";
 
-export function projectionOf(b: Bones, p: Bearing, seconds: number) {
+export function projectionOf(b: Bones, p: Bearing, seconds: number, index = 1) {
   if (p.role !== "netrunner" && p.role !== "media") return;
   const { cycle, free } = idleBeat(p, seconds, false);
-  const opacity = free * hold(cycle, 2.29, 4.28, 0.33);
+  const keys = phantomKeys(p);
+  const opacity = free * (keys ? hold(cycle, 2.46, 4.36, 0.21) : hold(cycle, 2.29, 4.28, 0.33));
   if (!opacity) return;
+  if (keys) return { ...keyPanel(b, index), opacity, cycle, finder: false };
   const finder = p.role === "media";
   const { handR, handL } = b;
   const centre = finder
     ? add(mix(handL.o, handR.o, 0.5), [0, 0.061, 0.077])
     : add(handL.o, [0.113, 0.064, 0.113]);
-  const across: V = finder ? mul(sub(handR.o, handL.o), 0.301) : [0.137, 0.009, -0.006];
+  // Fit the lit corners between the raised index fingers. Visitors keep their original spacing.
+  const span = roleAtRest(p) === "media" ? 0.375 : 0.301;
+  const across: V = finder ? mul(sub(handR.o, handL.o), span) : [0.137, 0.009, -0.006];
   const up: V = finder ? [0, 0.004, 0.069] : [0, 0.067, 0.057];
   // The palm drives the lit key. A closed frame has no cursor.
   const tap = sub(at(handR, [0, 0.137, -0.016]), centre);
@@ -24,6 +30,7 @@ export function projectionOf(b: Bones, p: Bearing, seconds: number) {
     across,
     up,
     opacity,
+    contact: 1,
     finder,
     cycle,
     cursor: finder
@@ -48,6 +55,7 @@ precision highp float;
 in vec2 uv;
 uniform vec4 state;
 uniform bool finder;
+uniform float contact;
 out vec4 color;
 float box(vec2 p,vec2 r){vec2 v=abs(p)-r;return max(v.x,v.y);}
 void main(){
@@ -85,6 +93,7 @@ void main(){
     float distanceToKey=length(q-focus);
     accent=exp(-distanceToKey*10.)*(.91+.28*sin(11.*t));
     accent+=.49*step(0.,-cap)*inside*(1.-smoothstep(.055,.12,distanceToKey));
+    accent*=contact;
     accent+=step(abs(q.y-.433),.019)*step(.67,q.x)*step(q.x,.85);
     glass*=.35;
   }

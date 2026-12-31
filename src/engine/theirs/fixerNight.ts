@@ -2,7 +2,7 @@
  * is reading it. House rule from end to end. Whoever plays this game should not read on. */
 import type { PlannedGoal } from "../stories/fightPlan";
 import type { StoryStep } from "../stories/storyTypes";
-import { wordsFor, type Deal } from "../tales/deal";
+import { atMost2, wordsFor, type Deal } from "../tales/deal";
 import { by, is, nothing } from "../tales/tale";
 import type { OwnFixer } from "./fixers";
 import { asThemselves, type Night, type Pal } from "./night";
@@ -36,8 +36,8 @@ export function fixerNight(d: Deal, pal: Pal<OwnFixer>, drawn: string): Night {
   const sale = d.place(d.pick(["club", "office", "stores"] as const));
   const boss = crew.boss.first;
   const Crew = crew.Name;
-  const fee = FEE[d.tier]!;
-  const price = PRICE[d.tier]!;
+  const fee = FEE[atMost2(d.tier)]!;
+  const price = PRICE[atMost2(d.tier)]!;
   const over = ["end.won", "end.calm", "end.back", "bought"];
   const gone = ["book.gone"];
   const before = { all: ["told"], not: ["end", "got"] };

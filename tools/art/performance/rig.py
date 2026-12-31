@@ -1,4 +1,4 @@
-"""Build the two editable body actions. No Blender code ships to the client."""
+"""Build editable body actions. No Blender code ships to the client."""
 
 from math import radians, degrees, sin
 
@@ -62,7 +62,7 @@ def armature(name):
     bone("Pelvis", (0, 0, .92), .121)
     bone("Chest", (0, 0, 1.325), .141, "Pelvis")
     bone("Head", (0, .01, 1.65), .145, "Chest")
-    if name == "Echo":
+    if name in ("Echo", "Netrunner"):
         bone("Prop", (0, .32, 1.4), .404, "Chest")
     for side, s in (("R", 1), ("L", -1)):
         # Planted ankle marks from the review looks. The game keeps its
@@ -71,6 +71,8 @@ def armature(name):
         bone("Thigh." + side, hip, .435, "Pelvis")
         bone("Shin." + side, hip + .435*Y, .425, "Thigh."+side).use_connect = True
         marks = ((154,-93),(-127,107)) if name=="Koa" else ((165,-212),(-152,198))
+        if name == "Netrunner":
+            marks = ((112, 144), (-129, -71))
         foot = mm((*marks[0 if s==1 else 1], 80))
         bone("Ankle." + side, foot, .162)
         bone("Knee." + side, foot+Vector((.46*s,.71,.4)), .06)
@@ -84,7 +86,7 @@ def armature(name):
         else:
             # A free prop can be keyed as a unit. Pocket contact is in belt space.
             bone("Wrist." + side, origin + (.32 * Y), .096,
-                 "Pelvis" if name == "Koa" else "Prop")
+                 "Pelvis" if name == "Koa" else "Prop" if "Prop" in edit else None)
             bone("Pole." + side, origin - .31 * Z, .088, "Clavicle." + side)
     bpy.ops.object.mode_set(mode='OBJECT')
     rig.data.display_type = 'STICK'

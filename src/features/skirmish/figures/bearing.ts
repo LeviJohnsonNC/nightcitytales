@@ -5,6 +5,8 @@ import type { CharacterId, Injury } from "@/engine/skirmish";
 import type { Wardrobe } from "@/engine/homeRoom/wardrobe";
 import type { Likeness } from "@/engine/likeness";
 import { buildBulk, strapDepthMm } from "../../likeness/models/loadout";
+import { gestureAt, reachForGesture, roleAtRest } from "../../likeness/performance/roles";
+import { keyTargets, phantomKeys, tapDirection } from "../../likeness/performance/keys";
 import type { Equipment } from "../../likeness/equipment";
 import type { V } from "../../play/people/frames";
 import type { Pose, Proportions } from "../../play/people/skeleton";
@@ -399,14 +401,43 @@ export function atEase(
   const shift = (0.48 * Math.sin(t * 0.78) + 0.91 * weight) * style.shift;
   const glanceAt = arrived * glance(cycle, 0, 0, 0.59, 0.7);
   const turn = 8 * arrived * glance(cycle, 0.16, 0.17, 0.74, 0.79);
-  fittedRest(row, p, HABITS[p.role].rest, spec, t, shift, turn, gesture);
+  const runner = phantomKeys(p);
+  const tap = runner ? free * hold(cycle, 1.8, 4.92, 0.73) : gesture;
+  const support = runner ? free * hold(cycle, 1.49, 5.14, 0.84) : gesture;
+  const role = roleAtRest(p);
+  const action = role && free ? gestureAt(role, cycle) : undefined;
+  fittedRest(row, p, HABITS[p.role].rest, spec, t, shift, turn, action?.lift ?? support, action);
   row[AT.head]! += style.gaze * glanceAt;
   row[AT.head + 1]! += (mood === "watchful" ? 3.6 : -3.2) * Math.abs(glanceAt);
 
   // Look where the hands are going before they get there. A shift of
   // attention back to the room releases the hands on the way down.
   const look = free * hold(cycle, 1.46, 4.81, 0.66);
-  if (gesture > 0 || look > 0) {
+  if (role) {
+    if (action) reachForGesture(row, p, action);
+  } else if (runner) {
+    if (support || look) {
+      const { left, right, index } = keyTargets(cycle, load);
+      // The palm opens first. The other hand unhooks from the pocket,
+      // clears the waistband and reaches over the keys from above.
+      if (row[AT.pocket]) row[AT.pocket] = 1 - ease(2 * tap);
+      row.set([tap, support, index], AT.wrists);
+      moveHand(row, AT.left, left, support);
+      moveHand(row, AT.leftElbow, [-0.21 - 0.13 * load, -0.29, -1], support);
+      moveHand(row, AT.right, right, tap);
+      moveHand(row, AT.rightElbow, [0.53 + 0.09 * load, -0.31, -1], tap);
+      moveHand(row, AT.aim, tapDirection, tap);
+      const release = 4 * tap * (1 - tap);
+      row[AT.left + 1]! += 0.077 * 4 * support * (1 - support);
+      row[AT.right + 1]! += 0.087 * release;
+      row[AT.right]! += (0.04 + 0.03 * load) * release;
+      row[AT.yaw] = leanOn(row[AT.yaw]!, 7, support);
+      row[AT.lean] = leanOn(row[AT.lean]!, 5.5 + 2 * load + 6 * p.hurt, support);
+      row[AT.roll] = leanOn(row[AT.roll]!, -1.8, support);
+      row[AT.head] = leanOn(row[AT.head]!, -5 + 2.8 * hold(cycle, 2.88, 3.63, 0.26), look);
+      row[AT.head + 1] = leanOn(row[AT.head + 1]!, 35 + 1.85 * hold(cycle, 2.52, 3.89, 0.42), look);
+    }
+  } else if (gesture > 0 || look > 0) {
     const wave = Math.sin(cycle * (p.role === "rockerboy" ? 8 : 6));
     const pose = HABITS[p.role].pose(wave, cycle, row);
     for (const key of ["yaw", "lean", "roll"] as const)
@@ -578,7 +609,8 @@ export function freeHands(
   out: Float32Array,
   pocket = 0,
 ) {
-  const { t, cycle, arrived, gesture } = idleBeat(p, idleAt, quiet);
+  const { t, cycle, arrived, gesture: moving } = idleBeat(p, idleAt, quiet);
+  const gesture = phantomKeys(p) || roleAtRest(p) ? 0 : moving;
   for (let i = 0; i < 8; i++) {
     let extend = signs[p.role][i]!;
     if (p.role === "netrunner" && i < 3)

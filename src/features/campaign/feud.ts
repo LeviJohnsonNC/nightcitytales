@@ -161,6 +161,8 @@ export type FeudDay = {
   npcs: readonly CampaignNpc[];
   feud: Feud | null;
   closer: readonly Closeness[];
+  /** Everybody knows how the player goes about things, so nobody has to find out the hard way. */
+  known?: boolean;
   /** They are on a job, where nobody comes looking for them. */
   busy: boolean;
   /** Where somebody can be found, the first of them the likeliest, and never the player's home. */
@@ -185,7 +187,7 @@ export async function feudToday(input: FeudDay): Promise<{ name: string } | null
   // Nobody is close enough to go after, so it is the player again.
   const kind = now.next.kind === "friend" && !friend ? "people" : now.next.kind;
   const habit =
-    n > 1
+    n > 1 || input.known
       ? habitOf(
           foughtSoFar(
             await listCampaignEventsOfTypes(campaignId, [

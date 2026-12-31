@@ -2,7 +2,7 @@
 
 A plan, written 2026-12-30 at the owner's request and revised the same day after a critical review. **Part 1 is built** and waits for
 the owner to play it ([what came of it](#part-1-as-built)). So is part 2, in [two](#part-2-the-first-half-as-built)
-[halves](#part-2-the-second-half-as-built). Part 3 is not. The tables of what is wrong are from before, at
+[halves](#part-2-the-second-half-as-built). [Part 3](#part-3-as-built) is built too. The tables of what is wrong are from before, at
 `c4b4b8f5`.
 
 ## What it is for
@@ -55,8 +55,8 @@ Those numbers are 80 fights each, played by a simple stand-in that uses the move
 | 6    | 80                   | 3               | 20          | Your move grows. A card.                                       |
 | 7    | 160                  | 5               | 32          | A card.                                                        |
 | 8    | 260                  | 8               | 46          | Your move grows. A card.                                       |
-| 9    | 390                  | 12              | 62          | A card.                                                        |
-| 10   | 550                  | 17              | 80          | Your move at its best, twice a fight or more for some. A card. |
+| 9    | 380                  | 12              | 62          | A card.                                                        |
+| 10   | 500                  | 15              | 80          | Your move at its best, twice a fight or more for some. A card. |
 
 The jobs come from the awards the pacing simulator assumes, 20 to 50 a job. With Skill raises beside them there is something new after
 about nine of the first seventeen jobs, and usually no more than three jobs apart. Real players will differ.
@@ -307,18 +307,77 @@ No new buttons, no migration, and the narrator's prompt is as it was.
 - A career of 40 jobs always has another card less than six jobs away.
 - The money still works out, over the pacing simulator's careers.
 
+### Part 3, as built
+
+Built 2026-12-30, on the owner's word and before parts 1 and 2 were played.
+
+**Ranks go to 10,** at 260, 380 and 500 points, which is about jobs 8, 12 and 15. After that there is another card every 120. The two on
+offer are ones nobody took yet, what was turned down included, and the one left goes to the bottom of the pile.
+
+**A third card for each Role.** No new buttons, so there are still none in all.
+
+| Card               | Whose     | What it does                                                                           |
+| ------------------ | --------- | -------------------------------------------------------------------------------------- |
+| **And a vest**     | Fixer     | The first time they fire from the stash there is a vest in it, which takes the next 10 |
+| **Never empty**    | Solo      | Shoot everybody in sight at once, and if anybody goes down the gun is loaded again     |
+| **In their hands** | Netrunner | The first gun jammed in a fight goes off in the hands of whoever is holding it         |
+| **Second opinion** | Tech      | Once a turn, when they miss somebody, the turret has a go at them                      |
+| **No hands**       | Medtech   | Patching themselves up never costs an action                                           |
+| **Always a fan**   | Rockerboy | The first one badly hurt when the noise is made turns out to be a fan, and goes home   |
+| **Not on camera**  | Media     | The first shot at them once they go live misses                                        |
+| **Reward money**   | Lawman    | Win a fight, and everybody left breathing is worth 60eb                                |
+| **They talk**      | Exec      | Whoever is bought out says where to aim, and the next shot can't miss                  |
+| **High beams**     | Nomad     | Anybody within 10 metres of where the car stops can't see straight on their next turn  |
+
+**Harder work comes with Rank.** Steady work from Rank 6, serious from 7, and a new tier, blood work, from 9 (or Reputation 7 and ten
+jobs). It brings three specialists instead of one or two: one there from the start and two who turn up together, and two of the three
+can't be bought or scared off. It pays about what serious work does.
+
+**The city notices, from Rank 8.** What somebody mostly does, off what they have done, is one line ("Does it from close enough to touch").
+It is on the Rap Sheet and the last card, whether or not anybody knows the name. Whoever wants them dead gets ready for it the first
+time they come. When a stranger has heard of them, the Game Master is told what it is they heard. That needs a name, so Reputation 1.
+
+**Won out of 100, with no cards,** at STAT + Skill 18, 300 fights or more each. "Serious" is a specialist and two with submachine guns.
+
+| Role      | Gun    | Serious at 7, 8, 9, 10 | Blood at 7, 8, 9, 10 |
+| --------- | ------ | ---------------------- | -------------------- |
+| Fixer     | Pistol | 46, 68, 82, 92         | 4, 12, 20, 40        |
+| Solo      | Pistol | 45, 62, 86, 94         | 4, 8, 17, 24         |
+| Netrunner | Pistol | 26, 31, 48, 59         | 0, 1, 2, 5           |
+| Tech      | Pistol | 65, 78, 94, 94         | 12, 17, 23, 35       |
+| Medtech   | Pistol | 87, 89, 89, 99         | 32, 42, 42, 56       |
+| Rockerboy | Pistol | 13, 31, 43, 63         | 0, 2, 4, 10          |
+| Media     | Pistol | 14, 36, 47, 62         | 0, 2, 2, 6           |
+| Lawman    | Pistol | 95, 93, 93, 97         | 47, 43, 43, 58       |
+| Exec      | Pistol | 100, 100, 100, 100     | 0, 2, 4, 11          |
+| Nomad     | Pistol | 76, 78, 78, 78         | 21, 23, 23, 24       |
+
+- **A Rank adds up to about 20, and 24 at the most** (a Solo from 8 to 9). It was 34 before the Solo, Fixer, Tech and Media steps were
+  evened out. That is a little over the line, and the sample is good to about 4 either way.
+- **No mix wins everything.** 600 made-up characters with six random cards, a random gun and a random way to fight each played blood
+  work, and the best three of each Role played it again. The best four of all came to 85 to 89 over 400 new fights. `tools/pacing/mixes.ts`
+  does this. The plan said a few thousand characters. This is 600.
+- **Cards aren't what makes a shotgun good.** A Lawman or an Exec with one wins 86 or 87 of those with no cards at all.
+- **The Roles are far apart.** Against blood work a Netrunner's best mix wins 29 in 100. A Netrunner isn't meant to win it alone, but it
+  is a lot less than anybody else.
+- **The next card is never more than six jobs off,** over 1,000 simulated careers, and six only once in 500 or so.
+- **The money holds.** Nobody falls behind on rent over 900 simulated careers, and blood work pays no more than serious work, so it is
+  taken for the points and the name, not the fee.
+
+**Not checked:** a paid run on what the Game Master does with the new line, the signed-in game, and how any of it feels.
+
 ## Not known yet
 
 - **How long a job takes a real player.** Everything here counts in jobs. If one takes three evenings, one card a job is still too slow.
   Part 1's play answers it.
 - **How fights go for a person.** The stand-in plays worse than one and doesn't think ahead.
-- **Whether anybody gets to job 17** before they die or stop. Part 3 waits for a sign that they do.
+- **Whether anybody gets to job 15** before they die or stop. Part 3 was going to wait for a sign that they do, and didn't.
 
 ## What could go wrong
 
 | Risk                                    | What is done about it                                                                                              |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Fights get easy                         | Measured at every step, before and after. Ranks stop at 7 until harder work is there to meet them                  |
+| Fights get easy                         | Measured at every step, before and after. Ranks past 7 came with harder work to meet them                          |
 | A shotgun up close beats nearly anybody | Cards are measured with three kinds of gun, so it can't hide one that is too good. Changing the gun is its own job |
 | People play for the points              | Each kind counts once, and quiet pays what loud does                                                               |
 | A dull job and a great one pay the same | They can: the game only knows what happened. If the owner misses being told how they did, one line can come back   |

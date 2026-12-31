@@ -12,8 +12,11 @@ import type { Case, StoryPerson } from "../stories/storyTypes";
 
 export type PlaceKind = keyof typeof data.places;
 export type CrewId = keyof typeof data.crews;
-/** How big a job it is: 0 is street work, 2 is what somebody with a name gets. */
-export type TaleTier = 0 | 1 | 2;
+/** How big a job it is: 0 is street work, 2 is what somebody with a name gets, and 3 is what
+ * nobody else will take. */
+export type TaleTier = 0 | 1 | 2 | 3;
+/** For what comes in three sizes: nobody's own trouble is the hardest there is. */
+export const atMost2 = (tier: TaleTier) => Math.min(2, tier) as 0 | 1 | 2;
 
 type Asks = {
   as: NonNullable<PersonLook["as"]>;
@@ -186,7 +189,7 @@ export function dealer(
     const rest = [1, 2].map((i) => ({ ...muscle(), id: `${id}.${i + 1}`, as: c.looks[i]! }));
     // Whoever leads them is better the bigger the job. A lone player only ever meets one such.
     const lead: FighterKind =
-      tier === 2 ? "solo" : tier === 1 ? "enforcer" : kinds[0] === "enforcer" ? "smg" : kinds[0]!;
+      tier >= 2 ? "solo" : tier === 1 ? "enforcer" : kinds[0] === "enforcer" ? "smg" : kinds[0]!;
     const armed = (i: number): FighterKind => (kinds[i] === "enforcer" ? "smg" : kinds[i]!);
     return {
       id: kind,

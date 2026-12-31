@@ -44,6 +44,7 @@ export function climbNews(input: {
   events: CampaignEvent[];
   jobsFinished: number;
   npcs: CampaignNpc[];
+  rank?: number | undefined;
 }): ClimbNews | null {
   const settled = input.events.filter((e) => e.type === "job_settled");
   const jobs = settled
@@ -55,6 +56,7 @@ export function climbNews(input: {
     jobs,
     jobsFinished: input.jobsFinished,
     fixerDisposition: fixer?.disposition ?? null,
+    ...(input.rank !== undefined && { rank: input.rank }),
   });
   if (!change || !latest) return null;
 

@@ -2,7 +2,7 @@
  * Whoever plays this game should not read on. */
 import type { PlannedGoal } from "../stories/fightPlan";
 import type { StoryStep } from "../stories/storyTypes";
-import { wordsFor, type Deal } from "../tales/deal";
+import { atMost2, wordsFor, type Deal } from "../tales/deal";
 import { by, is, nothing, those } from "../tales/tale";
 import { asThemselves, good, whose, type Night, type Pal } from "./night";
 
@@ -26,7 +26,7 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
   const lair = d.place(d.pick(["stores", "club", "office"] as const));
   const boss = crew.boss.first;
   const Crew = crew.Name;
-  const fee = FEE[d.tier]!;
+  const fee = FEE[atMost2(d.tier)]!;
   const lost = ["one.lost"];
   const over = ["end.won", "end.calm", "end.back"];
   const both = { all: ["got"], not: [...lost, "pal.dead"] };

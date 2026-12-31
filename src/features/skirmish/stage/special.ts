@@ -48,6 +48,8 @@ export function* special(d: Director, e: SkirmishEvent, after: Skirmish): Beat {
       return yield* e.with === "bag" ? bandage(d, e, after) : patch(d, e);
     case "dose":
       return yield* dose(d, e);
+    case "burst":
+      return yield* burst(d, e);
     case "noise":
       return yield* noise(d, e);
     case "live":
@@ -547,6 +549,32 @@ function* patch(d: Director, e: Of<"patch">): Beat {
   yield 420;
   done(d);
 }
+/** The round that was in it goes off where they are holding it. */
+function* burst(d: Director, e: Of<"burst">): Beat {
+  const actor = d.troupe.get(e.id);
+  const { body } = actor;
+  const hand = () => body.spot("handR", [0, 0.1, 0]);
+  const back = { x: Math.sin(body.heading), y: -Math.cos(body.heading) };
+  const kills = e.hp <= 0;
+  d.cinema(true);
+  d.camera.frame([body.at], 2.7, 280, { snap: true, roll: -2.4 });
+  // Long enough for them to look down at it.
+  d.effects?.arc(hand, () => body.spot("head", [0, 0, 0]), 0x9df6ff, 260, 0.05);
+  yield 300;
+  d.effects?.muzzle(hand, { x: body.at.x + back.x, y: body.at.y + back.y }, 1.6);
+  d.effects?.flash(hand(), [1, 0.72, 0.4], 4, 160);
+  d.effects?.smoke(hand(), 5);
+  d.effects?.blood(hand(), back, 0.8);
+  d.sound.play("shotgun", d.pan(e.id));
+  d.sound.play("flesh", d.pan(e.id));
+  d.sound.play(d.voiceOf(actor, kills), d.pan(e.id));
+  body.jolt(back, 0.9, 1);
+  d.freeze(80);
+  d.tell((f) => (f[e.id]!.hp = e.hp));
+  d.pop(e.id, `${e.damage}`, "critical");
+  yield 620;
+}
+
 function* dose(d: Director, e: Of<"dose">): Beat {
   if (e.far) return yield* dart(d, e);
   const [you, target] = [d.troupe.get(e.id), d.troupe.get(e.targetId)];

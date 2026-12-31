@@ -344,6 +344,18 @@ function Commands({ game, own, theirs }: { game: Controller; own: ReactNode; the
                 </span>
               </Tip>
             )}
+            {!!state.vest && (
+              <Tip title="A vest" text="Whatever hits you comes off this first.">
+                <span
+                  className="sk-ward sk-extra"
+                  tabIndex={0}
+                  role="img"
+                  aria-label={`${state.vest} left in the vest, before your own HP`}
+                >
+                  +{state.vest}
+                </span>
+              </Tip>
+            )}
             {state.kick && !state.kick.used && !state.lent && (
               <Tip
                 title={`${state.kick.from}’s work`}

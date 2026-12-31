@@ -3,7 +3,7 @@
  * Whoever plays this game should not read on. */
 import type { PlannedGoal } from "../stories/fightPlan";
 import type { StoryStep } from "../stories/storyTypes";
-import { wordsFor, type Deal } from "../tales/deal";
+import { atMost2, wordsFor, type Deal } from "../tales/deal";
 import { by, is, nothing } from "../tales/tale";
 import type { OwnDoc } from "./docs";
 import { asThemselves, type Night, type Pal } from "./night";
@@ -33,8 +33,8 @@ export function docNight(d: Deal, pal: Pal<OwnDoc>, drawn: string): Night {
   const shop = d.place(d.pick(["market", "shop"] as const));
   const boss = crew.boss.first;
   const Crew = crew.Name;
-  const fee = FEE[d.tier]!;
-  const part = PART[d.tier]!;
+  const fee = FEE[atMost2(d.tier)]!;
+  const part = PART[atMost2(d.tier)]!;
   /** The one on the table is past anything. */
   const lost = ["one.lost"];
   const before = { not: ["end", "through"] };

@@ -6,6 +6,8 @@ import type { RNG } from "../../types";
 import type { Asked } from "../fight";
 import type { CardId } from "../../climb";
 import type { FriendRole, Voice } from "..";
+import type { FoeRole } from "../rules";
+import type { Wave } from "../types";
 import { enlist, exitsOf, startFight, theOthers, type Sheet, type Skirmish } from "..";
 
 export const SHEET: Omit<Sheet, "tile"> = {
@@ -44,6 +46,9 @@ export function fightAt(
     learned,
     kick,
     cards,
+    foes = [],
+    waves,
+    loyal = 0,
   }: {
     sheet?: Partial<Sheet>;
     ground?: LifeFight["ground"];
@@ -60,6 +65,11 @@ export function fightAt(
     kick?: { from: string };
     /** What they picked as they got better. */
     cards?: readonly CardId[];
+    /** What each of them fights as, where that is not what their gun says, and who comes later. */
+    foes?: readonly (FoeRole | undefined)[];
+    waves?: Wave[];
+    /** No money moves whoever leads them. */
+    loyal?: number;
   } = {},
 ): Skirmish {
   const { layout, actors } = composeLifeFight({
@@ -77,6 +87,7 @@ export function fightAt(
     ...(friend && { beside: [{ id: "friend", name: "Rook", kind: friend }] }),
   });
   const { arena } = layout;
+  const foeAs = (id: string) => foes[kinds.findIndex((_, i) => id === `foe_${i}`)];
   return startFight(
     {
       arena,
@@ -92,6 +103,8 @@ export function fightAt(
           sp: a.profile?.sp ?? 0,
           profile: a.profile,
           ...(a.id === "friend" && as && { as }),
+          ...(Number(a.id.slice(4)) < loyal && { loyal: true as const }),
+          ...(foeAs(a.id) && { as: foeAs(a.id)! }),
         })),
       ),
       exit: { ...exitsOf(arena), yours: true },
@@ -103,6 +116,7 @@ export function fightAt(
       ...(learned && { learned }),
       ...(kick && { kick }),
       ...(cards && { cards }),
+      ...(waves && { waves }),
     },
     rng,
   );
