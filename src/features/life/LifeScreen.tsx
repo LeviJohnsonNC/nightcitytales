@@ -740,13 +740,7 @@ function LifeRail({
   const [reachOpen, setReachOpen] = useState(false);
   const navigation = (
     <nav className="life-rail-nav" aria-label="Campaign">
-      <SheetDrawer
-        label="Character"
-        character={bundle.character}
-        cashOnHand={bundle.vitals.eurobucks}
-        inventory={bundle.inventory}
-        cyberware={bundle.cyberware}
-      />
+      <SheetDrawer bundle={bundle} label="Character" />
       {bundle.homeRoom ? (
         <DockTile
           icon={<House className="size-6" />}

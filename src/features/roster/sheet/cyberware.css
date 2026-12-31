@@ -523,3 +523,11 @@
     padding-inline: 0;
   }
 }
+
+.cs-marker[data-injury="true"] {
+  --mark: #ffb540;
+  --pink: #ffb540;
+}
+.cs-marker[data-injury="true"] .cs-pin[data-close="true"]::after {
+  border-color: #ffdeab;
+}
