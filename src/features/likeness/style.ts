@@ -1,5 +1,5 @@
 import type { CharacterId } from "@/engine/skirmish";
-import { AS_WORN, type Wardrobe } from "@/engine/homeRoom/wardrobe";
+import { AS_WORN, HOME_OUTFIT, type Wardrobe } from "@/engine/homeRoom/wardrobe";
 import type { CampaignInventoryItem as Row } from "@/lib/backend";
 import type { Appearance } from "../play/people/appearance";
 import type { Look } from "../skirmish/skirmishCast";
@@ -86,7 +86,7 @@ export function homeLooks(
 }
 export function inMirror<L extends Look>(
   who: { look: L; street?: L; casual?: L },
-  choice: Wardrobe,
+  choice: Wardrobe = HOME_OUTFIT,
 ): L {
   const role = who.look.style?.role;
   if (!role) return who.look;

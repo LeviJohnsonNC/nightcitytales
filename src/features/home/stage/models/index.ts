@@ -39,6 +39,8 @@ export type Look = Pick<Item, "good" | "color" | "second" | "glow" | "on" | "mar
   arms?: readonly string[];
   /** With the dog on it, to be sold or put down: once it is down, the dog is its own. */
   dog?: boolean;
+  /** Only the bed in use has weight under the covers. */
+  occupied?: boolean;
 };
 export const lookKey = (l: Look) =>
   [
@@ -51,6 +53,7 @@ export const lookKey = (l: Look) =>
     l.mark?.words,
     l.arms,
     l.dog,
+    l.occupied,
   ].join("/");
 export type Colorful = { color: Hex; second: Hex; glow: Hex };
 export function colorsFor(good: Good, l: Pick<Item, "color" | "second" | "glow">): Colorful {
@@ -68,6 +71,7 @@ export function modelOf(look: Look, picture: Kit["picture"]): Model {
     good,
     ...colorsFor(good, look),
     on: look.on,
+    sleeper: look.occupied ? good.lie : undefined,
     words: look.mark?.words ?? "",
     kind: look.mark?.kind ?? 0,
     arms: look.arms ?? [],

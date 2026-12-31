@@ -20,6 +20,7 @@ import { arrivalScene, environmentScene } from "./sceneEnvironment";
 import {
   currentWhereabouts,
   lastSceneWhereabouts,
+  ownInterior,
   reportedWhereabouts,
   type SceneWhereabouts,
 } from "./sceneWhereabouts";
@@ -183,6 +184,18 @@ function itemMoment(
 const looksAround =
   /^(?:(?:i(?:['’]ll| will)?|let me|can i)\s+)?(?:(?:what (?:can|do) i see)|(?:(?:have|take|get) (?:a |another )?look|look|glance|peer|watch|gaze) (?:around|round|about|out|through)|(?:look at|scan|survey|study|inspect|examine|check|take in) (?:the |this |my )?(?:room|area|space|scene|surroundings|interior|window|alcove|booth|ceiling|walls?|floor|exits?))\b/i;
 
+export function currentSceneNarration(
+  location: string,
+  events: readonly CampaignEvent[],
+  narration: CampaignEvent | undefined,
+) {
+  return narration?.type === "life_narration" &&
+    !events.some((event) => event.seq > narration.seq && boundaries.has(event.type)) &&
+    (!readNarrationPlace(narration.data) || readNarrationPlace(narration.data) === location)
+    ? narration
+    : undefined;
+}
+
 export function lifeSceneMoment(input: {
   campaignId: string;
   location: string;
@@ -196,18 +209,14 @@ export function lifeSceneMoment(input: {
   localPerson?: { key: string; name: string } | null;
   player: string | null;
   atHome?: boolean;
+  residents?: readonly string[];
   homePicture?: string | null;
   mission?: Mission | undefined;
   blocked: boolean;
   checking: boolean;
 }): { scene: SceneArt; portrait: ScenePortrait | null; item: ItemMoment | null } {
   const { location, events, faces, contacts, narration, blocked, checking } = input;
-  const current =
-    narration?.type === "life_narration" &&
-    !events.some((event) => event.seq > narration.seq && boundaries.has(event.type)) &&
-    (!readNarrationPlace(narration.data) || readNarrationPlace(narration.data) === location)
-      ? narration
-      : undefined;
+  const current = currentSceneNarration(location, events, narration);
   const notes = localSceneNotes(location, current);
   const atHome = input.atHome ?? false;
   const reported = reportedWhereabouts(location, notes, atHome);
@@ -215,16 +224,23 @@ export function lifeSceneMoment(input: {
   const where = currentWhereabouts(location, reported, previous);
   const place = sceneAt(location, input.minute, where, !!notes?.where);
   // The street outside, an arrival and a saved apartment can all have the
-  // same address. The photo is only the default view at home.
+  // same address. Preserve an explicit title like "Zero's container".
+  const namedHome = !!where && ("room" in where || "area" in where);
+  const example = input.homePicture?.startsWith("/images/homes/");
   const scene: SceneArt =
-    atHome && input.homePicture && (!where || "indoors" in where)
+    atHome && input.homePicture && ownInterior(where, input.residents ?? [])
       ? {
           ...place,
-          title: "Home",
-          subtitle: [place.title, place.subtitle].filter(Boolean).join(", "),
+          title: namedHome ? place.title : "Home",
+          subtitle: namedHome
+            ? place.subtitle
+            : [place.title, place.subtitle].filter(Boolean).join(", "),
           artwork: { src: input.homePicture, srcSet: "" },
-          alt: "Your own room, as you last left it",
-          viewCaption: "As you left it",
+          precision: "place",
+          alt: example
+            ? "Example floor plan for this type of home"
+            : "Your apartment with its current furniture and lighting",
+          viewCaption: example ? "Example layout" : "Your place",
           focalPoint: undefined,
           fallback: place,
         }

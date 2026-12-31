@@ -17,13 +17,16 @@ export const AS_WORN: Wardrobe = {
   print: "signature",
   attitude: "role",
 };
+/** The apartment and its mirror share this fallback. It is never written over a saved choice. */
+export const HOME_OUTFIT: Wardrobe = { ...AS_WORN, wear: "home" };
+
 export function readWardrobe(raw: unknown): Wardrobe | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
   const value = raw as Record<string, unknown>;
   const pick = <T extends string>(key: keyof Wardrobe, choices: readonly T[]) =>
     choices.find((v) => value[key] === v) ?? choices[0]!;
   return {
-    wear: pick("wear", WARDROBE.wear),
+    wear: WARDROBE.wear.find((wear) => wear === value["wear"]) ?? HOME_OUTFIT.wear,
     cut: pick("cut", WARDROBE.cut),
     color: pick("color", WARDROBE.color),
     print: pick("print", WARDROBE.print),

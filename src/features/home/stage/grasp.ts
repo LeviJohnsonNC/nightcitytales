@@ -35,7 +35,7 @@ export function strap(chest: Frame, guitar: Frame, size: number, back: boolean):
   return { o, x: chest.x, y: mul(chest.y, size * wrap), z: mul(sub(shoulder, o), size / 0.32) };
 }
 
-export function grasp(prop: Exclude<PropId, "blanket">, bones: Bones, size: number): Frame {
+export function grasp(prop: PropId, bones: Bones, size: number): Frame {
   const { handL, handR, chest, head } = bones;
   if (prop === "guitar") return instrument(chest);
   const r = at(handR, [0, 0.074, 0]);

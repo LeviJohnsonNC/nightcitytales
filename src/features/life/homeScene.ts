@@ -1,0 +1,184 @@
+/** People in the current Life passage, for drawing only. The saved guest
+ * list still exclusively owns invitations, visits and their consequences. */
+import { readAgentCallEventData, readGmNotes, readNarrationPlace, type PersonLook } from "@/engine";
+import type { Caller } from "@/engine/homeRoom";
+import { hasTurned, upAndAbout } from "@/features/campaign/friendState";
+import { callersOf } from "@/features/campaign/homeGuests";
+import { keyOf } from "@/features/campaign/people";
+import { shortName } from "@/features/home/guestWords";
+import type { WhereAtHome } from "@/features/home/stage/guests/scene";
+import type { CampaignEvent } from "@/lib/backend";
+import type { LifeBundle } from "./lifeBundleOps";
+import type { SceneFace } from "./sceneFaceModel";
+import { currentSceneNarration } from "./sceneMoment";
+import { lastSceneWhereabouts, ownInterior } from "./sceneWhereabouts";
+import { pilotKnownName, pilotPerson } from "./scenePilot";
+import { besideNow } from "./gm/tonight";
+
+type Person = Omit<Caller, "who"> & { look?: PersonLook | undefined };
+export type HomeScene = {
+  seq: number;
+  people: (Person & { by: WhereAtHome; speaking: boolean })[];
+};
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** An untagged stranger may be standing right in the doorway, and a
+ * recorded contact may only be called by their first name. Only accept
+ * a present-tense placement outside dialogue, never a name on its own. */
+function positions(prose: string) {
+  const placed = new Map<string, WhereAtHome>();
+  const left: string[] = [];
+  const sentences = prose.replace(/“[^”]*”|"[^"]*"/g, "\n").split(/[.!?\n]+/);
+  for (const sentence of sentences) {
+    const match = sentence
+      .trim()
+      .match(
+        /^(?:(?:Behind you|Beside you|At the door|Inside|Outside),\s+)?([\p{Lu}][\p{L}’'-]*(?:\s+[\p{Lu}][\p{L}’'-]*){0,2})\s+(.+)$/u,
+      );
+    if (!match || /^(?:You|Your|The|A|He|She|They|His|Her|It|We|I)\b/.test(match[1]!)) continue;
+    const [, name, action] = match as [string, string, string];
+    if (
+      /^(?:(?:leaves|has left)(?:$| the (?:room|apartment|flat|container)\b)|(?:steps|walks|heads) out\b|is gone\b|hangs up\b)/i.test(
+        action,
+      )
+    ) {
+      left.push(name);
+      continue;
+    }
+    const spot = action.match(
+      /^(?:stands|sits|waits|leans|kneels|crouches|stays(?: planted)?|remains|is (?:standing|sitting)) (?:still |right |just )?(?:in|at|on|by|beside|against|near|outside|inside|next to) ([^,;]+)/i,
+    )?.[1];
+    if (
+      !spot ||
+      /\b(?:phone|agent|feed|screen|photo|picture|video|memory|recording)\b/i.test(sentence)
+    )
+      continue;
+    const by = /\b(?:door(?:way)?|threshold|landing|container lane|hallway|stoop)\b/i.test(spot)
+      ? "door"
+      : /\btable\b/i.test(spot)
+        ? "table"
+        : /\b(?:sofa|couch|chair)\b/i.test(spot)
+          ? "seat"
+          : /\b(?:sink|counter)\b/i.test(spot)
+            ? "sink"
+            : /\b(?:bed|cot|mattress)\b/i.test(spot)
+              ? "bed"
+              : /\b(?:your side|room|window|apartment|container)\b/i.test(spot)
+                ? "room"
+                : null;
+    if (by) placed.set(name, by);
+  }
+  return { placed, left };
+}
+
+export function homeScene(
+  {
+    events,
+    npcs,
+    clock,
+    guests,
+    dead,
+  }: Pick<LifeBundle, "events" | "npcs" | "clock" | "guests" | "dead">,
+  location: string,
+  residents: readonly string[],
+  narration: CampaignEvent | undefined,
+  faces: readonly SceneFace[],
+  caller?: string,
+): HomeScene | undefined {
+  const row = currentSceneNarration(location, events, narration);
+  if (!row || readNarrationPlace(row.data) !== location) return;
+  const day = (row.data as { day?: unknown } | null)?.day;
+  if (day !== undefined && day !== clock.day) return;
+  const notes = readGmNotes(row.data);
+  if (notes?.view && notes.view.at !== location) return;
+  if (!ownInterior(lastSceneWhereabouts(events, location, true), residents)) return;
+
+  const remote = caller ?? readAgentCallEventData(row.data)?.name;
+  const { placed, left } = positions(row.summary ?? "");
+  const present = new Set(besideNow(events, location, clock.day));
+  const speaker = notes?.view?.speaker;
+  const available = upAndAbout(npcs, clock.day).filter((npc) => !hasTurned(npc));
+  const callable = callersOf(available);
+  // An explicitly present NPC can lack both an invitation and a cast
+  // dossier. Draw them with their real key without making them callable.
+  const known: Person[] = available.map(
+    (n) =>
+      callable.find((p) => p.key === keyOf(n)) ?? {
+        key: keyOf(n),
+        name: n.name,
+        role: "met",
+        disposition: n.disposition,
+      },
+  );
+  const excluded = [
+    ...residents,
+    ...guests.here.map((g) => g.name),
+    ...left,
+    ...dead.map((d) => d.name),
+    ...npcs.filter((n) => !available.includes(n)).map((n) => n.name),
+    ...(remote ? [remote] : []),
+  ].filter(Boolean);
+  const people: HomeScene["people"] = [];
+  const add = (p: Person, by: WhereAtHome, speaking = false) => {
+    if (guests.here.some((g) => g.key === p.key) || dead.some((d) => d.id === p.key)) return;
+    if (
+      excluded.some(
+        (n) => same(n, p.name) || same(n, shortName(p.name)) || same(shortName(n), p.name),
+      )
+    )
+      return;
+    const seen = people.find((other) => p.key === other.key || same(other.name, p.name));
+    if (seen) {
+      if (by !== "room") seen.by = by;
+      seen.speaking ||= speaking;
+    } else people.push({ ...p, by, speaking });
+  };
+  for (const p of known) {
+    const speaking = speaker?.kind === "contact" && speaker.id === p.key;
+    if (present.has(p.key) || speaking) add(p, "room", speaking);
+  }
+  const extra = (key: string, name: string, look?: PersonLook): Person => ({
+    key,
+    name,
+    look,
+    role: "met",
+    disposition: 0,
+  });
+  for (const face of faces) {
+    if (face.kind === "story")
+      add(extra(face.key, face.name, face.look), "room", speaker?.id === face.id);
+    if (face.kind === "walkon") {
+      const named = face.name && known.find((p) => same(p.name, face.name!));
+      add(
+        named || extra(face.key, face.name || face.label, { gender: face.gender }),
+        "room",
+        speaker?.kind === "walkon" && speaker.id === face.subject,
+      );
+    }
+  }
+  if (speaker?.kind === "person") {
+    const person = pilotPerson(
+      location,
+      speaker.id,
+      clock.day,
+      pilotKnownName(location, speaker.id, events, npcs),
+    );
+    if (person) add(extra(speaker.id, person.name), "room", true);
+  }
+  for (const [name, by] of placed) {
+    // Prefer an identified speaker or companion over a namesake elsewhere in town.
+    const named = (list: Person[]) => {
+      const full = list.filter((p) => same(p.name, name));
+      return full.length ? full : list.filter((p) => same(shortName(p.name), name));
+    };
+    const here = named(people);
+    const matches = here.length ? here : named(known);
+    if (matches.length > 1) continue;
+    const p = matches[0] ?? extra("scene:" + name, name);
+    add(p, by, speaker?.id === p.key);
+  }
+  // Give the speaker the first spot in a crowded room.
+  people.sort((a, b) => Number(b.speaking) - Number(a.speaking));
+  return { seq: row.seq, people: people.slice(0, 4) };
+}

@@ -309,10 +309,7 @@ function Who({
 }) {
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState(somebody);
-  const look = useMemo(
-    () => model && (wardrobe ? inMirror(model.outfits, wardrobe) : model.outfits.look),
-    [model, wardrobe],
-  );
+  const look = useMemo(() => model && inMirror(model.outfits, wardrobe), [model, wardrobe]);
   const custom = useFittedFace(look);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {

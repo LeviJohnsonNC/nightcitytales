@@ -2,7 +2,8 @@
 
 [Player appearance](character-likeness.md) · Milestones 5 and 6 · [Equipment](player-equipment.md) · [Cyberware](player-cyberware.md)
 
-Open **Wardrobe** with the shirt button in your apartment. You can also walk over and use a wardrobe or mirror if you have one. When your character wanders over alone, the room stays open.
+Your character wears **Home** clothes in the apartment unless you saved a different outfit.
+Open **Wardrobe** with the shirt button. You can also walk over and use a wardrobe or mirror if you have one. When your character wanders over alone, the room stays open.
 
 ![Three characters in their home clothes, out on the street and ready for combat](character-models/wardrobe.webp)
 
@@ -42,14 +43,14 @@ The same joints drive all three views. Each side of the coat follows a leg. When
 
 Start `bun run dev` and open these paths on the local origin. The test apartment keeps a play-money room in this browser. An explicit outfit in the URL overrides the saved look on entry. To test a reload, omit the styling parameters. The test fight is self-contained.
 
-- **Try three draws** · `/test-home?model=ember&who=solo&body=heavy_armorjack&guns=heavy_pistol,assault_rifle,heavy_melee&chrome=cyberarm,superchrome_covering,wolvers,cybereye,light_tattoo`
+- **Try three draws** · `/test-home?model=ember&who=solo&wear=equipped&body=heavy_armorjack&guns=heavy_pistol,assault_rifle,heavy_melee&chrome=cyberarm,superchrome_covering,wolvers,cybereye,light_tattoo`
 - **Watch a coat move** · `/test-home?model=rook&who=nomad&wear=street&cut=duster&dye=ice&guns=assault_rifle,heavy_pistol,heavy_melee&chrome=` · Add `&injury=leg` to compare the walk.
 - **Inspect the fingers** · `/test-home?model=echo&who=netrunner&wear=street&cut=tailored&dye=bone&chrome=cyberarm,cybereye`
 - **On guard** · `/test-fight?at=g6&seed=5&fight=Door%20guard:pistol,Lookout:fists&crowd=few&who=nomad&model=rook&guns=assault_rifle,heavy_pistol,heavy_melee&cut=duster&dye=ice&chrome=&carry=` · Use the weapon button to cycle through the pistol, sword and rifle.
 
 ## Implementation and checks
 
-The room stores five optional cosmetic choices as one validated `wardrobe` object. Old rooms use the original outfit. Both destinations read the current inventory and installed cyberware. Role, attitude, physical load, injury and the existing body clock drive the motion. No new campaign transaction, model call or remote art dependency is involved.
+The room stores five optional cosmetic choices as one validated `wardrobe` object. Rooms without a saved outfit use **Home**, including older saves. An explicit **Street** or **Gear** choice still applies. Both destinations read the current inventory and installed cyberware. Role, attitude, physical load, injury and the existing body clock drive the motion. No new campaign transaction, model call or remote art dependency is involved.
 
 The [cast guide](character-models/REVIEW.md#reproduce-the-checks) covers the 3D model files, the smaller meshes and the source measurements. The earlier garment files remain available as fallbacks.
 

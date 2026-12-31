@@ -22,6 +22,7 @@ import {
   standingOf,
   stillHere,
   upTo,
+  wayTo,
   wentHome,
   whoKnocks,
   wouldLike,
@@ -58,12 +59,14 @@ import {
 import type { Live } from "../painter";
 import { Person, type Dweller } from "../person";
 import type { Company, Host } from "../pets/company";
+import { alreadyHome, sceneSpot, type Conversation, type SceneGuest } from "./scene";
 
 /** Somebody who might come round, and what they look like. */
 export type Friend = Caller & { dweller: Dweller; face: string | null };
 export type Visiting = {
   kept: KeptGuests;
   friends: readonly Friend[];
+  scene?: Conversation | undefined;
   when: When;
   /** Whether anybody would turn up unasked: not in the middle of something. */
   open: boolean;
@@ -116,12 +119,14 @@ const PATIENCE = 420;
 const one = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
 const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
 
-type Round = {
+type InRoom = {
   slot: number;
   /** Drawn, and in the room. */
   ready: boolean;
   friend: Friend;
   person: Person;
+};
+type Round = InRoom & {
   /** In the doorway, about the place, or off. */
   phase: "in" | "here" | "out";
   /** Seconds till they think of something else. */
@@ -151,6 +156,22 @@ export class Guests {
     return false;
   }
   private readonly round = new Map<string, Round>();
+  // These people can be pointed at and spoken to, but cannot receive or
+  // grant any of the effects of a saved visit.
+  private readonly scene = new Map<string, InRoom & SceneGuest & { stand: Spot }>();
+  private readonly sceneBodies = new Map<number, Person>();
+  private get everyone(): InRoom[] {
+    return [...this.round.values(), ...this.scene.values()];
+  }
+  get inConversation() {
+    return this.scene.size > 0;
+  }
+  resumeAt(home: HomeRoom) {
+    const { scene, kept } = this.house;
+    return scene || kept.here.length
+      ? alreadyHome(home, !!scene?.people.some((p) => p.by === "door"))
+      : null;
+  }
   /** People come back, and a body is dear to make. */
   private readonly bodies = new Map<string, Person>();
   private chat: Chat | null = null;
@@ -187,16 +208,23 @@ export class Guests {
     const { kept, friends, when } = this.house;
     return friendly(friends).map((friend) => ({
       friend,
-      no: this.coming.some((c) => c.friend.key === friend.key)
-        ? `${shortName(friend.name)} is on the way.`
-        : cannotCome(kept, { ...friend, name: shortName(friend.name) }, when),
+      no: this.scene.has(friend.key)
+        ? `${shortName(friend.name)} is here.`
+        : this.coming.some((c) => c.friend.key === friend.key)
+          ? `${shortName(friend.name)} is on the way.`
+          : cannotCome(kept, { ...friend, name: shortName(friend.name) }, when),
       likes: kept.people[friend.key] ?? null,
     }));
   }
   /** Somebody who is here, as they are getting on. */
-  about(
-    key: string,
-  ): { friend: Friend; guest: Guest | null; known: KeptGuests["people"][string] | null } | null {
+  about(key: string): {
+    friend: Friend;
+    guest: Guest | null;
+    known: KeptGuests["people"][string] | null;
+    scene?: SceneGuest;
+  } | null {
+    const scene = this.scene.get(key);
+    if (scene) return { friend: scene.friend, guest: null, known: null, scene };
     const friend = this.round.get(key)?.friend;
     if (!friend) return null;
     const { kept } = this.house;
@@ -212,15 +240,19 @@ export class Guests {
   /** Where everybody else is, and is about to be. */
   taken(but?: Round): Spot[] {
     const all = [...this.round.values()].filter((r) => r !== but).flatMap((r) => r.person.holds);
+    for (const r of this.scene.values()) all.push(r.ready ? r.person.tall.at : r.stand);
     return but && this.host.person ? [...all, ...this.host.person.holds] : all;
   }
   /** Keep both people in a close view during a conversation. */
   get talkingWith() {
-    return this.chat?.with.person.tall;
+    if (this.chat) return this.chat.with.person.tall;
+    if (!this.host.person?.doing)
+      return [...this.scene.values()].find((r) => r.speaking && r.ready)?.person.tall;
+    return undefined;
   }
   /** Where they are standing, for whoever has to go round them. */
   get feet(): Spot[] {
-    return [...this.round.values()].filter((r) => r.ready).map((r) => r.person.tall.at);
+    return this.everyone.filter((r) => r.ready).map((r) => r.person.tall.at);
   }
   hides(home: HomeRoom) {
     return [...this.round.values()].flatMap((r) => r.person.hides(home));
@@ -228,13 +260,23 @@ export class Guests {
   /** The clock has moved, or somebody has changed their mind about the player. */
   now(by: Partial<Omit<Visiting, "kept">>) {
     const was = this.house.when;
+    const prior = this.house.scene;
     this.house = { ...this.house, ...by };
     if (!this.opened) return;
     for (const r of this.round.values()) {
       const friend = this.house.friends.find((f) => f.key === r.friend.key);
       if (friend) r.friend = friend;
     }
-    const { when } = this.house;
+    const { when, scene } = this.house;
+    // A caller can pick up or a visitor can arrive without another line
+    // of narration. Don't replay gestures on every keystroke in a draft.
+    if (
+      prior?.seq !== scene?.seq ||
+      when.day !== was.day ||
+      prior?.people.length !== scene?.people.length ||
+      prior?.people.some((p, i) => p.friend.key !== scene?.people[i]?.friend.key)
+    )
+      this.placeScene();
     for (const { key } of stillHere(this.house.kept, when).gone) {
       const r = this.round.get(key);
       if (r) this.off(r, true);
@@ -259,7 +301,72 @@ export class Guests {
       if (friend) void this.enter(friend, true);
       else this.keep(wentHome(this.house.kept, key));
     }
+    this.placeScene(true);
     this.listen(15);
+  }
+  /** Keep an actor through successive turns, including someone who has
+   * finished speaking. A new guest can reuse one of four vacant slots. */
+  private placeScene(opening = false) {
+    const { home, gl, person } = this.host;
+    if (!gl || !person) return;
+    const next =
+      this.house.scene?.people.filter(
+        ({ friend }) =>
+          !this.round.has(friend.key) &&
+          this.door?.friend.key !== friend.key &&
+          !this.coming.some((c) => c.friend.key === friend.key),
+      ) ?? [];
+    for (const [key, r] of this.scene) {
+      if (next.some((p) => p.friend.key === key)) continue;
+      r.person.clear();
+      this.scene.delete(key);
+      if (this.host.seen.guest === key) this.host.set({ guest: null });
+    }
+    if (next.length) this.knock = 0;
+    for (const p of next) {
+      const key = p.friend.key;
+      const old = this.scene.get(key);
+      if (old) {
+        let destination: Spot | undefined;
+        if (old.by !== p.by && p.by !== "room") {
+          const spot = sceneSpot(home, p.by, person.at, [person.at, ...this.taken()]);
+          if (spot) destination = old.stand = spot;
+        }
+        Object.assign(old, p);
+        if (old.ready) this.face(old, 0, p.speaking ? "talk" : "listen", destination);
+        continue;
+      }
+      const stand = sceneSpot(home, p.by, person.at, [person.at, ...this.taken()]);
+      const slot = [4, 5, 6, 7].find((slot) => !this.everyone.some((r) => r.slot === slot));
+      if (!stand || slot === undefined) continue;
+      const body = this.sceneBodies.get(slot) ?? new Person(gl, this.still);
+      this.sceneBodies.set(slot, body);
+      const r = { ...p, stand, slot, person: body, ready: false };
+      this.scene.set(key, r);
+      void body
+        .become(p.friend.dweller, stand)
+        .then((ready) => {
+          if (!ready || this.host.closed || this.scene.get(key) !== r) return;
+          r.ready = true;
+          r.person.faceNow(person.at);
+          this.face(r, 0, r.speaking ? "talk" : "listen", r.stand);
+          this.show();
+        })
+        .catch(() => {
+          if (this.scene.get(key) === r) this.scene.delete(key);
+        });
+    }
+    const focus = next.find((p) => p.speaking) ?? next[0];
+    const target = focus && this.scene.get(focus.friend.key)?.stand;
+    if (target && !person.doing && !person.walking) {
+      if (opening) person.faceNow(target);
+      else person.goTo(home, person.at, Math.atan2(target.y - person.at.y, target.x - person.at.x));
+    }
+    this.show();
+  }
+  close() {
+    for (const r of this.everyone) r.person.dispose();
+    this.scene.clear();
   }
   private listen(after: number) {
     const { kept, friends, when, open } = this.house;
@@ -393,13 +500,15 @@ export class Guests {
   }
   /** What the page needs to know, and nothing it does not. */
   private show() {
-    const guests = [...this.round.values()].map((r): AtHand => ({
-      key: r.friend.key,
-      name: r.friend.name,
-      short: shortName(r.friend.name),
-      said: this.host.seen.guests.find((g) => g.key === r.friend.key)?.said ?? null,
-      going: r.phase === "out",
-    }));
+    const guests = this.everyone
+      .filter((r) => r.ready)
+      .map((r): AtHand => ({
+        key: r.friend.key,
+        name: r.friend.name,
+        short: shortName(r.friend.name),
+        said: this.host.seen.guests.find((g) => g.key === r.friend.key)?.said ?? null,
+        going: this.round.get(r.friend.key)?.phase === "out",
+      }));
     this.host.set({ guests, door: this.door ? shortName(this.door.friend.name) : null });
   }
   private speak(r: Round, words: string | readonly string[] | null | undefined) {
@@ -436,6 +545,7 @@ export class Guests {
   // --- what they get up to -------------------------------------------------------------------
   live(dt: number) {
     if (!this.opened) return;
+    for (const r of this.scene.values()) if (r.ready) r.person.update(dt * 1000, this.host.home);
     if (this.knock > 0 && (this.knock -= dt) <= 0) this.someoneKnocks();
     if (this.door && (this.door.left -= dt) <= 0) {
       const { name } = this.door.friend;
@@ -615,21 +725,23 @@ export class Guests {
     return upTo(home, from, who, taken, inFront);
   }
   /** Stand and look at the player for a bit. */
-  private face(r: Round, long: number, use: "talk" | "listen" = "listen") {
+  private face(r: InRoom, long: number, use: "talk" | "listen" = "listen", destination?: Spot) {
     const you = this.host.person;
-    if (!you || r.person.using) return;
-    const { at } = r.person;
+    if (!you || (r.person.using && "long" in r)) return;
+    const at = destination ?? r.person.at;
+    const way = destination ? wayTo(this.host.home, r.person.at, at, true) : [at];
+    if (!way) return;
     const to = { x: you.at.x - at.x, y: you.at.y - at.y };
     const far = Math.hypot(to.x, to.y) || 1;
     r.person.use({
       item: TALK,
       use,
       stand: at,
-      way: [at],
+      way,
       at: { ...at, z: 0 },
       face: { x: to.x / far, y: to.y / far },
     });
-    r.long = long;
+    if ("long" in r) r.long = long;
   }
   private reached(r: Round, d: Doing) {
     r.next = r.long || (LONG[d.use] ?? 20) * (0.7 + Math.random() * 0.6);
@@ -691,6 +803,13 @@ export class Guests {
   }
   /** The player goes over to say something. */
   talkTo(key: string) {
+    const actor = this.scene.get(key);
+    if (actor) {
+      this.host.set({ guest: null, picked: null, pet: null });
+      this.face(actor, 0);
+      this.talking?.(actor.friend);
+      return;
+    }
     const r = this.round.get(key);
     const { person: you, home } = this.host;
     if (!r || !you || r.phase !== "here") return;
@@ -776,6 +895,7 @@ export class Guests {
   }
   /** Something has been said to them out loud, and answered. */
   spokenTo(key?: string) {
+    if (this.scene.size && !key) return;
     for (const r of this.round.values()) {
       if (r.phase !== "here" || (key && r.friend.key !== key)) continue;
       r.quiet = 0;
@@ -802,6 +922,8 @@ export class Guests {
   }
   /** Morning: anybody who was still finding their shoes has found them. */
   morning() {
+    this.house = { ...this.house, scene: undefined };
+    this.placeScene();
     for (const r of [...this.round.values()]) this.gone(r);
   }
   private off(r: Round, words: boolean) {
@@ -828,14 +950,14 @@ export class Guests {
   // --- where they are ------------------------------------------------------------------------
   /** The room is not what it was. */
   changed(home: HomeRoom) {
-    for (const { person } of this.round.values()) {
+    for (const { person } of this.everyone) {
       person.check(home);
       person.shove(home);
     }
   }
   /** Nobody stands in anybody. */
   private room(dt: number) {
-    const all = [...this.round.values()].map((r) => r.person);
+    const all = this.everyone.filter((r) => r.ready).map((r) => r.person);
     const you = this.host.person;
     const g = groundOfHome(this.host.home);
     const open = (p: Spot) => openAt(g, p);
@@ -856,7 +978,8 @@ export class Guests {
   /** Which of them is under the hand. */
   at(p: { x: number; y: number }, near: number): number {
     let best = { id: 0, far: Infinity };
-    for (const r of this.round.values()) {
+    for (const r of this.everyone) {
+      if (!r.ready) continue;
       const { at, feet, head } = r.person.tall;
       const [a, b] = [this.host.onPage([at.x, at.y, feet]), this.host.onPage([at.x, at.y, head])];
       const [dx, dy] = [b.x - a.x, b.y - a.y];
@@ -870,8 +993,8 @@ export class Guests {
     return best.id;
   }
   pick(id: number) {
-    const r = [...this.round.values()].find((r) => GUEST - r.slot === id);
-    if (!r || r.phase === "out") return;
+    const r = this.everyone.find((r) => GUEST - r.slot === id);
+    if (!r || this.round.get(r.friend.key)?.phase === "out") return;
     const { key } = r.friend;
     this.host.set({ picked: null, pet: null, guest: this.host.seen.guest === key ? null : key });
   }
@@ -881,12 +1004,12 @@ export class Guests {
       const { door } = planOf(this.host.home.plan);
       return [door.at + door.wide / 2, 0, 1.9];
     }
-    const r = this.round.get(key);
+    const r = this.round.get(key) ?? this.scene.get(key);
     if (!r) return;
     const { at, head } = r.person.tall;
     return [at.x, at.y, head + 0.22];
   }
   draw(live: Live, now: number) {
-    for (const r of this.round.values()) r.person.draw(live, this.host.home, now);
+    for (const r of this.everyone) if (r.ready) r.person.draw(live, this.host.home, now);
   }
 }

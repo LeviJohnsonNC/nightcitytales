@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { Check, Dices, Undo2 } from "lucide-react";
-import { AS_WORN, WARDROBE, type Wardrobe as Outfit } from "@/engine/homeRoom/wardrobe";
+import { HOME_OUTFIT, WARDROBE, type Wardrobe as Outfit } from "@/engine/homeRoom/wardrobe";
 import type { HomeStage } from "../home/stage/stage";
 import { HABITS } from "../skirmish/figures/bearing";
 import { FINISHES, SIGNATURE, inMirror } from "./style";
@@ -38,7 +38,7 @@ export default function Wardrobe({
   setBusy: (busy: boolean) => void;
   close: () => void;
 }) {
-  const [saved] = useState(stage.home.wardrobe ?? AS_WORN);
+  const [saved] = useState(stage.home.wardrobe ?? HOME_OUTFIT);
   const [choice, setChoice] = useState(saved);
   const [pose, setPose] = useState<Exclude<Pose, "still">>("idle");
   const [lighting, setLight] = useState<Light>("neon");

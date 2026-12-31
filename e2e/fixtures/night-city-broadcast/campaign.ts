@@ -1,15 +1,26 @@
 /** Only served through Playwright route substitutions. No hosted campaign. */
-import { placeChangedEventData, screamsheet } from "@/engine";
-import { buy, firstHome, squareUp, type Wish } from "@/engine/homeRoom";
+import { gmNotesEventData, placeChangedEventData, screamsheet } from "@/engine";
+import {
+  buy,
+  firstHome,
+  moveIn,
+  rolePiece,
+  squareUp,
+  unpack,
+  withGiven,
+  type Wish,
+} from "@/engine/homeRoom";
 import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lifeTurnHarness";
 
 const params = new URLSearchParams(location.search);
 const paper = params.get("paper") ?? "mixed";
 const screens = params.get("screens") ?? "both";
-let db = freshDb({ location: "p4", day: 8 });
+const doorstep = params.has("doorstep");
+const address = doorstep ? "x3" : "p4";
+let db = freshDb({ location: address, day: 8 });
 db.campaign.housing_id = "studio_apartment";
-db.campaign.home_place_key = "p4";
-db.campaign.known_places = ["p4", "g6", "d4"];
+db.campaign.home_place_key = address;
+db.campaign.known_places = [address, "g6", "d4"];
 db.campaign.minute = params.has("day") ? 720 : 1320;
 db.character.character.handle = "Sable";
 const local = fakeBackend(() => db);
@@ -43,6 +54,32 @@ if (screens === "both" || screens === "crt") place("tv", 0.45, 1, 1);
 for (const it of room.items) {
   if (it.good === "bulb" && it.x < 4) it.on = false;
   if (screens === "off" && it.good === "wallscreen") it.on = false;
+}
+if (doorstep) {
+  db.character.character.name = db.character.character.handle = "Zero";
+  db.character.character.role = "netrunner";
+  db.vitals.eurobucks = 170;
+  db.campaign.minute = 1095;
+  db.campaign.housing_id = "cargo_container";
+  const home = withGiven(moveIn("container", { look: 1 }), [rolePiece("netrunner", 4)!]);
+  const chair = unpack(home, home.boxes[0]!.id, { x: 0.875, y: 1.75, turn: 1 });
+  if (!chair.ok) throw new Error(chair.reason);
+  room = { ...chair.home, mess: [] };
+  place("sign_cat", 1.75, 5);
+  place("lava", 2.25, 4.5);
+  place("tubes", 0.25, 0.5, 1);
+  for (const [key, name, role] of [
+    ["sal_ozturk", "Sal Ozturk", "landlord"],
+    ["yuri_pastrana", "Yuri Pastrana", "fixer"],
+  ] as const) {
+    void local.saveCampaignNpc(CAMPAIGN_ID, key, {
+      name,
+      data: {
+        role,
+        dossier: { wants: "fixture", fear: "fixture", secret: "fixture", breakingPoint: "fixture" },
+      },
+    });
+  }
 }
 const kept = params.has("keep") && sessionStorage.getItem("test-broadcast-room");
 void local.setCampaignFlag(
@@ -122,8 +159,21 @@ if (paper === "mixed" || paper === "place")
 void local.appendCampaignEvent({
   campaign_id: CAMPAIGN_ID,
   type: "life_narration",
-  summary: "The lift hums in the hall.",
-  data: { title: "Home again" },
+  summary: doorstep
+    ? "You crack the front door. Sal Ozturk stands in the container lane with a tester screwdriver tucked behind one ear. Behind you, Yuri stays planted by the low table, eyes fixed on the open doorway.\n\nSal jerks his chin toward the dark row. “Six containers lost juice at once.”\n\n“You running that thing off your own supply, or did you touch the building line?”"
+    : "The lift hums in the hall.",
+  data: doorstep
+    ? {
+        at: address,
+        day: 8,
+        ...gmNotesEventData({
+          where: "Zero’s container",
+          room: { name: "Zero’s container", kind: "bedsit", things: [] },
+          with: ["sal_ozturk", "yuri_pastrana"],
+          view: { at: address, speaker: { kind: "contact", id: "sal_ozturk" } },
+        }),
+      }
+    : { title: "Home again" },
 });
 
 const writes: string[] = [];
@@ -143,11 +193,27 @@ export const fixture = {
   items: () => screamsheet({ events: db.events, handle: db.character.character.handle ?? "" }),
   writes,
   clock: () => [db.campaign.day, db.campaign.minute],
-  publish: () =>
-    row(
+  publish: () => {
+    if (doorstep)
+      return local.appendCampaignEvent({
+        campaign_id: db.campaign.id,
+        type: "life_narration",
+        summary: "Sal walks out. Yuri waits by the sink. “Did he fix it?”",
+        data: {
+          at: address,
+          day: 8,
+          ...gmNotesEventData({
+            where: "Zero’s container",
+            with: ["yuri_pastrana"],
+            view: { at: address, speaker: { kind: "contact", id: "yuri_pastrana" } },
+          }),
+        },
+      });
+    return row(
       "place_changed",
       placeChangedEventData({ placeKey: "a2", flag: "shut", set: true, day: 8 }),
-    ),
+    );
+  },
   async swap() {
     db = freshDb({ location: "p4", day: 8 });
     db.campaign.id = db.vitals.campaign_id = "camp-2";

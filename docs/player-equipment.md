@@ -13,7 +13,7 @@ Open these paths on the preview. The examples use the game renderer without an a
 not change a saved character.
 
 ```text
-/test-home?model=ember&body=heavy_armorjack&head=light_armorjack&sp=5&guns=assault_rifle,heavy_pistol,heavy_melee&carry=medtech_bag
+/test-home?model=ember&wear=equipped&body=heavy_armorjack&head=light_armorjack&sp=5&guns=assault_rifle,heavy_pistol,heavy_melee&carry=medtech_bag
 /test-fight?at=g2&seed=5&fight=Door%20guard:pistol,Lookout:fists&crowd=few&who=solo&model=ember&body=heavy_armorjack&head=light_armorjack&sp=5&guns=assault_rifle,heavy_pistol,heavy_melee&carry=medtech_bag
 ```
 
