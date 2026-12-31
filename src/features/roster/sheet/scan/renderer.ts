@@ -124,6 +124,9 @@ function hologram(gl: WebGL2RenderingContext, model: ScanModel): Painter {
     dispose: () => {
       for (const b of [bones, indices, hair]) gl.deleteBuffer(b);
       gl.deleteProgram(program);
+      // Each visit mounts a fresh canvas. Release this context before the
+      // browser has to evict an older one belonging to another scene.
+      if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }

@@ -322,6 +322,16 @@
 .cs-implant .cs-inspect-art img {
   filter: drop-shadow(0 10px 18px #276b9830);
 }
+.cs-implant .cs-fallback {
+  color: var(--ice);
+}
+.cs-implant .cs-inspect-art .cs-fallback {
+  background: radial-gradient(closest-side, #083746, transparent);
+}
+.cs-implant .cs-fallback svg {
+  stroke-width: 1.25;
+  filter: drop-shadow(0 0 9px #10d8ff80);
+}
 .cs-implant .cs-facts {
   margin-block: 0.65em 1em;
 }

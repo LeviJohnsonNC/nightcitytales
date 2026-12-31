@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Package, Shirt } from "lucide-react";
+import { Package, ScanHeart, Shirt } from "lucide-react";
 import { itemArt } from "@/features/chargen/art";
 
 export function HardwareArt({
@@ -17,9 +17,11 @@ export function HardwareArt({
 }) {
   const [failed, setFailed] = useState<string>();
   const base = `${kind}.${id}`;
-  const src = (head && itemArt(base + ".head", name).src) || itemArt(base, name).src;
+  const helmet = head && itemArt(base + ".head", name);
+  const art = helmet && helmet.src ? helmet : itemArt(base, name);
+  const { src } = art;
   if (!src || failed === src) {
-    const Icon = kind === "fashion" ? Shirt : Package;
+    const Icon = kind === "cyberware" ? ScanHeart : kind === "fashion" ? Shirt : Package;
     return (
       <span className="cs-fallback" aria-hidden>
         <Icon />
@@ -29,8 +31,8 @@ export function HardwareArt({
   return (
     <img
       src={src}
-      srcSet={large ? undefined : (itemArt(head ? base + ".head" : base, name).srcSet ?? undefined)}
-      sizes={large ? undefined : "(max-width: 800px) 100px, 200px"}
+      srcSet={art.srcSet ?? undefined}
+      sizes={large ? "(max-width: 860px) 85vw, 30vw" : "(max-width: 800px) 100px, 200px"}
       onError={() => setFailed(src)}
       alt=""
       decoding="async"

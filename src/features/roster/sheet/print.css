@@ -83,8 +83,9 @@
     content: none;
   }
   .cs-print h2 {
-    margin: 3mm 0 1mm;
-    padding-bottom: 1mm;
+    /* Keep the heading inset when a browser drops margins at a column break. */
+    margin: 0 0 1mm;
+    padding: 3mm 0 1mm;
     border-bottom: 1pt solid;
     font:
       italic 800 13pt/1 "Barlow Condensed",
