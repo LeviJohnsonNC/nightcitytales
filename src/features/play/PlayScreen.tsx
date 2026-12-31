@@ -607,7 +607,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
       >
         {rail}
       </MobileStatusBar>
-      <div className="mx-auto max-w-6xl px-4 py-3">
+      <div className="after-wrap mx-auto max-w-6xl px-4 py-3">
         <CampaignHeader
           title={bundle.mission?.title ?? bundle.campaign.name}
           actions={

@@ -217,18 +217,26 @@ This is the quick kind: go to a place, get one thing out of it and bring it back
 are [the big jobs](#the-big-jobs) and
 [the ones the game puts together](#the-ones-the-game-puts-together).
 
-The player never leaves Life. The same Game Master, box and dice carry on from the offer to
-the payout, and the days in between are ordinary days: they can sleep on it, shop, see people
-and ask around.
+The same person can put the job down for the evening, sleep, see a friend or go shopping.
+The same box and dice carry on from the offer to the payout. A draft suggestion can be
+edited before sending. The current goal stays beside the reply. Open the **Job file** for
+notes, people, travel quotes and withdrawal. The map and file use the same earned stops.
+
+**The agreement belongs to the player.** A question, someone's reported words or a different
+purchase cannot by themselves accept an invitation, spend the fee or deliver the item.
+`jobIntent.ts` checks what the player said alongside the GM's structured proposal and
+the engine's available choices. On a misunderstanding, take the check back before rolling.
+After the throw, an interrupted reply can use the saved result. The one GM prompt is
+`one-3.20.0`. The Life suggestions prompt is `2.33.0`.
 
 1. **The game makes the job up, from its own number** (`engine/openJob.ts` over
    `src/data/missions/open-jobs.json`, `houseRule: true`, not playtested): the thing, the
    named building it is in, the room it is kept in, who is keeping it, and three things in the
    way. `way` is getting as far as that room, `eyes` is getting by whoever is watching, `hold`
    is getting it loose. Each has a difficulty, and an easy way past it that nobody is told.
-2. **Taking it starts a clock.** Four days, and then the client has gone elsewhere. The card
-   (`LifeJobCard.tsx`) says what to bring, to whom and by when. What is in the way is on it
-   once they have been to look.
+2. **The four-day clock runs until pickup.** The broker names a different place for
+   the handoff. The story keeps what the character saw at the site. A return trip or a
+   night at home leaves those observations intact. Merely arriving shows the entrance.
 3. **Any plan that could work is played.** The GM says which of the three it deals with, two
    at the most, and the game rolls against how hard those are. Failing at the site makes the
    people there warier (`alarm`), and one step of that is forgotten every night.
@@ -240,15 +248,18 @@ and ask around.
    thing in their pocket loses it: it goes back where it was.
 6. **Something is wrong once they have it.** One thing, drawn with the job. What they do
    about it is theirs, and nobody says which way is right.
-7. **It ends by what they do with it:** handed to the broker, sold to somebody else at the
-   game's price, wrecked or given away, or dropped. The card turns into the way to be paid,
-   and Aftermath is the one every job has. What the city noticed was charged for as it
-   happened, so the wrap-up tells it again and charges for none of it.
+7. **The player decides what happens to the item.** The broker can take delivery
+   at the meeting spot. A sale pays the engine price once. The player can also abandon
+   the work. Aftermath accounts separately for the quote, actual payout, any sale and
+   recorded job costs.
 
-Nothing about it is stored but what happened: `job_moved` rows (`engine/jobMoves.ts`), read
-back into where the job stands. There is no table and no migration. A job somebody was already
-on from before falls through the next time they open the game, with a line that says so and
-nothing charged (`oldJob.ts`).
+The event history still holds the job. `job_moved` rows fold into the current retrieval
+and `story_moved` rows hold the story. `save_job_offer` commits a choice about the pitch.
+`save_job_action` commits a scene, a check and its costs, a correction or a fight return
+with its related move. A one-time event seen on arrival is saved alongside the scene.
+`settle_job` and `close_aftermath` remain separate. [Deployment and recovery checks](jobs-in-life/REVIEW.md)
+list the two required migrations. Existing active retrieval and story IDs still work.
+Only retired kinds use the older release path in `oldJob.ts`.
 
 The GM never sees an easy way that has not been found, what will be wrong with the thing, or
 who the client is unless the player got that out of the broker. `jobForGm` in
@@ -272,15 +283,16 @@ Whale", "Bathed in Red" and "One Red Night". No spoilers here: the owner plays t
    one way.
 2. **Everything that matters is a step,** and a step the player has taken is a fact from then
    on. Some cost nothing but asking or looking. Some are rolled, at a difficulty the mission
-   sets or against the person it is wanted from. Failing never stops the story: it draws
-   attention, and that way in is shut until tomorrow.
-3. **A good idea nobody wrote down counts.** The roll is for "any", and it gets them the next
-   thing there is to find, or where to look for it.
-4. **The GM is told only what is possible from where they stand** (`storyForGm`,
-   `life/lifeStory.ts`): who is here and what they are showing today, what could be found out
-   now, and what is about to happen. A secret goes over the wire on the turn it could come out
-   and not before. `gm/storyAnswer.ts` holds the answer to that list, and counts a thing the
-   passage plainly told them even when the GM forgot to say so.
+   sets or against the person it is wanted from. A miss can draw attention, cost something or let the player learn
+   something at a price. Some approaches close for the day. A different method can open for
+   someone with the right role, equipment, preparation or company. The engine checks that
+   method again at the roll and preserves its risk and use in the ledger.
+3. **An idea nobody wrote down can still work.** Broad investigation can earn a lead.
+   A focused question stays on its subject. An unrelated search remains an ordinary check.
+4. **The GM only sees what is available here** (`storyForGm` in `life/lifeStory.ts`).
+   `gm/storyAnswer.ts` checks the proposed step, person and intent. Matching words alone do
+   not grant a discovery. The GM gets the earned preparation and what the character already
+   knows along with the room and people.
 5. **Things happen by themselves:** on a day, at a place, or when enough people have noticed.
    Whoever turns up says what they want before anybody swings, except people who came to kill.
 6. **A fight is the mission's own,** with its own people, what they carry, where it is and who
@@ -294,8 +306,9 @@ Whale", "Bathed in Red" and "One Red Night". No spoilers here: the owner plays t
    The card offers whoever likes the player enough, for nothing or for a share of the fee, and
    what each is good at. They are with the player everywhere on that job, speak for themselves,
    and are told what to do in its fights. Whoever goes down is carried home and is out of it.
-8. **The card** (`StoryCard.tsx`) has the point of it now, where there is something to be had,
-   what they know and who they have met. It never says how.
+8. **The file** (`StoryCard.tsx`) holds the places, people, discoveries and available help.
+   The scene carries one short current goal. A personal request distinguishes the person who
+   asked from a partner who has actually joined.
 9. **It ends in one of several ways,** some of them bad, and the wrap-up says what became of
    everybody. People they won over stay as contacts, trouble they left open follows them, and
    the Screamsheet prints it (`storyClose.ts`).
@@ -312,8 +325,9 @@ None of the numbers have been playtested.
 
 ### The ones the game puts together
 
-Most work after the first quick job is one of these: two in three, with a quick one between
-(`life/nextJob.ts`). They run on everything above, so nothing that plays a job knows the
+When a personal or written job does not take priority, the rotation after the first quick
+job favors these two to one (`life/nextJob.ts`). Before a quote, a cached candidate must
+still fit the player's contacts and circumstances. A quote already made keeps its terms. They run on everything above, so nothing that plays a job knows the
 difference. They are meant to take 20 to 40 minutes. The missions stay the best of them, and still
 come round first when the player is ready.
 

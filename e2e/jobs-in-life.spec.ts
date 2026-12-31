@@ -140,6 +140,19 @@ const type = async (page: Page, words: string) => {
   await page.locator("#life-intent").fill(words);
   await page.locator(".life-act").click();
 };
+async function scan(page: Page, scope: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .include(scope)
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect
+    .soft(
+      violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])]),
+      scope,
+    )
+    .toEqual([]);
+}
+
 async function fits(page: Page, selector: string) {
   const box = await page.locator(selector).boundingBox();
   expect(box).toBeTruthy();
@@ -212,6 +225,30 @@ for (const pilot of ["opera", "quick"] as const) {
       await expect(page.getByText("Back to the street", { exact: false }).first()).toBeVisible();
       await capture(page, "quick-paid");
       await fits(page, ".after-return");
+      await scan(page, ".after-content");
+      const headerFits = async () => {
+        const clipping = await page
+          .locator(".aftermath :is(button, summary), .campaign-actions button:first-child span")
+          .evaluateAll((nodes) =>
+            nodes
+              .filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2)
+              .map((n) => [
+                n.getAttribute("aria-label") ?? n.textContent?.trim().slice(0, 35),
+                n.scrollWidth,
+                n.clientWidth,
+              ]),
+          );
+        expect.soft(clipping).toEqual([]);
+      };
+      await headerFits();
+      const enlarged = await page.addStyleTag({ content: "html {font-size:200% !important}" });
+      await capture(page, "large-after");
+      await headerFits();
+      const returnNow = page.locator(".after-return");
+      await returnNow.scrollIntoViewIfNeeded();
+      await expect(returnNow).toBeInViewport({ ratio: 0.95 });
+      await clean();
+      await enlarged.evaluate((style) => (style as HTMLStyleElement).remove());
       await clean();
       await expect(
         page.locator(".after-panel > summary").filter({ hasText: "Pick a card" }),
@@ -599,29 +636,17 @@ test("an interrupted reply can be heard after reload without paying or rolling t
 
 test("the offer, file, composer and check have accessible controls", async ({ page }) => {
   const clean = await open(page, "quick");
-  async function scan(scope: string) {
-    const { violations } = await new AxeBuilder({ page })
-      .include(scope)
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    expect
-      .soft(
-        violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])]),
-        scope,
-      )
-      .toEqual([]);
-  }
-  await scan(".work-offer");
+  await scan(page, ".work-offer");
   await page.getByRole("button", { name: "Take the job" }).click();
   await expect(page.locator("#life-intent")).toBeEditable();
-  await scan(".job-strip, .life-entry");
+  await scan(page, ".job-strip, .life-entry");
   await page.getByRole("button", { name: "Job file" }).click();
-  await scan(".job-file");
+  await scan(page, ".job-file");
   await page.keyboard.press("Escape");
   await page.locator(".job-strip > .job-go").click();
   await type(page, "I duck past the guard when she looks down.");
   await page.getByRole("button", { name: "Roll d10" }).waitFor();
-  await scan(".life-check");
+  await scan(page, ".life-check");
   await clean();
 });
 
@@ -763,4 +788,31 @@ test("Opera keeps a complete investigation and a single payout through return to
     cash: initial.cash + 800,
   });
   await clean();
+});
+
+test("the longer original Opera phone reply still leaves the action on screen", async ({
+  page,
+}) => {
+  const clean = await open(page, "opera");
+  await page.evaluate(() => sessionStorage.setItem("longer-opening", "1"));
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  await expect(page.locator(".life-passage")).toContainText("eight hundred worth of quiet");
+  await clean();
+  await capture(page, "opera-longer");
+  await fits(page, ".life-act");
+  await page.locator("#life-intent").focus();
+  // Short landscape views and a reduced height can scroll to the
+  // composer without being trapped behind the fixed campaign masthead.
+  await page.setViewportSize({ width: 844, height: 390 });
+  const draft = page.locator("#life-intent");
+  await draft.fill("I call the fixer back.");
+  await draft.scrollIntoViewIfNeeded();
+  await expect(draft).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator(".life-act")).toBeInViewport();
+  await page.locator(".job-file-button").click();
+  await expect(page.getByRole("button", { name: "Close file" })).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(draft).toHaveValue("I call the fixer back.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844);
 });

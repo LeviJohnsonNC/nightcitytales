@@ -86,6 +86,12 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
     !rolled && player.includes("boarded doors") && story?.rolls.find((s) => s.id === "carts.watch");
   const incident = story?.happens?.fight === "opera" && !rolled ? dueFight(data) : null;
   function narration() {
+    if (story && data.location === "u2" && sessionStorage.getItem("longer-opening")) {
+      return (
+        story.broker.split(" ")[0] +
+        " sends a pin. Night City University. A little bowl of noodles blinks on the map.\n\n“They’re asking for eight hundred worth of quiet. Harrow’s at that cart and he’s been there long enough to order twice. He’s the one you want to talk to about Lucy.”"
+      );
+    }
     if (long)
       return [
         "A hundred voices on the same wire. You hear her laugh before you hear her name.",
