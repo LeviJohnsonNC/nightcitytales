@@ -10,7 +10,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { HoloDie } from "./HoloDie";
-import { buzz, playCrit } from "./fx";
+import { buzz, playGlass } from "./fx";
 import "./dice.css";
 
 export function DamageDice({
@@ -47,7 +47,7 @@ export function DamageDice({
       .map((r) => r.left + r.width / 2 - box.left);
     if (centres.length < 2) return;
     setLine({ x1: Math.min(...centres), x2: Math.max(...centres), y: size / 2 });
-    playCrit();
+    playGlass("land");
     buzz([40, 30, 90]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [injury]);

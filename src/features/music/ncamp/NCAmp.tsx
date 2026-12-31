@@ -36,7 +36,7 @@ import { createPortal } from "react-dom";
 import {
   isDiceSoundEnabled,
   onDiceSoundChange,
-  playSettle,
+  playGlass,
   setDiceSoundEnabled,
 } from "@/features/dice/fx";
 import { cn } from "@/lib/utils";
@@ -428,7 +428,7 @@ function DiceSoundButton() {
       className={cn("ncamp-btn ncamp-mini ncamp-dice", on && "is-on")}
       onClick={() => {
         setDiceSoundEnabled(!on);
-        if (!on) playSettle(8, 10);
+        if (!on) playGlass("land");
       }}
     >
       <svg viewBox="0 0 8 8" aria-hidden className="ncamp-glyph">

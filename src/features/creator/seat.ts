@@ -8,6 +8,7 @@
  * somebody new: nobody is picked up again unless they were asked for.
  */
 import { create } from "zustand";
+import { unlockDiceSound } from "@/features/dice/fx";
 import { nightOf, rollJobSeed, seededRng, type Pin, type SkillCheckResult } from "@/engine";
 import { PORTRAIT_MOMENTS, type PortraitMoment } from "@/features/chargen/portraitPrompt";
 import {
@@ -255,6 +256,7 @@ export function within(): boolean {
 export function throwDice(thrown: Decision) {
   useSeat.setState({ throwing: null, landed: false, looking: false });
   if (!thrown.dice.length) return useChargenStore.getState().patch(thrown.patch);
+  unlockDiceSound();
   // A fresh tray, so the same dice thrown twice are thrown twice.
   requestAnimationFrame(() => useSeat.setState({ throwing: thrown }));
 }
@@ -264,7 +266,10 @@ export function act(pick: number) {
   const store = useChargenStore.getState();
   const night = nightOf(nightNow(store)!.soFar.id)!;
   const { result, patch } = actOut(store, night, pick, Math.random);
-  if (result) appendRoll("The bad night", result);
+  if (result) {
+    unlockDiceSound();
+    appendRoll("The bad night", result);
+  }
   store.patch(patch);
   useSeat.setState({ came: { result, landed: !result } });
 }

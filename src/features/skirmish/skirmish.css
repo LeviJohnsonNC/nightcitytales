@@ -767,28 +767,26 @@ button.sk-tag::after {
   display: grid;
   place-items: center;
   width: 40px;
-  font-size: 22px;
-  color: #fff;
-  background: rgb(255 255 255 / 0.1);
+  background: #10151f;
 }
-.sk-die-face[data-rolling] {
-  opacity: 0.7;
+.sk-die-face > .glass-die {
+  width: 52px;
+  margin: -7px -6px;
 }
 .sk-die-face[data-grade] {
   animation: sk-land 260ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--grade, #888) 60%, transparent);
+  border-bottom: 2px solid var(--grade, #888);
 }
 .sk-die-face[data-grade="hit"],
 .sk-die-face[data-grade="critical"] {
-  color: #071014;
-  background: var(--sk-cyan);
+  --grade: var(--sk-cyan);
 }
-.sk-die:not([data-mine]) .sk-die-face[data-grade="hit"],
-.sk-die:not([data-mine]) .sk-die-face[data-grade="critical"] {
-  background: var(--sk-red);
+.sk-die:not([data-mine]) .sk-die-face:is([data-grade="hit"], [data-grade="critical"]) {
+  --grade: var(--sk-red);
 }
-.sk-die .sk-die-face[data-grade="graze"] {
-  color: #14100a;
-  background: var(--sk-amber);
+.sk-die-face[data-grade="graze"] {
+  --grade: var(--sk-amber);
 }
 @keyframes sk-land {
   from {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { unlockDiceSound } from "@/features/dice/fx";
 import blackIce from "@/assets/creator/music-black-ice.m4a?url";
 import type { Action, RecordOfAction } from "@/engine/netrun/afterHours";
 
@@ -22,8 +23,7 @@ const cues = {
   slip: "scan",
 } as const satisfies Record<Action, string>;
 
-export type Effect =
-  (typeof cues)[Action] | "roll" | "critical" | "bite" | "shatter" | "heart" | "tick";
+export type Effect = (typeof cues)[Action] | "critical" | "bite" | "shatter" | "heart" | "tick";
 
 /** Start the game's own score only in the sound button gesture. Effects can
  * still play on browsers without AAC. Never wait on audio to resolve a move. */
@@ -50,6 +50,7 @@ export function useSound(withMusic = true) {
     toggle() {
       if (enabled) stop();
       else {
+        unlockDiceSound();
         const music = new Audio();
         sound.current = { music };
         play("link");

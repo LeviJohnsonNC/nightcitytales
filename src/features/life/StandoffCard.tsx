@@ -13,6 +13,7 @@ import type { CheckRoll, PendingCheck } from "@/features/play/checkPrompt";
 import type { CheckPreview } from "@/features/play/rollCheck";
 import { MOST_WORDS, type IdeaRead } from "./gm/ideaSchema";
 import type { Facing } from "./gm/standoffOps";
+import { useRollDetails } from "@/features/life/useRollDetails";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import { howLong, isChoice, isRoll, moveWords, theyWant } from "./standoffWords";
 
@@ -96,6 +97,7 @@ export function StandoffCard({
   const [reading, setReading] = useState(false);
   const [landed, setLanded] = useState<(StandoffRolled & { n: number }) | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const detailsFor = useRollDetails();
   const result = useRef<HTMLDivElement>(null);
   const moves = standoffMoves(fight, standoff, cash);
   const waiting = busy || reading;
@@ -119,6 +121,7 @@ export function StandoffCard({
     return (
       <div>
         <LifeCheckCard
+          disclosure={detailsFor(pending.eventId + pending.skillId + tries.length)}
           key={pending.eventId + pending.skillId}
           pending={pending}
           focusHeading
@@ -200,8 +203,11 @@ export function StandoffCard({
     <section className="life-check life-standoff" aria-labelledby="life-standoff">
       {last && (
         <LifeCheckResult
+          disclosure={detailsFor(last.pending.eventId + last.pending.skillId + last.n)}
           roll={last.roll}
           skillName={last.pending.skillName}
+          intent={last.pending.intent}
+          luckLeft={saving ? undefined : luckRemaining}
           summaryRef={result}
           status={saving && busy ? "Seeing what they make of it." : null}
           outcome={!saving && line && <p className="life-check-outcome">{line}</p>}

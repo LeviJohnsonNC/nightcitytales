@@ -7,7 +7,13 @@ import { rolePicture } from "@/features/creator/pictures";
 import { portraitUrl, type RosterEntry } from "@/lib/backend";
 
 /** Share the signed URL between the card and the stage, even on first load. */
-export function RosterPortrait({ entry, hero = false }: { entry: RosterEntry; hero?: boolean }) {
+export function RosterPortrait({
+  entry,
+  hero = false,
+}: {
+  entry: Pick<RosterEntry, "portrait_path" | "portrait_id" | "name" | "handle" | "role">;
+  hero?: boolean;
+}) {
   const path = entry.portrait_path;
   const { data: signed, isLoading } = useQuery({
     queryKey: ["roster-portrait", path],

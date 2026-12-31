@@ -359,6 +359,21 @@ export function readDeathSaveEventData(raw: unknown): DeathSaveEventData | null 
 // skill_check
 // ---------------------------------------------------------------------------
 
+/** Context kept on a player-initiated skill_check. A saved result can be read
+ * after its original prompt has fallen out of the current event window. */
+export function readPlayerCheckData(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const d = raw as RawPayload;
+  const promptId = str(d["prompt_event_id"]);
+  if (d["auto"] === true || !promptId) return null;
+  return {
+    promptId,
+    skillName: str(d["skill_name"]) ?? "Skill",
+    intent: str(d["intent"]) ?? "",
+    luckSpent: Math.max(0, num(d["luck_spent"]) ?? 0),
+  };
+}
+
 /** Only the half settlement reads: which Skill, and whether it landed. */
 export type SkillCheckEventData = { skillId: string; success: boolean | null };
 

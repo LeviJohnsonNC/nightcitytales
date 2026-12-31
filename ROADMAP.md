@@ -238,7 +238,20 @@ run, snapshots the saved character into a new adventure, and opens the four
 first-night choices directly. Past adventures keeps recent events from earlier
 runs visible on the roster.
 
+The [living character sheet](docs/character-sheet/LIVING.md) at `/character/$id`
+opens on the current adventure when one exists. Life and Aftermath use the
+same six tabs. The first key opens job receipts and changes since creation.
+Current injuries lead to the scan. In person compares equipment on the same
+figure. Review these on a signed-in phone, including a repaired jacket and
+a healed injury, before release.
+
 ## Life play screen
+
+[Glass rolls](docs/glass-rolls/REVIEW.md) keep the question, Luck, odds and
+outcome together in Life and in a standoff. Character creation, Role rolls,
+Trading, NET and combat share the dice and sound. Try a regular, critical or
+opposed check at `/style#glass-rolls`. Review the timing and sound on a phone
+before release.
 
 Illustrated Life gives the city's paintings a dedicated desktop column and a
 compact phone view. The player's saved line appears with the reply, and a
