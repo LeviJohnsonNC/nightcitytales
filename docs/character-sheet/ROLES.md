@@ -84,4 +84,18 @@ shows raw damage dice on a hit. It has no opponent, armor or live encounter
 effects. Neither exercise spends time, ammunition, HP or other resources.
 Make loadout, purchase and staffing changes in Life.
 
+## Reviewing the sheet
+
+Run `bun run test:browser e2e/role-sheets.spec.ts e2e/character-sheet.spec.ts --workers=1`
+with Chromium installed. These checks use the real routes with local responses
+for the player and save data. They include desktop and phone layouts,
+keyboard navigation and accessibility checks. They flag unexpected save
+requests. A file with an unfamiliar Role can still show its six common tabs
+and print its general history.
+
+For a signed-in check, open a character with an active adventure. Compare
+the Role tab in the saved character and the current adventure, then open it
+from Life. Try a keepsake and press Escape. The sheet should remain open
+on the same tab. Close it and confirm the same scene is still waiting.
+
 [Role browser checks](../../e2e/role-sheets.spec.ts) · [Living sheet](LIVING.md)
