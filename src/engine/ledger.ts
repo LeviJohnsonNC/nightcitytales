@@ -1794,6 +1794,7 @@ export function readJobMoved(data: unknown): JobMove | null {
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
   const past = list(d["past"]).filter(isJobPart);
   const learned = list(d["learned"]).filter(isJobPart);
+  const saw = list(d["saw"]).filter(isJobPart);
   const out = list(d["out"]).filter((id): id is string => typeof id === "string");
   const told = list(d["told"]).filter((t): t is JobTold => JOB_TOLD.includes(t as JobTold));
   return {
@@ -1802,6 +1803,7 @@ export function readJobMoved(data: unknown): JobMove | null {
     ...(told.length && { told }),
     ...(past.length && { past }),
     ...(learned.length && { learned }),
+    ...(saw.length && { saw }),
     ...(alarm && { alarm }),
     ...(d["wiped"] === true && { wiped: true as const }),
     ...(out.length && { out }),
@@ -2077,6 +2079,10 @@ export type GmStakes = {
   /** What success gets them past on a job, and whether it finds something out about it. */
   past?: JobPart[];
   learns?: true;
+  /** A named subject stays bound to the check through reload and resolution. */
+  focus?: JobPart;
+  /** A risk to the job itself, as opposed to an ordinary Life check on site. */
+  exposed?: true;
   /** Which step of a story it is, or "any" for a way at it nobody had thought of. */
   step?: string;
 };
@@ -2100,6 +2106,8 @@ export function readGmStakes(data: unknown): GmStakes | null {
     ...(incomeMinutes !== null && { incomeMinutes }),
     ...(past.length && { past }),
     ...(d["learns"] === true && { learns: true as const }),
+    ...(isJobPart(d["focus"]) && { focus: d["focus"] }),
+    ...(d["exposed"] === true && { exposed: true as const }),
     ...(str(d["step"]) && { step: str(d["step"])! }),
     win,
     lose,

@@ -58,6 +58,7 @@ import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
 import { droppedIt, saidYes, saidNo } from "../hookOffer";
 import {
   pushesTerms,
+  retrievalQuestion,
   aboutCargo,
   decisionWords,
   transfersCargo,
@@ -163,8 +164,35 @@ const usualPrices = (shown: readonly { id: string }[]) =>
   everydayPrices(ROOM_PRICE_TAGS).filter(({ id }) => !shown.some((p) => p.id === id));
 
 /** The job, without what only the engine reads. Its guards are among the people here. */
-function jobShown({ guards: _, resist: __, target: ___, ...job }: NonNullable<GmAsk["job"]>) {
-  return job;
+/** What they can distinguish with their own eyes. Watching the door
+ * reveals the watch, never what holds an item in another room. */
+function observing(job: OnJob, player: string) {
+  if (!job.here || job.inHand) return [];
+  const question = retrievalQuestion(player, job);
+  if (!question) return [];
+  const target = question === "site" ? "eyes" : question;
+  return (job.inTheWay ?? []).filter((o) => o.outOfSight && o.id === target).map((o) => o.id);
+}
+
+/** Hide off-camera details even in the narration packet. The engine
+ * retains all remaining obstacles to validate unusual attempts. */
+function jobShown(source: OnJob, player: string) {
+  const { guards: _, resist: __, target: ___, inTheWay, ...job } = source;
+  if (!inTheWay) return job;
+  const seeing = observing(source, player);
+  const acting =
+    !!decisionWords(player) &&
+    !unrelatedObject(player) &&
+    !retrievalQuestion(player, source) &&
+    aboutCargo(source, player);
+  const revealed = inTheWay
+    .filter((o) => !o.outOfSight || seeing.includes(o.id) || acting)
+    .map(({ outOfSight: _, ...part }) => part);
+  return {
+    ...job,
+    ...(revealed.length && { inTheWay: revealed }),
+    ...(revealed.length < inTheWay.length && { more: true }),
+  };
 }
 
 /** What the model is shown. */
@@ -224,7 +252,7 @@ export function gmPacket(ask: GmAsk) {
     prices,
     usualPrices: usualPrices(prices),
     contacts: away,
-    ...(job && { job: jobShown(job) }),
+    ...(job && { job: jobShown(job, arrived || ask.rolled ? "" : player) }),
     ...(story && { story: storyShown(story) }),
     ...city,
     ...(coming && {
@@ -497,10 +525,14 @@ const isIt = (job: OnJob, said: string) => isTheThing(job.target ?? job.after, s
 function jobStakes(
   { job, player }: GmAsk,
   roll: NonNullable<GmTurn["roll"]>,
-): { past: JobPart[]; learns: boolean; dv?: number } {
+): { past: JobPart[]; learns: boolean; focus?: JobPart; exposed?: true; dv?: number } {
   if (!job || job.inHand || unrelatedObject(player) || (roll.item.trim() && !isIt(job, roll.item)))
     return { past: [], learns: false };
-  const left = job.here ? (job.inTheWay ?? []) : [];
+  const question = retrievalQuestion(player, job, roll.against);
+  const looking =
+    question &&
+    (roll.learns || /\b(?:watch|case|inspect|study|look around|scout|observe)\b/i.test(player));
+  const left = job.here && !looking ? (job.inTheWay ?? []) : [];
   // Reaching for the thing itself takes in the little that is left between them and it.
   const all =
     aboutCargo(job, player) &&
@@ -508,7 +540,9 @@ function jobStakes(
     !roll.past.length &&
     left.length <= PAST_MOST;
   const past = left.filter((o) => all || roll.past.includes(o.id)).slice(0, PAST_MOST);
-  const learns = roll.learns && !past.length;
+  const learns = !!question && roll.learns && !past.length;
+  const exposed =
+    job.here && job.guards?.some((g) => g.id === roll.against || g.name === roll.against);
   // Something they know the easy way by is no harder than not being noticed doing it.
   const hard = past.filter((o) => !o.easyWay).map((o) => o.dv);
   const dv = learns
@@ -516,16 +550,28 @@ function jobStakes(
     : past.length
       ? Math.max(LEARN_DV, ...hard)
       : undefined;
-  return { past: past.map((o) => o.id), learns, ...(dv !== undefined && { dv }) };
+  return {
+    past: past.map((o) => o.id),
+    learns,
+    ...(learns && question && question !== "site" && { focus: question }),
+    ...(exposed && { exposed: true as const }),
+    ...(dv !== undefined && { dv }),
+  };
 }
 
 /** What the scene itself did to the job, held to what they could do from where they are. */
 function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
   const { job } = ask;
   const did = turn.job;
-  if (!job || !did || ask.rolled) return null;
+  if (!job || ask.rolled || ask.arrived) return null;
   const typed = ask.player.trim();
-  const acts = !!decisionWords(typed) && !unrelatedObject(typed);
+  const saw = observing(job, typed);
+  if (!did)
+    return saw.length
+      ? { saw, past: [], heard: false, thing: "none", fixed: false, quits: null }
+      : null;
+  const question = retrievalQuestion(typed, job);
+  const acts = !!decisionWords(typed) && !unrelatedObject(typed) && !question;
   const left = job.here ? (job.inTheWay ?? []) : [];
   const past = left.filter((o) => acts && o.easyWay && did.past.includes(o.id)).map((o) => o.id);
   const could: Record<JobThing, boolean> = {
@@ -538,7 +584,8 @@ function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
   const quits = did.quits && droppedIt(typed);
   const done = {
     past: typed ? past : [],
-    heard: did.heard && !!job.word && !!typed,
+    ...(saw.length && { saw }),
+    heard: did.heard && !!job.word && (question === "eyes" || question === "site"),
     thing:
       did.thing !== "none" && could[did.thing] && transfersCargo(job, did.thing, typed)
         ? did.thing
@@ -547,7 +594,12 @@ function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
     // Walking off with it is not the same as leaving it there.
     quits: quits ? (job.inHand ? ("gone" as const) : ("quit" as const)) : null,
   };
-  return done.past.length || done.heard || done.thing !== "none" || done.fixed || done.quits
+  return saw.length ||
+    done.past.length ||
+    done.heard ||
+    done.thing !== "none" ||
+    done.fixed ||
+    done.quits
     ? done
     : null;
 }
@@ -742,12 +794,14 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
         inStory ||
         (ask.job &&
           isIt(ask.job, item) &&
-          (!aboutCargo(ask.job, ask.player) || !ask.job.here || ask.job.inHand))
+          (onJob.learns || !aboutCargo(ask.job, ask.player) || !ask.job.here || ask.job.inHand))
           ? ""
           : short(item, 60),
       ...(inStory && { step: inStory.step }),
       ...(onJob.past.length && { past: onJob.past }),
       ...(onJob.learns && { learns: true as const }),
+      ...(onJob.focus && { focus: onJob.focus }),
+      ...(onJob.exposed && { exposed: onJob.exposed }),
     };
     if (against.trim()) {
       const them = find(against);

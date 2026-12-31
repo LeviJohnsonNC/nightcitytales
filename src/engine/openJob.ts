@@ -220,9 +220,29 @@ export function jobNow(file: JobFile, moves: readonly JobMove[], today: number):
   };
 }
 
+/** Visiting reveals the entrance. Seeing the watchers or the object does
+ * not teach their routines. Keep observations even when a shift changes,
+ * the place cools down or the character has gone home to prepare. */
+export function knownJobParts(now: JobNow, moves: readonly JobMove[], visited: boolean) {
+  const known = new Set<JobPart>(now.learned);
+  if (visited) known.add("way");
+  for (const m of moves) {
+    for (const part of m.saw ?? []) known.add(part);
+    for (const part of m.past ?? []) known.add(part);
+    if (m.alarm || m.out?.length) known.add("eyes");
+    if (m.past?.includes("way") || m.taken || m.lost || m.out?.length) {
+      known.add("eyes");
+      known.add("hold");
+    }
+  }
+  return known;
+}
+
 /** The next thing there is to find out, going by where they are asking. At the site it is
  * what can be seen from there. Anywhere else it is what people know about people. */
-export function nextToLearn(now: JobNow, there: boolean): JobObstacle | null {
+export function nextToLearn(now: JobNow, there: boolean, focus?: JobPart): JobObstacle | null {
+  if (focus)
+    return now.learned.includes(focus) ? null : (now.left.find((o) => o.part === focus) ?? null);
   const order: JobPart[] = there ? ["way", "hold", "eyes"] : ["eyes", "way", "hold"];
   const open = order.filter((part) => !now.learned.includes(part));
   return (

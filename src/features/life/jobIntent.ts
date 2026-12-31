@@ -1,3 +1,5 @@
+import type { JobPart } from "@/engine/jobMoves";
+
 /** A GM tag can point at a decision. Only the player's own words can make
  * one. These checks intentionally do not choose a route or guess a target. */
 const plain = (s: string) => s.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
@@ -260,4 +262,58 @@ export function pushesTerms(input: string, ask: "risk" | "pay" | "patron") {
   return /\b(?:ask around|work (?:my|the) contacts|check (?:in )?with|call (?:my|a) (?:contact|friend|source)|put out feelers|dig (?:into|up)|word on the street|opposition|what'?s waiting|scout|ask (?:my |the )?(?:contacts|street))\b/i.test(
     s,
   );
+}
+
+/** Asking about an entrance, the people watching it and the contents are
+ * different requests. A broad survey can reveal a sight line. It never
+ * authorizes a transfer, or a free pass through the door. */
+export function retrievalQuestion(
+  input: string,
+  job: Thing & { guards?: { id: string; name: string }[] | undefined; from?: string },
+  against?: string,
+): JobPart | "site" | null {
+  const s = plain(input);
+  if (
+    !s ||
+    unrelatedObject(s) ||
+    /\b(?:don't|not|ignore|instead of|never|isn't|without)\s+(?:ask|watch|look|stud|inspect|search|check|scout|cas)/i.test(
+      s,
+    )
+  )
+    return null;
+  const watching =
+    /\b(?:guards?|patrols?|sentries|lookouts?|watchers?|shifts?|who(?:'s| is) (?:watching|on duty)|where (?:they|he|she) (?:look|go)|their (?:timing|schedule|routine|blind spots?))\b/i.test(
+      s,
+    );
+  const entrance =
+    /\b(?:entrances?|exits?|[a-z]*door[s]?|keypads?|gates?|badges?|card reader|staff cards?|route in|way (?:inside|in)|front desk|windows?|cameras?|the back|entry|access|perimeter|locks?)\b/i.test(
+      s,
+    );
+  const secured =
+    /\b(?:container|bolts?|crat[e]s?|safes?|brackets?|restraints?|latch|seals?|what holds|how (?:it's|it is) (?:kept|secured)|tethers?|tilt alarm)\b/i.test(
+      s,
+    );
+  const curious =
+    /\b(?:case|casing|look|ask|watch|tail|find|follow|study|inspect|listen|scout|check|size up|lookout|research|examine|what|who|when|which|how|test|observe|scan|read|learn|investigate|search|anybody|anyone|tell me|check out|stake out|know|spot|pay attention|follow up|walk (?:around|round))\b/i.test(
+      s,
+    );
+  if (!curious) return null;
+  if (watching && !/\b(?:ask|question|press)\b.*\b(?:about|how|where|for)\b/i.test(s))
+    return "eyes";
+  if (secured) return "hold";
+  if (entrance) return "way";
+  if (
+    watching ||
+    job.guards?.some((g) => g.id === against || words(s).includes(words(g.name)[0] ?? ""))
+  )
+    return "eyes";
+  if (aboutCargo(job, s) && !/\bit\b/i.test(s)) return "hold";
+  if (
+    /\b(?:look (?:around|round|about)|take (?:a )?look|survey|scan (?:the )?(?:place|room|surroundings)|work the room|case (?:it|the|this|that)|scout (?:it|out|the|this)|what (?:can |do )?i (?:see|notice)|what stands out|watch (?:them|the place)|check (?:it|this) out|ask around|(?:that|this|the) (?:place|site|job|building|setup|office|warehouse))\b/i.test(
+      s,
+    ) ||
+    (job.from && s.toLowerCase().includes(job.from.split(",")[0]!.toLowerCase()))
+  )
+    return "site";
+  return null;
 }

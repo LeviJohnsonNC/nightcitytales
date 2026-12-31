@@ -227,9 +227,18 @@ const onAJob = z
     told: lines.optional(),
     here: z.literal(true).optional(),
     keptIn: line.optional(),
+    lastSeen: z.literal(true).optional(),
     inTheWay: z
       .array(
-        z.object({ id: z.enum(JOB_PARTS), what: line, dv: int, easyWay: line.optional() }).strict(),
+        z
+          .object({
+            id: z.enum(JOB_PARTS),
+            what: line,
+            dv: int,
+            easyWay: line.optional(),
+            outOfSight: z.literal(true).optional(),
+          })
+          .strict(),
       )
       .max(3)
       .optional(),
@@ -609,6 +618,7 @@ export type GmAnswer = {
   job: {
     past: JobPart[];
     heard: boolean;
+    saw?: JobPart[];
     thing: JobThing;
     fixed: boolean;
     quits: "quit" | "gone" | null;

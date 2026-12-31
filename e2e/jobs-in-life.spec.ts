@@ -279,3 +279,35 @@ test("Opera names the client, lets me withdraw a question and keeps the quote", 
   expect(await ledger(page)).toMatchObject({ started: 1, checks: 1 });
   await clean();
 });
+
+test("a job suggestion is a draft and unavailable work takes no turn", async ({ page }) => {
+  const clean = await open(page, "quick");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  const draft = page.locator("#life-intent");
+  await expect(page.locator("#life-job")).toBeAttached();
+  await expect(draft).toBeEditable();
+  const before = await ledger(page);
+  await draft.fill("I take a shift here.");
+  await expect(page.locator("#life-limit")).toContainText("Paid local work");
+  await expect(page.locator(".life-act")).toBeDisabled();
+  await draft.press("Enter");
+  await draft.fill("I ask the guard when the shift changes.");
+  await expect(page.locator(".life-act")).toBeEnabled();
+  await draft.clear();
+  await page.getByRole("button", { name: "Suggest actions" }).click();
+  const idea = page.getByRole("button", { name: /Study the doorway/ });
+  await expect(idea).toBeEnabled();
+  await expect(idea).not.toContainText("400eb");
+  await expect(page.getByRole("button", { name: /Take a shift/ })).toHaveCount(0);
+  await idea.press("Enter");
+  await expect(draft).toHaveValue("Study the doorway. Watch who comes and goes.");
+  await expect(draft).toBeFocused();
+  expect(await ledger(page)).toEqual(before);
+  await capture(page, "quick-idea");
+  await draft.fill("I listen at the window instead.");
+  await draft.press("Enter");
+  await expect(idea).toHaveCount(0);
+  await expect(draft).toHaveValue("");
+  expect(await ledger(page)).toEqual(before);
+  await clean();
+});

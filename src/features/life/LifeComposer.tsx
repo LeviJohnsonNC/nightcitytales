@@ -12,6 +12,7 @@ type Props = {
   suggestions: ReactNode;
   first?: boolean;
   job?: boolean;
+  unavailable?: string | null;
 };
 
 export function LifeComposer({
@@ -24,6 +25,7 @@ export function LifeComposer({
   suggestions,
   first = false,
   job = false,
+  unavailable,
 }: Props) {
   const composing = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -74,15 +76,21 @@ export function LifeComposer({
       className="life-composer"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy && draft.trim()) onAct();
+        if (!busy && !unavailable && draft.trim()) onAct();
       }}
     >
       {!first && heading}
       {!onHangUp && suggestions}
+      {unavailable && (
+        <p role="status" id="life-limit" className="mb-2 text-sm text-amber-200">
+          {unavailable}
+        </p>
+      )}
       <div className="life-entry">
         <Textarea
           ref={input}
           id="life-intent"
+          aria-describedby={unavailable ? "life-limit" : undefined}
           rows={first || job ? 1 : 2}
           placeholder={first ? (onHangUp ? "What do you say?" : "Say or do anything…") : undefined}
           value={draft}
@@ -108,7 +116,11 @@ export function LifeComposer({
           }}
         />
         <div className="life-entry-actions">
-          <button type="submit" className="life-act" disabled={busy || !draft.trim()}>
+          <button
+            type="submit"
+            className="life-act"
+            disabled={busy || !!unavailable || !draft.trim()}
+          >
             <span className={first || job ? "sr-only" : undefined}>
               {onHangUp ? "Reply" : "Act"}
             </span>{" "}

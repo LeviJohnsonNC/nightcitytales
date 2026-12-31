@@ -17,6 +17,7 @@ import {
   missionOffer,
   JOB_TOLD,
   knownTerms,
+  knownJobParts,
   nearestWithTag,
   nextToLearn,
   payloadOf,
@@ -53,6 +54,7 @@ export type JobRun = {
 export type LifeJob = JobRun & {
   file: JobFile;
   moves: JobMove[];
+  visited?: true;
   net?: { seq: number; trace: ReturnType<typeof readNetAction>; stale: boolean };
 };
 
@@ -159,6 +161,11 @@ export function openJobFrom(full: HeldRun, rows: readonly Row[]): LifeJob | null
     ...rest,
     ...(last?.seq && { net: { seq: last.seq, trace, stale: !!net && (!trace || net !== last) } }),
     file,
+    ...(since.some((e) => {
+      if (e.type !== "travelled") return false;
+      const { from, to } = payloadOf(e);
+      return from === file.placeKey || to === file.placeKey;
+    }) && { visited: true as const }),
     moves: since.flatMap((e) => {
       const move = e.type === LEDGER_EVENTS.jobMoved ? readJobMoved(e.data) : null;
       return move?.missionId === rest.mission.id ? [move] : [];
@@ -205,6 +212,7 @@ export function jobForGm(at: At) {
   const { job } = at;
   const { file, broker, payout } = job;
   const { now, here } = on;
+  const known = knownJobParts(now, job.moves, here || !!job.visited);
   const easy = (part: JobNow["left"][number]["part"]) => now.learned.includes(part);
   // The one thing people talk about. Anything past it has to be found out.
   const word = here || now.inHand ? null : nextToLearn(now, false);
@@ -213,11 +221,12 @@ export function jobForGm(at: At) {
   const inTheWay = now.inHand
     ? []
     : now.left
-        .filter(({ part }) => here || easy(part))
+        .filter(({ part }) => here || known.has(part))
         .map(({ part, what, dv, knack }) => ({
           id: part,
           what,
           dv,
+          ...(!known.has(part) && { outOfSight: true as const }),
           ...(easy(part) && { easyWay: knack }),
         }));
   const shown = {
@@ -235,6 +244,7 @@ export function jobForGm(at: At) {
     ...(here && { here: true as const }),
     ...(here && !now.inHand && { keptIn: file.room }),
     ...(inTheWay.length && { inTheWay }),
+    ...(!here && job.visited && { lastSeen: true as const }),
     ...(here &&
       now.guards.length && {
         guards: now.guards.map(({ id, name, kind, look, is }) => ({
@@ -274,7 +284,7 @@ export function jobCard({
   const { file, broker, payout, mission, moves } = job;
   const now = jobNow(file, moves, campaign.day);
   const here = campaign.location_key === file.placeKey;
-  const been = here || moves.some((m) => m.past || m.alarm || m.taken || m.lost);
+  const known = knownJobParts(now, moves, here || !!job.visited);
   const meeting = now.inHand && !now.over ? jobMeeting(file.placeKey) : null;
   const destination = meeting?.key ?? file.placeKey;
   const minutes =
@@ -284,7 +294,7 @@ export function jobCard({
   const inTheWay = now.inHand
     ? []
     : now.left
-        .filter(({ part }) => been || now.learned.includes(part))
+        .filter(({ part }) => known.has(part))
         .map(({ part, what, knack }) => ({
           part,
           what,
@@ -334,6 +344,7 @@ export function jobCard({
             minutes,
           },
     told: toldLines(job),
+    lastSeen: !here && !!job.visited,
     inTheWay,
     // With somebody swinging at them, whether anybody has noticed is not a question.
     mood: here && !now.inHand && !fighting ? now.mood : null,
@@ -348,7 +359,8 @@ export function jobInWords(at: At): string[] {
     [card.goal, card.by && `${card.by}.`].filter(Boolean).join(" "),
     ...card.told,
     ...card.inTheWay.map(
-      ({ what, knack }) => `In the way: ${what}${knack ? ` A way past it: ${knack}` : ""}`,
+      ({ what, knack }) =>
+        `${card.lastSeen ? "Last seen" : "In the way"}: ${what}${knack ? ` A way past it: ${knack}` : ""}`,
     ),
     ...(card.mood ? [card.mood] : []),
   ];

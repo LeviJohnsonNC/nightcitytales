@@ -315,8 +315,12 @@ export function renderLifeUserPrompt(context: LifeContext, playerInput: string):
 
   parts.push("== PHASE ==");
   parts.push(
-    "LIFE. The character is between jobs. You cannot start a job, a fight or a mission. " +
-      "A job may only appear as a hook_offer the player is free to refuse.",
+    context.job?.length
+      ? "JOB IN PROGRESS. They have already agreed. Suggest actions only, without speaking or acting for them."
+      : context.hookOnTable
+        ? "OFFER PENDING. They can ask questions or walk away. Leave the decision to them."
+        : "LIFE. The character is between jobs. You cannot start a job, a fight or a mission. " +
+          "A job may only appear as a hook_offer the player is free to refuse.",
   );
 
   parts.push("", "== CLOCK ==");
@@ -701,7 +705,7 @@ export function renderLifeUserPrompt(context: LifeContext, playerInput: string):
     for (const e of withinBudget(context.job, PACKET_BUDGET.job)) parts.push(`- ${e}`);
   }
 
-  if (context.wire) {
+  if (context.wire && !context.job?.length && !context.hookOnTable) {
     const w = context.wire;
     parts.push(
       "",
@@ -783,6 +787,11 @@ export function renderLifeUserPrompt(context: LifeContext, playerInput: string):
     parts.push(
       "",
       "== THEY ARE ASKING WHAT THEY COULD DO ==",
+      ...(context.job?.length
+        ? [
+            "Lead with something they could do right here. Draw on their Role, real kit, earned facts or someone actually present. Last seen means memory only. Use one concrete detail per option. Include a different approach and leave room to do something unrelated. Never predict success, hint at unseen obstacles, name the best route or suggest a paid shift, wager or payout. No invented prices. Keep knownCost null.",
+          ]
+        : []),
       "Return 3-4 concrete actions drawn from the scene they are already standing in. Do not " +
         "advance the fiction, do not propose a check, and set timeSpent to 0: thinking about it " +
         "costs nothing.",
@@ -790,8 +799,10 @@ export function renderLifeUserPrompt(context: LifeContext, playerInput: string):
         "ordinary business of these venues is added to your list by the engine, with real prices, " +
         "so do not spend an option on eating, drinking, shopping, taking a room or looking in on " +
         "the neighbours unless something tonight has made it more than that.",
-      "timeMinutes and knownCost are charged exactly as you write them. Give the honest cost of " +
-        "the thing, and null for knownCost when it is not something you pay for.",
+      context.job?.length
+        ? "The player can edit each idea before acting. Keep the words playable and brief."
+        : "timeMinutes and knownCost are charged exactly as you write them. Give the honest cost of " +
+            "the thing, and null for knownCost when it is not something you pay for.",
     );
   }
 

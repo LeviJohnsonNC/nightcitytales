@@ -1,5 +1,6 @@
 import { homeTurf } from "@/features/campaign/you";
 import { givenIn } from "@/engine/homeRoom";
+import { jobIncomeLimit } from "./localWork";
 import { WorkOffer, OfferDecisions } from "./WorkOffer";
 import "./job.css";
 import { DoorArt } from "@/features/opening/DoorArt";
@@ -1374,6 +1375,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     <LifeComposer
       first={!!arrival}
       job={working && !arrival}
+      unavailable={life.story || life.job ? jobIncomeLimit(draft) : null}
       draft={draft}
       onDraft={setDraft}
       busy={waiting}

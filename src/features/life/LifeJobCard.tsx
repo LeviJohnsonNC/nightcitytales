@@ -78,7 +78,7 @@ export function LifeJobCard({
       ))}
       {job.inTheWay.length > 0 && (
         <div>
-          <JobLabel>In your way</JobLabel>
+          <JobLabel>{job.lastSeen ? "Last seen at the site" : "In your way"}</JobLabel>
           <ul className="mt-1 space-y-2">
             {job.inTheWay.map(({ part, what, knack }) => (
               <li key={part}>

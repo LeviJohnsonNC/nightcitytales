@@ -46,7 +46,8 @@ function inWords(job: LifeJob, step: Step): string {
   const { the } = job.file;
   const said = [
     step.past?.length && `Past ${listed(step.past).join(" and ")}.`,
-    step.learned?.length && "Found out something useful for the job.",
+    step.saw?.length && step.saw.map((part) => job.file.parts[part].what).join(" "),
+    step.learned?.length && step.learned.map((part) => job.file.parts[part].knack).join(" "),
     step.taken && `You have ${the}.`,
     step.lost && `They have ${the} back.`,
     step.settled && "That is dealt with.",
@@ -112,7 +113,8 @@ export function planJobRoll(
     here && !now.inHand && isTheThing(job.mission.retrieval!.open!.target, stakes.item);
   if (!worked) {
     // Somebody going about it badly is somebody they notice, while there is anybody to.
-    if (!here || now.inHand || !now.guards.length || now.alarm >= ALARM.most)
+    const risk = reaching || stakes.learns || stakes.past?.length || stakes.exposed;
+    if (!risk || !here || now.inHand || !now.guards.length || now.alarm >= ALARM.most)
       return { job, also: [], ...(reaching && { kept: job.file.the }) };
     if (wipes(bundle.cards, job.moves))
       return {
@@ -127,7 +129,7 @@ export function planJobRoll(
   }
   const past = here ? (stakes.past ?? []).filter((p) => !now.past.includes(p)) : [];
   const left = now.left.filter((o) => !past.includes(o.part));
-  const learnt = stakes.learns ? nextToLearn({ ...now, left }, here) : null;
+  const learnt = stakes.learns ? nextToLearn({ ...now, left }, here, stakes.focus) : null;
   const taken = reaching && !left.length;
   const what: Step = {
     ...(past.length && { past }),
@@ -139,7 +141,11 @@ export function planJobRoll(
     also: [
       ...(learnt ? [learnt.knack] : []),
       ...(stakes.learns && !learnt
-        ? ["There is nothing more to find out about this job. They have it all."]
+        ? [
+            stakes.focus
+              ? "They already know that part. No new information on that question."
+              : "There is nothing more to find out about this job. They have it all.",
+          ]
         : []),
       ...(reaching && !taken ? left.map((o) => `Still in the way: ${o.what}`) : []),
     ],
@@ -163,7 +169,7 @@ export async function readUpOnJob(bundle: LifeBundle): Promise<string | null> {
 export function planJobScene(bundle: LifeBundle, did: NonNullable<GmAnswer["job"]>) {
   const { job } = bundle;
   if (!job || !onTheJob(bundle)) return;
-  const { past, heard, thing, fixed, quits } = did;
+  const { past, heard, thing, fixed, quits, saw } = did;
   if (
     thing === "handed_over" &&
     (!onTheJob(bundle)!.now.inHand ||
@@ -179,6 +185,7 @@ export function planJobScene(bundle: LifeBundle, did: NonNullable<GmAnswer["job"
         : undefined;
   const what: Step = {
     ...(past.length && { past }),
+    ...(saw?.length && { saw }),
     ...(heard && { learned: ["eyes" as const] }),
     ...(thing === "taken" && { taken: true as const }),
     ...(fixed && { settled: true as const }),

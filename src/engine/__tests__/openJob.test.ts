@@ -122,6 +122,9 @@ describe("where a job stands", () => {
     expect(nextToLearn(at([move({})]), false)!.part).toBe("eyes");
     const known = at([move({ learned: ["way"], past: ["hold"] })]);
     expect(nextToLearn(known, true)!.part).toBe("eyes");
+    expect(nextToLearn(known, true, "hold")).toBeNull();
+    expect(nextToLearn(at([move({})]), true, "hold")!.part).toBe("hold");
+    expect(nextToLearn(known, true, "way")).toBeNull();
     expect(nextToLearn(at([move({ learned: ["way", "eyes", "hold"] })]), true)).toBeNull();
   });
 

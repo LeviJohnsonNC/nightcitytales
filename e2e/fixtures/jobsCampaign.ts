@@ -18,7 +18,29 @@ Object.assign(window, { jobsDb: db });
 
 export const lifeTurnFn = async () => ({
   situation: { title: "Evening", description: "" },
-  actions: [],
+  actions: [
+    {
+      label: "Study the doorway",
+      description: "Watch who comes and goes.",
+      timeMinutes: 5,
+      skillId: "perception",
+      knownCost: 400,
+    },
+    {
+      label: "Take a shift",
+      description: "Work the evening.",
+      timeMinutes: 240,
+      knownCost: null,
+      skillId: null,
+    },
+    {
+      label: "Make a call",
+      description: "Ask a friend what they know.",
+      timeMinutes: 10,
+      knownCost: null,
+      skillId: null,
+    },
+  ],
   timeSpent: 0,
   resolution: "",
   proposedActions: [],

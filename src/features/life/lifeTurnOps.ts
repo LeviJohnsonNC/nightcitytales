@@ -82,7 +82,7 @@ import { simpleAgreement } from "./jobIntent";
 import { jobCard } from "./lifeJob";
 import { storyCard } from "./lifeStory";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
-import { noPay, shiftCommand, workHere } from "./localWork";
+import { jobIncomeLimit, noPay, shiftCommand, workHere } from "./localWork";
 import { consultOracles } from "./lifeOracleOps";
 import { commitOffer, acceptHook, passOnHook, pushHook } from "./lifeHookOps";
 import { onTheirTrouble } from "./friendOps";
@@ -110,6 +110,10 @@ export async function liveTurn(
   input: string,
   turn: TurnOptions = {},
 ): Promise<void> {
+  if ((bundle.job || bundle.story) && !turn.options && !turn.fixedResult && !turn.continuation) {
+    const unavailable = jobIncomeLimit(input);
+    if (unavailable) throw new Error(unavailable);
+  }
   let requestId = turn.requestId;
   // Replaying an accepted shift or pitch must leave the original saved scene
   // in place too. The database still arbitrates races between stale tabs.
@@ -228,6 +232,13 @@ export async function liveTurn(
         ),
       }
     : answered;
+  // A suggestion is only a draft. In particular, a made-up fee must never
+  // travel through the option-card spend path in addition to a real price.
+  if (turn.options && (bundle.job || bundle.story || bundle.hook)) {
+    response.actions = response.actions
+      .filter((card) => bundle.hook || !jobIncomeLimit(card.label))
+      .map((card) => ({ ...card, knownCost: null }));
+  }
   const refreshed = await onLiveState(bundle);
   if (
     (bundle.job || bundle.story || bundle.hook) &&

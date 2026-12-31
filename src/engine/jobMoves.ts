@@ -28,6 +28,8 @@ export type JobMove = {
   /** What they are past now, and what they have found the easy way by. */
   past?: JobPart[];
   learned?: JobPart[];
+  /** A condition witnessed, without the answer for getting past it. */
+  saw?: JobPart[];
   /** How much more the site has noticed. */
   alarm?: number;
   /** Something went wrong and nobody noticed, which only happens once a job (`wipe_the_tape`). */

@@ -458,10 +458,18 @@ export function storyInWords(at: AtStory): string[] {
   if (!card || card.over) return [];
   return [
     `${card.goal} ${card.by}.`,
-    ...card.knows.slice(0, 5),
-    ...card.pointers,
-    ...card.terms,
-    ...card.here,
-    ...card.places.map((p) => `${p.name}: ${p.detail}`),
+    // A long case file must never crowd the scene or their preparation out of six lines.
+    ...(card.here.length
+      ? [`Here: ${card.here[0]}`]
+      : card.places[0]
+        ? [`${card.places[0].name}: ${card.places[0].detail}`]
+        : []),
+    ...(card.partner ? [`With you: ${card.partner.name}. ${card.partner.does}`] : []),
+    ...(card.terms.length ? [card.terms.join(" ")] : []),
+    ...card.pointers.slice(0, 1),
+    ...card.knows,
+    ...card.pointers.slice(1),
+    ...card.here.slice(1),
+    ...card.places.slice(card.here.length ? 0 : 1).map((p) => `${p.name}: ${p.detail}`),
   ];
 }

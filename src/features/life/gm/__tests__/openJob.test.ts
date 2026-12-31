@@ -380,6 +380,31 @@ const seedOnTheWire = () => db.flags.find((f) => f.flag === NEXT_JOB_SEED_FLAG)!
 describe("getting to it", () => {
   beforeEach(onIt);
 
+  it("tells them about unavailable local income without taking a turn", async () => {
+    const { jobIncomeLimit } = await import("../../localWork");
+    for (const input of [
+      "I bet 50 eb on black",
+      "I wager 200eb",
+      "I'll take a shift here.",
+      "I ask for paid work",
+    ]) {
+      const before = [db.events.length, db.campaign.minute, db.vitals.eurobucks, packets.length];
+      await expect(liveTurn(await loadLife(CAMPAIGN_ID), input)).rejects.toThrow(/job/);
+      expect([db.events.length, db.campaign.minute, db.vitals.eurobucks, packets.length]).toEqual(
+        before,
+      );
+    }
+    for (const s of [
+      "I ask what shift the guard works.",
+      "I bet he knows.",
+      "I put 100 eb on the counter as a bribe.",
+      "I take the shift as cover",
+      "I work a shift for free.",
+      "I pretend to be on the night shift.",
+    ])
+      expect(jobIncomeLimit(s), s).toBeNull();
+  });
+
   it("is a scene when they go by the button, and still a trip when nobody can write one", async () => {
     const go = () =>
       goToTheJob({
@@ -394,6 +419,10 @@ describe("getting to it", () => {
       arrived: expect.stringContaining("only just got there"),
       job: { here: true },
     });
+    const arrived = (await card())!;
+    expect(arrived.inTheWay.map((o) => o.part)).toEqual(["way"]);
+    expect(job()).toMatchObject({ inTheWay: [{ id: "way" }], more: true });
+    expect(JSON.stringify(job())).not.toContain(file.parts.hold.what);
     // What was said across town is not read above it.
     const at = db.events.at(-1)!;
     expect(at).toMatchObject({ type: "life_narration", summary: expect.stringContaining("light") });
@@ -413,14 +442,15 @@ describe("getting to it", () => {
     expect(lines).not.toContain(file.wrinkle.says);
   });
 
-  it("shows what is in the way from the door, with who is keeping it among the people", async () => {
+  it("records a first look separately from the method of getting past it", async () => {
     goTo(file.placeKey);
     await say("I have a look around", said());
     expect(job()).toMatchObject({
       here: true,
       keptIn: file.room,
       mood: ALARM.moods[0],
-      inTheWay: ["way", "eyes", "hold"].map((id) => ({ id })),
+      inTheWay: ["way", "eyes"].map((id) => ({ id })),
+      more: true,
     });
     expect(JSON.stringify(job())).not.toContain(file.parts.way.knack);
     expect(job()).not.toHaveProperty("guards");
@@ -428,7 +458,96 @@ describe("getting to it", () => {
     for (const g of file.guards)
       expect(people.find((p) => p.id === g.id)?.looks).toMatch(/woman|man|person/);
     expect((packets.at(-1)!["place"] as { rooms?: unknown[] }).rooms?.length).toBeGreaterThan(0);
-    expect((await card())!.inTheWay).toHaveLength(3);
+    expect((await card())!.inTheWay.map((o) => o.part)).toEqual(["way", "eyes"]);
+    expect(moves().at(-1)).toMatchObject({ job: { saw: ["eyes"] } });
+    expect(JSON.stringify(job())).not.toContain(file.parts.hold.what);
+  });
+
+  it("remembers a visit without a roll at home, after sleep, after a long absence, and on return", async () => {
+    const visit = async (to: string) => {
+      turns = [said()];
+      await goToTheJob({
+        campaign: db.campaign,
+        clock: { day: db.campaign.day, minute: db.campaign.minute },
+        to,
+      });
+    };
+    const home = db.campaign.location_key ?? "g6";
+    await visit(file.placeKey);
+    await visit(home);
+    expect(await card()).toMatchObject({
+      lastSeen: true,
+      inTheWay: [{ part: "way", knack: null }],
+      mood: null,
+    });
+    await visit(file.placeKey);
+    await say("I watch the guards", said());
+    await visit(home);
+    db.campaign.day++;
+    for (let i = 0; i < 420; i++)
+      db.events.push({
+        ...db.events.at(-1)!,
+        seq: db.events.at(-1)!.seq + 1,
+        id: "after-visit-" + i,
+        type: "life_action",
+        data: {},
+        summary: "Home.",
+      });
+    const loaded = await loadLife(CAMPAIGN_ID);
+    expect(jobInWords(loaded).join(" ")).toContain("Last seen");
+    expect(jobInWords(loaded).join(" ")).not.toContain(file.parts.hold.what);
+    await say("I go through my notes", said());
+    expect(job()).toMatchObject({ lastSeen: true, inTheWay: [{ id: "way" }, { id: "eyes" }] });
+    expect(job()).not.toHaveProperty("guards");
+    expect(job()).not.toHaveProperty("mood");
+    await visit(file.placeKey);
+    expect(await card()).toMatchObject({
+      lastSeen: false,
+      inTheWay: [{ part: "way" }, { part: "eyes" }],
+    });
+  });
+
+  it("keeps the chosen subject through a prompt reload and never substitutes a second clue", async () => {
+    goTo(file.placeKey);
+    for (let i = 0; i < 2; i++) {
+      await say(
+        "I watch the guards to learn their shifts",
+        said(trying({ skill: "perception", learns: true, past: ["way"] })),
+      );
+      expect(db.events.filter((e) => e.type === "check_prompt").at(-1)?.data).toMatchObject({
+        at_stake: { focus: "eyes" },
+      });
+      turns = [said()];
+      await press(10);
+    }
+    const learned = (await card())!.inTheWay.filter((o) => o.knack);
+    expect(learned).toEqual([
+      { part: "eyes", what: file.parts.eyes.what, knack: file.parts.eyes.knack },
+    ]);
+    expect((await card())!.inTheWay[0]?.part).toBe("way");
+  });
+
+  it("ignores a false sighting and an unrelated search even on a miss", async () => {
+    holding("wipe_the_tape");
+    const start = moves().length;
+    await say("I buy a coffee.", said(doing({ heard: true })));
+    goTo(file.placeKey);
+    await say(
+      "I look for my sunglasses.",
+      said(
+        trying({ skill: "perception", dv: 17, item: "sunglasses", learns: true, past: ["way"] }),
+      ),
+    );
+    turns = [said()];
+    const check = await press(1);
+    expect(check.dv).toBe(17);
+    expect(packets.at(-1)).toMatchObject({ rolled: { worked: false } });
+    expect(moves()).toHaveLength(start);
+    expect((await card())!.mood).toBe(ALARM.moods[0]);
+    await say("I try the side door", said(trying({ past: ["way"] })));
+    turns = [said()];
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({ job: { wiped: true } });
   });
 
   it("rolls against what is in the way, at the game's own number", async () => {
