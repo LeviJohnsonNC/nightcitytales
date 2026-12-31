@@ -22,6 +22,7 @@ import {
   standingOf,
   stillHere,
   upTo,
+  wayTo,
   wentHome,
   whoKnocks,
   wouldLike,
@@ -216,9 +217,7 @@ export class Guests {
     }));
   }
   /** Somebody who is here, as they are getting on. */
-  about(
-    key: string,
-  ): {
+  about(key: string): {
     friend: Friend;
     guest: Guest | null;
     known: KeptGuests["people"][string] | null;
@@ -268,8 +267,16 @@ export class Guests {
       const friend = this.house.friends.find((f) => f.key === r.friend.key);
       if (friend) r.friend = friend;
     }
-    const { when } = this.house;
-    if (prior?.seq !== this.house.scene?.seq || when.day !== was.day) this.placeScene();
+    const { when, scene } = this.house;
+    // A caller can pick up or a visitor can arrive without another line
+    // of narration. Don't replay gestures on every keystroke in a draft.
+    if (
+      prior?.seq !== scene?.seq ||
+      when.day !== was.day ||
+      prior?.people.length !== scene?.people.length ||
+      prior?.people.some((p, i) => p.friend.key !== scene?.people[i]?.friend.key)
+    )
+      this.placeScene();
     for (const { key } of stillHere(this.house.kept, when).gone) {
       const r = this.round.get(key);
       if (r) this.off(r, true);
@@ -302,7 +309,13 @@ export class Guests {
   private placeScene() {
     const { home, gl, person } = this.host;
     if (!gl || !person) return;
-    const next = this.house.scene?.people.filter(({ friend }) => !this.round.has(friend.key)) ?? [];
+    const next =
+      this.house.scene?.people.filter(
+        ({ friend }) =>
+          !this.round.has(friend.key) &&
+          this.door?.friend.key !== friend.key &&
+          !this.coming.some((c) => c.friend.key === friend.key),
+      ) ?? [];
     for (const [key, r] of this.scene) {
       if (next.some((p) => p.friend.key === key)) continue;
       r.person.clear();
@@ -314,15 +327,13 @@ export class Guests {
       const key = p.friend.key;
       const old = this.scene.get(key);
       if (old) {
+        let destination: Spot | undefined;
         if (old.by !== p.by && p.by !== "room") {
           const spot = sceneSpot(home, p.by, person.at, [person.at, ...this.taken()]);
-          if (spot) {
-            old.stand = spot;
-            old.person.goTo(home, spot);
-          }
+          if (spot) destination = old.stand = spot;
         }
         Object.assign(old, p);
-        if (old.ready && !old.person.walking) this.face(old, 0, p.speaking ? "talk" : "listen");
+        if (old.ready) this.face(old, 0, p.speaking ? "talk" : "listen", destination);
         continue;
       }
       const stand = sceneSpot(home, p.by, person.at, [person.at, ...this.taken()]);
@@ -337,7 +348,7 @@ export class Guests {
         .then((ready) => {
           if (!ready || this.host.closed || this.scene.get(key) !== r) return;
           r.ready = true;
-          this.face(r, 0, r.speaking ? "talk" : "listen");
+          this.face(r, 0, r.speaking ? "talk" : "listen", r.stand);
           this.show();
         })
         .catch(() => {
@@ -712,17 +723,19 @@ export class Guests {
     return upTo(home, from, who, taken, inFront);
   }
   /** Stand and look at the player for a bit. */
-  private face(r: InRoom, long: number, use: "talk" | "listen" = "listen") {
+  private face(r: InRoom, long: number, use: "talk" | "listen" = "listen", destination?: Spot) {
     const you = this.host.person;
-    if (!you || r.person.using) return;
-    const { at } = r.person;
+    if (!you || (r.person.using && "long" in r)) return;
+    const at = destination ?? r.person.at;
+    const way = destination ? wayTo(this.host.home, r.person.at, at, true) : [at];
+    if (!way) return;
     const to = { x: you.at.x - at.x, y: you.at.y - at.y };
     const far = Math.hypot(to.x, to.y) || 1;
     r.person.use({
       item: TALK,
       use,
       stand: at,
-      way: [at],
+      way,
       at: { ...at, z: 0 },
       face: { x: to.x / far, y: to.y / far },
     });

@@ -226,6 +226,7 @@ export function lifeSceneMoment(input: {
   // The street outside, an arrival and a saved apartment can all have the
   // same address. Preserve an explicit title like "Zero's container".
   const namedHome = !!where && ("room" in where || "area" in where);
+  const example = input.homePicture?.startsWith("/images/homes/");
   const scene: SceneArt =
     atHome && input.homePicture && ownInterior(where, input.residents ?? [])
       ? {
@@ -236,8 +237,10 @@ export function lifeSceneMoment(input: {
             : [place.title, place.subtitle].filter(Boolean).join(", "),
           artwork: { src: input.homePicture, srcSet: "" },
           precision: "place",
-          alt: "Your apartment with its current furniture and lighting",
-          viewCaption: "Your place",
+          alt: example
+            ? "Example floor plan for this type of home"
+            : "Your apartment with its current furniture and lighting",
+          viewCaption: example ? "Example layout" : "Your place",
           focalPoint: undefined,
           fallback: place,
         }

@@ -136,6 +136,11 @@ export function settling(pose: Stand, fraction: number, supported = true) {
       // elbow props the sleeper up. A straight line cuts through the
       // ribs halfway between the mattress and the standing pose.
       target.right = add(target.right, [0.13 * bend, 0.444 * bend, 0.216 * bend]);
+      // Draw the knees up so the heels clear the foot of the bed on
+      // both the way in and the way out.
+      for (const foot of ["leftFoot", "rightFoot"] as const) {
+        target[foot] = add(target[foot], [0, -0.12 * bend, 0.27 * bend]);
+      }
     }
   } else {
     for (const hand of ["left", "right"] as const) {

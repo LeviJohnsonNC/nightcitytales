@@ -64,6 +64,25 @@ const scene = (
   );
 
 describe("sharing a Life scene with the apartment", () => {
+  it("keeps the identified Sal at the door if a namesake is in the contacts", () => {
+    const npcs = [
+      contact("other", "Sal Ozturk"),
+      contact("sal", "Sal Ozturk"),
+      contact("yuri", "Yuri"),
+    ];
+    const people = scene(passage(), { npcs })?.people;
+    expect(people).toHaveLength(2);
+    expect(people?.[0]).toMatchObject({ key: "sal", speaking: true, by: "door" });
+  });
+  it("recognizes the speaker on an older contact row without relying on an invitation", () => {
+    const row = passage("“Can we talk?”", {
+      where: "Home",
+      view: { at: "p4", speaker: { kind: "contact", id: "sal" } },
+    });
+    expect(
+      scene(row, { npcs: [{ ...contact("sal", "Sal Ozturk"), data: {} }] })?.people,
+    ).toMatchObject([{ key: "sal", name: "Sal Ozturk", speaking: true }]);
+  });
   it("stages the speaker at the threshold and the other contact inside, without requiring a friendship", () => {
     expect(scene(passage())?.people).toMatchObject([
       {

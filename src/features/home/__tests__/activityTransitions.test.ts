@@ -62,6 +62,8 @@ it.each(["shower", "tub", "hottub"])(
       const first = spot.mock.calls[0]![0];
       if (frames === 35) {
         if (good === "shower") expect(flat).toHaveBeenCalled();
+        person.draw(live, home, 0, true);
+        expect(draw).not.toHaveBeenCalled();
         live.view = viewFrom(Math.PI);
         step(10);
         expect(draw).not.toHaveBeenCalled();
@@ -76,6 +78,31 @@ it.each(["shower", "tub", "hottub"])(
     }
   },
 );
+
+it("moves the guitar from its stand to the hands and back as the grip changes", async () => {
+  const room = moveIn("studio");
+  const guitar = { ...room.items[0]!, good: "guitar", x: 3, y: 3 };
+  const home = { ...room, items: [guitar] };
+  const action = doingOf(home, { x: 2, y: 1 }, guitar.id, "play");
+  if ("reason" in action) throw Error(action.reason);
+  const person = new Person({} as WebGL2RenderingContext);
+  await person.become(CAST.rockerboy, action.stand);
+  const { live, mesh } = stage();
+  const holding = (frames: number, held: boolean) => {
+    for (let i = 0; i < frames; i++) person.update(40, home);
+    mesh.mockClear();
+    person.draw(live, home, 0);
+    expect(mesh.mock.calls.some(([key]) => key === "prop/guitar")).toBe(held);
+    expect(person.hides(home).includes(guitar.id)).toBe(held);
+  };
+  person.use({ ...action, way: [action.stand] });
+  holding(4, false);
+  holding(5, true);
+  holding(15, true);
+  person.stop();
+  holding(1, true);
+  holding(4, false);
+});
 
 it.each(["mattress", "cot", "futon", "bed", "canopy", "pod"])(
   "uses only the %s's own bedding",

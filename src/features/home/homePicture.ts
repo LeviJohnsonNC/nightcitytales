@@ -2,11 +2,12 @@
  * here without ever opening the interactive apartment on this device. */
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { districtOfPlace } from "@/engine";
+import { districtOfPlace, hashed } from "@/engine";
 import { lightAt, viewOver, type CityView, type HomeRoom } from "@/engine/homeRoom";
 import { homeOf } from "@/features/campaign/home";
 import { gunsOf } from "@/features/campaign/homeGiven";
 import type { LifeBundle } from "@/features/life/lifeBundleOps";
+import { lastSceneWhereabouts, ownInterior } from "@/features/life/sceneWhereabouts";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 
 export type RoomPicture = {
@@ -20,7 +21,7 @@ export type RoomPicture = {
  * decorations can change it even when the saved revision is the same. */
 export function pictureKey(at: string, { room, outside, hour, arms }: RoomPicture) {
   const { plan, look, floors, walls, items, boxes, mess } = room;
-  return JSON.stringify([
+  const frame = JSON.stringify([
     2,
     at,
     plan,
@@ -34,37 +35,52 @@ export function pictureKey(at: string, { room, outside, hour, arms }: RoomPictur
     hour,
     arms,
   ]);
+  // Only the image and an invalidation key belong in browser storage.
+  // Keep the contents of boxes and lettering on trophies out of the key.
+  return `room-${frame.length}-${hashed(frame)}`;
 }
 
 export function useHomePicture(bundle: LifeBundle | undefined | null) {
   const found = bundle?.homeRoom;
   const inventory = bundle?.inventory;
   const hour = lightAt(bundle?.clock.minute ?? 0);
-  const outside = viewOver(bundle && districtOfPlace(homeOf(bundle).at)?.key);
+  const address = bundle && homeOf(bundle).at;
+  const outside = viewOver(address ? districtOfPlace(address)?.key : undefined);
+  const { name, handle } = bundle?.character.character ?? {};
+  const events = bundle?.events;
   const key = `home-picture/${bundle?.campaign.id}`;
   const source = useMemo(() => {
-    if (!found || !inventory) return null;
+    if (!found || !inventory || !events || !address) return null;
+    if (!ownInterior(lastSceneWhereabouts(events, address, true), [name ?? "", handle ?? ""]))
+      return null;
     const arms = gunsOf(inventory).map((gun) => gun.id);
     const input = { room: found.room, hour, outside, arms };
     return { input, stamp: pictureKey(found.at, input) };
-  }, [found, inventory, hour, outside]);
+  }, [found, inventory, hour, outside, events, address, name, handle]);
   const picture = useQuery({
     queryKey: [key, source?.stamp],
     enabled: !!source,
     staleTime: Infinity,
     retry: false,
+    initialData: () => {
+      if (!source) return;
+      // Don't flash an example while a valid local frame is available.
+      // Old screenshots included people and private activities. Ignore them.
+      const kept = remembered(key);
+      if (kept?.startsWith(source.stamp + "|data:image/jpeg;base64,"))
+        return kept.slice(source.stamp.length + 1);
+      return undefined;
+    },
     queryFn: async ({ signal }) => {
       if (!source) return null;
       const { input, stamp } = source;
-      // Keep one rendition per campaign. Older screenshots included people,
-      // private activities and out-of-date furniture, so never reuse them.
-      const kept = remembered(key);
-      if (kept?.startsWith(stamp + "|data:image/jpeg;base64,")) return kept.slice(stamp.length + 1);
       const { photographRoom } = await import("./stage/roomPhoto");
       const src = await photographRoom(input, signal);
       if (src && !signal.aborted) keep(key, stamp + "|" + src);
       return src;
     },
   });
-  return picture.data ?? null;
+  // A first render can take a moment. A device without WebGL can still
+  // show the labelled layout for the correct type of apartment.
+  return picture.data ?? (source ? `/images/homes/${source.input.room.plan}.webp` : null);
 }

@@ -117,11 +117,13 @@ export function AtHome({
       : null;
 
   const { npcs, homeVisit } = bundle;
+  const friends = useMemo(
+    () => dressed(friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n))))),
+    [npcs, clock.day],
+  );
   const visiting = useMemo(
     () => ({
-      friends: dressed(
-        friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n)))),
-      ),
+      friends,
       scene: scene && {
         seq: scene.seq,
         people: dressed(scene.people).map((friend, i) => ({
@@ -140,7 +142,7 @@ export function AtHome({
         !scene?.people.length,
     }),
     [
-      npcs,
+      friends,
       scene,
       homeVisit,
       clock.day,

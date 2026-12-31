@@ -1596,8 +1596,7 @@ export class HomeStage {
       if (this.landing && this.landing.t < 0.2)
         for (const it of withTops(this.home, this.landing.id)) hidden.add(it.id);
     }
-    const sleeper =
-      !before && !this.city && person.using?.use === "sleep" ? person.using.item : undefined;
+    const sleeper = !before && person.using?.use === "sleep" ? person.using.item : undefined;
     painter.setHome(before ? shown : this.asLit(shown), before ? undefined : hidden, sleeper);
     const over = before || tool.kind !== "hand" || this.over < BOXES ? 0 : this.over;
     const clean = this.seen.clear || !!this.print || !!this.city;

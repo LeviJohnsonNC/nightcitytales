@@ -20,7 +20,8 @@ export function RoomImage({
   onFail: (src: string) => void;
 }) {
   const [painted, setPainted] = useState(false);
-  const apartment = art.src.startsWith("data:image/jpeg;base64,");
+  const apartment =
+    art.src.startsWith("data:image/jpeg;base64,") || art.src.startsWith("/images/homes/");
   if (behind && !painted && !apartment) {
     const room = art.srcSet?.match(/(\/images\/[^ ,]+) 512w/)?.[1] ?? art.src;
     return room.startsWith("/images/") ? (
@@ -48,7 +49,7 @@ export function RoomImage({
         alt={behind ? "" : alt}
         onLoad={() => setPainted(true)}
         onError={() => onFail(art.src)}
-        style={{ objectPosition: position }}
+        style={{ objectPosition: apartment && !behind ? undefined : position }}
       />
     </>
   );

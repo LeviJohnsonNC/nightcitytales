@@ -99,7 +99,18 @@ export function homeScene(
   const present = new Set(besideNow(events, location, clock.day));
   const speaker = notes?.view?.speaker;
   const available = upAndAbout(npcs, clock.day).filter((npc) => !hasTurned(npc));
-  const known = callersOf(available);
+  const callable = callersOf(available);
+  // An explicitly present NPC can lack both an invitation and a cast
+  // dossier. Draw them with their real key without making them callable.
+  const known: Person[] = available.map(
+    (n) =>
+      callable.find((p) => p.key === keyOf(n)) ?? {
+        key: keyOf(n),
+        name: n.name,
+        role: "met",
+        disposition: n.disposition,
+      },
+  );
   const excluded = [
     ...residents,
     ...guests.here.map((g) => g.name),
@@ -156,11 +167,15 @@ export function homeScene(
     if (person) add(extra(speaker.id, person.name), "room", true);
   }
   for (const [name, by] of placed) {
-    const all = [...people, ...known.filter((p) => !people.some((o) => o.key === p.key))];
-    const matches = all.filter((p) => same(p.name, name) || same(shortName(p.name), name));
+    // Prefer an identified speaker or companion over a namesake elsewhere in town.
+    const named = (list: Person[]) => {
+      const full = list.filter((p) => same(p.name, name));
+      return full.length ? full : list.filter((p) => same(shortName(p.name), name));
+    };
+    const here = named(people);
+    const matches = here.length ? here : named(known);
     if (matches.length > 1) continue;
-    const npc = available.find((n) => same(n.name, name));
-    const p = matches[0] ?? extra(npc ? keyOf(npc) : "scene:" + name, name);
+    const p = matches[0] ?? extra("scene:" + name, name);
     add(p, by, speaker?.id === p.key);
   }
   // Give the speaker the first spot in a crowded room.

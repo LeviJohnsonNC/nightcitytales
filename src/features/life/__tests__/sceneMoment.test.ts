@@ -670,6 +670,12 @@ describe("street, travel and hour illustrations", () => {
     expect(see("Sal’s apartment").artwork?.src).not.toBe(homePicture);
     expect(see("Container lane").artwork?.src).not.toBe(homePicture);
     expect(see("The back office").artwork?.src).not.toBe(homePicture);
+    const example = lifeSceneMoment({
+      ...input(narration({ where: "Home" })),
+      atHome: true,
+      homePicture: "/images/homes/container.webp",
+    });
+    expect(example.scene.viewCaption).toBe("Example layout");
   });
   it("keeps a saved home photo off confirmed outdoor, arrival and named room views", () => {
     const location = "t9";

@@ -6,7 +6,7 @@ test("the same container, two people and a draft survive switching views", async
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = await apartment(page, "day&screens=none&paper=quiet&doorstep");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const hero = page.locator(".life-hero img.life-apartment");
+  const hero = page.locator('.life-hero img.life-apartment[src^="data:image/jpeg"]');
   await expect(hero).toBeVisible({ timeout: 50_000 });
   await expect(page.locator(".life-hero")).toContainText("Zero’s container");
   const before = await hero.getAttribute("src");
@@ -32,14 +32,14 @@ test("the same container, two people and a draft survive switching views", async
       names: guests.map((g) => g.name).sort(),
       bubble,
       walking: stage.person!.walking,
-      sal: stage.guests.top("sal"),
-      yuri: stage.guests.top("yuri"),
+      sal: stage.guests.top("sal_ozturk"),
+      yuri: stage.guests.top("yuri_pastrana"),
       visits: window.broadcastSource.writes.filter(
         (w) => w.includes("home_guests") || w === "setNpcDisposition",
       ),
     };
   });
-  expect(at.names).toEqual(["Sal Ozturk", "Yuri"]);
+  expect(at.names).toEqual(["Sal Ozturk", "Yuri Pastrana"]);
   expect(at.sal![1]).toBeLessThan(0.8);
   expect(at.yuri![1]).toBeGreaterThan(at.sal![1]);
   expect(at.bubble).toBeNull();
@@ -68,7 +68,10 @@ test("the same container, two people and a draft survive switching views", async
     .toBe(true);
   await button("Scene").click();
   await expect(draft).toHaveValue("The cat is on its own supply.");
-  await expect(hero).toBeVisible({ timeout: 50_000 });
-  await expect.poll(async () => (await hero.getAttribute("src")) !== before).toBe(true);
+  // The new speaker has a portrait. The same room is now his backdrop.
+  await expect(page.getByRole("heading", { name: "Yuri Pastrana" })).toBeVisible();
+  const backdrop = page.locator('.life-hero img.faces-room[src^="data:image/jpeg"]');
+  await expect(backdrop).toBeAttached({ timeout: 50_000 });
+  await expect.poll(async () => (await backdrop.getAttribute("src")) !== before).toBe(true);
   expect(errors).toEqual([]);
 });

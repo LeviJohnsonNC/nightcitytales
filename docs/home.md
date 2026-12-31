@@ -90,11 +90,14 @@ Everybody has a room: `planFor` in `goods.ts` says which plan a home has.
 - **The picture in Life** uses the saved room, even before your first visit on a new device.
   `homePicture.ts` asks the apartment renderer for a still with the current layout, finishes,
   lights and time of day. It keeps one picture per campaign in the browser. The still leaves
-  people and their activities out. The street outside and other people's rooms keep their own art.
+  people and their activities out. While loading or without WebGL, **Example layout**
+  identifies a reference picture for the same kind of home. The street outside and other
+  people's rooms keep their own art.
 - **Conversations** carry across the switch. The last paragraph sits above the reply box.
   Choose **More** for the full passage. Tap someone in the room or select their name to talk.
   `life/homeScene.ts` reads the current speaker, people present and clear placement cues.
-  A neighbour at the door can appear without starting a social visit. Only the
+  It shows up to four people from the scene, starting with the speaker. A neighbour at
+  the door can appear without starting a social visit. Only the
   [usual visits](#who-comes-over) count toward a good evening.
 - **Rest and washing** use the furniture you picked. The sleeper settles under the bed's
   own covers. Inside a shower or bath, the renderer draws a blurred figure from points

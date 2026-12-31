@@ -782,7 +782,7 @@ export class Person {
     const body = projecting ? this.atProjector() : this.body;
     if (!body) return;
     const { busy } = this;
-    if (busy && !projecting && busy.phase !== "walk") {
+    if (busy && busy.phase !== "walk") {
       const { use, item } = busy.doing;
       // Change behind the screen, including on a reversed entrance. The
       // dressed figure stays intact for the walk out and the next action.
@@ -799,7 +799,7 @@ export class Person {
     }
     this.drawBag(live, home);
     const { gl, view } = live;
-    const sleeping = !projecting && this.using?.use === "sleep" ? this.using : null;
+    const sleeping = this.using?.use === "sleep" ? this.using : null;
     const covered = sleeping && home.items.find((it) => it.id === sleeping.item)?.good !== "pod";
     const sitter: Sitter = {
       id: "you",

@@ -46,17 +46,21 @@ for (const it of room.items) {
 }
 const doorstep = params.has("doorstep");
 if (doorstep) {
-  db.character.character.handle = "Zero";
+  db.character.character.name = db.character.character.handle = "Zero";
+  db.campaign.minute = 1095;
   db.campaign.housing_id = "cargo_container";
-  room = { ...moveIn("container", { look: 0 }), mess: [] };
+  room = { ...moveIn("container", { look: 1 }), mess: [] };
   place("sign_cat", 3.25, 5);
-  for (const [key, name] of [
-    ["sal", "Sal Ozturk"],
-    ["yuri", "Yuri"],
+  for (const [key, name, role] of [
+    ["sal_ozturk", "Sal Ozturk", "landlord"],
+    ["yuri_pastrana", "Yuri Pastrana", "fixer"],
   ] as const) {
     void local.saveCampaignNpc(CAMPAIGN_ID, key, {
       name,
-      data: { met: { is: "a neighbour", was: { who: key, at: "p4" }, day: 2 } },
+      data: {
+        role,
+        dossier: { wants: "fixture", fear: "fixture", secret: "fixture", breakingPoint: "fixture" },
+      },
     });
   }
 }
@@ -148,8 +152,8 @@ void local.appendCampaignEvent({
         ...gmNotesEventData({
           where: "Zero’s container",
           room: { name: "Zero’s container", kind: "bedsit", things: [] },
-          with: ["sal", "yuri"],
-          view: { at: "p4", speaker: { kind: "contact", id: "sal" } },
+          with: ["sal_ozturk", "yuri_pastrana"],
+          view: { at: "p4", speaker: { kind: "contact", id: "sal_ozturk" } },
         }),
       }
     : { title: "Home again" },
@@ -183,8 +187,8 @@ export const fixture = {
           day: 8,
           ...gmNotesEventData({
             where: "Zero’s container",
-            with: ["yuri"],
-            view: { at: "p4", speaker: { kind: "contact", id: "yuri" } },
+            with: ["yuri_pastrana"],
+            view: { at: "p4", speaker: { kind: "contact", id: "yuri_pastrana" } },
           }),
         },
       });

@@ -22,6 +22,25 @@ const everything = (list: unknown): string[] =>
   typeof list === "string" ? [list] : Object.values(list as object).flatMap(everything);
 
 describe("everything in the shop", () => {
+  it.each(["bed", "canopy", "cot", "mattress", "futon", "pod"])(
+    "%s keeps its own geometry with a sleeper in it",
+    (good) => {
+      const look = { good, color: 0, second: 0, glow: 0, on: true };
+      const occupied = { ...look, occupied: true };
+      const empty = modelOf(look, page).mesh;
+      const full = modelOf(occupied, page).mesh;
+      expect(full.corners).toBe(empty.corners);
+      const a = new Float32Array(empty.data);
+      const b = new Float32Array(full.data);
+      let rise = 0;
+      for (let z = 2; z < a.length; z += 8) rise = Math.max(rise, b[z]! - a[z]!);
+      if (good === "pod") expect(rise).toBe(0);
+      else {
+        expect(lookKey(occupied)).not.toBe(lookKey(look));
+        expect(rise).toBeGreaterThan(0.1);
+      }
+    },
+  );
   it("has been drawn", () => expect(UNMADE).toEqual([]));
   it.each(GOODS.map((g) => [g.id, g] as const))("%s is about the size it says", (_, good) => {
     const { mesh } = modelOf({ good: good.id, color: 0, second: 0, glow: 0, on: true }, page);
