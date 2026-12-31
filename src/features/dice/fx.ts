@@ -169,7 +169,7 @@ export function unlockDiceSound() {
 /** Three different throws hit the table at frames 19, 32 and 37.
  * Never start a late sample at the beginning or play it after a skip.
  * Several dice arriving together share the first few audible impacts. */
-export function playGlass(kind: "throw" | "extra" | "land" = "throw", energy = 1) {
+export function playGlass(kind: "throw" | "critical" | "land" = "throw", energy = 1) {
   const silent = () => {};
   const a = live();
   if (!a || typeof fetch === "undefined") return silent;
@@ -179,46 +179,60 @@ export function playGlass(kind: "throw" | "extra" | "land" = "throw", energy = 1
   if (recent.length >= 3) return silent;
   const level = [1, 0.56, 0.36][recent.length]!;
   recent.push(start);
-  const clip =
-    kind === "throw"
-      ? samples[variation++ % samples.length]!
-      : kind === "extra"
-        ? "glass-extra"
-        : "glass-land";
-  let src: AudioBufferSourceNode | undefined;
-  const stop = () => {
-    active.delete(stop);
-    src?.stop();
-    src = undefined;
-  };
-  active.add(stop);
-  // The first gesture may still be resuming mobile audio when a warmed
-  // buffer is ready. Measure from the original start, even in that case.
-  const resumed = c.state === "running" ? undefined : c.resume().catch(() => {});
-  void Promise.all([loadClip(c, clip), resumed]).then(([buf]) => {
-    if (!buf || !enabled || !active.has(stop) || c.state !== "running") {
-      active.delete(stop);
-      return;
-    }
-    const offset = (performance.now() - start) / 1000;
-    const duration = (kind === "throw" ? THROW_MS : kind === "extra" ? EXTRA_MS : 90) / 1000;
-    if (offset >= duration) {
-      active.delete(stop);
-      return;
-    }
-    const gain = c.createGain();
-    gain.gain.value = level * Math.min(1.32, energy) * (kind === "throw" ? 1.16 : 0.84);
-    src = c.createBufferSource();
-    src.buffer = buf;
-    src.connect(gain).connect(out);
-    src.onended = () => {
-      active.delete(stop);
-      gain.disconnect();
+  // Schedule both contacts from one audio clock. Waiting for the first
+  // painted frame after 700 ms can lose the second impact on a busy phone.
+  const origin =
+    c.state === "running"
+      ? c.currentTime
+      : c.resume().then(
+          () => c.currentTime - (performance.now() - start) / 1000,
+          () => null,
+        );
+  const queue = (clip: Clip, delay: number, duration: number, volume: number) => {
+    let src: AudioBufferSourceNode | undefined;
+    const stop = () => {
+      if (active.delete(stop)) src?.stop();
     };
-    src.start(0, offset);
-    duckMusic(1000 * (duration - offset) + 180);
-  });
-  return stop;
+    active.add(stop);
+    void Promise.all([loadClip(c, clip), origin]).then(([buf, time]) => {
+      if (!buf || time === null || !enabled || !active.has(stop) || c.state !== "running") {
+        active.delete(stop);
+        return;
+      }
+      const at = time + delay / 1000;
+      const now = c.currentTime;
+      const remaining = duration + 1000 * (at - now);
+      if (remaining <= 0) {
+        active.delete(stop);
+        return;
+      }
+      const gain = c.createGain();
+      gain.gain.value = level * volume;
+      src = c.createBufferSource();
+      src.buffer = buf;
+      src.connect(gain).connect(out);
+      src.onended = () => {
+        active.delete(stop);
+        gain.disconnect();
+      };
+      src.start(Math.max(now, at), Math.max(0, now - at));
+      duckMusic(remaining + 180);
+    });
+    return stop;
+  };
+  if (kind === "land") return queue("glass-land", 0, 90, 0.84);
+  const stop = queue(
+    samples[variation++ % samples.length]!,
+    0,
+    THROW_MS,
+    1.16 * Math.min(1.32, energy),
+  );
+  if (kind !== "critical") return stop;
+  const stopExtra = queue("glass-extra", THROW_MS, EXTRA_MS, 0.84);
+  return () => {
+    stop();
+    stopExtra();
+  };
 }
 
 /** Two dice meeting in an opposed check. */

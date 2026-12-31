@@ -15,6 +15,18 @@ export function reduceDiceMotion() {
   );
 }
 
+// Check the actual frame interval. Some software compositors spend most of
+// the throw on live blurs. Keep the glass itself at full resolution.
+export function watchGlassPaint(element: HTMLElement) {
+  let last = performance.now();
+  return (now: number) => {
+    if (now - last > 1000 / 15 && !element.hasAttribute("data-slow-paint")) {
+      element.setAttribute("data-slow-paint", "");
+    }
+    last = now;
+  };
+}
+
 // In WebKit an image's load event can precede pixel decoding. Drawing at
 // that point would clear the canvas and leave a transparent die until a roll.
 function loadSheet(key: string) {

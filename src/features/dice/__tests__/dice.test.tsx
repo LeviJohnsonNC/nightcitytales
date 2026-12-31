@@ -107,7 +107,7 @@ describe("outside a browser", () => {
     expect(() => renderToStaticMarkup(<HoloDie sides={6} value={null} />)).not.toThrow();
     expect(() => {
       playGlass();
-      playGlass("extra");
+      playGlass("critical");
       playGlass("land");
     }).not.toThrow();
   });

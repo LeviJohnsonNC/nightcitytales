@@ -256,6 +256,11 @@
   width: 47%;
   filter: drop-shadow(0 0 12px #ff147014);
 }
+.gc-action:has(.gc-roll[aria-disabled="true"]) {
+  filter: none;
+  border-radius: 5px 15px 15px 5px;
+  box-shadow: 0 0 24px #ff147014;
+}
 .gc-action:has(:focus-visible) {
   outline: 2px solid var(--cyan);
   outline-offset: 4px;

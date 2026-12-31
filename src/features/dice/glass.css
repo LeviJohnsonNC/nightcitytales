@@ -95,6 +95,27 @@
   height: 100%;
   width: auto;
 }
+/* Keep the light moving with the die even when live filters are too slow.
+   The original ground texture already includes the contact shadow. */
+.glass-die[data-slow-paint]::before {
+  filter: none;
+  opacity: calc(var(--shade, 1) * var(--caustic, 1));
+}
+.glass-die[data-slow-paint]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 70% 0 -10%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #5bd1ff55, #1c49a325 43%, transparent 70%);
+  opacity: calc(var(--caustic, 1) - 1);
+}
+.glass-die[data-slow-paint] :is(.glass-primary, .glass-extra) {
+  filter: none;
+}
+.glass-die[data-slow-paint] .glass-extra {
+  background: radial-gradient(closest-side at 60% 55%, #040609 60%, transparent);
+}
 .glass-extra > span {
   font:
     900 clamp(11px, 18cqw, 22px)/1 RollDisplay,
@@ -270,6 +291,17 @@ body:has(.glass-viewer[open]) {
 }
 .glass-exhibit canvas:active {
   cursor: grabbing;
+}
+.glass-viewer[data-slow-paint]::backdrop {
+  background: #04050aef;
+  backdrop-filter: none;
+}
+.glass-viewer[data-slow-paint] .glass-exhibit::before {
+  opacity: calc(0.89 * var(--ground-intensity, 1));
+  filter: none;
+}
+.glass-viewer[data-slow-paint] .glass-exhibit canvas {
+  filter: none;
 }
 .glass-turn {
   padding: 17px 0 7px;

@@ -6,12 +6,18 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://fonts.googleapis.com/**", (r) => r.abort());
   await page.addInitScript(() => {
     const clips: number[] = [];
+    const starts: number[] = [];
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
-      if (this.buffer) clips.push(this.buffer.duration);
+      if (this.buffer) {
+        clips.push(this.buffer.duration);
+        // A late decode can start partway into the clip. Compare the
+        // intended contacts on the Web Audio clock, independent of frames.
+        starts.push((args[0] || this.context.currentTime) - (args[1] ?? 0));
+      }
       return start.apply(this, args);
     };
-    Object.assign(window, { clips });
+    Object.assign(window, { clips, starts });
   });
 });
 
@@ -105,6 +111,10 @@ test("the bonus die follows the primary, Luck locks and the second face opens it
   await expect(card.locator(".gc-equation")).toHaveText("10 + 6 + 14 = 30");
   await expect(card.locator(".gc-cost")).toHaveText("−1 Luck · 6 left");
   expect(await clips(page)).toHaveLength(2);
+  const [first, second] = await page.evaluate(() =>
+    (window as unknown as { starts: number[] }).starts.sort((a, b) => a - b),
+  );
+  expect(second! - first!).toBeCloseTo(0.7, 3);
   await card.getByRole("button", { name: "Inspect second die showing 6" }).click();
   await expect(page.getByRole("dialog")).toContainText("Face 6");
   await page.getByRole("button", { name: "Close", exact: true }).click();

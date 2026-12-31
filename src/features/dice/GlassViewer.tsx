@@ -8,6 +8,7 @@ import {
   orbitSteps,
   prepareOrbit,
   reduceDiceMotion,
+  watchGlassPaint,
 } from "./glass";
 
 /** Inspecting a die has no connection to the throw or its outcome. */
@@ -51,7 +52,9 @@ export function GlassViewer({ face, close }: { face: number; close: () => void }
         (orbitSteps(Math.floor((from + index) / 2)) === 25 ? 410 : 285) *
         Math.max(0.42, Math.min(1, Math.abs(distance)));
       const start = performance.now();
+      const watchPaint = watchGlassPaint(modal);
       const turn = (now: number) => {
+        watchPaint(now);
         const u = Math.max(0, (now - start) / duration);
         if (u >= 1) return finish();
         paint(from + distance * u * u * (3 - 2 * u));
@@ -100,7 +103,14 @@ export function GlassViewer({ face, close }: { face: number; close: () => void }
     surface.addEventListener("pointercancel", release);
     modal.showModal();
     settle(pos);
+    // Measure the opening paint too, before the first drag or arrow key.
+    const watchOpening = watchGlassPaint(modal);
+    let opening = requestAnimationFrame((now) => {
+      watchOpening(now);
+      opening = requestAnimationFrame(watchOpening);
+    });
     return () => {
+      cancelAnimationFrame(opening);
       cancelAnimationFrame(frame);
       surface.removeEventListener("pointerdown", down);
       surface.removeEventListener("pointermove", move);

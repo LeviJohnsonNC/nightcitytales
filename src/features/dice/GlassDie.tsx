@@ -1,7 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { onSkip, staggerDelay } from "./cascade";
 import { buzz, playGlass, prepareDiceSound } from "./fx";
-import { drawThrow, EXTRA_MS, prepareThrow, reduceDiceMotion, showFace, THROW_MS } from "./glass";
+import {
+  drawThrow,
+  EXTRA_MS,
+  prepareThrow,
+  reduceDiceMotion,
+  showFace,
+  THROW_MS,
+  watchGlassPaint,
+} from "./glass";
 import { GlassViewer } from "./GlassViewer";
 import "./glass.css";
 
@@ -58,13 +66,16 @@ export function GlassDie({
     const main = first.current!;
     const other = second.current;
     const reduced = reduceDiceMotion();
+    stage.removeAttribute("data-slow-paint");
     if (spinning && !reduced) {
       // Only the unnumbered lift and mid-air tumble until the director
       // supplies a face. Combat can speed up, pause or skip the whole beat.
       prepareThrow(sides);
       const start = performance.now();
+      const watchPaint = watchGlassPaint(stage);
       let frame = 0;
       const tumble = (now: number) => {
+        watchPaint(now);
         const t = Math.max(0, now - start) / THROW_MS;
         drawThrow(main, sides, 9, t % 0.61, true, stage);
         frame = requestAnimationFrame(tumble);
@@ -74,7 +85,7 @@ export function GlassDie({
     }
     if (warm || animate) {
       prepareThrow(sides, animate ? (value ?? undefined) : undefined, small);
-      if (!sound.current) prepareDiceSound(reduced, !!extra);
+      if (!sound.current) prepareDiceSound(reduced, !!extra || (warm && sides === 10));
     }
     if (!animate || !value) {
       drawThrow(main, sides, value ?? 0, 1, small, stage);
@@ -85,21 +96,15 @@ export function GlassDie({
     let finished = false;
     let frame = 0;
     let timer = 0;
-    let start = 0;
     let baseLanded = false;
     let stop: (() => void) | undefined;
-    let stopExtra: (() => void) | undefined;
-    const silence = () => {
-      stop?.();
-      stopExtra?.();
-    };
+    const silence = () => stop?.();
     mute.current = silence;
     const duration = THROW_MS + (extra ? EXTRA_MS : 0);
     const paint = (elapsed: number) => {
       if (!baseLanded) drawThrow(main, sides, value, Math.min(1, elapsed / THROW_MS), small, stage);
       if (other && extra && elapsed >= THROW_MS) {
         other.parentElement!.hidden = false;
-        if (!baseLanded && !sound.current && elapsed < duration) stopExtra = playGlass("extra");
         drawThrow(other, sides, extra, Math.min(1, (elapsed - THROW_MS) / EXTRA_MS), small);
       }
       baseLanded = elapsed >= THROW_MS;
@@ -113,6 +118,7 @@ export function GlassDie({
       if (finished) return;
       if (skip) cancel();
       finished = true;
+      stage.removeAttribute("data-slow-paint");
       paint(duration);
       if (!sound.current && !skip) {
         if (reduced) playGlass("land");
@@ -120,16 +126,19 @@ export function GlassDie({
       }
       done.current?.();
     };
-    const tick = (now: number) => {
-      const elapsed = Math.max(0, now - start);
-      if (elapsed >= duration || reduceDiceMotion()) return land(false);
-      paint(elapsed);
-      frame = requestAnimationFrame(tick);
-    };
     const begin = () => {
       if (reduced || document.hidden) return land(false);
-      start = performance.now();
-      if (!sound.current) stop = playGlass("throw", energy);
+      const start = performance.now();
+      const watchPaint = watchGlassPaint(stage);
+      const tick = (now: number) => {
+        const elapsed = Math.max(0, now - start);
+        if (elapsed >= duration) return land(false);
+        if (reduceDiceMotion()) return land(true);
+        watchPaint(now);
+        paint(elapsed);
+        frame = requestAnimationFrame(tick);
+      };
+      if (!sound.current) stop = playGlass(extra ? "critical" : "throw", energy);
       frame = requestAnimationFrame(tick);
       // Hidden tabs may suspend requestAnimationFrame halfway through a check.
       timer = window.setTimeout(() => land(false), duration + 120);
