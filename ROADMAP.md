@@ -85,8 +85,12 @@ step, an interrupted sit and the change from guard to aim in the same outfit.
 
 [Koa, Echo and Ember](docs/character-performance/REVIEW.md) have three unsaved
 before-and-after comparisons. Check the wrist turn, rifle lift and reaction at
-the Totentanz rail at full and half speed. Hold any extension to the rest of
-the cast or saved characters until the owner reviews the three performances.
+the Totentanz rail at full and half speed.
+
+The [Netrunner](docs/character-performance/NETRUNNER.md) brings the first Role
+change to character creation and the apartment. Compare the free hand, the
+strap with equipment and the three taps from both cameras. Hold the other
+Roles for owner review.
 
 [Night City After Dark](docs/after-dark.md) ties light and shadow to the windows, cover and
 gunfire. The moving board and seven homes show wear, weather and working fixtures.

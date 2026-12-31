@@ -22,3 +22,17 @@ Night City Tales · 31 December 2026 · `codex/netrunner-creator-home` over `6d8
 - Blender 5.2.1 round trip matched the 3,155 byte export. Scoped lint and 87 focused tests passed, including the apartment motion clock, a walk, sitting and changing clothes. A too-narrow look type in the new test needed correction after typechecking. Checking again. Main revision recorded at 30 fps. Next verify the revised frames, commit the code, run wider gates and prepare the review.
 
 The corrected test helper accepts the full game Look including stock clothing. Scoped lint, 87 tests and typecheck passed on this batch (`testtypes.log`).
+
+## 16:03 UTC · Matched views and full checks
+
+- Pushed the gesture milestone `2802108e`. [CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52994378179) passed. Full lint (14 existing warnings), typecheck, 7,789 tests in 536 files and production build passed. See `lint.log`, `testtypes.log`, `tests.log` and `build.log`.
+- The 222-frame creator and home samples for each version agree on right wrist, keyboard cursor and clock to within 1e-9. All 30 control renders matched byte for byte across the nine other Roles and the injured Netrunner. Compared head and foot framing, facing and clothing across desktop and 390 × 844 phone previews.
+- Stepping a paused apartment by hand under WebKit failed during the first draw on both revisions. Letting the normal walk finish before stepping fixed capture. Checked the unmodified WebKit loop at normal and reduced motion, both through a wardrobe change. The production build intentionally omits the development stage handle. Use the visible controls there.
+- Local 20.1 s reel, gallery sources and logs are outside git. Next finish production browser checks and add the review to the PR. No physical phone, signed-in session or release.
+
+## 16:09 UTC · Production and review
+
+- The production bundle of `2802108e` passed nine Playwright checks for the creator and wardrobe. Three duplicate screen sizes were skipped by the existing project selectors (`pw.log`).
+- Reopened a local Netrunner draft in the built creator. Changed the view, took and kept the unsigned preview, followed the Netrunner at home and changed their attitude through the wardrobe. Checked Chromium and WebKit on Mac at a phone viewport, including the equipped case, reduced motion and manual animation in WebKit. No errors or lost WebGL contexts (`release-*.log`). Unsigned previews show the usual outline when taking a photo.
+- Added [the guide](NETRUNNER.md), full screens, cropped comparisons and three animated WebPs to this review checkpoint. The separate offline viewer passed playback, scrubbing, framing and moment checks in Chromium and WebKit. The local review also includes a 20.1 s MP4 and full-size screens. No external assets are needed by the viewer.
+- Next check CI on the docs commit, then owner visual review of [#643](https://github.com/LeviJohnsonNC/nightcitytales/pull/643). No further Role rollout, merge or deployment. Physical iPhone and signed-in campaign checks remain open.
