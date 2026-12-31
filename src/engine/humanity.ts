@@ -59,6 +59,12 @@ export type HumanityLossResult = {
   missingRule: string | null;
 };
 
+/** Therapy and rest can restore Humanity without removing the installed
+ * hardware. Live readings must not charge the original install rolls again. */
+export function humanityNow(maximum: number, current: number): HumanityLossResult {
+  return applyCyberwareHumanityLoss(maximum, [Math.max(0, maximum - current)]);
+}
+
 export function applyCyberwareHumanityLoss(
   currentHumanity: number,
   lossRolls: number[],

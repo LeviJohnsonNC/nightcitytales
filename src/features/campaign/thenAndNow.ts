@@ -24,6 +24,7 @@
  */
 import { homeTurf } from "@/features/campaign/you";
 import {
+  effectiveSlot,
   getCyberware,
   getFaction,
   hasCyberware,
@@ -191,13 +192,15 @@ export function thenAndNow(input: {
   // Kit: weapons and armor only. Ammunition and sundries come and go every
   // night, and a list of spent magazines is noise, not a climb.
   const kitThen = input.character.gear.flatMap((g) => {
-    const kind = g.slot ? KIT_SLOTS[g.slot] : undefined;
+    const kind = KIT_SLOTS[effectiveSlot(g) ?? ""];
     const name = kind ? safeName(kind, g.item_id) : null;
     return name ? [name] : [];
   });
   const kitNow = input.inventory.flatMap((row) => {
-    if (row.kind !== "weapon" && row.kind !== "armor") return [];
-    const name = safeName(row.kind, row.item_id);
+    // Early inventories label everything "gear", even a jacket worn on the body.
+    const kind = KIT_SLOTS[effectiveSlot(row) ?? ""] ?? row.kind;
+    if (kind !== "weapon" && kind !== "armor") return [];
+    const name = safeName(kind, row.item_id);
     return name ? [name] : [];
   });
   const kit = diffNames(kitThen, kitNow);

@@ -99,7 +99,15 @@ export type KitLine = {
   currentSp: number | null;
   count: number;
   cost: number | null;
+  /** Campaign quantities are individual rounds. A null magazine is untracked. */
+  loaded?: number | null;
+  worn?: boolean;
+  broken?: boolean;
 };
+
+export function damaged({ item, currentSp }: KitLine) {
+  return !!(item && "sp" in item && item.sp != null && currentSp != null && currentSp < item.sp);
+}
 
 function gearOnFile(data: FullCharacter, lines: CartLine[]): KitLine[] {
   return data.gear.map((row) => {

@@ -12,14 +12,14 @@ import {
 } from "@/features/chargen/lifepathNarrative";
 import { rapSheet, sourceFromCharacter } from "@/features/rapsheet/rapSheetModel";
 import { rolePicture } from "@/features/creator/pictures";
-import type { SavedSheet } from "./saved";
+import type { SheetFile } from "./living";
 
-export function LifeStory({ file, print = false }: { file: SavedSheet; print?: boolean }) {
+export function LifeStory({ file, print = false }: { file: SheetFile; print?: boolean }) {
   const { state, role, data } = file;
   const { roleId } = state;
   const general = readGeneralLifepath(state.lifepath.general);
   const past = readRoleLifepath(state.lifepath.roleSpecific, roleId);
-  const people = rapSheet(sourceFromCharacter(data)).associates;
+  const people = rapSheet(file.live?.source ?? sourceFromCharacter(data)).associates;
   const memories = [
     ...SINGLE_LIFEPATH_TABLES.flatMap((id) =>
       general.entries[id] ? [sentenceFor(general.entries[id]!)] : [],
@@ -49,6 +49,7 @@ export function LifeStory({ file, print = false }: { file: SavedSheet; print?: b
                 <figcaption>
                   <small>{p.relation}</small>
                   {p.name}
+                  {p.tone === "dead" && " · Deceased"}
                 </figcaption>
               </figure>
             ))}
@@ -66,7 +67,7 @@ export function LifeStory({ file, print = false }: { file: SavedSheet; print?: b
     </>
   );
 }
-export function Lifepath({ file }: { file: SavedSheet }) {
+export function Lifepath({ file }: { file: SheetFile }) {
   const { home, data, sheet } = file;
   const fallback = rolePicture(data.character.role);
   const { plan } = sheet.finance;
@@ -98,7 +99,14 @@ export function Lifepath({ file }: { file: SavedSheet }) {
           <span>Living cost</span> {sheet.finance.lifestyleCost} eb / {plan.lifestyleCostPeriod}
         </div>
       </div>
-      <p>{plan.rentNote ?? plan.firstMonthNote}</p>
+      {!file.live && <p>{plan.rentNote ?? plan.firstMonthNote}</p>}
+      {file.live?.owned && <p>You own this home.</p>}
+      {file.live && (
+        <section>
+          <h2 className="cs-section">Reputation {file.live.reputation.level}</h2>
+          <p>{file.live.reputation.whoKnows ?? "Word hasn’t spread yet."}</p>
+        </section>
+      )}
       <LifeStory file={file} />
       <details>
         <summary>Reputation ladder</summary>

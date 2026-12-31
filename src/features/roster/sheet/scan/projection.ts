@@ -1,5 +1,6 @@
 import type { Likeness } from "@/engine/likeness";
 import type { Implant } from "../saved";
+import type { Injury } from "@/engine/skirmish";
 
 // All positions are in millimetres in the atlas frame. Positive x is the
 // subject's left, y points up, the nose points down positive z.
@@ -117,6 +118,24 @@ function mount(id: string, category: string, left: boolean, leg: boolean): Site 
     default:
       return rear([side * 45, 1265, 97], 565, Math.PI + 0.35);
   }
+}
+
+/** Injury flags name a region, never a side. Center the eye view and
+ * use a representative limb without attributing damage to any implant. */
+export function injuryMarker(part: Injury, name: string, look: Likeness): Marker {
+  const sites: Record<Injury, Site> = {
+    arm: { at: [220, 1168, 0], yaw: -0.52, span: 540 },
+    leg: { at: [92, 481, 0], yaw: -0.6, span: 670 },
+    eye: { at: [0, 1594, 68], yaw: Math.PI + 0.66, span: 320 },
+  };
+  const site = sites[part];
+  return {
+    id: "injury",
+    itemId: part,
+    category: "injury",
+    name,
+    site: { ...site, at: shape(look)(site.at) },
+  };
 }
 
 export function markersFor(items: Implant[], look: Likeness): Marker[] {
