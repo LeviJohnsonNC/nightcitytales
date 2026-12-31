@@ -270,16 +270,6 @@ test("adventure receipts, current injuries and the first key stay separate from 
   await page.keyboard.press("Escape");
   await expect(key).toBeFocused();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", { name: "In person" }).click();
-  const figure = page.getByRole("dialog", { name: /In person/ });
-  await expect(figure).toContainText("6 installed");
-  await expect(figure).toContainText("Ruined arm");
-  await figure.getByRole("button", { name: "Starting kit" }).click();
-  await expect(figure).toContainText("4 installed");
-  await expect(figure).not.toContainText("Ruined arm");
-  await figure.getByRole("button", { name: "Day 63" }).click();
-  await expect(figure).toContainText("24 / 40 HP");
-  await page.keyboard.press("Escape");
   await panel.getByRole("button", { name: /Ruined arm/ }).click();
   await expect(panel.getByRole("heading", { name: "Ruined arm" })).toBeVisible();
   await expect(panel).toContainText("500 eb");
@@ -303,6 +293,38 @@ test("adventure receipts, current injuries and the first key stay separate from 
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".cs-print")).toContainText("Ruined arm");
   await expect(page.locator(".cs-print")).toContainText("Targeting Scope");
+  expect(errors).toEqual([]);
+  expect(requests).toEqual([]);
+});
+
+test("In person compares the starting kit and current injury on the 3D figure", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { errors, requests } = await openSheet(page, adventureRows());
+  const open = page.getByRole("button", { name: "In person" });
+  await open.click();
+  const figure = page.getByRole("dialog", { name: /In person/ });
+  await expect(figure.locator("canvas")).toBeVisible();
+  // The first WebGL draw can block a software renderer. Wait for the loader
+  // within the test's budget, then check it wasn't replaced by an error.
+  await figure.getByText("Loading figure…").waitFor({ state: "hidden" });
+  await expect(figure.locator(".pc-stage [role=status]")).toHaveCount(0);
+  await expect(figure.getByRole("button", { name: "Play animation" })).toBeVisible();
+  await expect(figure).toContainText("6 installed");
+  await expect(figure).toContainText("Ruined arm");
+  const original = figure.getByRole("button", { name: "Starting kit" });
+  const today = figure.getByRole("button", { name: "Day 63" });
+  await original.click();
+  await expect(original).toHaveAttribute("aria-pressed", "true");
+  await expect(figure).toContainText("4 installed");
+  await expect(figure).not.toContainText("Ruined arm");
+  await today.click();
+  await expect(today).toHaveAttribute("aria-pressed", "true");
+  await expect(figure).toContainText("24 / 40 HP");
+  await expect(figure).toContainText("Ruined arm");
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
   expect(errors).toEqual([]);
   expect(requests).toEqual([]);
 });
