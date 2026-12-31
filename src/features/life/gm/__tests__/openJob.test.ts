@@ -11,6 +11,8 @@ import {
   DEFAULT_START,
   generateJob,
   isOpenJob,
+  missionFitsTier,
+  JOB_TIERS,
   isTale,
   JOB_DAYS,
   missionOffer,
@@ -145,7 +147,12 @@ const trying = (over: Partial<NonNullable<GmTurn["roll"]>> = {}) => ({
 const jobWith = (wrinkle: string): { mission: Mission; seed: number } => {
   for (let seed = 1; ; seed++) {
     const mission = generateJob(seed);
-    if (isOpenJob(mission) && jobFile(mission)!.wrinkle.id === wrinkle) return { mission, seed };
+    if (
+      isOpenJob(mission) &&
+      missionFitsTier(mission, JOB_TIERS[0]!) &&
+      jobFile(mission)!.wrinkle.id === wrinkle
+    )
+      return { mission, seed };
   }
 };
 const { mission, seed } = jobWith("buyer");

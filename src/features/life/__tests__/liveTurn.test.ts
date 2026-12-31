@@ -20,6 +20,8 @@ import {
   MAX_ACTION_MINUTES,
   generateCast,
   generateJob,
+  JOB_TIERS,
+  missionFitsTier,
   getArc,
   arcFor,
   freshArcState,
@@ -817,9 +819,9 @@ describe("what the model cannot do", () => {
   it.each([0, 1])(
     "posts quick job %i with the same fixer and terms the narrator saw",
     async (nth) => {
-      const seed = Array.from({ length: 200 }, (_, i) => i).filter((i) => !generateJob(i).retired)[
-        nth
-      ]!;
+      const seed = Array.from({ length: 200 }, (_, i) => i).filter(
+        (i) => !generateJob(i).retired && missionFitsTier(generateJob(i), JOB_TIERS[0]!),
+      )[nth]!;
       const mission = generateJob(seed);
       const backend = fakeBackend(() => db);
       quickNext();

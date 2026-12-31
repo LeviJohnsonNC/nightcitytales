@@ -309,6 +309,8 @@ describe("being asked along", () => {
     await takeTheJob(await load());
     const later = await load();
     expect(storyCard(later)).toMatchObject({ partner: null, meetingAt: destination });
+    const { jobMix } = await import("@/features/dev/jobMix");
+    expect(jobMix(later.events).personal).toMatchObject({ offered: 1, accepted: 1, settled: 0 });
     expect(asked.at(-1)!.story?.people.find((p) => p.id === key())?.where).toBe("phone");
     await goToTheJob({ campaign: db.campaign, clock: later.clock, to: destination });
     expect(storyCard(await load())!.partner?.id).toBe(key());

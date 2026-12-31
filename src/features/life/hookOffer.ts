@@ -300,6 +300,7 @@ export {
 
 export type JobSeedFilter = {
   reader?: boolean;
+  offered?: ReadonlySet<string>;
   /** The work this crew gets offered (`jobTierFor`). */
   tier: JobTier;
   /** Factions hostile to the character: they do not hire them. */
@@ -307,6 +308,19 @@ export type JobSeedFilter = {
   /** Whoever is ringing about it: whose work they have, and whose they never would. */
   from?: { from: FactionId | null; not: FactionId | null };
 };
+
+/** An unquoted pickup has to be drawable for this character right now.
+ * A district is a preference. A faction that won't hire, the crew's tier
+ * and a Netrunner's first reader are eligibility. */
+export function fitsPickup(mission: Mission, filter?: JobSeedFilter) {
+  if (mission.retired || filter?.offered?.has(mission.id)) return false;
+  const employer = findFactionIn(mission.offer?.patronOrg);
+  if (employer && (filter?.hostile.has(employer) || filter?.from?.not === employer)) return false;
+  if (filter && !missionFitsTier(mission, filter.tier)) return false;
+  if (!filter?.reader) return true;
+  const file = jobFile(mission);
+  return !!file && !!readerAt(file, [], 1, file.placeKey);
+}
 
 /** One seed in fourteen names a job there still is, so this many looks always find a few that
  * fit. Each look is arithmetic. */
@@ -329,7 +343,7 @@ export function pickJobSeed(
   for (let i = 0; i < SEED_CANDIDATES; i++) {
     const seed = rollJobSeed(rng);
     const mission = generateJob(seed);
-    if (mission.retired) continue;
+    if (mission.retired || filter?.offered?.has(mission.id)) continue;
     any ??= seed;
     const faction = findFactionIn(mission.offer?.patronOrg ?? null);
     if (faction !== null && (filter?.hostile.has(faction) || faction === filter?.from?.not))
@@ -349,11 +363,20 @@ export function pickJobSeed(
     } else if (familiar) return seed;
     fits ??= seed;
   }
+  // Sparse combinations (especially a reader at the highest tier) sometimes
+  // have no match in a random sample. A bounded scan makes the fallback
+  // stable on reload and also works with a die that always says the same thing.
+  if (filter && (filter.reader ? wired === null : fits === null)) {
+    for (let seed = 0; seed < SEED_CANDIDATES * 10; seed++) {
+      if (fitsPickup(generateJob(seed), filter)) return seed;
+    }
+  }
   // A die that only ever comes up one way still gets a job.
   let next = rollJobSeed(rng);
   while (any === null) {
     next = (next + 1) >>> 0;
-    if (!generateJob(next).retired) any = next;
+    const mission = generateJob(next);
+    if (!mission.retired && !filter?.offered?.has(mission.id)) any = next;
   }
   return wired ?? local ?? fits ?? hires ?? any;
 }
