@@ -87,7 +87,7 @@ export function lifeRollOutcome(saved: SavedLifeRoll, events: CampaignEvent[]) {
   const requestId = readGmStakes(prompt?.data)?.income?.requestId ?? saved.promptId;
   const receipt = events.find(
     (event) =>
-      event.type === "life_action" &&
+      (event.type === "life_action" || event.type === "hook_negotiated") &&
       event.seq > saved.event.seq &&
       (readLifeIncome(event.data)?.requestId === requestId ||
         (event.data as { prompt_event_id?: string } | null)?.prompt_event_id === saved.promptId),

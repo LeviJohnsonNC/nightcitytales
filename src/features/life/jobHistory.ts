@@ -7,6 +7,9 @@ import {
 
 const MOVES = [
   "mission_started",
+  "hook_offered",
+  "hook_negotiated",
+  "travelled",
   LEDGER_EVENTS.jobMoved,
   LEDGER_EVENTS.netAction,
   LEDGER_EVENTS.storyMoved,
@@ -22,6 +25,22 @@ export async function jobHistory(id: string) {
     const older = await listLatestCampaignEventsOfTypes(id, MOVES, 400, before);
     if (!older.length || older.at(-1)!.seq >= before) break;
     rows.unshift(...older);
+  }
+  // An older accepted story did not copy earned intel onto mission_started.
+  // Fetch just the negotiation if its offer fell outside the final page.
+  const first = rows.map((r) => r.type).lastIndexOf("mission_started");
+  if (
+    first >= 0 &&
+    !Array.isArray(payloadOf(rows[first]!)["learned"]) &&
+    !rows.slice(0, first).some((r) => r.type === "hook_offered")
+  ) {
+    const negotiation = await listLatestCampaignEventsOfTypes(
+      id,
+      ["hook_offered", "hook_negotiated"],
+      4,
+      rows[first]!.seq,
+    );
+    return [...negotiation, ...rows.slice(first)];
   }
   return rows;
 }

@@ -462,7 +462,18 @@ describe("what the game does for it", () => {
       expect((await offer({ offer: "no" }, { offered, player })).offer, player).toBe("none");
     }
     expect((await offer({ offer: "yes", roll }, { offered })).offer).toBe("none");
-    const push = await offer({ offer: "pay", roll }, { offered });
+    for (const player of [
+      "Hey Gio",
+      "I pay the rent.",
+      "I pay 300 eb for rent.",
+      "What does this pay?",
+      "I don’t want more money.",
+    ])
+      expect((await offer({ offer: "pay" }, { offered, player })).offer).toBe("none");
+    const quote = await offer({ offer: "pay", roll }, { offered, player: "What does this pay?" });
+    expect(quote).toMatchObject({ offer: "none", check: null, costs: [], minutes: 0 });
+    expect(quote.scene).toContain(offered.pays);
+    const push = await offer({ offer: "pay", roll }, { offered, player: "Double it" });
     expect(push).toMatchObject({ offer: "pay", check: null });
     // They already asked who is behind it.
     expect((await offer({ offer: "patron" }, { offered })).offer).toBe("none");

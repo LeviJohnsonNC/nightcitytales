@@ -46,6 +46,7 @@ import {
   type Home,
 } from "@/engine";
 import { goalStateFrom, pinnedProgress } from "@/features/status/goalsModel";
+import { commitOffer } from "./lifeHookOps";
 import { retractJobCheck } from "./jobAction";
 import { type CheckRoll, type PendingCheck, pendingChecksFrom } from "@/features/play/checkPrompt";
 import { localExpertIn } from "@/features/play/playModel";
@@ -204,7 +205,11 @@ export function useLife(campaignId: string) {
   const recoverJob = useMutation({
     mutationFn: async ({ id, action }: { id: string; action: "correct" | "reply" }) => {
       if (!bundle) throw new Error("Still loading.");
-      if (action === "correct") return !!(await retractJobCheck(bundle, id));
+      if (action === "correct") {
+        if (bundle.hook && askTagFrom(bundle.events.find((e) => e.id === id)))
+          return commitOffer(bundle, { kind: "retract", id });
+        return !!(await retractJobCheck(bundle, id));
+      }
       await retryJobReply(campaignId, id);
       return true;
     },

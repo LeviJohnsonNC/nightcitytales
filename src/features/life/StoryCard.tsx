@@ -160,6 +160,14 @@ export function StoryCard({
           <span className="block">{why}</span>
         </p>
       ))}
+      {story.terms.length > 0 && (
+        <div>
+          <JobLabel>Before you took the job</JobLabel>
+          {story.terms.map((fact) => (
+            <p key={fact}>{fact}</p>
+          ))}
+        </div>
+      )}
       {pointers.map((hint) => (
         <p key={hint} className="text-accent">
           {hint}

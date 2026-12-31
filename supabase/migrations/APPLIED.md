@@ -290,3 +290,8 @@ these tables must tolerate their absence until the line moves up to Applied.
   the Jobs changes. Verify authenticated access to `save_job_action(payload)`
   and anonymous denial. Use `supabase/replay/job-action.test.sql` only on a
   disposable database.
+
+- `20261231030000_job_offer.sql` — pending deployment. Apply after
+  `20261231020000_job_action.sql` and before publishing Jobs. Verify
+  authenticated access to `save_job_offer(payload)` and anonymous denial.
+  Run `supabase/replay/job-offer.test.sql` on a disposable database only.

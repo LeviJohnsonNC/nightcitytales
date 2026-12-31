@@ -483,7 +483,9 @@ async function askFor(
               ? `midnight, as day ${hookOnTable.dueDay} begins`
               : undefined,
           learned: some(hookOnTable.learned, PACKET_BUDGET.placeKnown),
-          stillToPush: bundle.hook ? openAsks(bundle.hook.terms).map((a) => a.ask) : [],
+          stillToPush: bundle.hook
+            ? openAsks(bundle.hook.terms, bundle.hook.offer).map((a) => a.ask)
+            : [],
         })
       : undefined,
     tonight: tonightFrom(settled?.before ?? events, here, clock.day),

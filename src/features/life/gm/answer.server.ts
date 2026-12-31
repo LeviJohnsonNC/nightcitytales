@@ -56,7 +56,13 @@ import type { GmSceneView, TurnProvenance } from "@/engine/ledger";
 import type { JobPart, JobThing } from "@/engine/jobMoves";
 import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
 import { droppedIt, saidYes, saidNo } from "../hookOffer";
-import { aboutCargo, decisionWords, transfersCargo, unrelatedObject } from "../jobIntent";
+import {
+  pushesTerms,
+  aboutCargo,
+  decisionWords,
+  transfersCargo,
+  unrelatedObject,
+} from "../jobIntent";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
@@ -608,6 +614,15 @@ function decisionQuestion(
   offer: GmAnswer["offer"],
 ) {
   if (!ask.player.trim()) return;
+  if (
+    ask.offered &&
+    ["risk", "pay", "patron"].includes(turn.offer) &&
+    offer === "none" &&
+    turn.roll
+  )
+    return turn.offer === "pay"
+      ? `${ask.offered.broker} offered ${ask.offered.pays}. Are you asking for more?`
+      : "Are you asking about the offer, or doing something else?";
   if (ask.offered && ["yes", "no"].includes(turn.offer) && offer === "none")
     return `${ask.offered.broker} is still waiting for your answer. What do you tell them?`;
   if (
@@ -678,7 +693,10 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
 
   // An answer to a job only counts when there is one, and pushing on it is the
   // game's own roll rather than one of the GM's.
-  const pushing = ask.offered?.stillToPush.some((push) => push === turn.offer) ?? false;
+  const negotiation = !!ask.offered && ["risk", "pay", "patron"].includes(turn.offer);
+  const pushing =
+    ask.offered?.stillToPush.some((push) => push === turn.offer && pushesTerms(ask.player, push)) ??
+    false;
   const offer: GmAnswer["offer"] =
     settled || turn.fight
       ? "none"
@@ -697,7 +715,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   const room = own === undefined ? inWords : own;
 
   let check: GmCheck | null = null;
-  if (turn.roll && !settled && !pushing && !fight && !storyStops(ask)) {
+  if (turn.roll && !settled && !negotiation && !fight && !storyStops(ask)) {
     const { win, lose, item, dv } = turn.roll;
     const inStory = storyStakes(ask, turn.roll, find(turn.roll.against)?.id);
     // The story knows whether it is a person or a lock that is in the way.

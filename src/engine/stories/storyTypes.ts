@@ -179,6 +179,8 @@ export type Story = {
     line: string;
     client: string;
     clientOrg: string;
+    /** The pitch already identifies who is behind the offer. */
+    introduced?: true;
     pitch: string;
     ask: string;
     risk: string;

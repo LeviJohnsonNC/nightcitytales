@@ -119,9 +119,10 @@ export function OfferDecisions({
         <h2 id="lucy-options">Before you decide</h2>
         <ul className="lucy-asks">
           {HOOK_ASKS.map((ask) => {
+            if (ask === "patron" && offer.introduced) return null;
             const { title, hint, Icon, refusal } = approaches[ask];
             const { skillId, minutes } = hookAskSpec(ask);
-            const available = canAsk(terms, ask);
+            const available = canAsk(terms, ask, offer);
             let result = refusal;
             if (terms.learned.includes(ask)) {
               result = ask === "risk" ? offer.opposition : approaches[ask].success;

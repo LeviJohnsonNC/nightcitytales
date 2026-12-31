@@ -68,7 +68,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
   runWorldTick: vi.fn(async () => {}),
 }));
 
-const { commitLifeCheck, liveTurn, loadLife, settleOpenJob, takeTheJob } =
+const { commitLifeCheck, liveTurn, loadLife, settleOpenJob, takeTheJob, pushHook } =
   await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { bringAlong } = await import("../../lifeStoryOps");
@@ -223,6 +223,36 @@ describe("being offered it", () => {
     expect(wireMissionId).not.toBe(story.id);
   });
 
+  it("keeps the result of a push in the file and in the brief, even on a long older save", async () => {
+    veteran();
+    await say("I call my fixer and ask what's going", said({ offer: "made" }));
+    const original = await loadLife(CAMPAIGN_ID);
+    await pushHook(original, "risk");
+    await expect(takeTheJob(original)).rejects.toThrow("question");
+    await press(10);
+    await expect(takeTheJob(original)).rejects.toThrow("offer changed");
+    const quoted = await loadLife(CAMPAIGN_ID);
+    expect(quoted.hook?.terms.learned).toContain("risk");
+    turns.push(said());
+    await takeTheJob(quoted);
+    const info = quoted.hook!.offer.opposition;
+    expect((await card()).terms.join(" ")).toContain(info);
+    expect(told().knows?.join(" ")).toContain(info);
+    await expect(takeTheJob(quoted)).rejects.toThrow("no longer available");
+    const start = db.events.find((e) => e.type === "mission_started")!;
+    delete (start.data as { learned?: string[] }).learned;
+    for (let i = 0; i < 410; i++)
+      db.events.push({
+        ...start,
+        id: "trip" + i,
+        seq: db.events.at(-1)!.seq + 1,
+        type: "travelled",
+        data: { from: "a2", to: "g6" },
+      });
+    db.campaign.day += 1;
+    expect((await card()).terms.join(" ")).toContain(info);
+    expect(db.events.filter((e) => e.type === "mission_started")).toHaveLength(1);
+  });
   it("stays in Life and gives nothing away that they could not know", async () => {
     await onIt();
     expect(isOpenRun({ campaign: db.campaign, missions: db.missions })).toBe(true);

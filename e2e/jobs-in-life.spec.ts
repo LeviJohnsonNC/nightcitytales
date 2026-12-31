@@ -238,3 +238,29 @@ test("an explicit yes and departure takes one trip and one agreement", async ({ 
   expect(await ledger(page)).toMatchObject({ phase: "job", started: 1, travel: 1 });
   await clean();
 });
+
+test("Opera names the client, lets me withdraw a question and keeps the quote", async ({
+  page,
+}) => {
+  const clean = await open(page, "opera");
+  await expect(page.getByText("Ask who’s paying")).toHaveCount(0);
+  const ask = page.getByRole("button", { name: /Ask around quietly/ });
+  await ask.click();
+  const cancel = page.getByRole("button", { name: "Take back the question" });
+  await expect(cancel).toBeVisible();
+  await capture(page, "opera-push");
+  await cancel.click();
+  await expect(ask).toBeEnabled();
+  expect(await ledger(page)).toMatchObject({ checks: 0, phase: "hook", luck: 5 });
+  await ask.click();
+  await page.getByRole("button", { name: "Roll d10" }).click();
+  await expect(page.getByRole("button", { name: "Take the job" })).toBeEnabled();
+  await expect(ask).toHaveCount(0);
+  expect(await ledger(page)).toMatchObject({ checks: 1, phase: "hook", started: 0 });
+  await capture(page, "opera-quote");
+  await page.reload();
+  await page.getByRole("button", { name: "Take the job" }).click({ timeout: 65000 });
+  await expect(page.locator(".job-strip")).toBeVisible();
+  expect(await ledger(page)).toMatchObject({ started: 1, checks: 1 });
+  await clean();
+});

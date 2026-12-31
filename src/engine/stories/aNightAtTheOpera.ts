@@ -15,6 +15,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     line: "somebody with a client in a hurry and a story that is all over the news",
     client: "Mr. Harrow",
     clientOrg: "for the Rhinemeyer family",
+    introduced: true,
     pitch:
       "“You’ve seen it. Seven gone in five weeks, all from round the university, and the news has started saying ‘vampires’ with a straight face. The last one is Lucy Rhinemeyer, a nursing student. The family has a man called Harrow doing its talking. He wants her found, quietly, by the weekend. Eight hundred. He is on campus now, by the noodle truck.”",
     ask: "Find Lucy Rhinemeyer",

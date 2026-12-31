@@ -15,6 +15,8 @@ import {
   LEDGER_EVENTS,
   lookInWords,
   missionOffer,
+  JOB_TOLD,
+  knownTerms,
   nearestWithTag,
   nextToLearn,
   payloadOf,
@@ -43,6 +45,8 @@ export type JobRun = {
   seq?: number;
   runtime: MissionRuntime;
   broker: { key: string; name: string };
+  /** Facts obtained in negotiation. Older rows are read from that exact offer. */
+  terms?: string[];
   /** What was shaken on. */
   payout: number;
 };
@@ -73,6 +77,13 @@ export const isOpenRun = ({ campaign, missions }: Run): boolean =>
 const listOf = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
+const jobProgress = (type: string) =>
+  [
+    "mission_started",
+    LEDGER_EVENTS.jobMoved,
+    LEDGER_EVENTS.storyMoved,
+    LEDGER_EVENTS.netAction,
+  ].includes(type);
 type Row = Pick<CampaignEvent, "type" | "data"> & { seq?: number };
 
 /** What every job played in Life has, and the rows written since it was taken. */
@@ -84,6 +95,29 @@ export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: R
     .map((e) => e.type === "mission_started" && payloadOf(e)["missionId"] === missionId)
     .lastIndexOf(true);
   const started = payloadOf(rows[from] ?? {});
+  const prior = from >= 0 ? rows.slice(0, from) : [];
+  const offerIndex = prior.map((e) => e.type).lastIndexOf("hook_offered");
+  const offered = payloadOf(prior[offerIndex] ?? {});
+  const learned = Array.isArray(started["learned"])
+    ? started["learned"]
+    : offered["missionId"] === missionId && typeof offered["situationKey"] === "string"
+      ? prior.slice(offerIndex + 1).flatMap((e) => {
+          const data = payloadOf(e);
+          return e.type === "hook_negotiated" &&
+            data["situationKey"] === offered["situationKey"] &&
+            data["success"] === true
+            ? [data["ask"]]
+            : [];
+        })
+      : [];
+  const terms = knownTerms(
+    { learned: JOB_TOLD.filter((a) => learned.includes(a)) },
+    missionOffer(mission),
+  );
+  const latest = rows
+    .slice(Math.max(0, from))
+    .reverse()
+    .find((e) => jobProgress(e.type));
   const offer = missionOffer(mission);
   const text = (v: unknown, or: string) => (typeof v === "string" && v ? v : or);
   return {
@@ -100,7 +134,8 @@ export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: R
       mission,
       typeof started["payout"] === "number" ? Math.round(started["payout"]) : null,
     ),
-    ...(rows.at(-1)?.seq && { seq: rows.at(-1)!.seq! }),
+    ...(terms.length && { terms }),
+    ...(latest?.seq && { seq: latest.seq }),
     since: rows.slice(from + 1),
   };
 }
@@ -115,7 +150,10 @@ export function openJobFrom(full: HeldRun, rows: readonly Row[]): LifeJob | null
     .slice()
     .reverse()
     .find((e) => e.type === LEDGER_EVENTS.netAction);
-  const last = rows.at(-1);
+  const last = rows
+    .slice()
+    .reverse()
+    .find((e) => jobProgress(e.type));
   const trace = readNetAction(net?.data);
   return {
     ...rest,
@@ -148,7 +186,8 @@ export function jobMeeting(site: string) {
 }
 
 /** What pushing the broker got them, before they took it. */
-function toldLines({ mission, moves }: LifeJob): string[] {
+function toldLines({ mission, moves, terms }: LifeJob): string[] {
+  if (terms?.length) return terms;
   const offer = missionOffer(mission);
   const got = new Set(moves.flatMap((m) => m.told ?? []));
   return [

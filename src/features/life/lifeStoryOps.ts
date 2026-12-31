@@ -94,15 +94,15 @@ async function step(bundle: LifeBundle, on: LifeStory, what: Step) {
 }
 
 /** The first row there is: the day it was taken, which its last day is counted from. */
-export async function startTheStory(
+export function storyOpening(
   campaignId: string,
   { id, days, brings, people }: Pick<Story, "id" | "days" | "brings" | "people">,
   day: number,
   /** Where they already know to look. */
   hinted: string[],
-): Promise<void> {
+): CampaignEventInsert {
   const crew = people.find((p) => p.id === brings);
-  await appendCampaignEvent({
+  return {
     campaign_id: campaignId,
     type: LEDGER_EVENTS.storyMoved,
     summary: `It has to be settled by the end of day ${day + days.most}.`,
@@ -112,7 +112,7 @@ export async function startTheStory(
       ...(hinted.length && { hinted }),
       ...(crew && { crew: { id: crew.id, name: crew.name } }),
     }) as unknown as Json,
-  });
+  };
 }
 
 /**

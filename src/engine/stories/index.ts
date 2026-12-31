@@ -63,6 +63,7 @@ export function storyMission(story: Story): Mission {
       brokerLine: offer.line,
       patronName: offer.client,
       patronOrg: offer.clientOrg,
+      ...(offer.introduced && { introduced: true }),
       district: district?.name ?? "",
       districtKey: district?.key ?? "",
       placeKey: spot.placeKey,

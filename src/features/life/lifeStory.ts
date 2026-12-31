@@ -290,6 +290,8 @@ export function storyForGm(
       !reach.some((r) => r.id === p.id) &&
       fights.some((f) => f.who.includes(p.id) || f.beside.includes(p.id)),
   );
+  const hints = leadsFor(story, now);
+  const learned = [...(input.story.terms ?? []), ...hints.slice(0, 3)];
   const told = {
     title: mission.title,
     goal: firstOf(story.goal, now)!.is,
@@ -297,7 +299,10 @@ export function storyForGm(
     brokerId: broker.key,
     pays: feeInWords(payout),
     by: `the end of day ${now.due}: ${daysLeft(now.due - input.campaign.day)}`,
-    knows: now.notes.slice(-PACKET_BUDGET.storyNotes).map((n) => n.note),
+    knows: [
+      ...learned,
+      ...now.notes.slice(learned.length - PACKET_BUDGET.storyNotes).map((n) => n.note),
+    ],
     here: spots.map((s) => ({
       name: s.name,
       is: allOf(s.now, now).map((n) => n.is),
@@ -349,6 +354,11 @@ export function storyForGm(
     ),
   };
 }
+
+const leadsFor = (story: Story, now: StoryNow) =>
+  story.steps
+    .filter((s) => s.hint && now.hinted.has(s.id) && !now.flags.has(s.id))
+    .map((s) => s.hint!);
 
 /** The same story, as its card tells the player: nothing they have not found out. */
 export function storyCard({
@@ -403,9 +413,8 @@ export function storyCard({
     /** What they know, newest first. */
     knows: [...now.notes].reverse().map((n) => n.note),
     /** Where somebody has told them to look, until they have. */
-    pointers: story.steps
-      .filter((s) => s.hint && now.hinted.has(s.id) && !now.flags.has(s.id))
-      .map((s) => s.hint!),
+    pointers: leadsFor(story, now),
+    terms: run.terms ?? [],
     people: story.people
       .filter((p) => now.flags.has(`${p.id}.met`) && p.id !== story.brings)
       .map((p) => ({
@@ -451,6 +460,7 @@ export function storyInWords(at: AtStory): string[] {
     `${card.goal} ${card.by}.`,
     ...card.knows.slice(0, 5),
     ...card.pointers,
+    ...card.terms,
     ...card.here,
     ...card.places.map((p) => `${p.name}: ${p.detail}`),
   ];

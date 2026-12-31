@@ -13,6 +13,7 @@ import { lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
 import { LifeSceneContent } from "./LifeSceneContent";
+import { askTagFrom } from "./hookOffer";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
 import { sceneArt } from "./sceneArt";
@@ -557,7 +558,7 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
   const free = !terms.basePayout;
   const raised = terms.payout !== terms.basePayout;
   const learned = knownTerms(terms, offer);
-  const asks = openAsks(terms);
+  const asks = openAsks(terms, offer);
   const blocked = life.busy || life.held;
   const expanded = isOpen && !isClosing && !passed;
 
@@ -908,7 +909,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const correctCheck = async (id: string) => {
     const prompt = bundle?.events.findIndex((e) => e.id === id) ?? -1;
     const original =
-      prompt > 0
+      prompt > 0 && !bundle?.hook
         ? bundle?.events
             .slice(0, prompt)
             .reverse()
@@ -2115,9 +2116,12 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         stakes={readGmStakes(
                           bundle.events.find((e) => e.id === canRoll.eventId)?.data,
                         )}
-                        {...((bundle.story || bundle.job) && {
+                        {...((bundle.story ||
+                          bundle.job ||
+                          (bundle.hook &&
+                            askTagFrom(bundle.events.find((e) => e.id === canRoll.eventId)))) && {
                           onBack: () => void correctCheck(canRoll.eventId),
-                          backLabel: "Not what I meant",
+                          backLabel: bundle.hook ? "Take back the question" : "Not what I meant",
                         })}
                         focusHeading={!!lucyHook}
                         roll={(luckSpend) => rollCheck(canRoll, luckSpend)}

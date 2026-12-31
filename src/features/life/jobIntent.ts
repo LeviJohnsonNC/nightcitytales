@@ -35,7 +35,11 @@ export function decisionWords(input: string): string {
 
 export function acceptsWork(input: string) {
   const s = decisionWords(input);
-  if (!s || /\b(?:too low|walk away|back out|pass on|more money|double it|not enough)\b/i.test(s))
+  if (
+    !s ||
+    /\b(?:I'?m|we'?re) in (?:the|a|an|my|our|your|their|his|her|some)\b/i.test(s) ||
+    /\b(?:too low|walk away|back out|pass on|more money|double it|not enough)\b/i.test(s)
+  )
     return false;
   return (
     /(?:^|[.!,:]\s*)(?:(?:yes|yeah|yep|yup|sure|ok(?:ay)?|fine|all ?right|deal|done|works for me|agreed|on board|i accept)\s*(?:[.!,-]|$|and\b)|(?:count (?:me|us) in|sign me up|let'?s (?:do it|go)|shake on it|take the (?:job|work|gig|contract))\b)/i.test(
@@ -232,4 +236,28 @@ export function simpleAgreement(input: string): "stay" | "go" | undefined {
   )
     return "go";
   return undefined;
+}
+
+/** A bad negotiation tag must not turn shopping, a bill or a greeting into
+ * a costly push. Requests for the quoted price are ordinary questions. */
+export function pushesTerms(input: string, ask: "risk" | "pay" | "patron") {
+  const s = plain(input);
+  if (
+    quoted.test(s) ||
+    reported.test(s) ||
+    negative.test(s) ||
+    /\b(?:if|maybe|whether|rather than|instead|thinking about)\b/i.test(s)
+  )
+    return false;
+  if (ask === "pay")
+    return /\b(?:double|triple) (?:that|it|the (?:money|pay|rate|fee))\b|\b(?:more|raise|higher|better|increase|bump|up) (?:the )?(?:money|eddies|eb|fee|price|pay(?:ment)?|offer|cut|cash|rate)\b|\b(?:pay me|(?:can|could|will|would) you pay(?: me)?|offer me|give me|make it|need|want|do it for) (?:more|[€$]?[\d,]+(?:eb|k)?)\b|\b(?:that's|is|too) (?:too )?(?:low|cheap|little)\b|\b(?:haggle|negotiate|counteroffer|push (?:back )?on (?:the )?(?:money|fee|pay))\b/i.test(
+      s,
+    );
+  if (ask === "patron")
+    return /\b(?:who (?:is|pays|picks up|put|sent|hired)|who's (?:behind|paying|hiring)|employer|client|patron|paying for this|behind the (?:money|offer))\b/i.test(
+      s,
+    );
+  return /\b(?:ask around|work (?:my|the) contacts|check (?:in )?with|call (?:my|a) (?:contact|friend|source)|put out feelers|dig (?:into|up)|word on the street|opposition|what'?s waiting|scout|ask (?:my |the )?(?:contacts|street))\b/i.test(
+    s,
+  );
 }

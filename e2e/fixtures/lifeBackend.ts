@@ -40,6 +40,7 @@ const methods = {
   applyLifeIncome: true,
   recordLifeCheck: true,
   saveJobAction: true,
+  saveJobOffer: true,
   appendCampaignEvent: true,
   listCampaignEvents: true,
   readFightOpening: true,

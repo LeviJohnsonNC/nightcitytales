@@ -33,6 +33,7 @@ describe("the player makes the decision", () => {
     "I don't accept",
     "If I take the job, how long do I have?",
     "I’m in the car",
+    "Yes, I’m in the car.",
     "I'm not sure",
     "Is that a deal?",
     "He said 'sign me up'",
