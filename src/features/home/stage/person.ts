@@ -960,6 +960,8 @@ export class Person {
   }
   /** Gone, and wherever they are next they walk in there. */
   clear() {
+    // An outstanding fitting for an actor who left must not put them back.
+    this.fitting++;
     this.body = this.busy = this.next = this.bag = this.step = null;
     this.way = [];
     this.arrival = null;

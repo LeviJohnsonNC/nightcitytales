@@ -41,12 +41,14 @@ import { nextFor } from "./lifeApplyOps";
 import { TalkAcross, type Talk } from "./TalkAcross";
 import type { useLife } from "./useLife";
 import { WorkshopSheet } from "./WorkshopSheet";
+import type { HomeScene } from "./homeScene";
 
 type Life = ReturnType<typeof useLife>;
 
 export function AtHome({
   life,
   home: found,
+  scene,
   talk,
   onMap,
   planning,
@@ -54,6 +56,7 @@ export function AtHome({
 }: {
   life: Life;
   home: LivedIn;
+  scene: HomeScene | undefined;
   planning: boolean;
   onMap: (
     button: HTMLButtonElement,
@@ -106,7 +109,12 @@ export function AtHome({
   useEffect(() => void (now.current = life));
 
   // Nobody is being spoken to once they have gone home.
-  const visitor = to && bundle.guests.kept.here.some((g) => g.key === to.key) ? to : null;
+  const visitor =
+    to &&
+    (bundle.guests.here.some((g) => g.key === to.key) ||
+      scene?.people.some((p) => p.key === to.key))
+      ? to
+      : null;
 
   const { npcs, homeVisit } = bundle;
   const visiting = useMemo(
@@ -114,12 +122,26 @@ export function AtHome({
       friends: dressed(
         friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n)))),
       ),
+      scene: scene && {
+        seq: scene.seq,
+        people: dressed(scene.people).map((friend, i) => ({
+          friend,
+          by: scene.people[i]!.by,
+          speaking: scene.people[i]!.speaking,
+        })),
+      },
       when: { day: clock.day, minute: clock.minute, visit: homeVisit, seed: id },
       // Nobody drops in on somebody in the middle of something.
-      open: bundle.phase === "life" && !bundle.job && !bundle.story && !life.held,
+      open:
+        bundle.phase === "life" &&
+        !bundle.job &&
+        !bundle.story &&
+        !life.held &&
+        !scene?.people.length,
     }),
     [
       npcs,
+      scene,
       homeVisit,
       clock.day,
       clock.minute,

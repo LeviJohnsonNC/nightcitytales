@@ -60,7 +60,24 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   }
   const about = stage.guests.about(guest);
   if (!about) return null;
-  const { friend, guest: here, known } = about;
+  const { friend, guest: here, known, scene } = about;
+  if (scene)
+    return (
+      <div className="hm-card hm-pet" role="group" aria-label={friend.name} ref={hang(stage)}>
+        <div className="hm-guest-who">
+          <FacePlate src={friend.face} name={friend.name} className="size-14 rounded-lg" />
+          <div>
+            <strong>{friend.name}</strong>
+            <span>{scene.by === "door" ? "At the door" : "In the room"}</span>
+          </div>
+        </div>
+        <div className="hm-card-do">
+          <button type="button" onClick={() => stage.guests.talkTo(friend.key)}>
+            <MessageSquare aria-hidden /> Talk
+          </button>
+        </div>
+      </div>
+    );
   const so = Math.min(GOOD_EVENING, here?.enjoyed.length ?? 0);
   const all = known?.likes.length === likesOf(friend).length;
   return (

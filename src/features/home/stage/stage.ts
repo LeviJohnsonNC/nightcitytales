@@ -303,12 +303,14 @@ export class HomeStage {
       };
       const plan = planOf(this.home.plan);
       const door = { x: plan.door.at + plan.door.wide / 2, y: 0.45 };
-      await this.person.become(this.dressed(), door);
+      const resume = this.guests.resumeAt(this.home);
+      await this.person.become(this.dressed(), resume ?? door);
       if (this.closed) return;
       // Look back towards the doorway after coming in. Set this once for
       // the entrance so turning the room still reveals the back of the coat.
       const facing = Math.atan2(this.view.to[1], this.view.to[0]) + 0.33;
-      this.person.goTo(this.home, { x: plan.width * 0.56, y: plan.depth * 0.46 }, facing);
+      if (!resume)
+        this.person.goTo(this.home, { x: plan.width * 0.56, y: plan.depth * 0.46 }, facing);
       this.resize();
       // From a little way off, and then in.
       this.aim(0);
@@ -327,7 +329,7 @@ export class HomeStage {
         if (this.home.items.find((i) => i.id === this.preview)?.good === "dock")
           this.company.displayDock();
       } else {
-        this.say(LINES.arrive[plan.shell]);
+        if (!resume) this.say(LINES.arrive[plan.shell]);
         this.company.cameIn();
         this.guests.open();
       }
@@ -346,6 +348,7 @@ export class HomeStage {
     cancelAnimationFrame(this.frames);
     document.removeEventListener("visibilitychange", this.resetClock);
     this.company.close();
+    this.guests.close();
     this.person?.dispose();
     this.painter?.dispose();
   }
@@ -1691,7 +1694,8 @@ export class HomeStage {
       }
       return;
     }
-    if (person.doing || person.walking || this.still) return void (this.bored = 0);
+    if (person.doing || person.walking || this.still || this.guests.inConversation)
+      return void (this.bored = 0);
     this.bored += dt;
     if (this.bored < 11) return;
     this.bored = 0;

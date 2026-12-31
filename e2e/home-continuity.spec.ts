@@ -1,0 +1,74 @@
+import { expect, test } from "@playwright/test";
+import { apartment } from "./fixtures/night-city-broadcast/local";
+
+test("the same container, two people and a draft survive switching views", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await apartment(page, "day&screens=none&paper=quiet&doorstep");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const hero = page.locator(".life-hero img.life-apartment");
+  await expect(hero).toBeVisible({ timeout: 50_000 });
+  await expect(page.locator(".life-hero")).toContainText("Zero’s container");
+  const before = await hero.getAttribute("src");
+  expect(before?.startsWith("data:image/jpeg;base64,")).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("life.png") });
+  const draft = page.locator(".life-entry textarea");
+  await draft.fill("The cat is on");
+  await button("Your place").click();
+  await expect(button("Sal")).toBeVisible({ timeout: 90_000 });
+  await expect(button("Yuri")).toBeVisible({ timeout: 45_000 });
+  await page.screenshot({ path: test.info().outputPath("apartment.png") });
+  const foot = page.locator(".hm-foot");
+  await expect(foot).toContainText("did you touch the building line?");
+  await expect(foot.locator("textarea")).toHaveValue("The cat is on");
+  await expect(foot).not.toContainText("You crack the front door.");
+  await button("More").click();
+  await expect(foot).toContainText("You crack the front door.");
+  await button("Less").click();
+  const at = await page.evaluate(() => {
+    const stage = window.homeStage;
+    const { guests, bubble } = stage.read();
+    return {
+      names: guests.map((g) => g.name).sort(),
+      bubble,
+      walking: stage.person!.walking,
+      sal: stage.guests.top("sal"),
+      yuri: stage.guests.top("yuri"),
+      visits: window.broadcastSource.writes.filter(
+        (w) => w.includes("home_guests") || w === "setNpcDisposition",
+      ),
+    };
+  });
+  expect(at.names).toEqual(["Sal Ozturk", "Yuri"]);
+  expect(at.sal![1]).toBeLessThan(0.8);
+  expect(at.yuri![1]).toBeGreaterThan(at.sal![1]);
+  expect(at.bubble).toBeNull();
+  expect(at.walking).toBe(false);
+  expect(at.visits).toEqual([]);
+  await button("Sal").click();
+  await expect(page.getByRole("group", { name: "Sal Ozturk" })).toContainText("At the door");
+  await expect(button("Say goodbye")).toHaveCount(0);
+  await button("Talk").click();
+  await expect(foot.locator("textarea")).toBeFocused();
+  await foot.locator("textarea").fill("The cat is on its own supply.");
+  await page.evaluate(() => window.broadcastFixture.refresh());
+  await expect(foot).toContainText("Did he fix it?");
+  await expect(button("Sal")).toHaveCount(0);
+  await expect(button("Yuri")).toBeVisible();
+  await expect(foot.locator("textarea")).toHaveValue("The cat is on its own supply.");
+  await expect(foot.locator("textarea")).not.toHaveAttribute("placeholder", /Sal/);
+  await page.evaluate(() => {
+    const stage = window.homeStage;
+    stage.flipIt(stage.home.items.find((it) => it.good === "sign_cat")!.id);
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.broadcastSource.writes.includes("setCampaignFlag/home_room")),
+    )
+    .toBe(true);
+  await button("Scene").click();
+  await expect(draft).toHaveValue("The cat is on its own supply.");
+  await expect(hero).toBeVisible({ timeout: 50_000 });
+  await expect.poll(async () => (await hero.getAttribute("src")) !== before).toBe(true);
+  expect(errors).toEqual([]);
+});

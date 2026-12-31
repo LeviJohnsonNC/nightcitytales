@@ -2,7 +2,8 @@
 
 [Player appearance](character-likeness.md) · Milestones 5 and 6 · [Equipment](player-equipment.md) · [Cyberware](player-cyberware.md)
 
-Open **Wardrobe** with the shirt button in your apartment. You can also walk over and use a wardrobe or mirror if you have one. When your character wanders over alone, the room stays open.
+Your character wears **Home** clothes in the apartment unless you saved a different outfit.
+Open **Wardrobe** with the shirt button. You can also walk over and use a wardrobe or mirror if you have one. When your character wanders over alone, the room stays open.
 
 ![Three characters in their home clothes, out on the street and ready for combat](character-models/wardrobe.webp)
 

@@ -10,6 +10,9 @@ import { LifeStatus } from "./LifeStatus";
 import { lifeExchange, playerWords } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
+import { homeScene } from "./homeScene";
+import { besideNow } from "./gm/tonight";
+import { keyOf } from "@/features/campaign/people";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
@@ -1171,16 +1174,19 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   };
 
   const locationKey = bundle.campaign.location_key ?? DEFAULT_START;
+  const residents = [bundle.character.character.name, bundle.character.character.handle ?? ""];
   // Who is in the scene, as faces: the people this passage names (when the
   // engine has them here) and the walk-ons it tagged. A place's usual roles
   // that the passage never brings in are not shown.
   const speaker = call?.name ?? readAgentCallEventData(life.narration?.event.data)?.name;
   const localPerson = castHere(bundle);
+  const beside = myRoom ? besideNow(bundle.events, locationKey, bundle.clock.day) : [];
   const faces = sceneFaces({
     text: life.narration?.text ?? "",
     walkOns: life.narration?.walkOns.filter((person) => person.name !== speaker || !speaker) ?? [],
     present: [
       ...bundle.guests.here,
+      ...bundle.npcs.filter((npc) => beside.includes(keyOf(npc)) && npc.status !== "dead"),
       ...(localPerson && !bundle.guests.here.length ? [localPerson] : []),
     ]
       .map((p) => p.name)
@@ -1435,7 +1441,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     dead: bundle.dead,
     localPerson,
     atHome: !!myRoom || !!atHome,
-    residents: [bundle.character.character.name, bundle.character.character.handle ?? ""],
+    residents,
     homePicture,
     mission: bundle.job?.mission ?? bundle.story?.mission,
     player: artExchange.player?.summary ? playerWords(artExchange.player.summary) : null,
@@ -1580,7 +1586,18 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
               planning={atlas.open}
               key={myRoom.at}
               home={myRoom}
-              talk={talkFrom(() => setHomeOpen(false))}
+              scene={homeScene(
+                bundle,
+                locationKey,
+                residents,
+                life.narration?.event,
+                faces,
+                speaker,
+              )}
+              talk={{
+                ...talkFrom(() => setHomeOpen(false)),
+                draft: { value: draft, change: setDraft },
+              }}
               viewSwitch={homeSwitch}
             />
           </Suspense>

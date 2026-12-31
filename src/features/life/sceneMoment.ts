@@ -184,6 +184,18 @@ function itemMoment(
 const looksAround =
   /^(?:(?:i(?:['’]ll| will)?|let me|can i)\s+)?(?:(?:what (?:can|do) i see)|(?:(?:have|take|get) (?:a |another )?look|look|glance|peer|watch|gaze) (?:around|round|about|out|through)|(?:look at|scan|survey|study|inspect|examine|check|take in) (?:the |this |my )?(?:room|area|space|scene|surroundings|interior|window|alcove|booth|ceiling|walls?|floor|exits?))\b/i;
 
+export function currentSceneNarration(
+  location: string,
+  events: readonly CampaignEvent[],
+  narration: CampaignEvent | undefined,
+) {
+  return narration?.type === "life_narration" &&
+    !events.some((event) => event.seq > narration.seq && boundaries.has(event.type)) &&
+    (!readNarrationPlace(narration.data) || readNarrationPlace(narration.data) === location)
+    ? narration
+    : undefined;
+}
+
 export function lifeSceneMoment(input: {
   campaignId: string;
   location: string;
@@ -204,12 +216,7 @@ export function lifeSceneMoment(input: {
   checking: boolean;
 }): { scene: SceneArt; portrait: ScenePortrait | null; item: ItemMoment | null } {
   const { location, events, faces, contacts, narration, blocked, checking } = input;
-  const current =
-    narration?.type === "life_narration" &&
-    !events.some((event) => event.seq > narration.seq && boundaries.has(event.type)) &&
-    (!readNarrationPlace(narration.data) || readNarrationPlace(narration.data) === location)
-      ? narration
-      : undefined;
+  const current = currentSceneNarration(location, events, narration);
   const notes = localSceneNotes(location, current);
   const atHome = input.atHome ?? false;
   const reported = reportedWhereabouts(location, notes, atHome);

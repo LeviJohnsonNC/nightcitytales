@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 
 /** What a screen over the scene needs to let the player say something without leaving it. */
 export type Talk = {
+  /** At home both views edit the same unsent turn. */
+  draft?: { value: string; change: (text: string) => void };
   /** Send what they said as an ordinary turn. False keeps the text in the box. */
   onSay: (text: string) => Promise<boolean>;
   busy: boolean;
@@ -32,8 +34,18 @@ export function TalkAcross({
   /** Somebody they have just gone up to. A new one each time they do. */
   to?: { name: string } | null;
 }) {
-  const [text, setText] = useState("");
-  const [expanded, setExpanded] = useState(false);
+  const [local, change] = useState("");
+  const text = talk.draft?.value ?? local;
+  const setText = talk.draft?.change ?? change;
+  const [opened, setOpened] = useState<string | null>(null);
+  const expanded = !!opened && opened === talk.last;
+  // A question is usually at the end of the passage. Leave enough room
+  // to see the person asking it, including on a narrow screen.
+  const last = talk.last?.trim() ?? "";
+  const paragraph = last.split(/\n\s*\n/).at(-1)!;
+  const excerpt =
+    paragraph.length <= 180 ? paragraph : "…" + paragraph.slice(-175).replace(/^\S*\s/, "");
+  const more = talk.draft ? excerpt !== last : last.length > 320;
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (to) box.current?.focus();
@@ -50,16 +62,18 @@ export function TalkAcross({
           <p
             className={cn(
               "whitespace-pre-wrap text-sm leading-relaxed text-text",
-              !expanded && "line-clamp-4",
+              !expanded && !talk.draft && "line-clamp-4",
+              expanded && talk.draft && "max-h-[32svh] overflow-y-auto overscroll-contain",
             )}
           >
-            {talk.last}
+            {talk.draft && !expanded ? excerpt : talk.last}
           </p>
-          {talk.last.length > 320 && (
+          {more && (
             <button
               type="button"
               className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-foreground"
-              onClick={() => setExpanded((e) => !e)}
+              aria-expanded={expanded}
+              onClick={() => setOpened(expanded ? null : talk.last)}
             >
               {expanded ? "Less" : "More"}
             </button>
