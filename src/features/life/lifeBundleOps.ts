@@ -5,6 +5,7 @@
  * what other modules use. No React and no TanStack Query in here.
  */
 
+import { jobHistory, recoverFight } from "./jobHistory";
 import { favoritePlaces } from "@/features/campaign/mapRecord";
 import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
@@ -310,7 +311,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     incomeRows,
     cards,
   ] = await Promise.all([
-    listCampaignEvents(campaignId),
+    listCampaignEvents(campaignId).then((rows) => recoverFight(campaignId, rows)),
     listSituations(campaignId),
     listClocks(campaignId),
     listCampaignFactions(campaignId),
@@ -333,14 +334,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.wantReached]),
     listCampaignEventsOfTypes(campaignId, [...CLOSER_EVENTS]),
     // The job they are on: its newest rows, however long the campaign has run.
-    isOpenRun(full)
-      ? listLatestCampaignEventsOfTypes(campaignId, [
-          "mission_started",
-          LEDGER_EVENTS.jobMoved,
-          LEDGER_EVENTS.netAction,
-          LEDGER_EVENTS.storyMoved,
-        ])
-      : [],
+    isOpenRun(full) ? jobHistory(campaignId) : [],
     lifeIncomeDay(campaignId, full.campaign.day),
     cardsOf(campaignId),
   ]);

@@ -562,12 +562,29 @@ export function fakeBackend(db: () => Db) {
     recordLifeCheck,
     appendCampaignEvent: async (row: Record<string, unknown>) => clone(event(row)),
     listCampaignEvents: async (_id: string, limit = 200) => clone(db().events.slice(-limit)),
+    readFightOpening: async (_id: string, id: string) =>
+      clone(
+        db().events.filter(
+          (e) =>
+            e.id === id ||
+            (e.type === "friend_came" && (e.data as { fight?: string }).fight === id),
+        ),
+      ),
     lastCampaignEventOfType: async (_id: string, type: string) =>
       clone([...db().events].reverse().find((e) => e.type === type) ?? null),
     listCampaignEventsOfTypes: async (_id: string, types: readonly string[]) =>
       clone(db().events.filter((e) => types.includes(e.type))),
-    listLatestCampaignEventsOfTypes: async (_id: string, types: readonly string[]) =>
-      clone(db().events.filter((e) => types.includes(e.type))),
+    listLatestCampaignEventsOfTypes: async (
+      _id: string,
+      types: readonly string[],
+      limit = 400,
+      before: number | null = null,
+    ) =>
+      clone(
+        db()
+          .events.filter((e) => types.includes(e.type) && (before === null || e.seq < before))
+          .slice(-limit),
+      ),
     listCampaignEventsAfter: async (_id: string, after: number | null) =>
       clone(db().events.filter((e) => after === null || e.seq > after)),
     // --- situations, clocks, factions ------------------------------------

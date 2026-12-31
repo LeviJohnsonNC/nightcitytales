@@ -29,13 +29,13 @@ import { keyOf } from "@/features/campaign/people";
 import { settleMission } from "@/features/play/playSettleOps";
 import {
   appendCampaignEvent,
-  listLatestCampaignEventsOfTypes,
   updateCampaignVitals,
   type FullCampaign,
   type Json,
 } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import type { GmAnswer } from "./gm/schema";
+import { jobHistory } from "./jobHistory";
 import { WIPED, WIPED_SAYS, wipes } from "./wiped";
 import { couldCome, onTheStory, openStoryFrom, partnerNow, type LifeStory } from "./lifeStory";
 
@@ -68,6 +68,10 @@ async function step(bundle: LifeBundle, on: LifeStory, what: Step): Promise<Life
   ) as Step;
   if (!Object.keys(kept).length) return on;
   const move: StoryMove = { missionId: on.story.id, day, ...kept };
+  // A conditional ending (including one triggered by a fight) also closes the
+  // accounting window. Mark the move that caused it, even before collection.
+  const ending = storyNow(on.story, [...on.moves, move], day).over;
+  if (ending) move.ended = ending.id;
   await appendCampaignEvent({
     campaign_id: bundle.campaign.id,
     type: LEDGER_EVENTS.storyMoved,
@@ -178,13 +182,7 @@ export async function applyStoryScene(
 /** The story a campaign is on, off its own rows and nothing else. */
 export async function storyIn(full: FullCampaign): Promise<LifeStory | null> {
   if (!storyOf(full.campaign.current_mission_id)) return null;
-  return openStoryFrom(
-    full,
-    await listLatestCampaignEventsOfTypes(full.campaign.id, [
-      "mission_started",
-      LEDGER_EVENTS.storyMoved,
-    ]),
-  );
+  return openStoryFrom(full, await jobHistory(full.campaign.id));
 }
 /** What one of its fights is about, as things stand today. */
 export const planFor = (run: LifeStory | null, fight: string, day: number): PlanNow | null =>

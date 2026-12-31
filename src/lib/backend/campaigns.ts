@@ -528,6 +528,31 @@ export async function commitIpAward(payload: AwardImprovementPointsPayload): Pro
   return data as number;
 }
 
+/** A Life encounter keeps its initiating narration ID, even when the fight
+ * has outgrown the turn history. Both reads stay scoped to the same campaign. */
+export async function readFightOpening(campaignId: string, id: string): Promise<CampaignEvent[]> {
+  const [scene, help] = await Promise.all([
+    backendClient
+      .from("campaign_events")
+      .select("*")
+      .eq("campaign_id", campaignId)
+      .eq("type", "life_narration")
+      .eq("id", id)
+      .maybeSingle(),
+    backendClient
+      .from("campaign_events")
+      .select("*")
+      .eq("campaign_id", campaignId)
+      .eq("type", "friend_came")
+      .eq("data->>fight", id)
+      .order("seq")
+      .limit(1),
+  ]);
+  const from = unwrap(scene);
+  const called = unwrap(help);
+  return from ? [from, ...called] : [];
+}
+
 /** The newest event of one type, or null. Reads one row through the seq index. */
 export async function lastCampaignEventOfType(
   campaignId: string,

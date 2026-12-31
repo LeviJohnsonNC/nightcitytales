@@ -41,6 +41,7 @@ const methods = {
   recordLifeCheck: true,
   appendCampaignEvent: true,
   listCampaignEvents: true,
+  readFightOpening: true,
   lastCampaignEventOfType: true,
   listCampaignEventsOfTypes: true,
   listLatestCampaignEventsOfTypes: true,

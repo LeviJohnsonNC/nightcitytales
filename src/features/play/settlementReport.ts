@@ -13,6 +13,7 @@ import {
   LEDGER_EVENTS,
   OBSERVATION_MEANINGS,
   readJobApproach,
+  eventsForThisJob,
   isObservation,
   type JobMechanicalCost,
   type Observation,
@@ -35,7 +36,7 @@ export type SettlementLine = {
 export type SettlementView = {
   approach: string | null;
   lines: SettlementLine[];
-  payment: { key: string; agreed: number; paid: number } | null;
+  payment: { key: string; agreed: number; paid: number; text?: string } | null;
   /** What the story of it sold for, and how many things were in it. */
   sold: { things: number; eb: number } | null;
   /** Whether it came to a fight in Life, which was charged for the moment it was over. */
@@ -202,13 +203,19 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
       payment:
         typeof payment["paid"] === "number"
           ? {
-              key: typeof payment["key"] === "string" ? payment["key"] : "paid",
+              key:
+                payment["paid"] > 0 && payment["key"] === "forgone"
+                  ? "paid"
+                  : typeof payment["key"] === "string"
+                    ? payment["key"]
+                    : "paid",
+              ...(typeof payment["text"] === "string" && { text: payment["text"] }),
               agreed: typeof payment["agreed"] === "number" ? payment["agreed"] : 0,
               paid: payment["paid"],
             }
           : null,
       sold: things && eb ? { things, eb } : null,
-      fought: foughtInLife(events.slice(0, i)),
+      fought: foughtInLife(eventsForThisJob(events.slice(0, i))),
       mechanical: mechanicalFrom(data["mechanical"]),
       pressure: changesFrom(data["pressure"]),
       people: peopleFrom(data["people"]),

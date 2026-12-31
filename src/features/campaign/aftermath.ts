@@ -20,6 +20,8 @@ import {
   describePayment,
   describeSettlement,
   jobPayment,
+  settlementTransfer,
+  eventsForThisJob,
   getFaction,
   NOTICED,
   readMechanicalCost,
@@ -154,6 +156,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   if (!jobStart) throw new Error("This job has no mission_started boundary.");
 
   const story = input.closing.story;
+  const earned = eventsForThisJob(live);
   // Whatever a story ends as is known, however quietly it was gone about.
   const findings = readSettlement({ events: live, playerName: input.playerName }).filter(
     (f) => !story || f.observation !== "clean",
@@ -163,7 +166,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const cards = cardsTaken(
     await listCampaignEventsOfTypes(input.campaignId, [LEDGER_EVENTS.cardTaken]),
   );
-  const things = cards.includes("exclusive") ? foundOut(live, input.missionId) : 0;
+  const things = cards.includes("exclusive") ? foundOut(earned, input.missionId) : 0;
   const sold = things ? { things, eb: things * CARD_DOES.exclusive.each } : null;
   // Nobody ever hears about a clean job until it is over, so that is the one thing left.
   const unpriced = findings.filter((f) => f.observation === "clean");
@@ -310,7 +313,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const before = tallyFrom(full.flags);
   const tally = { ...before, jobsFinished: before.jobsFinished + 1 };
   const receipt: AftermathReport = {
-    ...jobApproachData(jobApproach(live, input.playerName)),
+    ...jobApproachData(jobApproach(earned, input.playerName)),
     findings,
     ...(story && {
       story: {
@@ -358,7 +361,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       beat_id: input.completion.beatId,
       data: input.completion.data,
     },
-    payment: { agreed: payment.agreed + (sold?.eb ?? 0), paid: payment.paid + (sold?.eb ?? 0) },
+    payment: settlementTransfer(payment, sold?.eb ?? 0),
     npcs: [...npcPlans.values()],
     situations,
     clocks,

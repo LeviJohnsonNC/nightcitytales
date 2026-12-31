@@ -21,7 +21,7 @@ import {
   appendCampaignEvent,
   closeAftermath,
   setCampaignPhase,
-  updateCampaign,
+  getCampaign,
   type Json,
 } from "@/lib/backend";
 import { statsRecord } from "./playModel";
@@ -66,14 +66,13 @@ export async function settleMission(
     },
   });
 
-  // A campaign is a life and not a job: surviving a night's work wins nothing, and the run
-  // goes on. Confirmed here, at the moment the job actually ends.
-  await updateCampaign(campaign.id, { status: "active" });
-
-  // The settlement transaction moves the phase to Aftermath itself. Nothing back means the job
-  // was settled already, by a campaign that was left stranded in Job.
+  // The transaction owns the phase. Never reactivate a dead campaign or pull a
+  // second tab out of Life if it already collected this payment and went home.
   if (!settled) {
-    const after = nextPhase(phaseOf(campaign.phase), "end_job");
+    const live = (await getCampaign(campaign.id))?.campaign;
+    if (live?.status !== "active" || live.phase !== "job" || live.current_mission_id !== mission.id)
+      return;
+    const after = nextPhase(phaseOf(live.phase), "end_job");
     if (after) await setCampaignPhase(campaign.id, after);
   }
 }

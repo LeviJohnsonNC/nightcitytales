@@ -458,6 +458,44 @@ describe("how it ends", () => {
   });
   const receipt = () => db.events.find((e) => e.type === "job_settled")!.data;
 
+  it("keeps the original deadline and broker terms after a long job", async () => {
+    const before = await card();
+    const run = (await loadLife(CAMPAIGN_ID)).story!;
+    for (let i = 0; i < 405; i++) already("trace.meet");
+    const loaded = await loadLife(CAMPAIGN_ID);
+    expect(loaded.story?.moves).toHaveLength(run.moves.length + 405);
+    expect(loaded.story?.broker).toEqual(run.broker);
+    expect(await card()).toMatchObject({ by: before.by, pays: before.pays });
+  });
+  it.each(["finished", "withdrawn"])(
+    "resumes a saved %s ending after a settlement failure",
+    async (kind) => {
+      if (kind === "finished") {
+        already("mag.warn", "nat.found", "nat.hear", "two", "ume.saw", "bay.lockers", "bull.talks");
+        already("trace.truth", "trace.owns", "nat.with", "road", "road.over");
+        at("camp");
+        await say("I walk her in through the gate", doing("camp.air"));
+      } else await say("I quit.", said({ story: { did: [], quits: true } }));
+      const before = db.vitals.eurobucks;
+      const agreed = (await card()).pays;
+      const save = vi
+        .spyOn(await import("@/lib/backend"), "settleJob")
+        .mockRejectedValueOnce(new Error("offline"));
+      try {
+        await expect(settleOpenJob(CAMPAIGN_ID)).rejects.toThrow("offline");
+        expect(db.vitals.eurobucks).toBe(before);
+        expect((await loadLife(CAMPAIGN_ID)).story?.runtime.status).toBe("completed");
+        await settleOpenJob(CAMPAIGN_ID);
+        await settleOpenJob(CAMPAIGN_ID);
+        expect(db.campaign.phase).toBe("aftermath");
+        expect(db.events.filter((e) => e.type === "job_settled")).toHaveLength(1);
+        expect(db.vitals.eurobucks).toBe(before + (kind === "finished" ? agreed * 2 : 0));
+      } finally {
+        save.mockRestore();
+      }
+    },
+  );
+
   it("pays, keeps who they won over and says what became of everybody, once", async () => {
     already("mag.warn", "nat.found", "nat.hear", "two", "ume.saw", "bay.lockers", "bull.talks");
     already("trace.truth", "trace.owns", "nat.with", "road", "road.over");

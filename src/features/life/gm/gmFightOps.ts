@@ -97,6 +97,7 @@ import {
 } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { cityNotices, moveClock } from "../lifeApplyOps";
+import { fightBoundary } from "../jobHistory";
 import { fightOnJob } from "../lifeJobOps";
 import { goodAtOf } from "@/features/campaign/fromBefore";
 import { partnerNow } from "../lifeStory";
@@ -213,7 +214,7 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i]!;
     const data = (event.data ?? {}) as Record<string, unknown>;
-    if (["encounter_started", "travelled", "gm_narration"].includes(event.type)) return null;
+    if (!fightBoundary(event)) continue;
     if (event.type === "life_fight_settled") {
       const settled = readLifeFightSettled(data);
       // When a roll is what got them out of it, the next scene is what came of that roll.
@@ -240,7 +241,7 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
         : null;
     }
     // Staging a scene leaves a line of its own, after the narration it came from.
-    if (event.type !== "life_narration" || data["sceneId"]) continue;
+    if (event.type !== "life_narration") return null;
     const fight = startedBy(event, events);
     if (!fight) return null;
     const standoff = standoffAfter(fight.fight, standoffTries(events, fight.id));

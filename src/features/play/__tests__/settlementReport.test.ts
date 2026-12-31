@@ -112,6 +112,22 @@ describe("settlementFrom", () => {
     expect(view.lines[0]!.count).toBe(1);
   });
 
+  it("shows actual proceeds on older alternate payments and ignores fights after delivery", () => {
+    const delivery = ev("job_moved", { job: { missionId: "quick", day: 3, ended: "delivered" } });
+    const receipt = settled({
+      payment: { key: "forgone", agreed: 900, paid: 900, text: "Paid elsewhere." },
+    });
+    const shown = settlementFrom([
+      ev("mission_started"),
+      delivery,
+      ev("life_fight_settled"),
+      receipt,
+    ]);
+    expect(shown).toMatchObject({
+      fought: false,
+      payment: { key: "paid", paid: 900, text: "Paid elsewhere." },
+    });
+  });
   it("reports no payment when the row carries none", () => {
     expect(settlementFrom([settled({ findings: [] })])!.payment).toBeNull();
   });

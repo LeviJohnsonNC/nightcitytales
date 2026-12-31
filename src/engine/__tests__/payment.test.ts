@@ -1,6 +1,6 @@
 /** What a finished job pays: what it was worth, or what the way it ended is worth, and no dice. */
 import { describe, expect, it } from "vitest";
-import { describePayment, jobPayment } from "../payment";
+import { describePayment, jobPayment, settlementTransfer } from "../payment";
 
 const closing = { brokerStanding: 0 } as Parameters<typeof jobPayment>[0]["closing"];
 
@@ -21,9 +21,13 @@ describe("what a job pays", () => {
   it("is whatever the ending says when it says, more than agreed or less", () => {
     const pays = (n: number, met = true) =>
       jobPayment({ agreed: 1000, met, closing: { ...closing, pays: n, payment: "In cash." } });
-    expect(pays(1400)).toMatchObject({ agreed: 1400, paid: 1400, withheld: 0, text: "In cash." });
+    expect(pays(1400)).toMatchObject({ agreed: 1000, paid: 1400, withheld: 0, text: "In cash." });
     expect(pays(300)).toMatchObject({ agreed: 1000, paid: 300, withheld: 700 });
-    expect(pays(250, false)).toMatchObject({ key: "forgone", paid: 250, withheld: 750 });
+    expect(pays(250, false)).toMatchObject({ key: "paid", paid: 250, withheld: 750 });
+    const alternate = pays(2000, false);
+    expect(alternate).toMatchObject({ agreed: 1000, paid: 2000, key: "paid" });
+    expect(describePayment(alternate)).toContain("2000eb paid · 1000eb agreed");
+    expect(settlementTransfer(alternate, 50)).toEqual({ agreed: 2050, paid: 2050 });
     expect(pays(-5).paid).toBe(0);
   });
 

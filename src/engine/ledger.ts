@@ -360,14 +360,18 @@ export function readDeathSaveEventData(raw: unknown): DeathSaveEventData | null 
 // ---------------------------------------------------------------------------
 
 /** Only the half settlement reads: which Skill, and whether it landed. */
-export type SkillCheckEventData = { skillId: string; success: boolean | null };
+export type SkillCheckEventData = { skillId: string; success: boolean | null; wiped?: true };
 
 export function readSkillCheckEventData(raw: unknown): SkillCheckEventData | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const d = raw as RawPayload;
   const skillId = str(d["skill_id"]) ?? str(d["skillId"]);
   if (skillId === null) return null;
-  return { skillId, success: typeof d["success"] === "boolean" ? d["success"] : null };
+  return {
+    skillId,
+    success: typeof d["success"] === "boolean" ? d["success"] : null,
+    ...(d["wiped"] === true && { wiped: true as const }),
+  };
 }
 
 /**

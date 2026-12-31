@@ -39,6 +39,22 @@ describe("only this job", () => {
     expect(countOf(events, "killed")).toBe(1);
   });
 
+  it.each([
+    ev("job_moved", { job: { missionId: "quick", day: 1, ended: "delivered" } }),
+    ev("story_moved", { story: { missionId: "story", day: 1, ended: "done" } }),
+  ])("stops at the decisive move even if payment comes later", (ending) => {
+    const events = [ev("mission_started"), ending, stealth(false), died("Later")];
+    expect(eventsForThisJob(events)).toEqual([ending]);
+    expect(keys(events)).toEqual(["clean"]);
+    expect(keys([stealth(false), ...events.slice(1)])).toEqual(["seen"]);
+  });
+
+  it("respects the waiver only for the failed roll that spent it", () => {
+    const wiped = ev("skill_check", { skill_id: "stealth", success: false, wiped: true });
+    expect(keys([wiped])).toEqual(["clean"]);
+    expect(countOf([wiped, stealth(false)], "seen")).toBe(1);
+  });
+
   it("reads the whole ledger when no job has started", () => {
     expect(eventsForThisJob([ev("gm_narration")])).toHaveLength(1);
   });
