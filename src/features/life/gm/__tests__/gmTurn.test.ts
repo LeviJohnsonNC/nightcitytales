@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import {
+  agentCallEventData,
   arcFor,
   freshArcState,
   generateCast,
@@ -707,6 +708,66 @@ describe("work", () => {
     // And the GM is told as much, so that it does not send them after some of its own.
     expect(packets[0]).toMatchObject({ noWork: true });
     expect(db.campaign.phase).toBe("life");
+  });
+
+  it.each([
+    ["Yes", "yes"],
+    ["I’ll take it.", "yes"],
+    ["No, thanks.", "no"],
+    ["I’ll pass.", "no"],
+  ] as const)(
+    "keeps an answer to the seller separate from the broker · %s",
+    async (words, offer) => {
+      await onTheTable();
+      turns = [said({ offer })];
+      await liveTurn(await loadLife(CAMPAIGN_ID), words, { replyTo: "counter" });
+      expect(db.campaign.phase).toBe("hook");
+      expect(packets[0]).not.toHaveProperty("offered");
+      expect(types()).not.toContain("mission_started");
+      expect(types()).not.toContain("hook_declined");
+      expect(types()).toContain("life_narration");
+    },
+  );
+
+  it("keeps a guest’s question separate from an offer", async () => {
+    await onTheTable();
+    turns = [said({ offer: "yes" })];
+    await liveTurn(await loadLife(CAMPAIGN_ID), "Yes", { replyTo: "someone-else" });
+    expect(db.campaign.phase).toBe("hook");
+    expect(packets[0]).not.toHaveProperty("offered");
+  });
+
+  it("keeps a different caller’s question separate from an offer", async () => {
+    await onTheTable();
+    await fakeBackend(() => db).appendCampaignEvent({
+      campaign_id: CAMPAIGN_ID,
+      type: "life_narration",
+      summary: "Yuri asks whether you still want the spare key.",
+      data: agentCallEventData({
+        contactKey: "yuri",
+        name: "Yuri Pastrana",
+        role: "Fixer",
+        direction: "outgoing",
+      }),
+    });
+    turns = [said({ offer: "no" })];
+    await say("No thanks.");
+    expect(db.campaign.phase).toBe("hook");
+    expect(packets.at(-1)).not.toHaveProperty("offered");
+    expect(types()).not.toContain("hook_declined");
+  });
+
+  it("still accepts an explicitly named job from another conversation", async () => {
+    await onTheTable();
+    await liveTurn(await loadLife(CAMPAIGN_ID), "I take the job.", { replyTo: "counter" });
+    expect(types().filter((type) => type === "mission_started")).toHaveLength(1);
+  });
+
+  it("still accepts a yes addressed to the broker", async () => {
+    await onTheTable();
+    const current = await loadLife(CAMPAIGN_ID);
+    await liveTurn(current, "Yes.", { replyTo: current.hook!.offer.brokerKey });
+    expect(types().filter((type) => type === "mission_started")).toHaveLength(1);
   });
 
   it("keeps the offer when somebody else is being instructed", async () => {

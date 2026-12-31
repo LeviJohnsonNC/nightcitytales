@@ -11,7 +11,9 @@ Use your own words. Leave the rest of this guide closed until you finish.
 
 - The broker stays with the agreement. The next trip has a price in minutes.
   Saying yes and heading out together makes one agreement and one trip.
-  Accepting by itself leaves you free to stay put.
+  Accepting by itself leaves you free to stay put. With an offer waiting,
+  answer a different caller, a guest or a seller. A short “yes” or “no”
+  should stay with them. Give the broker your answer in the scene.
 - The goal sits beside the scene. Open **Job file** when you want your notes,
   destinations or help. Suggestions go into the reply box for editing. The
   optional radio and room sound follow their Life settings. After at least

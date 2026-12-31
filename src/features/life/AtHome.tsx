@@ -362,7 +362,7 @@ export function AtHome({
                   !text.includes(visitor.name)
                     ? `(To ${visitor.name}) ${text}`
                     : text;
-                if (!kept || !(await onSay(said))) return false;
+                if (!kept || !(await onSay(said, visitor?.key))) return false;
                 stage?.guests.spokenTo(visitor?.key);
                 setTo(null);
                 return true;

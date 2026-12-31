@@ -11,7 +11,7 @@ export type Talk = {
   /** At home both views edit the same unsent turn. */
   draft?: { value: string; change: (text: string) => void };
   /** Send what they said as an ordinary turn. False keeps the text in the box. */
-  onSay: (text: string) => Promise<boolean>;
+  onSay: (text: string, replyTo?: string) => Promise<boolean>;
   busy: boolean;
   limit?: (text: string) => string | null;
   error?: string;

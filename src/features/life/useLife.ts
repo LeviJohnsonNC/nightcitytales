@@ -658,16 +658,18 @@ export function useLife(campaignId: string) {
     act: async (
       input: string,
       costs?: { minutes?: number; spend?: TurnOptions["spend"]; local?: TurnOptions["local"] },
+      replyTo?: string,
     ) => {
       if (departing.current) return false;
       try {
         const requestId =
-          turn.isError && turn.variables?.input === input
+          turn.isError && turn.variables?.input === input && turn.variables.replyTo === replyTo
             ? (turn.variables.requestId ?? crypto.randomUUID())
             : crypto.randomUUID();
         await turn.mutateAsync({
           input,
           requestId,
+          ...(replyTo && { replyTo }),
           ...(costs?.minutes !== undefined ? { minutes: costs.minutes } : {}),
           ...(costs?.local ? { local: costs.local } : {}),
           ...(costs?.spend ? { spend: costs.spend } : {}),

@@ -10,7 +10,7 @@ test.use({
 
 async function open(
   page: Page,
-  pilot: "opera" | "quick" | "tale" | "personal" | "together",
+  pilot: "opera" | "quick" | "counter" | "tale" | "personal" | "together",
   media = false,
 ) {
   const width =
@@ -465,6 +465,28 @@ test("Opera names the client, lets me withdraw a question and keeps the quote", 
   await page.getByRole("button", { name: "Take the job" }).click({ timeout: 65000 });
   await expect(page.locator(".job-strip")).toBeVisible();
   expect(await ledger(page)).toMatchObject({ started: 1, checks: 1 });
+  await clean();
+});
+
+test("saying yes to the seller leaves the outstanding job open", async ({ page }) => {
+  const clean = await open(page, "counter");
+  const before = await ledger(page);
+  await page.getByRole("button", { name: /open full status/i }).click();
+  await page.getByText("Tools and services", { exact: true }).click();
+  await page.getByRole("button", { name: "Shop", exact: true }).click();
+  const reply = page.getByRole("textbox", { name: "Say something across the counter" });
+  await expect(reply).toBeEditable();
+  await reply.fill("Yes.");
+  await reply.press("Enter");
+  await expect(reply).toHaveValue("");
+  await expect(reply).toBeEditable();
+  expect(await ledger(page)).toEqual(before);
+  await page.getByText("There is work on the table. See the terms.").click();
+  await expect(page.getByRole("button", { name: "Take the job" })).toBeEnabled();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  await type(page, "Yes.");
+  await expect(page.locator("#life-job")).toBeVisible();
+  expect(await ledger(page)).toMatchObject({ phase: "job", started: 1, travel: 0 });
   await clean();
 });
 

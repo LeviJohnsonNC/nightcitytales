@@ -718,7 +718,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   };
   const [submitted, setSubmitted] = useState("");
   const sending = useRef(false);
-  const send = async (input: string, card?: LifeActionCard) => {
+  const send = async (input: string, card?: LifeActionCard, replyTo?: string) => {
     if (sending.current || life.busy || !input.trim()) return false;
     sending.current = true;
     setSubmitted(card?.label ?? input);
@@ -732,6 +732,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
               ...(card.knownCost ? { spend: { amount: card.knownCost, reason: card.label } } : {}),
             }
           : undefined,
+        replyTo,
       );
       if (result === true && (!card || card === pickedForThisTurn)) {
         setDraft("");
@@ -1457,7 +1458,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   );
   /** The story's text box, for a screen that has taken the scene's place. */
   const talkFrom = (onScene: () => void): Talk => ({
-    onSay: async (text) => (await life.act(text)) !== false,
+    onSay: async (text, replyTo) => (await life.act(text, undefined, replyTo)) !== false,
     ...(life.job || life.story ? { limit: jobIncomeLimit } : {}),
     ...(life.actionError && { error: life.actionError.message }),
     busy: life.busy,
@@ -1519,8 +1520,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                 // cost of an unchanged suggestion. Addressing someone in
                 // the room explicitly makes it a different action.
                 ...(working && {
-                  onSay: (text: string) =>
-                    send(text, text === draft.trim() ? pickedForThisTurn : undefined),
+                  onSay: (text: string, replyTo?: string) =>
+                    send(text, text === draft.trim() ? pickedForThisTurn : undefined, replyTo),
                 }),
               }}
               viewSwitch={homeSwitch}

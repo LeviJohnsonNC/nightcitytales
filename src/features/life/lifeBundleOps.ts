@@ -779,6 +779,8 @@ export type SettledRoll = {
 
 /** What a single Life turn is: what the player did, and what already happened. */
 export type TurnOptions = {
+  /** The person or vendor the player is directly answering in another view. */
+  replyTo?: string;
   local?: LifeActionCard["local"];
   /** Stable across a retry and throughout this command's follow-ups. */
   requestId?: string;

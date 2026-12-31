@@ -45,11 +45,15 @@ async function seed() {
     );
     return;
   }
-  if (pilot === "quick") {
+  if (pilot === "quick" || pilot === "counter") {
+    if (pilot === "counter") db.campaign.location_key = "c2";
     await api.appendCampaignEvent({
       campaign_id: id,
       type: "life_narration",
-      summary: "The kettle whistles just as your Agent rings.",
+      summary:
+        pilot === "counter"
+          ? "Your Agent rings while you’re at the counter."
+          : "The kettle whistles just as your Agent rings.",
       data: { at: db.campaign.location_key, day: db.campaign.day, title: "Incoming", actions: [] },
     });
     await postHookOffer(id, "life", generateJob(0x110));

@@ -138,15 +138,28 @@ export async function liveTurn(
     });
     requestId ??= playerInput.id;
   }
+  // "I'll take it" at a counter answers the seller. Keep a background
+  // offer out of both the one-tap path and the GM's available decisions.
+  // A player can still explicitly take or decline the job mid-conversation.
+  const call = bundle.hook && currentAgentCall(bundle.events);
+  const speaker = turn.replyTo ?? call?.contactKey;
+  const otherConversation =
+    bundle.hook &&
+    speaker &&
+    speaker !== bundle.hook.offer.brokerKey &&
+    !/\b(?:take|accept|do|decline|refuse|pass on|turn down) (?:the|this|that|your) (?:job|gig|contract)\b/i.test(
+      input,
+    );
   if (
     input.trim() &&
     bundle.hook &&
+    !otherConversation &&
     !turn.options &&
     !turn.fixedResult &&
     !turn.continuation &&
     !turn.resolved &&
     !turn.spend &&
-    !currentAgentCall(bundle.events)
+    !call
   ) {
     const decision = simpleAgreement(input);
     if (decision) return takeTheJob(bundle, decision === "go");
@@ -181,6 +194,7 @@ export async function liveTurn(
   }
   bundle = onTheirTrouble(bundle, input);
   const context = buildContext(bundle, asked);
+  if (otherConversation) context.hookOnTable = null;
   // The GM answers for all of Life. What it wants done is applied below exactly as the
   // old narrator's proposals were: that one is left with the list of options, which is
   // not something anybody lived.
@@ -272,6 +286,7 @@ export async function liveTurn(
     // Somebody walking up while they only looked round has not been dealt with yet.
     if (asked.said) await dealtWith(bundle, gm.answer);
     const ended =
+      !otherConversation &&
       !asksForLocalWork(player) &&
       !gm.answer.earn &&
       (await answerOffer(bundle, gm.answer.offer, asked.said));
