@@ -61,10 +61,10 @@ export type Chrome = {
 };
 export const otherSide = (s: Side) => (s === "left" ? "right" : "left");
 export const sign = (s: Side) => (s === "right" ? 1 : -1);
-export function installedParts(input: readonly Implant[], placement: Placement = {}) {
+export function inInstallationOrder<T extends Implant>(input: readonly T[]) {
   // Match a saved character and its campaign copy even if fetch order changes.
   // New purchases come after the original character's foundations.
-  const rows = input
+  return input
     .filter((r) => names.has(r.item_id))
     .sort(
       (a, b) =>
@@ -77,6 +77,10 @@ export function installedParts(input: readonly Implant[], placement: Placement =
           b.source_character_cyberware_id ?? b.id,
         ),
     );
+}
+
+export function installedParts(input: readonly Implant[], placement: Placement = {}) {
+  const rows = inInstallationOrder(input);
   const sites: Limb[] = [];
   const attached = new Map<string, Limb>();
   const first = (site: Site) => placement[site] ?? FIRST[site];
