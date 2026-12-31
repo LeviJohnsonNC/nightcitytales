@@ -32,7 +32,6 @@ import { gmStakesEventData, standoffEventData } from "@/engine/ledger";
 import { oppositionProfileOf, reconcileFacedown } from "@/features/campaign/npcOpposition";
 import { keyOf, peopleRemember } from "@/features/campaign/people";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
-import { spendReady } from "@/features/campaign/homeReady";
 import { kindOf, nameFor } from "@/features/play/carriedKit";
 import { liveRoleAbility } from "@/features/play/roleAbilityModel";
 import {
@@ -42,7 +41,7 @@ import {
 } from "@/features/play/checkPrompt";
 import { appendCampaignEvent, recordLifeCheck, type Json } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
-import { recordCheckOnJob } from "../lifeTurnOps";
+import { recordCheckOnJob } from "../jobAction";
 import {
   feelingsOf,
   friendIn,
@@ -300,15 +299,12 @@ export type StandoffRollInput = {
 
 /** Write one down: what was rolled for, and then the roll. */
 export async function saveStandoffRoll(
-  on: Pick<LifeBundle, "campaign" | "vitals"> & {
-    ready: LifeBundle["home"]["ready"];
-    onJob: boolean;
-    beatId?: string | null;
-  },
+  bundle: LifeBundle,
   { standoff }: Pick<Facing, "standoff">,
   { fight, n, move, own, pending, roll, ...input }: StandoffRollInput,
 ): Promise<void> {
-  const { campaign, vitals, ready, onJob, beatId } = on;
+  const { campaign, vitals } = bundle;
+  const onJob = bundle.job || bundle.story;
   const idea = own?.idea ?? input.idea;
   const tag = standoffEventData({
     fight,
@@ -319,7 +315,8 @@ export async function saveStandoffRoll(
     ...(own?.thing && { thing: own.thing }),
   });
   const { win, lose } = stakesOf(move, listed([standoff.against[0]!.name]), idea);
-  const prompt = await appendCampaignEvent({
+  const prompt = {
+    id: crypto.randomUUID(),
     campaign_id: campaign.id,
     type: "check_prompt",
     summary: `${pending.skillName} check, before it comes to a fight`,
@@ -331,15 +328,13 @@ export async function saveStandoffRoll(
       ...tag,
       ...gmStakesEventData({ win, lose, cash: "none", bet: 0, item: "" }),
     } as unknown as Json,
-    ...(beatId && { beat_id: beatId }),
-  });
+  };
   const context = {
     skillId: pending.skillId,
     skillName: pending.skillName,
     intent: pending.intent,
     promptEventId: prompt.id,
     luckSpent: roll.luckSpent,
-    ...(beatId && { beatId }),
   };
   const event =
     roll.kind === "opposed"
@@ -348,13 +343,12 @@ export async function saveStandoffRoll(
           ...(pending.opposition && { npcKey: pending.opposition.npcKey }),
         })
       : skillCheckEvent(campaign.id, roll.result, context);
-  const save = onJob ? recordCheckOnJob : recordLifeCheck;
-  await save(
-    { ...event, data: { ...(event.data as object), ...tag } as unknown as Json },
-    vitals.luck_current,
-  );
-  const job = campaign.current_mission_id;
-  if (roll.readied && ready && job) await spendReady(campaign.id, ready, job);
+  const tagged = { ...event, data: { ...(event.data as object), ...tag } as unknown as Json };
+  if (onJob) await recordCheckOnJob(bundle, tagged, !!roll.readied, null, prompt);
+  else {
+    await appendCampaignEvent(prompt);
+    await recordLifeCheck(tagged, vitals.luck_current);
+  }
 }
 
 /** The dice have landed. Save them, and if that is the end of it, say what came of it. */
@@ -367,12 +361,7 @@ export async function commitStandoffRoll(
   const open = facing && "standoff" in facing && facing.id === input.fight ? facing : null;
   const made = standoffTries(bundle.events, input.fight).length;
   if (open?.stage === "start" && made === input.n && !open.standoff.edge) {
-    const { campaign, vitals, home, job, story } = bundle;
-    await saveStandoffRoll(
-      { campaign, vitals, ready: home.ready, onJob: !!(job || story) },
-      open,
-      input,
-    );
+    await saveStandoffRoll(bundle, open, input);
   }
   await settleLifeFight(campaignId);
 }

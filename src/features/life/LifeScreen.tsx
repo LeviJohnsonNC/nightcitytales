@@ -888,6 +888,20 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const soundControls = useLifeSound(life, inside || atlas.open);
   const lucyHook = life.hook?.missionId === A_NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
+  const correctCheck = async (id: string) => {
+    const prompt = bundle?.events.findIndex((e) => e.id === id) ?? -1;
+    const original =
+      prompt > 0
+        ? bundle?.events
+            .slice(0, prompt)
+            .reverse()
+            .find((e) => e.type === "player_input")?.summary
+        : "";
+    if (await life.correctJobCheck(id).catch(() => false)) {
+      setDraft(original ?? "");
+      requestAnimationFrame(() => document.getElementById("life-intent")?.focus());
+    }
+  };
   const [submitted, setSubmitted] = useState("");
   const sending = useRef(false);
   const send = async (input: string, card?: LifeActionCard) => {
@@ -1976,19 +1990,30 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         summaryRef={landedSummary}
                         status={resultStatus}
                         recovery={
-                          unresolved && (
-                            <div className="life-check-recovery">
-                              {settlement?.error && <p>{settlement.error}</p>}
-                              <button
-                                type="button"
-                                className="life-link"
-                                onClick={life.recoverCheck}
-                              >
-                                {settlement?.state === "unsaved"
-                                  ? "Save this roll again"
-                                  : "Check saved roll"}
-                              </button>
-                            </div>
+                          saved && !outcome && !life.checkBusy && (bundle.job || bundle.story) ? (
+                            <button
+                              type="button"
+                              className="life-link"
+                              disabled={waiting}
+                              onClick={() => life.retryJobReply(saved.promptId)}
+                            >
+                              Hear what happened
+                            </button>
+                          ) : (
+                            unresolved && (
+                              <div className="life-check-recovery">
+                                {settlement?.error && <p>{settlement.error}</p>}
+                                <button
+                                  type="button"
+                                  className="life-link"
+                                  onClick={life.recoverCheck}
+                                >
+                                  {settlement?.state === "unsaved"
+                                    ? "Save this roll again"
+                                    : "Check saved roll"}
+                                </button>
+                              </div>
+                            )
                           )
                         }
                         outcome={
@@ -2005,6 +2030,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       <LifeCheckCard
                         key={canRoll.eventId}
                         pending={canRoll}
+                        {...((bundle.story || bundle.job) && {
+                          onBack: () => void correctCheck(canRoll.eventId),
+                          backLabel: "Not what I meant",
+                        })}
                         focusHeading={!!lucyHook}
                         roll={(luckSpend) => rollCheck(canRoll, luckSpend)}
                         odds={(luckSpend) => checkOdds(canRoll, luckSpend)}

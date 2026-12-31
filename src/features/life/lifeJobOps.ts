@@ -22,13 +22,13 @@ import {
 import type { GmStakes } from "@/engine/ledger";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
 import { settleMission } from "@/features/play/playSettleOps";
-import { appendCampaignEvent, getCampaign, updateCampaignVitals, type Json } from "@/lib/backend";
+import { appendCampaignEvent, type CampaignEventInsert, type Json } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import type { GmAnswer } from "./gm/schema";
 import { onTheJob, type LifeJob } from "./lifeJob";
 import type { LifeStory } from "./lifeStory";
 import { WIPED, WIPED_SAYS, wipes } from "./wiped";
-import { fightOnStory, readUpOnStory, settleStory, settleStoryRoll } from "./lifeStoryOps";
+import { fightOnStory, readUpOnStory, settleStory, planStoryRoll } from "./lifeStoryOps";
 
 type Step = Omit<JobMove, "missionId" | "day">;
 const listed = (parts: readonly JobPart[]) =>
@@ -53,21 +53,28 @@ function inWords(job: LifeJob, step: Step): string {
   return said.join(" ") || "Something changed on the job.";
 }
 
-/** Write one step down, and hand back the job as it stands after it. */
-async function step(bundle: LifeBundle, job: LifeJob, what: Step): Promise<LifeJob> {
+/** Plan once, so the consequence and the die share a transaction. */
+function planStep(bundle: LifeBundle, job: LifeJob, what: Step) {
   const move: JobMove = { missionId: job.file.missionId, day: bundle.clock.day, ...what };
-  await appendCampaignEvent({
+  const row: CampaignEventInsert = {
     campaign_id: bundle.campaign.id,
     type: LEDGER_EVENTS.jobMoved,
     summary: inWords(job, what),
     data: jobMovedEventData(move) as unknown as Json,
-  });
-  return { ...job, moves: [...job.moves, move] };
+  };
+  return { job: { ...job, moves: [...job.moves, move] }, move: row };
+}
+
+async function step(bundle: LifeBundle, job: LifeJob, what: Step) {
+  const plan = planStep(bundle, job, what);
+  await appendCampaignEvent(plan.move);
+  return plan.job;
 }
 
 /** What a settled roll did to the job. */
 export type RolledOnJob = {
   job?: LifeJob;
+  move?: CampaignEventInsert;
   /** The same for a story job, which is written down by `lifeStoryOps.ts`. */
   story?: LifeStory;
   /** The thing, now in their hands, or still out of them. */
@@ -84,12 +91,12 @@ export type RolledOnJob = {
  * Getting past something is what the stakes said it was. The thing itself comes away only
  * when nothing is left between them and it, whatever the win was going to be.
  */
-export async function settleJobRoll(
+export function planJobRoll(
   bundle: LifeBundle,
   stakes: GmStakes,
   worked: boolean,
-): Promise<RolledOnJob | null> {
-  if (bundle.story) return settleStoryRoll(bundle, stakes, worked);
+): RolledOnJob | null {
+  if (bundle.story) return planStoryRoll(bundle, stakes, worked);
   const { job } = bundle;
   const on = onTheJob(bundle);
   if (!job || !on) return null;
@@ -102,12 +109,14 @@ export async function settleJobRoll(
       return { job, also: [], ...(reaching && { kept: job.file.the }) };
     if (wipes(bundle.cards, job.moves))
       return {
-        ...{ job: await step(bundle, job, { wiped: true }), also: [WIPED_SAYS], wiped: true },
+        ...planStep(bundle, job, { wiped: true }),
+        also: [WIPED_SAYS],
+        wiped: true,
         ...(reaching && { kept: job.file.the }),
       };
-    const after = await step(bundle, job, { alarm: ALARM.found });
-    const { mood } = jobNow(job.file, after.moves, bundle.clock.day);
-    return { job: after, also: [mood], ...(reaching && { kept: job.file.the }) };
+    const after = planStep(bundle, job, { alarm: ALARM.found });
+    const { mood } = jobNow(job.file, after.job.moves, bundle.clock.day);
+    return { ...after, also: [mood], ...(reaching && { kept: job.file.the }) };
   }
   const past = here ? (stakes.past ?? []).filter((p) => !now.past.includes(p)) : [];
   const left = now.left.filter((o) => !past.includes(o.part));
@@ -118,9 +127,8 @@ export async function settleJobRoll(
     ...(learnt && { learned: [learnt.part] }),
     ...(taken && { taken: true as const }),
   };
-  const after = Object.keys(what).length ? await step(bundle, job, what) : job;
   return {
-    job: after,
+    ...(Object.keys(what).length ? planStep(bundle, job, what) : { job }),
     also: [
       ...(learnt ? [learnt.knack] : []),
       ...(stakes.learns && !learnt
@@ -145,10 +153,7 @@ export async function readUpOnJob(bundle: LifeBundle): Promise<string | null> {
 
 /** What a scene did to the job with no roll in it (`GmAnswer.job`, already held to what
  * they could do). */
-export async function applyJobScene(
-  bundle: LifeBundle,
-  did: NonNullable<GmAnswer["job"]>,
-): Promise<void> {
+export function planJobScene(bundle: LifeBundle, did: NonNullable<GmAnswer["job"]>) {
   const { job } = bundle;
   if (!job || !onTheJob(bundle)) return;
   const { past, heard, thing, fixed, quits } = did;
@@ -168,17 +173,10 @@ export async function applyJobScene(
   };
   if (!Object.keys(what).length) return;
   const { worth } = onTheJob(bundle)!.now;
-  await step(bundle, job, what);
-  if (ended !== "sold") return;
-  const live = await getCampaign(bundle.campaign.id);
-  const cash = live?.vitals?.eurobucks ?? bundle.vitals.eurobucks;
-  await updateCampaignVitals(bundle.campaign.id, { eurobucks: cash + worth });
-  await appendCampaignEvent({
-    campaign_id: bundle.campaign.id,
-    type: "life_action",
-    summary: `Sold ${job.file.the} for ${worth}eb`,
-    data: { amount: worth } as unknown as Json,
-  });
+  const { move } = planStep(bundle, job, what);
+  return ended === "sold"
+    ? { move, cash: worth, receipt: `Sold ${job.file.the} for ${worth}eb` }
+    : { move };
 }
 
 /** What a fight did to the job, and what the Game Master is told of it. Only one with the

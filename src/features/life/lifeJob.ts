@@ -37,6 +37,8 @@ export const feeInWords = (payout: number): string =>
 /** Any job that is played in Life. */
 export type JobRun = {
   mission: Mission;
+  /** Most recent mission, NET or job row at the time of the read. */
+  seq?: number;
   runtime: MissionRuntime;
   broker: { key: string; name: string };
   /** What was shaken on. */
@@ -96,6 +98,7 @@ export function runOf(full: HeldRun, rows: readonly Row[]): (JobRun & { since: R
       mission,
       typeof started["payout"] === "number" ? Math.round(started["payout"]) : null,
     ),
+    ...(rows.at(-1)?.seq && { seq: rows.at(-1)!.seq! }),
     since: rows.slice(from + 1),
   };
 }

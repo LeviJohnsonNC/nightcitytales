@@ -29,12 +29,14 @@ import { keyOf } from "@/features/campaign/people";
 import { settleMission } from "@/features/play/playSettleOps";
 import {
   appendCampaignEvent,
-  updateCampaignVitals,
+  type CampaignEventInsert,
   type FullCampaign,
   type Json,
 } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "./lifeBundleOps";
 import type { GmAnswer } from "./gm/schema";
+import { commitJobAction } from "./jobAction";
+import type { RolledOnJob } from "./lifeJobOps";
 import { jobHistory } from "./jobHistory";
 import { WIPED, WIPED_SAYS, wipes } from "./wiped";
 import { couldCome, onTheStory, openStoryFrom, partnerNow, type LifeStory } from "./lifeStory";
@@ -60,25 +62,35 @@ function inWords({ story, moves }: LifeStory, day: number, step: Step): string {
   );
 }
 
-/** Write one step down, and hand back the story as it stands after it. */
-async function step(bundle: LifeBundle, on: LifeStory, what: Step): Promise<LifeStory> {
+/** An empty delta leaves the story as it was. */
+function planStep(
+  bundle: LifeBundle,
+  on: LifeStory,
+  what: Step,
+): { story: LifeStory; move?: CampaignEventInsert } {
   const { day } = bundle.clock;
   const kept = Object.fromEntries(
     Object.entries(what).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length)),
   ) as Step;
-  if (!Object.keys(kept).length) return on;
+  if (!Object.keys(kept).length) return { story: on };
   const move: StoryMove = { missionId: on.story.id, day, ...kept };
   // A conditional ending (including one triggered by a fight) also closes the
   // accounting window. Mark the move that caused it, even before collection.
   const ending = storyNow(on.story, [...on.moves, move], day).over;
   if (ending) move.ended = ending.id;
-  await appendCampaignEvent({
+  const row: CampaignEventInsert = {
     campaign_id: bundle.campaign.id,
     type: LEDGER_EVENTS.storyMoved,
     summary: inWords(on, day, kept),
     data: storyMovedEventData(move) as unknown as Json,
-  });
-  return { ...on, moves: [...on.moves, move] };
+  };
+  return { story: { ...on, moves: [...on.moves, move] }, move: row };
+}
+
+async function step(bundle: LifeBundle, on: LifeStory, what: Step) {
+  const plan = planStep(bundle, on, what);
+  if (plan.move) await appendCampaignEvent(plan.move);
+  return plan.story;
 }
 
 /** The first row there is: the day it was taken, which its last day is counted from. */
@@ -109,11 +121,11 @@ export async function startTheStory(
  * What it gets them is what the story says that step gets. A good way at it nobody wrote
  * down gets whatever is next to be found here, or failing that where to look for it.
  */
-export async function settleStoryRoll(
+export function planStoryRoll(
   bundle: LifeBundle,
   stakes: Pick<GmStakes, "step">,
   worked: boolean,
-): Promise<{ story: LifeStory; also: string[]; wiped?: true } | null> {
+): RolledOnJob | null {
   const { story: run } = bundle;
   const on = onTheStory(bundle);
   if (!run || !on || !stakes.step) return null;
@@ -124,9 +136,9 @@ export async function settleStoryRoll(
     if (!lead)
       return { story: run, also: ["There is nothing more to find out that way. They have it."] };
     if (lead.here)
-      return { story: await step(bundle, run, { did: [lead.step.id] }), also: [lead.step.says] };
+      return { ...planStep(bundle, run, { did: [lead.step.id] }), also: [lead.step.says] };
     return {
-      story: await step(bundle, run, { hinted: [lead.step.id] }),
+      ...planStep(bundle, run, { hinted: [lead.step.id] }),
       also: [`What it gets them is where to look next: ${lead.step.hint}`],
     };
   }
@@ -135,10 +147,10 @@ export async function settleStoryRoll(
   const { miss } = tried;
   // What goes wrong and still gets them somewhere is not something to take back.
   if (!worked && !miss?.gets && wipes(bundle.cards, run.moves))
-    return { story: await step(bundle, run, { wiped: true }), also: [WIPED_SAYS], wiped: true };
+    return { ...planStep(bundle, run, { wiped: true }), also: [WIPED_SAYS], wiped: true };
   if (!worked)
     return {
-      story: await step(bundle, run, {
+      ...planStep(bundle, run, {
         missed: [tried.id],
         ...(miss?.sets && { sets: miss.sets }),
         ...(miss?.gets && { did: [tried.id] }),
@@ -146,7 +158,7 @@ export async function settleStoryRoll(
       also: miss ? [miss.says] : [],
     };
   return {
-    story: await step(bundle, run, { did: [tried.id], ...(tried.ends && { ended: tried.ends }) }),
+    ...planStep(bundle, run, { did: [tried.id], ...(tried.ends && { ended: tried.ends }) }),
     also: [tried.says],
   };
 }
@@ -162,21 +174,23 @@ export async function readUpOnStory(bundle: LifeBundle): Promise<string | null> 
 
 /** What a scene did to the story with no roll in it (`GmAnswer.story`, already held to what
  * could be done). Looked up again on the rows as they are now. */
-export async function applyStoryScene(
+export function planStoryScene(
   bundle: LifeBundle,
-  { did, seen, met, quits }: NonNullable<GmAnswer["story"]>,
-): Promise<void> {
+  { did, seen, met, quits, costs }: NonNullable<GmAnswer["story"]>,
+) {
   const { story: run } = bundle;
   const on = onTheStory(bundle);
   if (!run || !on) return;
   const { story } = run;
   const ends = story.steps.find((s) => did.includes(s.id) && s.ends)?.ends;
-  await step(bundle, run, {
+  const { move } = planStep(bundle, run, {
     did: some(did.filter((id) => !on.now.flags.has(id))),
     seen: some(seen && !on.now.flags.has(seen) ? [seen] : []),
     met: some(met.filter((id) => !on.now.flags.has(`${id}.met`))),
     ended: quits ? story.quit : ends,
   } as Step);
+  if (!move) return;
+  return costs ? { move, cash: -costs, receipt: `Paid ${costs}eb — handed over` } : { move };
 }
 
 /** The story a campaign is on, off its own rows and nothing else. */
@@ -196,8 +210,14 @@ export async function bringAlong(campaignId: string, id: string): Promise<void> 
   if (!offer) return;
   const { eurobucks } = bundle.vitals;
   if (offer.asks > eurobucks) throw new Error("You do not have that much on you.");
-  await step(bundle, bundle.story!, { crew: { id: offer.id, name: offer.name } });
-  if (offer.asks) await updateCampaignVitals(campaignId, { eurobucks: eurobucks - offer.asks });
+  const { move } = planStep(bundle, bundle.story!, { crew: { id: offer.id, name: offer.name } });
+  if (move)
+    await commitJobAction(bundle, {
+      kind: "recruit",
+      move,
+      cash: -offer.asks,
+      receipt: `Paid ${offer.name} ${offer.asks}eb to come along.`,
+    });
 }
 
 /** What a fight did to the story, and what the Game Master is told of it. */

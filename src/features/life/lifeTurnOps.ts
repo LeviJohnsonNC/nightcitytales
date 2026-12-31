@@ -46,18 +46,17 @@ import {
 import {
   appendCampaignEvent,
   findCampaignNpc,
-  findSavedLifeCheck,
   listCampaignEvents,
   recordTruthDiscovery,
   recordLifeCheck,
   resolveTimedHook,
   setNpcDisposition,
-  updateCampaignVitals,
   upsertSituations,
-  type CampaignEventInsert,
   type Json,
 } from "@/lib/backend";
-import { spendReady } from "@/features/campaign/homeReady";
+import { currentLifeRoll, lifeRollOutcome } from "./lifeCheckView";
+import { aroundCheck } from "./gm/tonight";
+import { recordCheckOnJob } from "./jobAction";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
 import {
   facedownOutcomeLine,
@@ -83,9 +82,8 @@ import { noPay, shiftCommand, workHere } from "./localWork";
 import { consultOracles } from "./lifeOracleOps";
 import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
 import { onTheirTrouble } from "./friendOps";
-import { applyJobScene } from "./lifeJobOps";
+import { planJobRoll } from "./lifeJobOps";
 import { enemyKeyOf, noteHunt } from "./wantOps";
-import { applyStoryScene } from "./lifeStoryOps";
 import { gmTakes, gmTurn, isGmCheck, settleGmCheck } from "./gm/gmTurnOps";
 import type { GmAnswer } from "./gm/schema";
 import type { LifeTurnResult } from "./lifeTurn.server";
@@ -116,6 +114,8 @@ export async function liveTurn(
     input.trim() &&
     bundle.events.some(
       (event) =>
+        (event.type === "life_narration" &&
+          (event.data as { jobRequest?: string })?.jobRequest === requestId) ||
         (event.type === "life_action" && readLifeIncome(event.data)?.requestId === requestId) ||
         (event.type === "check_prompt" &&
           readGmStakes(event.data)?.income?.requestId === requestId),
@@ -211,7 +211,17 @@ export async function liveTurn(
         ),
       }
     : answered;
-  bundle = await onLiveState(bundle);
+  const refreshed = await onLiveState(bundle);
+  if (
+    (bundle.job || bundle.story) &&
+    (refreshed.campaign.location_key !== bundle.campaign.location_key ||
+      refreshed.campaign.current_mission_id !== bundle.campaign.current_mission_id ||
+      refreshed.clock.day !== bundle.clock.day ||
+      refreshed.clock.minute !== bundle.clock.minute)
+  ) {
+    throw new Error("The scene changed while you were away. Refresh before continuing.");
+  }
+  bundle = refreshed;
   const stakes = gm?.answer.check?.stakes;
   if (stakes && local && (noPay(player) || gm?.answer.earn)) {
     stakes.cash = "none";
@@ -229,8 +239,7 @@ export async function liveTurn(
     if (liveCall?.contactKey !== agentCall.contactKey) agentCall = null;
   }
   const outcome = await applyResponse(bundle, response, asked, agentCall, gm?.answer);
-  if (gm?.answer.job) await applyJobScene(bundle, gm.answer.job);
-  if (gm?.answer.story) await applyStoryScene(bundle, gm.answer.story);
+  if (outcome.duplicate) return;
   if (gm && !turn.fixedResult) {
     // Somebody walking up while they only looked round has not been dealt with yet.
     if (asked.said) await dealtWith(bundle, gm.answer);
@@ -607,26 +616,6 @@ async function applySearch(
         "beside it and do not enlarge on what it means.";
 }
 
-/** A roll made on a job. The transaction that saves one in Life refuses it, because the
- * campaign is on a job, so this keeps the same promise the way the Job screen does: once
- * per prompt, looked up first, and the Luck it cost straight after. */
-export async function recordCheckOnJob(
-  event: CampaignEventInsert,
-  luck: number | null,
-): Promise<boolean> {
-  const { prompt_event_id: prompt, luck_spent: spent } = event.data as {
-    prompt_event_id: string;
-    luck_spent?: number;
-  };
-  if (await findSavedLifeCheck(event.campaign_id, prompt)) return false;
-  await appendCampaignEvent(event);
-  if (spent)
-    await updateCampaignVitals(event.campaign_id, {
-      luck_current: Math.max(0, (luck ?? 0) - spent),
-    });
-  return true;
-}
-
 /** Roll a Life check the player pressed, then let the world answer it. */
 export async function commitLifeCheck(
   bundle: LifeBundle,
@@ -668,17 +657,18 @@ export async function commitLifeCheck(
     ? null
     : await saveIncomeRoll(bundle, stakes, event, pending.eventId, roll.result.success === true);
   if (money === false) return;
-  // Auto-rolls don't spend Luck. Money rolls already saved the result with the receipt.
-  if (money === null && opts.auto) {
+  const plan =
+    stakes && (bundle.job || bundle.story)
+      ? planJobRoll(bundle, stakes, roll.result.success === true)
+      : null;
+  if (money === null && (bundle.job || bundle.story)) {
+    const seq = await recordCheckOnJob(bundle, event, !!roll.readied, plan);
+    if (!seq) return;
+    if (plan?.job) plan.job = { ...plan.job, seq };
+    if (plan?.story) plan.story = { ...plan.story, seq };
+  } else if (money === null && opts.auto) {
     await appendCampaignEvent(event);
-  } else if (money === null) {
-    const save = bundle.job || bundle.story ? recordCheckOnJob : recordLifeCheck;
-    if (!(await save(event, bundle.vitals.luck_current))) return;
-    // What they got ready at home was for one roll, and that was it.
-    const { ready } = bundle.home;
-    const job = bundle.campaign.current_mission_id;
-    if (roll.readied && ready && job) await spendReady(campaignId, ready, job);
-  }
+  } else if (money === null && !(await recordLifeCheck(event, bundle.vitals.luck_current))) return;
 
   if (tag && hook) {
     await settleNegotiation(bundle, hook, tag.ask, pending, roll);
@@ -709,6 +699,7 @@ export async function commitLifeCheck(
         ...(read ? [read.text] : []),
       ],
       money,
+      plan,
     );
     await liveTurn(settled.bundle, "", settled.turn);
     return;
@@ -872,4 +863,45 @@ async function settleNegotiation(
     hook: { ...hook, terms: outcome.terms },
   };
   await liveTurn(fresh, "", { minutes: spec.minutes, resolved, resolvedCheckId: pending.eventId });
+}
+
+/** Tell a durable result after a lost response, even on a new device. No new
+ * search, roll, payment, move or clock tick can come from the second telling. */
+export async function retryJobReply(campaignId: string, id: string) {
+  const bundle = await loadLife(campaignId);
+  if (!bundle.job && !bundle.story) return;
+  const saved = currentLifeRoll(bundle.events);
+  if (!saved || saved.promptId !== id || lifeRollOutcome(saved, bundle.events)) return;
+  const stakes = readGmStakes(bundle.events.find((e) => e.id === id)?.data);
+  const { before, player, sofar, paid } = aroundCheck(bundle.events, id);
+  const worked = saved.roll.result.success === true;
+  const data = saved.event.data as {
+    jobResult?: { also?: string[]; got?: string; kept?: string };
+  } | null;
+  const result = data?.jobResult;
+  const also = Array.isArray(result?.also) ? result.also.filter((s) => typeof s === "string") : [];
+  await liveTurn({ ...bundle, inScene: true }, "", {
+    requestId: id + ":after",
+    fixedResult: true,
+    minutes: 0,
+    resolvedCheckId: id,
+    said: player,
+    settled: {
+      before,
+      player,
+      sofar,
+      heard: null,
+      rolled: {
+        skill: saved.skillName,
+        worked,
+        ...(worked
+          ? { win: stakes?.win ?? "It worked." }
+          : { lose: stakes?.lose ?? "It did not work." }),
+        ...(also.length && { also }),
+        ...(typeof result?.got === "string" && { got: result.got }),
+        ...(typeof result?.kept === "string" && { kept: result.kept }),
+        ...(paid.length && { paid: paid.slice(0, 8) }),
+      },
+    },
+  });
 }

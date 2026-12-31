@@ -72,7 +72,7 @@ import { closenessForGm, stateForGm } from "../friendOps";
 import { feudForGm } from "@/features/campaign/feud";
 import { comingForGm } from "./feudTurn";
 import { tiesForGm } from "@/features/campaign/ties";
-import { settleJobRoll } from "../lifeJobOps";
+import type { RolledOnJob } from "../lifeJobOps";
 import type { LifeProposedAction } from "../lifeResponse";
 import type { LifeTurnResult } from "../lifeTurn.server";
 import { gmLifeTurnFn } from "./gmTurn.server";
@@ -544,7 +544,10 @@ function asLifeTurn(
     timeSpent: answer.minutes,
     resolution: scene,
     proposedActions: [
-      ...answer.costs.map(({ what, amount }) => ({ kind: "spend" as const, amount, reason: what })),
+      // The first cost for a paid story step travels with its move.
+      ...answer.costs
+        .slice(answer.story?.costs ? 1 : 0)
+        .map(({ what, amount }) => ({ kind: "spend" as const, amount, reason: what })),
       ...answer.does,
       ...rolls,
       ...(answer.offer === "made" ? [{ kind: "hook_offer" as const }] : []),
@@ -599,6 +602,7 @@ export async function settleGmCheck(
   /** What the engine says they learned by it: a fact of the place, a tell. */
   also: string[],
   money: LifeIncome | null = null,
+  onJob: RolledOnJob | null = null,
 ): Promise<{ bundle: LifeBundle; turn: TurnOptions }> {
   const campaignId = bundle.campaign.id;
   const here = bundle.campaign.location_key ?? DEFAULT_START;
@@ -610,7 +614,6 @@ export async function settleGmCheck(
   if (!stakes) throw new Error("The roll could not be matched to its scene.");
   const live: LifeBundle = { ...(await onLiveState(bundle)), events };
   const worked = roll.result.success === true;
-  const onJob = await settleJobRoll(live, stakes, worked);
   const learnt = [...also, ...(onJob?.also ?? [])];
   const rolled: NonNullable<GmAsk["rolled"]> = {
     skill: pending.skillName,

@@ -1421,6 +1421,7 @@ export type Database = {
       }
       save_character: { Args: { payload: Json }; Returns: string }
       save_encounter_state: { Args: { payload: Json }; Returns: undefined }
+      save_job_action: { Args: { payload: Json }; Returns: number }
       save_net_action: { Args: { payload: Json }; Returns: number }
       settle_investigation: { Args: { payload: Json }; Returns: Json }
       settle_job: { Args: { payload: Json }; Returns: Json }

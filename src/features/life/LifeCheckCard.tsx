@@ -81,6 +81,7 @@ export function LifeCheckCard({
   odds,
   roll,
   onLanded,
+  backLabel = "Something else",
   onBack,
 }: {
   pending: PendingCheck;
@@ -91,6 +92,7 @@ export function LifeCheckCard({
   roll: (luck: number) => CheckRoll;
   onLanded: (roll: CheckRoll, restoreFocus: boolean) => void;
   /** Something else can be done instead, until the die is thrown. */
+  backLabel?: string;
   onBack?: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -215,7 +217,7 @@ export function LifeCheckCard({
       </div>
       {onBack && !reveal && (
         <button type="button" className="life-link" onClick={onBack} disabled={busy}>
-          Something else
+          {backLabel}
         </button>
       )}
       <Details>

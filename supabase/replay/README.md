@@ -118,3 +118,10 @@ The outer manifest/lifecycle version remains 1.
 database. All six production office/nightclub layouts stage, enter, save movement
 and damaged furniture, finish, and revisit without changing their frozen map.
 It requires no new deployed schema.
+
+## Job actions
+
+`job-action.test.sql` tests the owner-only job transaction with a disposable
+campaign. It injects failures after Luck and payment writes, checks retries
+and exercises both orders of retracting and rolling a prompt. The test installs
+a trigger inside its rolled-back transaction. Never run it on a hosted game.

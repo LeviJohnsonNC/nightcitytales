@@ -19,6 +19,8 @@ import {
   type CardId,
   type Mission,
 } from "@/engine";
+import { retractJobCheck } from "../../jobAction";
+import { retryJobReply } from "../../lifeTurnOps";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import { cardTakenEventData } from "@/engine/ledger";
@@ -296,6 +298,9 @@ describe("a tape that was wiped", () => {
     await slip();
     expect(job()).toMatchObject({ mood: ALARM.moods[0] });
     expect(moves().at(-1)).toMatchObject({ job: { wiped: true } });
+    expect(db.events.filter((e) => e.type === "skill_check").at(-1)?.data).toMatchObject({
+      wiped: true,
+    });
     expect(db.events.map((e) => e.summary)).toContainEqual(
       expect.stringContaining("wiped the tape"),
     );
@@ -723,5 +728,52 @@ describe("how it ends", () => {
     expect(cash()).toBe(had);
     expect(db.campaign.phase).toBe("aftermath");
     expect(await worth()).toEqual(["You left the job unfinished"]);
+  });
+});
+
+describe("one check, one decision", () => {
+  it("retracts only the unresolved prompt and keeps what was already spent", async () => {
+    readied("coffee");
+    await onIt();
+    goTo(file.placeKey);
+    await say("I slip past them", said(trying({ past: ["way"] })));
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const prompt = pendingChecksFrom(bundle.events, bundle.character)[0]!;
+    const before = structuredClone([db.vitals, db.campaign, flagged(), moves()]);
+    expect(await retractJobCheck(bundle, prompt.eventId)).toBeGreaterThan(0);
+    expect(await retractJobCheck(bundle, prompt.eventId)).toBe(0);
+    const roll = rollPendingCheck({
+      ...bundle,
+      pending: prompt,
+      ready: bundle.home.ready,
+      luckSpend: 2,
+    });
+    await commitLifeCheck(bundle, prompt, roll);
+    expect([db.vitals, db.campaign, flagged(), moves()]).toEqual(before);
+    expect(pendingChecksFrom(db.events, bundle.character)).toHaveLength(0);
+    expect(db.events.filter((e) => e.type === "check_retracted")).toHaveLength(1);
+    expect(db.events.filter((e) => e.type === "skill_check")).toHaveLength(0);
+  });
+
+  it("restores an interrupted reply after a reload with no second die, Luck or move", async () => {
+    readied("coffee");
+    await onIt();
+    goTo(file.placeKey);
+    await say("I slip past them", said(trying({ past: ["way"] })));
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const prompt = pendingChecksFrom(bundle.events, bundle.character)[0]!;
+    turns = [new Error("gone"), new Error("gone")];
+    await expect(press(10, 2)).rejects.toThrow();
+    expect(flagged()).toMatchObject({ on: mission.id });
+    expect(db.vitals.luck_current).toBe(3);
+    expect(moves().at(-1)).toMatchObject({ job: { past: ["way"] } });
+    const before = structuredClone([db.vitals, db.campaign, moves()]);
+    expect(await retractJobCheck(bundle, prompt.eventId)).toBe(0);
+    turns = [said({ scene: "The guards look away.", ...doing({ past: ["eyes"] }) })];
+    await retryJobReply(CAMPAIGN_ID, prompt.eventId);
+    await retryJobReply(CAMPAIGN_ID, prompt.eventId);
+    expect(db.events.filter((e) => e.type === "skill_check")).toHaveLength(1);
+    expect(db.events.filter((e) => e.summary === "The guards look away.")).toHaveLength(1);
+    expect([db.vitals, db.campaign, moves()]).toEqual(before);
   });
 });

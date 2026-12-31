@@ -32,6 +32,7 @@ import type {
   CampaignFlag,
   CampaignInventoryItem,
   LifeIncomeSave,
+  JobActionSave,
   CampaignNpc,
   CampaignPlace,
   CampaignSituation,
@@ -560,6 +561,106 @@ export function fakeBackend(db: () => Db) {
       return true;
     },
     recordLifeCheck,
+    saveJobAction: async (p: JobActionSave) => {
+      const { events, vitals, campaign } = db();
+      const row = p.kind === "check" ? p.check : null;
+      const data = row?.data as
+        | { prompt_event_id?: string; luck_spent?: number; standoff?: { fight: string; n: number } }
+        | undefined;
+      const pid = p.kind === "retract" ? p.retract : data?.prompt_event_id;
+      if (
+        p.kind === "scene" &&
+        events.some(
+          (e) =>
+            e.type === "life_narration" &&
+            (e.data as { jobRequest?: string })?.jobRequest === p.request,
+        )
+      )
+        return 0;
+      if (
+        pid &&
+        events.some(
+          (e) =>
+            ["skill_check", "check_retracted"].includes(e.type) &&
+            (e.data as { prompt_event_id?: string })?.prompt_event_id === pid,
+        )
+      )
+        return 0;
+      if (
+        data?.standoff &&
+        events.some((e) => {
+          const prev = (e.data as typeof data)?.standoff;
+          return (
+            e.type === "skill_check" &&
+            prev &&
+            prev.fight === data.standoff?.fight &&
+            prev.n === data.standoff.n
+          );
+        })
+      )
+        return 0;
+      const last = events
+        .filter((e) =>
+          ["mission_started", "job_moved", "story_moved", "net_action"].includes(e.type),
+        )
+        .at(-1);
+      if (
+        campaign.phase !== "job" ||
+        campaign.current_mission_id !== p.mission ||
+        p.seq !== last?.seq ||
+        p.place !== campaign.location_key ||
+        p.day !== campaign.day ||
+        p.minute !== campaign.minute ||
+        events.some(
+          (e) =>
+            e.seq > p.seen &&
+            [
+              "life_narration",
+              "skill_check",
+              "check_retracted",
+              "check_prompt",
+              "travelled",
+              "encounter_started",
+              "encounter_ended",
+              "life_fight_settled",
+            ].includes(e.type),
+        )
+      )
+        throw new Error("job changed, refresh before continuing");
+      if (
+        "cash" in p &&
+        p.cash &&
+        (vitals.eurobucks !== p.expected_cash || vitals.eurobucks + p.cash < 0)
+      )
+        throw new Error("invalid job payment or changed balance");
+      if (p.kind === "check") {
+        const before = flagValue("home_ready")?.value as { id?: string; on?: string } | undefined;
+        if (p.ready && (before?.id !== p.ready || before.on))
+          throw new Error("preparation changed");
+        const pool = vitals.luck_current ?? db().character.stats?.luck ?? 0;
+        if (vitals.luck_current !== p.expected_luck || (data?.luck_spent ?? 0) > pool)
+          throw new Error("invalid roll or changed Luck");
+        if (data?.luck_spent) vitals.luck_current = pool - data.luck_spent;
+        if (p.ready) setFlag("home_ready", { id: p.ready, on: p.mission });
+      }
+      if (p.kind === "scene")
+        event({ ...p.scene, data: { ...(p.scene.data as object), jobRequest: p.request } });
+      if ("prompt" in p && p.prompt) event(p.prompt);
+      if (p.kind === "retract")
+        event({ campaign_id: p.campaign, type: "check_retracted", data: { prompt_event_id: pid } });
+      if (row) event(row);
+      const seq = "move" in p && p.move ? event(p.move).seq : p.seq;
+      if ("cash" in p && p.cash) {
+        vitals.eurobucks += p.cash;
+        event({
+          campaign_id: p.campaign,
+          type: "life_action",
+          summary: p.receipt,
+          data: { amount: Math.abs(p.cash), jobCash: p.cash, moveSeq: seq },
+        });
+      }
+      return seq;
+    },
     appendCampaignEvent: async (row: Record<string, unknown>) => clone(event(row)),
     listCampaignEvents: async (_id: string, limit = 200) => clone(db().events.slice(-limit)),
     readFightOpening: async (_id: string, id: string) =>

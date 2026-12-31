@@ -856,3 +856,43 @@ export async function shopReceipt(campaignId: string, requestId: string) {
 export async function saveNetAction(payload: Json): Promise<number> {
   return unwrap(await backendClient.rpc("save_net_action", { payload }));
 }
+
+/** The last job move guards the mission. "seen" also catches a reply racing a
+ * correction or a fight that changed the scene without moving the mission. */
+export type JobActionSave = {
+  campaign: string;
+  mission: string;
+  place: string | null;
+  day: number;
+  minute: number;
+  seq: number;
+  seen: number;
+  expected_luck: number | null;
+  expected_cash: number;
+} & JobAction;
+
+type Transfer = { cash?: number; receipt?: string };
+export type JobAction =
+  | ({
+      kind: "scene";
+      scene: CampaignEventInsert;
+      request: string;
+      move?: CampaignEventInsert;
+      prompt?: CampaignEventInsert;
+    } & Transfer)
+  | {
+      kind: "check";
+      check: CampaignEventInsert;
+      prompt?: CampaignEventInsert;
+      move?: CampaignEventInsert;
+      ready?: string;
+    }
+  | { kind: "retract"; retract: string }
+  | ({ kind: "recruit"; move: CampaignEventInsert } & Transfer);
+
+/** Returns the job move sequence, or zero when already committed. */
+export async function saveJobAction(payload: JobActionSave): Promise<number> {
+  return unwrap(
+    await backendClient.rpc("save_job_action", { payload: payload as unknown as Json }),
+  );
+}

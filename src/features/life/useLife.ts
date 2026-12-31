@@ -45,6 +45,7 @@ import {
   type Home,
 } from "@/engine";
 import { goalStateFrom, pinnedProgress } from "@/features/status/goalsModel";
+import { retractJobCheck } from "./jobAction";
 import { type CheckRoll, type PendingCheck, pendingChecksFrom } from "@/features/play/checkPrompt";
 import { localExpertIn } from "@/features/play/playModel";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
@@ -53,6 +54,7 @@ import {
   settleOpenJob,
   takeTheJob,
   commitLifeCheck,
+  retryJobReply,
   declineHook,
   endAgentCall,
   liveTurn,
@@ -194,6 +196,16 @@ export function useLife(campaignId: string) {
       } catch {
         return { state: "unknown", ...(error ? { error } : {}) };
       }
+    },
+    onSettled: invalidate,
+  });
+
+  const recoverJob = useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: "correct" | "reply" }) => {
+      if (!bundle) throw new Error("Still loading.");
+      if (action === "correct") return !!(await retractJobCheck(bundle, id));
+      await retryJobReply(campaignId, id);
+      return true;
     },
     onSettled: invalidate,
   });
@@ -566,6 +578,7 @@ export function useLife(campaignId: string) {
       standoff.isPending ||
       hangUp.isPending ||
       check.isPending ||
+      recoverJob.isPending ||
       accept.isPending ||
       closeJob.isPending ||
       along.isPending ||
@@ -585,6 +598,7 @@ export function useLife(campaignId: string) {
         standoff.error ??
         idea.error ??
         hangUp.error ??
+        recoverJob.error ??
         accept.error ??
         closeJob.error ??
         along.error ??
@@ -636,6 +650,8 @@ export function useLife(campaignId: string) {
     askOptions: () => turn.mutate({ input: "", minutes: 0, options: true }),
     commitCheck: (pending: PendingCheck, roll: CheckRoll) => check.mutate({ pending, roll }),
     checkBusy: check.isPending,
+    correctJobCheck: (id: string) => recoverJob.mutateAsync({ id, action: "correct" }),
+    retryJobReply: (id: string) => recoverJob.mutate({ id, action: "reply" }),
     checkSettlement: check.data,
     checkAttempt: check.variables,
     recoverCheck: () => {

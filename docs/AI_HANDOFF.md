@@ -1,4 +1,4 @@
-**Jobs in Life · 2026-12-31 15:55:41 UTC** · Night City Tales `codex/jobs-in-life` from main `6d8bd57a`. [Progress and verification](jobs-in-life/PROGRESS.md). Job closeout and long history recovery passed focused tests and typecheck. Saving a rolled action and its costs together is next. Paid GM evaluation and device testing outstanding. No deployment. Owner reviews and merges.
+**Jobs in Life · 2026-12-31 16:04:23 UTC** · Night City Tales `codex/jobs-in-life` from main `6d8bd57a`. [Progress and verification](jobs-in-life/PROGRESS.md). Draft [#644](https://github.com/LeviJohnsonNC/nightcitytales/pull/644) has 31559c45. The transaction checkpoint changes Life, backend, generated types and supabase. 331 tests, typecheck, scoped lint, fresh replay and concurrent retries passed locally. Apply 20261231020000_job_action.sql before publishing. Next, validate intent and target for both pilots. Paid GM and device checks outstanding. No deployment. Owner reviews and merges.
 
 **Three performances · 2026-12-31 07:08 UTC** · Night City Tales on `codex/character-performance-pilot` from main `00b94904`. [Progress](character-performance/PROGRESS.md). Implementation `122eac01` pushed to [#642](https://github.com/LeviJohnsonNC/nightcitytales/pull/642). [Compare Koa, Echo and Ember](character-performance/REVIEW.md). Blender sources in tools/art/performance, viewer in src/features/likeness/performance, opt-in only via /test-fight. Passed Blender round trip, 54 baseline frames, production Chromium / WebKit, 7,778 tests, lint, typecheck, build and CI on that revision. This checkpoint adds review evidence and ROADMAP. Check the PR head and get owner visual approval before any expansion. No merge or deployment. Physical iPhone and signed-in play unverified.
 
@@ -98,26 +98,4 @@
 - The original checkout contains the owner's untracked `public/models/night-city/night-city-complete.glb`. Leave it alone. The optimized scene and importer are in the repository. The atlas determines actual addresses.
 - Earlier browser review limitations, including unrelated combat-acting cases reproduced on the #583 base, are recorded in the guide.
 
-**Night City After Dark** · [#578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578) · [Review](after-dark.md). Seven homes and combat rooms. No hosted campaign, audio check or physical phone.
-
-# Faces of Night City · 27 December 2026
-
-- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 28 Dec · 01:33 UTC · [Wave 2 review](faces-of-night-city/wave-two/README.md) · [#596](https://github.com/LeviJohnsonNC/nightcitytales/pull/596). Tested f37b3e13, 8,515 tests, build and all 140 release browser cases passed. Check the PR for final CI. Owner reviews and merges.
-
-**Player motion and style** · [#577](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) · [Review](player-style.md). Next check a character at the mirror and in a fight on a physical phone.
-
-# What a live run of a big job found · 28 December 2026
-
-- claude/quirky-thompson-6irlym from f908d0f. [#598](https://github.com/LeviJohnsonNC/nightcitytales/pull/598) (only the new
-  jobs, all nine missions, the old fight board out) is merged. None of [the big jobs](one-gm.md#the-big-jobs) played by the owner yet.
-- With the owner's go-ahead (at most $4) a live model ran one mission to an ending: $3.43. Nothing more is approved.
-- Fixed since: short and job-only place names, no invented work on a quiet night, a yes that also sets off, buying twice
-  over a roll, being patched up heals, giving away the spare of two, a step told on a roll counts, a wrap-up that buried
-  somebody alive, a goal done too fast, two pairs of people with one name, words typed as trouble walked in.
-- `ONE_GM_VERSION` is one-3.10.0. **The changed prompt has not been run with a live model.** No migration.
-- The owner plays unspoiled: nothing of what is true in the missions in chat, PRs or docs.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Fix what the owner found in the jobs."
-
-**The Standoff · 26 December 2026** · Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow). Not yet played by the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
-
-[Earlier checkpoints and verification](https://github.com/LeviJohnsonNC/nightcitytales/blob/b8fdbc1b/docs/AI_HANDOFF.md#night-city-broadcast--27-december-2026).
+[Earlier checkpoints and verification](https://github.com/LeviJohnsonNC/nightcitytales/blob/6d8bd57a/docs/AI_HANDOFF.md#night-city-after-dark).

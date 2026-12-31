@@ -39,6 +39,7 @@ const methods = {
   lifeIncomeDay: true,
   applyLifeIncome: true,
   recordLifeCheck: true,
+  saveJobAction: true,
   appendCampaignEvent: true,
   listCampaignEvents: true,
   readFightOpening: true,
