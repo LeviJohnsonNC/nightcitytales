@@ -101,13 +101,16 @@ export function GlassViewer({ face, close }: { face: number; close: () => void }
     surface.addEventListener("pointerup", release);
     surface.addEventListener("lostpointercapture", release);
     surface.addEventListener("pointercancel", release);
+    // Start without live blurs. On a software renderer the very first
+    // filtered paint can stall input before a frame monitor gets to run.
+    const opened = performance.now();
+    modal.setAttribute("data-slow-paint", "");
     modal.showModal();
     settle(pos);
-    // Measure the opening paint too, before the first drag or arrow key.
-    const watchOpening = watchGlassPaint(modal);
-    let opening = requestAnimationFrame((now) => {
-      watchOpening(now);
-      opening = requestAnimationFrame(watchOpening);
+    let opening = requestAnimationFrame(() => {
+      opening = requestAnimationFrame((now) => {
+        if (now - opened < 100) modal.removeAttribute("data-slow-paint");
+      });
     });
     return () => {
       cancelAnimationFrame(opening);
