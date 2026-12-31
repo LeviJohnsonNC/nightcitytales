@@ -2,6 +2,7 @@
  * it. It asks the engine what may be done and draws what comes back; React only reads it. */
 import {
   type Wardrobe,
+  BEDTIME_SHOUT,
   bedtimeShout,
   buy,
   doingOf,
@@ -366,8 +367,27 @@ export class HomeStage {
     this.watchers.add(f);
     return () => void this.watchers.delete(f);
   };
+  // Follow a performance from the untouched wide view. A manual camera
+  // choice, including pressing F during a walk, always belongs to the player.
+  private framed = false;
   set(by: Partial<Seen>) {
     this.wake();
+    if (by.following !== undefined) this.framed = false;
+    if (
+      by.playing &&
+      !this.seen.playing &&
+      !this.still &&
+      !this.seen.following &&
+      this.wanted.zoom === 1 &&
+      !this.wanted.x &&
+      !this.wanted.y
+    ) {
+      this.framed = true;
+      by = { ...by, following: true };
+    } else if (by.playing === null && this.framed) {
+      this.framed = false;
+      by = { ...by, following: false };
+    }
     this.seen = { ...this.seen, ...by };
     for (const f of this.watchers) f();
   }
@@ -383,8 +403,9 @@ export class HomeStage {
   say(words: string | readonly string[] | undefined) {
     const line =
       typeof words === "string" ? words : words?.[Math.floor(Math.random() * words.length)];
-    if (!line) return;
-    this.bubbleFor = 2200 + line.length * 38;
+    if (!line || this.seen.bubble === BEDTIME_SHOUT) return;
+    if (line === BEDTIME_SHOUT && !this.seen.said?.bad) this.set({ said: null });
+    this.bubbleFor = line === BEDTIME_SHOUT ? 3600 : 2200 + line.length * 38;
     this.set({ bubble: line });
   }
 

@@ -184,7 +184,7 @@ void local.appendCampaignEvent({
 });
 
 const writes: string[] = [];
-const asked: { player: string; home: string }[] = [];
+const asked: { player: string; home: string; then: string[] }[] = [];
 export const api = new Proxy(local, {
   get(target, key: keyof typeof local) {
     const original = target[key];

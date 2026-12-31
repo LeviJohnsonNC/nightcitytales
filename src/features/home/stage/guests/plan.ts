@@ -4,6 +4,10 @@ import {
   doingOf,
   facing,
   goodOf,
+  GUESTS_MOST,
+  itemBox,
+  overlap,
+  type KeptGuests,
   meetAtHome,
   mugOf,
   sitTogether,
@@ -13,7 +17,39 @@ import {
   type Spot,
   type Use,
 } from "@/engine/homeRoom";
-import type { HomeAction } from "@/features/life/homeAction";
+import type { HomeAction } from "../../homeActivity";
+
+/** A small token of a visit, on an actual clear patch of tabletop.
+ * This is decoration, never a new item, hit target or occupied tile. */
+export function mugsOn(home: HomeRoom, people: KeptGuests["people"]) {
+  const owners = Object.entries(people)
+    .filter(([, p]) => p.mug)
+    .sort(([, a], [, b]) => b.last - a.last)
+    .slice(0, GUESTS_MOST);
+  const mugs: { key: string; color: number; x: number; y: number; z: number }[] = [];
+  if (!owners.length) return mugs;
+  const surfaces = ["counter", "table", "coffee", "sideboard", "desk"];
+  const coffee = home.items.find((it) => it.good === "coffee_maker")?.under;
+  const rank = (it: HomeRoom["items"][number]) =>
+    it.id === coffee ? -1 : surfaces.indexOf(it.good);
+  for (const it of home.items
+    .filter((it) => surfaces.includes(it.good))
+    .sort((a, b) => rank(a) - rank(b))) {
+    const z = goodOf(it.good)?.holds;
+    if (!z) continue;
+    const used = home.items.filter((p) => p.under === it.id).map(itemBox);
+    const { x, y, w, d } = itemBox(it);
+    for (let left = x + 0.14; left < x + w - 0.1; left += 0.18) {
+      const front = y + 0.14;
+      if (used.some((box) => overlap({ x: left - 0.08, y: front - 0.08, w: 0.16, d: 0.16 }, box)))
+        continue;
+      const [key] = owners[mugs.length]!;
+      mugs.push({ key, color: mugOf(key), x: left, y: front, z: z + 0.046 });
+      if (mugs.length === owners.length) return mugs;
+    }
+  }
+  return mugs;
+}
 
 export type Serving = "coffee" | "dinner";
 export type Part = {
@@ -132,7 +168,7 @@ export function planAtHome(
     const seats = sitTogether(home, from, guest, taken, {
       ...(favourite !== undefined && { favourite }),
       ...(action.seat && { seat: action.seat }),
-      standOut: (p) => separation(p, guest ?? from),
+      standOut: separation,
     });
     if (!seats) return [];
     const { you, guest: other } = seats;

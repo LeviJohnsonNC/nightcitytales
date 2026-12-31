@@ -226,10 +226,10 @@ export function enjoyed(
   };
 }
 export const isGood = ({ enjoyed }: Pick<Guest, "enjoyed">) => enjoyed.length >= data.good;
-export const wentHome = (kept: KeptGuests, key: string): KeptGuests => ({
-  ...kept,
-  here: kept.here.filter((g) => g.key !== key),
-});
+export const wentHome = (kept: KeptGuests, key: string): KeptGuests =>
+  kept.here.some((g) => g.key === key)
+    ? { ...kept, here: kept.here.filter((g) => g.key !== key) }
+    : kept;
 /** Where a good evening leaves somebody, who may already be past it. */
 export const warmerBy = (disposition: number) =>
   Math.max(disposition, Math.min(data.upTo, disposition + 1));
@@ -281,7 +281,10 @@ export function offers(kept: KeptGuests, friend: Caller, now: When): Offer[] {
     return [];
   const known = kept.people[key];
   const out: Offer[] = [];
-  if (!guest.until && !kept.here.some((g) => g.until) && (trusted || guest.shared || isGood(guest)))
+  if (
+    !kept.here.some((g) => g.until && !livesHere(kept, g, now.visit)) &&
+    (trusted || guest.shared || isGood(guest))
+  )
     out.push("stay");
   if (!known || disposition < data.together.keyFrom) return out;
   if (!kept.spare && (trusted || known.good !== undefined)) out.push("key");
@@ -302,8 +305,11 @@ export function welcome(kept: KeptGuests, friend: Caller, now: When, offer: Offe
   if (offer === "key") return { ...kept, spare: { key, name, day: now.day } };
   if (offer === "move") return { ...kept, spare: { key, name, day: now.day, lives: true } };
   // Until the morning after this evening (or this morning if still up before dawn).
-  const morning = (now.day + Number(now.minute >= HOME_NIGHT.morning)) * 1440 + HOME_NIGHT.morning;
-  const until = Math.max(morning, clock(wakeAt(now))) + data.stay;
+  const morning = now.day + Number(now.minute >= HOME_NIGHT.morning);
+  const until = Math.max(
+    morning * 1440 + data.together.breakfastEnds,
+    clock(wakeAt(now)) + data.stay,
+  );
   return { ...kept, here: kept.here.map((g) => (g.key === key ? { ...g, until } : g)) };
 }
 

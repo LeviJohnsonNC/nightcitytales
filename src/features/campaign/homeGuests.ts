@@ -71,6 +71,16 @@ const TOGETHER: Record<Shared, string> = {
   dance: "danced together",
   talk: "sat down for a talk",
 };
+/** A shared gesture with someone in the story who wasn't invited.
+ * The GM reads the ordinary action summary with the rest of this turn.
+ * This grants no visit, relationship credit or access to the home. */
+export const noteSharedScene = (campaignId: string, name: string, activity: Shared) =>
+  appendCampaignEvent({
+    campaign_id: campaignId,
+    type: "life_action",
+    summary: `You and ${name} ${TOGETHER[activity]} at home.`,
+    data: {},
+  });
 export const guestsLine = ({ here, kept }: AtHomeGuests) => {
   if (!here.length) return "";
   const details = here.flatMap((g) => {

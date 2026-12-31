@@ -129,6 +129,7 @@ export function AtHome({
       scene: scene && {
         seq: scene.seq,
         ...(scene.action && { action: scene.action }),
+        ...(scene.reply && { reply: scene.reply }),
         watched,
         people: dressed(scene.people).map((friend, i) => ({
           friend,
@@ -212,6 +213,10 @@ export function AtHome({
         .flush()
         .then(() => now.current.home.visit(key, what))
         .catch(() => stage.tell("That wasn't written down. The visit still happened.", true));
+    stage.guests.shared = (name, activity) =>
+      void now.current.home
+        .shared(name, activity)
+        .catch(() => stage.tell("The moment couldn't be saved to your journal.", true));
     stage.guests.talking = ({ key, name }) => setTo({ key, name: shortName(name) });
     stage.refuse = (use) =>
       use !== "sleep"

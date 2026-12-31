@@ -63,8 +63,15 @@ import {
   sleepAtHome,
 } from "./lifeOps";
 import { callFriend, friendPage, warnedBy } from "./friendOps";
-import type { KeptGuests, KeptHome, KeptPets, ReadyRequest, Writing } from "@/engine/homeRoom";
-import { guestsNow, keepGuests, noteVisit } from "@/features/campaign/homeGuests";
+import type {
+  KeptGuests,
+  KeptHome,
+  KeptPets,
+  ReadyRequest,
+  Shared,
+  Writing,
+} from "@/engine/homeRoom";
+import { guestsNow, keepGuests, noteSharedScene, noteVisit } from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
 import { pickDoor } from "@/features/campaign/wants";
 import { keepPets, petsNow } from "@/features/campaign/homePet";
@@ -277,6 +284,11 @@ export function useLife(campaignId: string) {
     onSettled: invalidate,
   });
 
+  const sharedScene = useMutation({
+    mutationFn: ({ name, activity }: { name: string; activity: Shared }) =>
+      noteSharedScene(campaignId, name, activity),
+    onSuccess: invalidate,
+  });
   const sleep = useMutation({
     mutationFn: () => sleepAtHome(campaignId),
     onSettled: invalidate,
@@ -344,6 +356,7 @@ export function useLife(campaignId: string) {
       await invalidate();
       return queryClient.getQueryData<typeof bundle>(["life", campaignId])?.homeRoom ?? null;
     },
+    shared: (name: string, activity: Shared) => sharedScene.mutateAsync({ name, activity }),
     sleep: () => sleep.mutateAsync(),
     getReady: (request: ReadyRequest) => getReady.mutateAsync(request),
   };
@@ -572,6 +585,7 @@ export function useLife(campaignId: string) {
       decline.isPending ||
       push.isPending ||
       travel.isPending ||
+      sharedScene.isPending ||
       sleep.isPending ||
       getReady.isPending ||
       friend.isPending ||

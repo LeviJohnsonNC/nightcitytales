@@ -1,10 +1,15 @@
 import type { GmAsk } from "@/features/life/gm/schema";
 
 export function gmLifeTurnFn({ data }: { data: GmAsk }) {
-  window.broadcastSource.asked.push({ player: data.player, home: data.you.home ?? "" });
+  window.broadcastSource.asked.push({
+    player: data.player,
+    home: data.you.home ?? "",
+    then: data.tonight.flatMap((t) => t.then ?? []),
+  });
   const coffee = /coffee/i.test(data.player);
   const sleep = /bed/i.test(data.player);
   const dinner = /dinner/i.test(data.player);
+  const stillHere = /long day/i.test(data.player);
   return {
     scene: coffee
       ? "You make two coffees. Sal walks out. Yuri sits on the sofa. “You remembered how I take it.”"
@@ -12,7 +17,9 @@ export function gmLifeTurnFn({ data }: { data: GmAsk }) {
         ? "You fall asleep and wake to the smell of rain."
         : dinner
           ? "You cook dinner and sit with Yuri. “Save me some of that.”"
-          : "The room falls quiet.",
+          : stillHere
+            ? "Yuri nods. “You can say that again.”"
+            : "The room falls quiet.",
     after: "",
     minutes: 10,
     costs: [],
@@ -28,7 +35,7 @@ export function gmLifeTurnFn({ data }: { data: GmAsk }) {
     story: null,
     job: null,
     notes:
-      coffee || dinner
+      coffee || dinner || stillHere
         ? {
             where: "Zero’s container",
             with: ["yuri_pastrana"],

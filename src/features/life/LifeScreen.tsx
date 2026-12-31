@@ -10,6 +10,7 @@ import { LifeStatus } from "./LifeStatus";
 import { lifeExchange, playerWords } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
+import { canShow } from "@/features/home/homeActivity";
 import { homeScene } from "./homeScene";
 import { besideNow } from "./gm/tonight";
 import { keyOf } from "@/features/campaign/people";
@@ -1474,7 +1475,15 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     } catch {
       /* Local state still works. */
     }
-    if (seen === roomScene.seq || life.held || life.checkBusy || canRoll) delete roomScene.action;
+    if (
+      seen === roomScene.seq ||
+      life.held ||
+      life.checkBusy ||
+      canRoll ||
+      !myRoom ||
+      !canShow(myRoom.room, roomScene.action.activity)
+    )
+      delete roomScene.action;
   }
   const homeSwitch = myRoom && !life.fight && (
     <div role="group" aria-label="Home view" className="life-home-switch">

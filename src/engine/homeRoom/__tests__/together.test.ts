@@ -58,6 +58,8 @@ describe("a home together", () => {
     const breakfast = withHousehold(stay, morning, [sal, yuri]);
     expect(breakfast.here.map((g) => g.key)).toEqual(["s"]);
     expect(withHousehold(stay, { ...morning, visit: 2 }, [sal]).here).toEqual([]);
+    // If the evening runs late they're still around at a 10 a.m. breakfast.
+    expect(withHousehold(stay, at(2, 600), [sal]).here.map((g) => g.key)).toEqual(["s"]);
     expect(withHousehold(stay, at(2, 820), [sal]).here).toEqual([]);
     expect(withHousehold(stay, morning, []).here).toEqual([]);
     expect(withHousehold(seeOut(stay, "s", tonight), morning, [sal]).here).toEqual([]);

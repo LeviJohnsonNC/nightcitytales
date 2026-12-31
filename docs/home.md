@@ -266,6 +266,51 @@ A stray cat comes to the door by itself. A robot dog is a thing to buy (Steve's 
   The Game Master is told its name and what it looks like in a few words, only while they are at home.
 - **A new thing for it** is a row in `home-goods.json` with `pet` (its own, what sort of place it is, where on it one lies).
 
+## A Home Together
+
+When someone is in the room with you, try “I make us both coffee and sit down with Yuri.”
+Wait for the reply. A gold play mark on **Your place** means there's something to see.
+Open it and watch the walk to the coffee maker, the second mug changing hands and the
+two of you settling down. With no coffee maker you can make instant at a sink. Even a
+bare container has space for a meal on the floor. Click or tap clear floor to take over.
+The close camera gives way to manual controls and respects reduced motion.
+
+- Type in either view. Dinner, sitting down, talking, TV and dancing can also involve
+  another person. Try shorter actions on your own, like watering the plants or playing
+  the guitar. The corresponding object has to be in the room.
+- The person at the door stays at the door. Unclear company, a refused request, a
+  phone call or the wrong address can leave a turn in words. A short, clearly attributed
+  reply can appear above the speaker as they settle in.
+- Select someone already inside and choose **Spend time together**. A guest can earn
+  the usual good evening this way. A returning guest looks for a familiar seat.
+  Their mug stays on a clear table or counter after a coffee together. The next Life
+  turn knows what you did together. The room never charges for a second Life turn.
+- One invited guest can stay through breakfast after you share time together, they have
+  a good evening or they already trust you. A close friend who trusts you or has had a
+  good evening can have the single spare key. They can visit on later evenings. A trusted
+  key holder can move in on a later visit. **Ask for space** gives you time alone.
+  Returning the key takes a separate confirmation, also available from the guest list.
+  Rent and bills stay the same.
+- In `/test-home`, invite Teo for a visit and give her the key. Sleep and switch to
+  evening for the next visit. The campaign's GM and free text are only in Life.
+
+### What makes the picture move
+
+`life/homeScene.ts` pairs the current room and its people with the input that led to
+this reply. `life/homeAction.ts` reads a limited set of actions for the picture.
+`home/homeActivity.ts` checks the furniture, `engine/homeRoom/together.ts` finds places
+to stand and sit, and `stage/guests/plan.ts` and `perform.ts` wait for both walkers before
+advancing each step. `atTable.ts` keeps hands and props together. A session marker
+per campaign suppresses repeat performances when switching views. An animation cannot
+give away a key, write a second visit, turn on a saved appliance, spend time or earn
+preparation or disposition.
+
+The existing `home_guests` flag holds household choices and shared visits. A person
+drawn from a passage alone has no invitation privileges. An activity you choose
+with them in the room leaves a short journal entry once you both arrive. Bedtime has a one-in-five
+line. The bed draws on arrival. For sleep typed in Life, the narration records its
+draw and wake time so the apartment can show that same night once.
+
 ## Who comes over
 
 People who like the player come round: one of the six, or somebody met by chance. The numbers and tastes are
@@ -277,7 +322,7 @@ People who like the player come round: one of the six, or somebody met by chance
   roll or a fight. The stray has the door first.
 - **What they do.** Three at the most. They look round, go to what they like, sit down, join in with whatever the player starts
   on (beside them on the couch, if it has room), make a fuss of the pet, and come over for a few words. They never break,
-  move or take anything. After three hours of the clock they go home, or when the player goes out or to bed.
+  move or take anything. Ordinary visits end after three hours, when the player goes out or at bedtime.
 - **A good evening** is three different things they enjoyed: something they like, something done together, a talk, the pet.
   It counts the moment it happens. It makes them think one step better of the player, never past +2, and once in six days at the
   most for each person. That is disposition, the same one as everywhere. A dull evening costs nothing.

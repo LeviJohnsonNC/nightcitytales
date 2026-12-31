@@ -96,6 +96,22 @@ describe("watching an answered Life turn", () => {
       scene(row, { events: [{ ...input, summary: "I make coffee for Sal." }, row] })?.action,
     ).toBeUndefined();
   });
+  it("can find a handoff even without a companion tag and leaves remote images out", () => {
+    const row = passage("Yuri takes the other mug. On the feed, Sal takes a cup.", {
+      where: "Home",
+    });
+    const input = { ...row, type: "player_input", seq: 1, summary: "I brew coffee for Yuri." };
+    const stage = scene(row, { events: [input, row] });
+    expect(stage?.people.map((p) => p.key)).toEqual(["yuri"]);
+    expect(stage?.action).toEqual({ activity: "coffee", with: "yuri" });
+  });
+  it("keeps a spoken reply during a seated conversation separate from a new movement", () => {
+    const row = passage("Sal says, “I've had better.”");
+    const input = { ...row, type: "player_input", seq: 1, summary: "How was it?" };
+    const stage = scene(row, { events: [input, row] });
+    expect(stage?.action).toBeUndefined();
+    expect(stage?.reply).toEqual({ key: "sal", line: "I've had better." });
+  });
   it("pairs an invited guest once and never attributes another speaker's words", () => {
     const row = passage();
     const guest = { name: "Yuri", key: "yuri", since: 20, visit: 1, enjoyed: [] };

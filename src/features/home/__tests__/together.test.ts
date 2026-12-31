@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buy,
   earn,
@@ -14,9 +14,13 @@ import {
 } from "@/engine/homeRoom";
 import { MAX_HEIGHT, MIN_HEIGHT } from "@/engine/likeness";
 import { Body } from "@/features/skirmish/figures/body";
+import type { Host } from "../stage/pets/company";
+import type { Person } from "../stage/person";
+import { Performance } from "../stage/guests/perform";
+import { canShow } from "../homeActivity";
 import { servingGrip } from "../stage/grasp";
 import { actFor, hands, TRANSFER } from "../stage/guests/atTable";
-import { planAtHome, type Motion } from "../stage/guests/plan";
+import { mugsOn, planAtHome, type Motion } from "../stage/guests/plan";
 import { alreadyHome, sceneSpot } from "../stage/guests/scene";
 
 function add(home: HomeRoom, good: string, x: number, y: number, turn: 0 | 2 = 0) {
@@ -56,6 +60,9 @@ describe("what the two of them do", () => {
           .flatMap((d) => Object.values(hands({ ...d.part!, elapsed })))
           .filter(Boolean);
         expect(props).toHaveLength(2);
+        const received = hands({ ...meet!.guest!.part!, elapsed });
+        expect(received.right).toBe(activity === "coffee" && elapsed >= TRANSFER);
+        expect(received.left).toBe(activity === "dinner" && elapsed >= TRANSFER);
       }
       expect(last!.guest!.item).toBe(last!.you.item);
       const cushions = seats(home.items.find((it) => it.good === "sofa")!);
@@ -91,6 +98,40 @@ describe("what the two of them do", () => {
       expect(steps.at(-1)?.you.at).not.toEqual(steps.at(-1)?.guest?.at);
     },
   );
+  it("keeps both faces visible across the floor, even if they started on the other side", () => {
+    const projected = (a: typeof here, b: typeof here) =>
+      Math.abs(a.x - b.x + a.y - b.y) / Math.SQRT2;
+    const pair = planAtHome(
+      kitchen(),
+      { activity: "dinner", with: "yuri", seat: "floor" },
+      here,
+      guest,
+      [],
+      undefined,
+      (a, b) => 4 * Math.max(0, 0.95 - projected(a, b)),
+    ).at(-1)!;
+    expect(projected(pair.you.at, pair.guest!.at)).toBeGreaterThan(0.8);
+  });
+  it("puts the familiar mug on a clear surface, never inside the coffee maker", () => {
+    const home = kitchen();
+    const people = { yuri: { mug: true as const, times: 1, last: 1, likes: [] } };
+    const mug = mugsOn(home, people)[0]!;
+    expect(mug.key).toBe("yuri");
+    const table = home.items.find((it) => it.good === "table")!;
+    expect(mug.z).toBeCloseTo(goodOf(table.good)!.holds! + 0.046);
+    const maker = home.items.find((it) => it.good === "coffee_maker")!;
+    expect(Math.abs(mug.x - maker.x)).toBeGreaterThan(goodOf(maker.good)!.size[0] / 2);
+    expect(mugsOn(moveIn(), people)).toEqual([]);
+    expect(mugsOn(home, {})).toEqual([]);
+  });
+  it("advertises only activities the room can show", () => {
+    expect(canShow(moveIn(), "watch")).toBe(false);
+    expect(canShow(moveIn(), "shower")).toBe(false);
+    expect(canShow(moveIn(), "coffee")).toBe(true);
+    expect(canShow(moveIn(), "dinner")).toBe(true);
+    expect(canShow({ ...moveIn(), items: [] }, "coffee")).toBe(false);
+    expect(canShow({ ...moveIn(), items: [] }, "sleep")).toBe(false);
+  });
   it("uses instant coffee at the sink and the floor when a single chair or an occupied couch won't do", () => {
     const bare = moveIn();
     const steps = forTwo(bare);
@@ -130,6 +171,62 @@ describe("what the two of them do", () => {
     expect(steps[0]?.you).toMatchObject({ use: "sleep", part: { role: "act" } });
     expect(steps[0]?.guest).toBeUndefined();
   });
+});
+
+it("waits for a delayed partner, transfers once, then releases both walkers", () => {
+  function walker() {
+    return {
+      doing: null as Motion | null,
+      using: null as Motion | null,
+      use(d: Motion) {
+        this.doing = d;
+        this.using = null;
+      },
+      arrive() {
+        this.using = this.doing;
+      },
+      stop() {
+        this.using = this.doing = null;
+      },
+    };
+  }
+  const you = walker(),
+    friend = walker(),
+    settle = vi.fn();
+  const host = { person: you, set: vi.fn() };
+  const steps = forTwo(kitchen());
+  const scene = new Performance(
+    host as unknown as Host,
+    steps,
+    { activity: "coffee", with: "yuri" },
+    friend as unknown as Person,
+    settle,
+  );
+  expect(scene.reserved).toEqual([steps.at(-1)!.you.at, steps.at(-1)!.guest!.at]);
+  you.arrive();
+  expect(scene.live(10)).toBe(true);
+  expect(you.using?.part?.role).toBe("brew");
+  friend.arrive();
+  scene.live(3);
+  you.arrive();
+  scene.live(2);
+  expect(you.using?.part?.elapsed).toBe(0);
+  friend.arrive();
+  scene.live(TRANSFER);
+  expect(you.using?.part?.elapsed).toBe(friend.using?.part?.elapsed);
+  expect(hands(you.using!.part!).left).toBe(false);
+  expect(hands(friend.using!.part!).right).toBe(true);
+  scene.live(1);
+  expect(settle).not.toHaveBeenCalled();
+  you.arrive();
+  friend.arrive();
+  scene.live(0.1);
+  expect(scene.live(13)).toBe(false);
+  expect(settle).toHaveBeenCalledExactlyOnceWith(steps.at(-1));
+  scene.end(true);
+  expect(you.using).toBeNull();
+  expect(friend.using).toBeNull();
+  expect(host.set).toHaveBeenLastCalledWith({ playing: null });
 });
 
 describe.each([MIN_HEIGHT, 180, MAX_HEIGHT])("sharing at %i cm", (height) => {

@@ -1,5 +1,5 @@
 import { BEDTIME_SHOUT } from "@/engine/homeRoom";
-import type { HomeAction } from "@/features/life/homeAction";
+import type { HomeAction } from "../../homeActivity";
 import type { Person } from "../person";
 import type { Host } from "../pets/company";
 import type { Step } from "./plan";
@@ -22,6 +22,11 @@ export class Performance {
   }
   private get step() {
     return this.steps[this.index]!;
+  }
+  /** Save the seats while the pair are still in the kitchen. */
+  get reserved() {
+    const last = this.steps.at(-1)!;
+    return last.guest ? [last.you.at, last.guest.at] : [last.you.at];
   }
   private start() {
     const step = this.step;

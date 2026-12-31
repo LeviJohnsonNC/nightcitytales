@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { GOOD_EVENING, goodOf, likesOf, tasteWords, type Taste } from "@/engine/homeRoom";
 import { FacePlate } from "@/features/cast/FacePlate";
+import { canShow } from "./homeActivity";
 import { feels, IS, shortName } from "./guestWords";
 import { sharedLabels } from "./stage/guests/plan";
 import type { Friend } from "./stage/guests/guests";
@@ -140,11 +141,11 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   );
   if (sharing) {
     const options = [
-      ["coffee", Coffee, ["sink", "coffee_maker", "fridge", "bar"]],
-      ["dinner", Soup, []],
-      ["sit", Armchair, []],
-      ["watch", Tv, ["tv", "wallscreen"]],
-      ["dance", Music, ["radio", "jukebox"]],
+      ["coffee", Coffee],
+      ["dinner", Soup],
+      ["sit", Armchair],
+      ["watch", Tv],
+      ["dance", Music],
     ] as const;
     const heats = seen.home.items.some((it) => goodOf(it.good)?.uses?.includes("cook"));
     return (
@@ -158,9 +159,8 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
           <ArrowLeft aria-hidden /> With {shortName(friend.name)}
         </button>
         <div className="hm-plan">
-          {options.map(([activity, Icon, goods]) => {
-            if (goods.length && !seen.home.items.some((it) => goods.some((g) => g === it.good)))
-              return null;
+          {options.map(([activity, Icon]) => {
+            if (!canShow(seen.home, activity)) return null;
             return (
               <button
                 type="button"
@@ -305,11 +305,13 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
         {(offers.length > 0 || spare) && (
           <button type="button" className="hm-house" onClick={() => setHouse(true)}>
             <House aria-hidden />{" "}
-            {offers.includes("stay")
-              ? "Stay over"
-              : offers.includes("move")
-                ? "Move in"
-                : "Spare key"}
+            {offers.includes("move")
+              ? "Move in"
+              : offers.includes("key") && offers.includes("stay")
+                ? "Stay over or give key"
+                : offers.includes("stay")
+                  ? "Stay over"
+                  : "Spare key"}
           </button>
         )}
       </div>

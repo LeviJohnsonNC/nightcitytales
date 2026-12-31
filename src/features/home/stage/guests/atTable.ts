@@ -14,8 +14,8 @@ export const occupied = (p: Part) =>
 export function hands(p: Part) {
   const give = p.role === "pass" && (p.elapsed ?? 0) < TRANSFER;
   const take = p.role === "take" && (p.elapsed ?? 0) >= TRANSFER;
-  const ours = p.role === "pass" || p.role === "brew" || p.role === "share";
-  const second = take || give || (p.role === "brew" && !!p.towards);
+  const ours = take || p.role === "pass" || p.role === "brew" || p.role === "share";
+  const second = give || (p.role === "brew" && !!p.towards);
   const dinner = p.meal === "dinner";
   return { right: dinner ? second : ours, left: dinner ? ours : second };
 }

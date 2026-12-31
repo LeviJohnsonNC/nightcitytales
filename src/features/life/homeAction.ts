@@ -1,20 +1,8 @@
 /** A reading for the picture only. No call, invitation, payment, preparation
  * or time passes here. The GM has already answered these words. */
-import type { Seating, Shared, Use } from "@/engine/homeRoom";
+import type { HomeAction } from "@/features/home/homeActivity";
 import { shortName } from "@/features/home/guestWords";
 
-type Solo = Extract<
-  Use,
-  "shower" | "wash" | "soak" | "read" | "water" | "play" | "keys" | "game" | "punch" | "sleep"
->;
-export type HomeAction = {
-  activity: Shared | Solo;
-  with?: string;
-  seat?: Seating;
-  /** A short line actually said by this person in this passage. */
-  reply?: string;
-  shout?: boolean;
-};
 type Present = { key: string; name: string; speaking?: boolean; by?: string };
 const normalized = (s: string) =>
   (
@@ -23,7 +11,19 @@ const normalized = (s: string) =>
       .replace(/’/g, "'")
       .match(/[\p{L}\p{N}'-]+/gu) ?? []
   ).join(" ");
-const outsideSpeech = (s: string) => s.replace(/“[^”]*”|"[^"]*"/g, " ");
+const outsideSpeech = (s: string) => s.replace(/“[^”]*”|"[^"]*"|‘[^’]*’/g, " ");
+/** A single line attributed to the speaker, never the player's own words. */
+export function spokenLine(narration: string): string | undefined {
+  const quotes = [...narration.matchAll(/“([^”]+)”|"([^"]+)"/g)];
+  const line = quotes.length === 1 && (quotes[0]?.[1] ?? quotes[0]?.[2])?.trim();
+  if (
+    line &&
+    line.length <= 94 &&
+    !/\byou (?:say|ask|tell|reply|whisper|mutter|shout|joke|answer)\b/i.test(narration)
+  )
+    return line;
+  return undefined;
+}
 const mentions = (s: string, name: string) =>
   (" " + s + " ").includes(" " + normalized(name) + " ");
 
@@ -31,14 +31,17 @@ const mentions = (s: string, name: string) =>
  * clause, not the name of a piece of furniture in a long conversation. */
 function acting(s: string): HomeAction["activity"] | null {
   const does = s.replace(
-    /^(?:(?:i|we|let's|please|then|just|now|go ahead and|go to the kitchen and) )+/,
+    /^(?:(?:i|we|let's|please|then|just|now|go ahead and|go (?:over )?to the (?:kitchen|counter|coffee maker) and|start to) )+/,
     "",
   );
+  if (/^(?:put|stick) (?:the )?kettle on\b/.test(does)) return "coffee";
   if (
-    /^(?:put on|make|brew|pour|fix|serve|prepare|get|grab|share|drink|have|bring|hand|take|sip)\b/.test(
+    /^(?:put on|make|brew|pour|fix|serve|prepare|get|grab|share|drink|have|bring|hand|take|sip|start (?:up )?(?:the )?coffee maker)\b/.test(
       does,
     ) &&
-    /\b(?:coffee|espresso|cappuccinos?|lattes?|tea|cuppa|coffees)\b/.test(does)
+    /\b(?:coffees?|espressos?|cappuccinos?|lattes?|tea|cuppas?)\b(?! (?:table|shop|stain|break|money|run|date|order|mug off)\b)/.test(
+      does,
+    )
   )
     return "coffee";
   if (
@@ -100,10 +103,10 @@ export function homeAction(
   if (
     !words ||
     raw.includes("?") ||
-    /\b(?:no|not|don't|never|won't|can't|stop|if|maybe|unless|later|tomorrow|might|could|should|would|wish|want to|plan to|instead|pretend|remember|used to|about|text|phone|call|message)\b/.test(
+    /\b(?:no|not|don't|never|won't|can't|stop|if|maybe|unless|later|tomorrow|might|could|should|would|wish|want to|plan to|instead|pretend|remember|used to|text|phone|call|message)\b/.test(
       words,
     ) ||
-    /\b(?:you (?:can't|cannot|don't|do not|never|stop|decide against|fail|can't manage)|refuses?|declines?|turns? (?:you|it) down|out of coffee|no (?:water|coffee|food|power|electricity)|doesn't work|is broken|before you can)\b/.test(
+    /\b(?:you (?:can't|cannot|don't|do not|never|stop|decide against|fail|can't manage)|refuses?|declines?|turns? (?:you|it) down|out of (?:coffee|food|water|beans)|no (?:water|coffee|food|power|electricity|beans|leftovers)|doesn't work|is broken|before you can|there (?:isn't|aren't) any|(?:machine|maker|cupboard|pot|fridge) (?:is |sits )?(?:empty|broken|dry)|won't start|shakes? (?:her|his|their) head no)\b/.test(
       outcome,
     )
   )
@@ -118,7 +121,11 @@ export function homeAction(
           mentions(words, shortName(p.name)) ||
           (spokenTo && normalized(spokenTo[1]!) === normalized(shortName(p.name))),
       );
-  const withMe = named.length && words.includes(" and i ") ? words.split(" and i ").at(-1)! : words;
+  // “Yuri and I sit down” is different from “I make coffee and I sit with Yuri”.
+  const joint = named.find((p) =>
+    [p.name, shortName(p.name)].some((name) => words.startsWith(normalized(name) + " and i ")),
+  );
+  const withMe = joint ? words.slice(words.indexOf(" and i ") + 7) : words;
   let activity = acting(withMe);
   if (!activity) return;
   // A seat is often the destination, not the whole request.
@@ -129,22 +136,24 @@ export function homeAction(
         .at(-1)!
         .trim(),
     );
-    if (next && ["watch", "talk", "coffee", "dinner", "read"].includes(next)) activity = next;
+    if (next && ["watch", "coffee", "dinner", "read"].includes(next)) activity = next;
   }
   const action: HomeAction = { activity };
   if (/\b(?:on (?:the )?floor|on (?:the )?rug)\b/.test(words)) action.seat = "floor";
   else if (/\b(?:couch|sofa|sectional)\b/.test(words)) action.seat = "sofa";
   else if (/\b(?:chair|armchair)\b/.test(words)) action.seat = "chair";
   if (!["coffee", "dinner", "watch", "dance", "sit", "talk"].includes(activity)) return action;
+  if (/\b(?:just for (?:me|myself)|on my own|by myself|alone)\b/.test(words))
+    return activity === "talk" ? undefined : action;
   const shared =
     !!named.length ||
-    /\b(?:we|us|ourselves|together|both|for two|two cups|two mugs|with|beside|next to|let's)\b/.test(
+    /\b(?:we|us|ourselves|together|both|for two|two (?:cups|mugs|coffees|bowls|plates|espressos|lattes)|for (?:him|her|them|you)|with(?! (?:milk|sugar|cream))|beside|next to|let's)\b/.test(
       words,
     );
   // Never pick someone else for an absent or ambiguous name.
   if (
     !named.length &&
-    /\b(?:with|beside|next to|for) (?!us|both|two|him|her|them|you|me|myself|breakfast|dinner|lunch)\w/.test(
+    /\b(?:with|beside|next to|for) (?!(?:us|both|two|him|her|them|you|me|myself|breakfast|dinner|lunch|milk|sugar|cream)\b)\p{L}/u.test(
       words,
     )
   )
@@ -154,12 +163,8 @@ export function homeAction(
   const friend = guests.length === 1 ? guests[0] : undefined;
   if (!friend || friend.by === "door") return;
   action.with = friend.key;
-  if (friend.speaking) {
-    const quotes = [...narration.matchAll(/“([^”]+)”|"([^"]+)"/g)];
-    // With several lines the last speaker need not have said them all.
-    const line = quotes.length === 1 && (quotes[0]?.[1] ?? quotes[0]?.[2])?.trim();
-    if (line && line.length <= 94 && !/\byou (?:say|ask|tell|reply)\b/i.test(narration))
-      action.reply = line;
-  }
+  const line = friend.speaking && spokenLine(narration);
+  if (line && /^(?:no[, ]+(?:thanks|thank you)|i(?:’|')ll pass|not tonight)\b/i.test(line)) return;
+  if (line) action.reply = line;
   return action;
 }

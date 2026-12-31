@@ -125,10 +125,13 @@ is not a gun. In order, each on the owner's word:
    The **Scene / Your place** switch opens the room from the story and takes the player back.
    [Apartment continuity](docs/home.md#in-the-game) adds the furnished Life view, people from the
    current scene, shared replies, a Home outfit by default and revised sleep and washing animations.
-   Awaiting player review.
+   Merged in #649.
 3. A home that lives. ~~Some Humanity back, and one preparation before a job.~~ Merged, not yet played.
    The [same preparation](docs/home.md#reasons-to-go-home) now works from the furniture and Get ready.
    ~~A stray cat and a robot dog.~~ Merged, not yet played. ~~Visitors.~~ Built, not yet played.
+   [A Home Together](docs/home.md#a-home-together) stages answered Life turns and shared
+   activities in the furnished apartment. Guests remember seats and mugs. Staying overnight,
+   a spare key and moving in are separate invitations. Awaiting player review in #650.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
 ## Now · One GM for all of Life

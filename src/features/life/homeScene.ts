@@ -21,12 +21,14 @@ import { lastSceneWhereabouts, ownInterior } from "./sceneWhereabouts";
 import { pilotKnownName, pilotPerson } from "./scenePilot";
 import { besideNow } from "./gm/tonight";
 import { lifeExchange, playerWords } from "./lifeExchange";
-import { homeAction, type HomeAction } from "./homeAction";
+import type { HomeAction } from "@/features/home/homeActivity";
+import { homeAction, spokenLine } from "./homeAction";
 
 type Person = Omit<Caller, "who"> & { look?: PersonLook | undefined };
 export type HomeScene = {
   seq: number;
   action?: HomeAction;
+  reply?: { key: string; line: string };
   people: (Person & { by: WhereAtHome; speaking: boolean })[];
 };
 
@@ -55,14 +57,21 @@ function positions(prose: string) {
       left.push(name);
       continue;
     }
+    if (/\b(?:phone|agent|feed|screen|photo|picture|video|memory|recording)\b/i.test(sentence))
+      continue;
+    // An actual handoff or joining the player can be the only placement in a reply.
+    if (
+      /^(?:(?:takes|accepts|lifts|reaches for) (?:your |an? |the |their |her |his |one )?(?:second |other |spare )?(?:coffee|cup|mug|bowl|plate)|(?:sits down|settles|curls up) (?:beside|next to|with) you|joins you (?:at|on|in|for) (?:the )?(?:sofa|couch|table|kitchen|dinner|coffee))\b/i.test(
+        action,
+      )
+    ) {
+      placed.set(name, /\b(?:sofa|couch)\b/i.test(action) ? "seat" : "room");
+      continue;
+    }
     const spot = action.match(
       /^(?:stands|sits|waits|leans|kneels|crouches|stays(?: planted)?|remains|is (?:standing|sitting)) (?:still |right |just )?(?:in|at|on|by|beside|against|near|outside|inside|next to) ([^,;]+)/i,
     )?.[1];
-    if (
-      !spot ||
-      /\b(?:phone|agent|feed|screen|photo|picture|video|memory|recording)\b/i.test(sentence)
-    )
-      continue;
+    if (!spot) continue;
     const by = /\b(?:door(?:way)?|threshold|landing|container lane|hallway|stoop)\b/i.test(spot)
       ? "door"
       : /\btable\b/i.test(spot)
@@ -243,5 +252,10 @@ export function homeScene(
     ...visitors,
   ]);
   if (action) scene.action = action;
+  else {
+    const speaker = [...scene.people, ...visitors].find((p) => p.speaking);
+    const line = speaker && spokenLine(row.summary ?? "");
+    if (speaker && line) scene.reply = { key: speaker.key, line };
+  }
   return scene;
 }

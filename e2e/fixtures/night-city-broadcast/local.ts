@@ -29,6 +29,15 @@ export async function apartment(page: Page, query = "") {
     // Substitute only the server answer and external inputs. Keep the real
     // Life submission, ledger, room, turn application and query refresh.
     const overrides = {
+      ...(new URLSearchParams(query).has("shout") && {
+        // Fix only the bedtime draw. Character motion and all other rolls stay live.
+        "/src/engine/homeRoom/night.ts": `
+          import { bedtimeShout as draw } from "/src/engine/homeRoom/night.ts?homeBase";
+          export function bedtimeShout() {
+            window.bedtimeDraws = (window.bedtimeDraws ?? 0) + 1;
+            return draw(() => 0.1);
+          }`,
+      }),
       "/src/lib/backend/chatInventory.ts":
         "export const listSceneItems=async()=>[], putSceneItems=async()=>{};",
       "/src/features/life/lifeOracleOps.ts":

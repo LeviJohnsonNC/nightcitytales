@@ -44,7 +44,7 @@ export function sitTogether(
   from: Spot,
   friend: Spot | undefined,
   taken: readonly Spot[],
-  options: { seat?: Seating; favourite?: number; standOut: (p: Spot) => number },
+  options: { seat?: Seating; favourite?: number; standOut: (p: Spot, other: Spot) => number },
 ): Pair | undefined {
   const { seat, favourite, standOut } = options;
   const plan = planOf(home.plan);
@@ -91,7 +91,7 @@ export function sitTogether(
       from,
       at,
       taken,
-      (p) => standOut(p) + 10 * Math.abs(gap(p, at) - 1.25),
+      (p) => standOut(p, at) + 10 * Math.abs(gap(p, at) - 1.25),
     );
     if (!way || !other) continue;
     return {

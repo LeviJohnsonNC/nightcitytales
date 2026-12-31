@@ -10,7 +10,7 @@ import {
   type HomeRoom,
   type Spot,
 } from "@/engine/homeRoom";
-import type { HomeAction } from "@/features/life/homeAction";
+import type { HomeAction } from "../../homeActivity";
 import type { Friend } from "./guests";
 import { viewFrom } from "../view";
 
@@ -20,6 +20,7 @@ export type Conversation = {
   seq: number;
   people: readonly SceneGuest[];
   action?: HomeAction;
+  reply?: { key: string; line: string };
   watched: (seq: number) => void;
 };
 
