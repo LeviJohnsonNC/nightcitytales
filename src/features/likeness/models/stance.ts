@@ -48,6 +48,14 @@ export type Rest = {
 export const behindBack = (p: Bearing) =>
   p.presence !== "exec" && p.load === 0 && !p.coat && p.injury !== "arm";
 
+/** Only the player's Netrunner and the cast Netrunner. Visitors can
+ * borrow a Role's manner without carrying that Role's hardware. */
+export const phantomKeys = (p: Bearing) =>
+  p.role === "netrunner" &&
+  (p.presence === "personal" || p.presence === "netrunner") &&
+  p.injury !== "arm" &&
+  p.offset === undefined;
+
 /** Plant the boots once. Solve the height of each hip over its ankle
  * using the actual tilt and separation of the sockets. Leave flex in
  * the straighter knee and a little reach for the breath and springs. */
@@ -183,6 +191,12 @@ function inUniform(row: Row, p: Bearing, chest: Frame, breath: number, contact: 
       foldArms(row, chest, Math.max(0.021, depth - 0.1));
       break;
     case "netrunner":
+      if (phantomKeys(p)) {
+        // The deck and holster occupy the drawing side. Catch the
+        // opposite strap and let the right arm fall beside the belt.
+        left([-0.122, edge - 0.011, -0.067 + breath], [-0.36, -0.28, -1]);
+        break;
+      }
       left([-0.105, edge - 0.017, -0.175], [-0.74, -0.09, -1]);
       right([-0.032, edge + 0.047, -0.137], [0.68, 0.031, -1]);
       break;
@@ -235,6 +249,7 @@ export function fittedRest(
   row[AT.head] = rest.look + focus - yaw + 5 * lead + 2.3 * scan;
   row[AT.head + 1] =
     rest.nod + 1.16 * rise - 2.25 * lead + 5 * hurt + (mood === "loose" ? -1.3 : 0);
+  if (phantomKeys(p)) row[AT.head + 1]! -= 3.75;
   // In the editor the player turns the face to a known angle and can
   // extend hardware from either forearm. Take the weight on one leg
   // but keep a straight sight line and both hands outside the jacket.
@@ -256,7 +271,8 @@ export function fittedRest(
   row[AT.cuffs] = row[AT.cuffs + 1] = 0;
   if (inspect || p.injury === "arm") return;
 
-  if (!p.injury && (p.coat || load > 0) && (p.front !== undefined || id === "visitor")) {
+  const strapped = p.coat || load > 0 || (phantomKeys(p) && p.beltRig);
+  if (!p.injury && strapped && (p.front !== undefined || id === "visitor")) {
     inUniform(row, p, chest, 0.004 * rise, 1 - gesture);
     return;
   }
@@ -345,8 +361,13 @@ export function fittedRest(
   } else if (!kit && id === "tech") {
     // Tool pockets sit on the loose apron panel, forward of the belt.
     pocket(-1, 0.177, 0.177, 0.154, [-0.94, -0.9, -0.27]);
-  } else if (!kit && id === "netrunner") {
-    fastener(row, chest, "left", [-0.092, 0.157, -0.037 + rise * 0.004], [-0.67, -0.21, -1]);
+  } else if (!kit && id === "netrunner" && phantomKeys(p)) {
+    fastener(row, chest, "left", [-0.108, 0.149, -0.05 + rise * 0.004], [-0.45, -0.28, -1]);
+    row[AT.cuffs + 1] = 1 - gesture;
+  } else if (phantomKeys(p) && !p.beltRig) {
+    // Thumb at the near pocket. Leave the other hand free to turn
+    // palm up before the tapping hand leaves the belt.
+    pocket(1, 0.201, 0.06, 0.127, [0.44, -1, -0.19]);
   } else if (
     !kit &&
     (p.role === "netrunner" || (mood === "restless" && (p.role === "tech" || p.role === "medtech")))
