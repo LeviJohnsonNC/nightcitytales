@@ -1,3 +1,7 @@
+**Roster showcase · 2026-12-30 23:44 UTC** · Night City Tales in /workspace/nightcitytales on codex/roster-showcase from main b8fdbc1b. [PR #641](https://github.com/LeviJohnsonNC/nightcitytales/pull/641) includes implementation c6c333e6 in src/features/roster, src/routes/_authenticated/roster.tsx, src/assets/roster-city.webp, package.json/bun.lock, ROADMAP and e2e/roster.spec.ts. Selection changes the portrait, recap, location and play button. The original backdrop is bundled and missing portraits use Role art. Pushed through 29c1063f with [desktop](roster-showcase/desktop.png) and [phone](roster-showcase/phone.png) captures. No merge, deployment or hosted game writes.
+
+- c6c333e6 passed typecheck, build, touched code formatting, scoped lint (one existing Fast Refresh warning) and 28 tests. Production Chromium passed desktop and phone selection checks with intercepted saves. Local logs in /workspace/scratch. Check final CI on #641 and review /roster with real portraits on a signed-in phone before owner merge.
+
 **Net action migration applied · 2026-12-30 21:34 UTC** · production, from main `2c72e629` (#639). `20261231010000_net_action.sql` applied unchanged as `drizzle/migrations/0042_net_action.sql`; types regenerated. Live `save_net_action(jsonb)` matches the source (`57c8f7b7…`, 3,592 bytes): invoker, `search_path=public`, returns `bigint`, `authenticated` and platform-default `service_role` execute (`anon` and `PUBLIC` revoked; anonymous REST call 401). Campaign, vitals and event counts are unchanged (109 campaigns, 109 vitals, 4,259 events, 0 `net_action`, max seq 9,534). Deployed SQL is byte-identical. 24 focused tests in 3 files passed (`/tmp/net-action-tests.log`); preview `build OK` at 21:34 UTC. Not run: `supabase/replay/net-action.test.sql` on a disposable database, or a signed-in hosted live retrieval. `APPLIED.md` remains pending because it is edit-protected; this entry records deployment. Next: publish, then playtest a signed-in After Hours retrieval.
 
 **After Hours · 2026-12-30 21:16 UTC** · Night City Tales, `codex/netrun-live` from `953d9987` (stacked on #638). Owner scored [1.5](netrun.md) 10/10. [Persistent reader #639](https://github.com/LeviJohnsonNC/nightcitytales/pull/639) game revision `ec758f1b` pushed. Engine, Life, netrun, backend and SQL. Docs and regenerated types accompany this update. Typecheck, build, 55 focused tests, 18 trial browser cases and fresh PG17 replay passed. Chromium at 1280 and 390 with fixture and local PG bridge reproduced lost response, reload and deep exit. No signed-in or physical phone verification. Review [playtest](netrun.md#milestone-2--one-live-retrieval) and PR checks. Merge #638 first. Apply pending `20261231010000_net_action.sql` before publishing #639. No deployment.
@@ -112,13 +116,4 @@
 
 **The Standoff · 26 December 2026** · Merged as #580, #581 and #582: [everything but fighting](one-gm.md#before-the-first-blow). Not yet played by the owner. How a real model reads typed ideas is unchecked. Ask before a paid run.
 
-# Night City Broadcast · 27 December 2026 06:57 UTC
-
-- [Progress and next steps](night-city-broadcast/PROGRESS.md) · codex/night-city-broadcast from bfc761da. [PR #591](https://github.com/LeviJohnsonNC/nightcitytales/pull/591) · [Walkthrough, films and measurements](night-city-broadcast/REVIEW.md). All six milestones implemented. 36/36 Broadcast browser cases, 179 existing passes, one existing phone skip. Local fixtures only. Check both features together once one reaches main. Owner merges.
-
-# The home so far · 26 December 2026
-
-Merged through #579. [The room](home.md#in-the-game) #562, [moving](home.md#every-home-and-moving) #564, [city shops](home.md#furniture-from-the-city) #567, [Role pieces and trophies](home.md#what-nobody-can-buy) #572, [Humanity and preparations](home.md#reasons-to-go-home) #574, [pets](home.md#who-else-lives-there) #576 and [visitors](home.md#who-comes-over) #579.
-Keep the surprises in pets, visitors and trophies out of chat, PRs and docs. Break-ins wait for the owner’s word. Six keeper portraits were open at this checkpoint ([art](art-style.md)).
-
-[Earlier verification, combat art and equipment notes](https://github.com/LeviJohnsonNC/nightcitytales/blob/8a56cd227f647a1543fb3b1e3730794b1b359280/docs/AI_HANDOFF.md).
+[Earlier checkpoints and verification](https://github.com/LeviJohnsonNC/nightcitytales/blob/b8fdbc1b/docs/AI_HANDOFF.md#night-city-broadcast--27-december-2026).

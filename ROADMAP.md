@@ -216,8 +216,10 @@ phone and ask five new players what came back from creation, how their first
 action changed the scene and whether they can pass on work. Keep live writing
 review separate from the free browser fixtures.
 
-The signed-in roster shows the latest useful event and where each character will
-resume, sorted by play activity. Restart at opening choices archives the active
+The signed-in roster opens on the most recently played character. Choosing a
+portrait updates the scene, recent event, location and play button without
+starting a run. The menu beside that button opens the sheet, history and
+character actions. Restart at opening choices archives the active
 run, snapshots the saved character into a new adventure, and opens the four
 first-night choices directly. Past adventures keeps recent events from earlier
 runs visible on the roster.

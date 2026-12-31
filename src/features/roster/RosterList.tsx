@@ -29,7 +29,7 @@ import { AdventureHistory } from "./AdventureHistory";
 import { ROSTER_RECAP_EVENTS } from "./rosterActivity";
 import { draftStateFromCharacter } from "./characterState";
 import { startOrResumeAdventure } from "@/features/play/startAdventure";
-import { CharacterCard } from "./CharacterCard";
+import { RosterShowcase } from "./RosterShowcase";
 import { UnfinishedCharacters } from "./UnfinishedCharacters";
 
 /** Opens the creator on a draft made from an existing character. */
@@ -142,26 +142,21 @@ export function RosterList({ userId }: { userId: string }) {
       ) : null}
       {data?.length === 0 && <EmptyRoster />}
       {data && data.length > 0 && (
-        <div className="grid gap-2.5">
-          {data.map((entry) => (
-            <CharacterCard
-              key={entry.character_id}
-              entry={entry}
-              onStart={() => start.mutate(entry)}
-              busy={start.isPending || restart.isPending || remove.isPending}
-              starting={start.isPending && start.variables?.character_id === entry.character_id}
-              onRestart={() => {
-                restart.reset();
-                setPendingRestart(entry);
-              }}
-              onHistory={() => setHistory(entry)}
-              onDelete={() => {
-                remove.reset();
-                setPendingDelete(entry);
-              }}
-            />
-          ))}
-        </div>
+        <RosterShowcase
+          entries={data}
+          onStart={(entry) => start.mutate(entry)}
+          busy={start.isPending || restart.isPending || remove.isPending}
+          starting={start.isPending}
+          onRestart={(entry) => {
+            restart.reset();
+            setPendingRestart(entry);
+          }}
+          onHistory={setHistory}
+          onDelete={(entry) => {
+            remove.reset();
+            setPendingDelete(entry);
+          }}
+        />
       )}
       <UnfinishedCharacters />
 

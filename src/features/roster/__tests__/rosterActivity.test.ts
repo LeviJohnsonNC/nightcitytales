@@ -63,7 +63,7 @@ describe("roster recent activity", () => {
       status: "Opening choice pending",
     });
     expect(rosterActivity({ ...active, in_combat: true, wound_state: "serious" })).toMatchObject({
-      action: "Continue",
+      action: "Continue adventure",
       status: "Fight in progress",
       wound: "Seriously wounded",
     });
