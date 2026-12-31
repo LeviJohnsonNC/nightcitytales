@@ -192,6 +192,36 @@
   background: #111216;
   color: white;
 }
+/* After a roll, keep the offer, its two disclosures and the reply within
+   reach. The buttons wrap as a group when the column or text size changes. */
+@media (min-width: 64rem) {
+  /* A room already shows the district and clock on the left. A
+     portrait can take their place, so keep the heading in that case. */
+  .on-job:has(.job-result ~ .work-offer)
+    > .life-hero[data-room="true"][data-portrait="false"][data-item="false"]
+    + .life-main
+    .life-scene-heading {
+    display: none;
+  }
+  .on-job:has(.job-result ~ .work-offer) .life-passage {
+    padding-block: 0.25rem;
+  }
+  .on-job:has(.job-result ~ .work-offer) .life-prose {
+    gap: 0.55rem;
+  }
+  .job-result ~ .work-offer .offer-actions:has(.lucy-decisions) {
+    align-items: center;
+    margin-top: 0.4rem;
+    border-top: 1px solid #3c3f49;
+    padding-top: 0.4rem;
+  }
+  .job-result ~ .work-offer .offer-actions > .lucy-decisions {
+    flex: 1 1 max-content;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+}
 @media (max-width: 600px) {
   /* Anchor the CRT at the right edge. Its top bezel and Lucy's eyes stay in frame. */
   .lucy-photo img {

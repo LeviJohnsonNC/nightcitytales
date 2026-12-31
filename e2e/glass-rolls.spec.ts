@@ -115,9 +115,11 @@ test("the bonus die follows the primary, Luck locks and the second face opens it
     (window as unknown as { starts: number[] }).starts.sort((a, b) => a - b),
   );
   expect(second! - first!).toBeCloseTo(0.7, 3);
-  await card.getByRole("button", { name: "Inspect second die showing 6" }).click();
+  const bonus = card.getByRole("button", { name: "Inspect second die showing 6" });
+  await bonus.click();
   await expect(page.getByRole("dialog")).toContainText("Face 6");
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(bonus).toBeFocused();
   await card.locator("select").selectOption("1,1");
   await card.locator(".gc-roll").click();
   await expect(card.locator(".gc-stamp")).toHaveText("Failed · Matched DV");

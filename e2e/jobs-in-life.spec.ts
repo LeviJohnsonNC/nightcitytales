@@ -456,6 +456,17 @@ test("Opera names the client, lets me withdraw a question and keeps the quote", 
   await capture(page, "opera-quote");
   await fits(page, ".life-act");
   await fits(page, ".lucy-decisions button:first-child");
+  const screen = page.viewportSize();
+  if (screen && screen.width >= 1024) {
+    // A landed roll and both disclosures still leave room for a reply.
+    // The room carries the clock when the duplicate heading folds away.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(page.locator(".life-hero .life-location p:last-child")).toContainText("6:45 PM");
+    await expect(page.locator(".life-hero .life-location p:last-child")).toBeVisible();
+    await fits(page, ".life-act");
+    await fits(page, ".lucy-decisions button:first-child");
+    await page.setViewportSize(screen);
+  }
   await page.getByText("Questions", { exact: true }).click();
   await page.getByRole("button", { name: /Ask for a higher fee/ }).click();
   await expect(cancel).toBeVisible();
