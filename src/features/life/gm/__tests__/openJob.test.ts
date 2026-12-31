@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALARM,
   DEFAULT_START,
+  pickupFight,
   generateJob,
   isOpenJob,
   missionFitsTier,
@@ -31,7 +32,7 @@ import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
 import { NEXT_JOB_SEED_FLAG, offerThrough } from "../../hookOffer";
 import { sceneBeforeTrip } from "../../lifeArrival";
-import { isOpenRun, jobCard, jobInWords } from "../../lifeJob";
+import { isOpenRun, jobCard, jobInWords, onTheJob } from "../../lifeJob";
 import type { GmAsk, GmTurn } from "../schema";
 
 let db: Db = freshDb();
@@ -678,6 +679,10 @@ describe("the people keeping it", () => {
       stage: "start",
       fight: { against: file.guards.map(({ id, kind }) => ({ id, kind })) },
     });
+    const { now } = onTheJob(await loadLife(CAMPAIGN_ID))!;
+    const objective = pickupFight(file, now, file.placeKey, file.guards);
+    expect(objective.stakes).toContain("still need to pick up");
+    expect(objective.atRisk).toBe(false);
     await startLifeFight(CAMPAIGN_ID);
     await end("friendlies_won", "them");
     expect(packets.at(-1)!["happened"]).toContain("is still where it was");
@@ -757,6 +762,10 @@ describe("the people keeping it", () => {
     }
     expect((await card())!.goal).toContain("You have");
     await say("I hit her", said({ fight: swing(guard!.id) }));
+    const { now } = onTheJob(await loadLife(CAMPAIGN_ID))!;
+    const objective = pickupFight(file, now, file.placeKey, file.guards);
+    expect(objective.stakes).toContain("they take it back");
+    expect(objective.atRisk).toBe(true);
     await startLifeFight(CAMPAIGN_ID);
     await end("friendlies_lost", "player");
     expect(packets.at(-1)!["happened"]).toContain(`They took ${file.the} back`);

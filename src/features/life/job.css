@@ -422,3 +422,30 @@ body:has(.job-file[open]) {
     margin-top: 0;
   }
 }
+
+.on-job .life-check-heading .job-fight-place {
+  font-size: 0.87rem;
+  color: #a2e2df;
+  overflow-wrap: anywhere;
+}
+
+.on-job .life-standoff-foot {
+  margin-top: 0.35rem;
+  border-top: 0;
+  padding-top: 0;
+  gap: 0.35rem 1rem;
+}
+.on-job .life-standoff-foot .life-check-button {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  background-color: #381629;
+  border: 1px solid #ff619a;
+  color: #ff9cbe;
+}
+.on-job .life-standoff-foot button {
+  min-height: 44px;
+}
+.on-job .life-standoff-patience {
+  margin-block: 0.35rem;
+}

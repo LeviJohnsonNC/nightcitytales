@@ -11,7 +11,7 @@ const fight: LifeFight = {
   wants: "beat",
 };
 const nothing = () => {};
-const shown = (said?: string) =>
+const shown = (said?: string, about?: string) =>
   renderToStaticMarkup(
     <StandoffCard
       facing={{
@@ -23,6 +23,8 @@ const shown = (said?: string) =>
         room: null,
         standoff: standoffAfter(fight, []),
       }}
+      job={!!about}
+      about={about}
       beside={[]}
       own={[]}
       cash={100}
@@ -46,4 +48,11 @@ const shown = (said?: string) =>
 it("still has what they were in the middle of saying, for them to try", () => {
   expect(shown("Tell them I'm the plumber")).toContain('value="Tell them I&#x27;m the plumber"');
   expect(shown()).toContain('value=""');
+});
+
+it("keeps the actual place and objective ahead of the first move", () => {
+  const html = shown(undefined, "Keep the exit clear.");
+  expect(html).toContain("at the bar");
+  expect(html).toContain("Keep the exit clear.</strong>");
+  expect(html.indexOf("Keep the exit clear")).toBeLessThan(html.indexOf("life-standoff-moves"));
 });

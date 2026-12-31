@@ -62,6 +62,7 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
   const campus = story?.rolls.find((s) => s.id === "campus.ask");
   const ask = campus && !rolled && /students/.test(player);
   const way = campus?.ways?.find((w) => w.words === player);
+  const fight = /stand up to/i.test(player) && job?.here && job.guards?.length && !rolled;
   const trying = /duck past/i.test(player) && job?.here && !rolled;
   const reach = job?.here && /pick up/i.test(player);
   const deliver = job?.inHand && /hand (it|the)/i.test(player);
@@ -148,7 +149,17 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
         ? { did: ["harrow.meet"], met: ["harrow"], quits: false, costs: 0 }
         : null,
     unsaid: false,
-    notes: { where: data.place.name },
+    notes: fight
+      ? {
+          where: "By the front desk",
+          fight: {
+            against: job!.guards!.map(({ id, name, kind, look }) => ({ id, name, kind, look })),
+            others: [],
+            crowd: "empty",
+            wants: "beat",
+          },
+        }
+      : { where: data.place.name },
     met: [],
     noticed: [],
     people: { remember: [], warmer: [], settled: [], numbers: [] },

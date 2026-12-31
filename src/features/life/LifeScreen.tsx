@@ -104,6 +104,8 @@ import { SheetDrawer } from "@/features/play/SheetDrawer";
 import { CharacterCard } from "./hud/CharacterCard";
 import { faceOnFile, PeopleStrip } from "./hud/PeopleStrip";
 import { planFor } from "./lifeStoryOps";
+import { onTheJob } from "./lifeJob";
+import { pickupFight } from "@/engine/openJob";
 import { feudPlanFor } from "./gm/feudTurn";
 import { ResourceStrip } from "./hud/ResourceStrip";
 import {
@@ -658,6 +660,12 @@ function LifeRail({
   );
 }
 
+function pickupStakes(bundle: Parameters<typeof onTheJob>[0], facing: Facing) {
+  const on = onTheJob(bundle);
+  if (!on || !bundle.job) return null;
+  return pickupFight(bundle.job.file, on.now, facing.at, facing.fight.against).stakes;
+}
+
 export function LifeScreen(props: { campaignId: string }) {
   return <CampaignLife key={props.campaignId} {...props} />;
 }
@@ -1143,11 +1151,14 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     <StandoffCard
       key={facing.id}
       facing={facing}
+      job={!!(bundle.story || bundle.job)}
       beside={life.beside.map((p) => p.name)}
       about={
         facing.fight.story
           ? planFor(bundle.story, facing.fight.story, bundle.clock.day)?.goal?.says
-          : feudPlanFor(bundle, facing.fight)?.goal?.says
+          : (feudPlanFor(bundle, facing.fight)?.goal?.says ??
+            pickupStakes(bundle, facing) ??
+            undefined)
       }
       theirs={
         facing.fight.feud ? life.beside.find((p) => p.id === facing.fight.mate)?.name : undefined

@@ -8,7 +8,48 @@ import {
   type StandoffChoice,
   type StandoffMove,
   type StandoffRoll,
+  type StandoffIdea,
 } from "@/engine";
+
+/** What each roll is for, as the player reads it and as the ledger keeps it. */
+export function stakesOf(
+  move: StandoffRoll,
+  lead: string,
+  idea?: Pick<StandoffIdea, "said" | "win" | "lose">,
+) {
+  if (idea)
+    return {
+      intent: `${idea.said.charAt(0).toUpperCase()}${idea.said.slice(1)}${/[.!?…”"]$/.test(idea.said) ? "" : "."}`,
+      win: idea.win,
+      lose: idea.lose,
+    };
+  switch (move) {
+    case "stare":
+      return {
+        intent: `Make ${lead} be the one who looks away.`,
+        win: "they back off",
+        lose: "they do not blink, and there is less patience left",
+      };
+    case "talk":
+      return {
+        intent: `Talk ${lead} out of it.`,
+        win: "they let it go",
+        lose: "they are not having it, and there is less patience left",
+      };
+    case "run":
+      return {
+        intent: "Be out of there before anybody gets a hand on you.",
+        win: "the player gets away",
+        lose: "they are caught up with on the way out, and it is a fight",
+      };
+    default:
+      return {
+        intent: `Move before ${lead} knows it has started.`,
+        win: "the player gets a move in before anybody else does",
+        lose: "they saw it coming, and go first",
+      };
+  }
+}
 
 type Facing = { fight: LifeFight; standoff: Standoff; job?: unknown };
 

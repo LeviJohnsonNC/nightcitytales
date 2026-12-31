@@ -6,6 +6,7 @@
  * it goes through the one settlement every job has. No React in here. */
 import {
   ALARM,
+  pickupFight,
   finishOpenJob,
   isTheThing,
   jobClosing,
@@ -221,10 +222,9 @@ export async function fightOnJob(
   if (!job || !on) return null;
   const heard = noise ?? ALARM.fought;
   const { now } = on;
-  const theirs = against.filter((a) => job.file.guards.some((g) => g.id === a.id));
-  const chased = now.wrinkle?.id === "tag";
-  const lost = result.ending === "lost" && now.inHand && (theirs.length > 0 || chased);
-  if (!lost && !(theirs.length && at === job.file.placeKey)) return null;
+  const { guards: theirs, onSite, atRisk } = pickupFight(job.file, now, at, against);
+  const lost = result.ending === "lost" && atRisk;
+  if (!onSite && !lost) return atRisk ? `The player got away with ${job.file.the}.` : null;
   const gone = [...result.dead, ...result.down, ...result.ran].map((p) => p.id);
   const out = theirs.map((g) => g.id).filter((id) => result.ending === "won" || gone.includes(id));
   const after = await step(bundle, job, {

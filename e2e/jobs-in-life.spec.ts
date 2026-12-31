@@ -411,3 +411,38 @@ for (const pilot of ["personal", "tale"] as const) {
     },
   );
 }
+
+test("a job standoff names the stakes before a move and saves a throw once", async ({ page }) => {
+  const clean = await open(page, "quick");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  await type(page, "I stand up to the guard by the desk.");
+  await expect(page.locator("#life-standoff")).toBeVisible();
+  const card = page.locator(".life-standoff");
+  await expect(card).toContainText("still need to pick up");
+  await expect(card).toContainText("By the front desk");
+  await clean();
+  await capture(page, "quick-standoff");
+  await fits(page, ".life-standoff-foot .life-check-button");
+  await page.getByRole("button", { name: "My own idea" }).click();
+  await expect(page.locator("#life-standoff-words")).toBeFocused();
+  await fits(page, ".life-standoff-moves li:first-child button");
+  const talk = page.getByRole("button", { name: /Talk them down/ });
+  if (!(await talk.count())) await page.locator(".life-standoff-more").click();
+  await talk.click({ timeout: 7000 });
+  await expect(page.locator(".job-stakes")).toContainText("Success");
+  await capture(page, "quick-standoff-check");
+  await page.getByRole("button", { name: "Not what I meant" }).click();
+  expect((await ledger(page)).checks).toBe(0);
+  await talk.click({ timeout: 7000 });
+  await page.getByRole("button", { name: "Dedicate one more Luck Point" }).click();
+  await page.getByRole("button", { name: "Roll d10" }).click();
+  await expect.poll(async () => (await ledger(page)).checks).toBe(1);
+  const luck = (await ledger(page)).luck;
+  expect(luck).toBe(4);
+  await page.reload();
+  await expect(page.locator("#life-job")).toBeVisible({ timeout: 60000 });
+  expect(await ledger(page)).toMatchObject({ checks: 1, luck: 4 });
+  await clean();
+});

@@ -299,3 +299,23 @@ export function jobClosing(file: JobFile, over: JobEnding | "late", broker: stri
 
 /** Where a job is, in words a person would use. */
 export const jobPlace = (file: JobFile): string => getPlace(file.placeKey)?.name ?? file.placeKey;
+
+/** One account of who can reclaim the goods, shared by the warning,
+ * the return to the scene, and the actual outcome. A stranger across
+ * town cannot move a package still at the site. */
+export function pickupFight(
+  file: JobFile,
+  now: JobNow,
+  at: string,
+  against: readonly { id: string }[],
+) {
+  const guards = against.filter((a) => file.guards.some((g) => g.id === a.id));
+  const onSite = guards.length > 0 && at === file.placeKey;
+  const atRisk = now.inHand && (!!guards.length || now.wrinkle?.id === "tag");
+  const stakes = atRisk
+    ? `Get out with ${file.the}. Go down and they take it back.`
+    : onSite && !now.inHand
+      ? `Even if you win, you’ll still need to pick up ${file.the}.`
+      : null;
+  return { guards, onSite, atRisk, stakes };
+}
