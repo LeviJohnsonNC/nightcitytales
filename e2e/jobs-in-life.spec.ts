@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { lifeMethods } from "./fixtures/lifeBackend";
 import type { Db } from "../src/features/life/__tests__/lifeTurnHarness";
@@ -562,5 +563,127 @@ test("the Jobs map offers the same earned stop and travel quote as the file", as
   await expect.poll(async () => (await ledger(page)).travel).toBe(1);
   await expect(page.locator("#life-intent")).toBeEditable();
   expect(await ledger(page)).toMatchObject({ phase: "job", place: "f4", started: 1, travel: 1 });
+  await clean();
+});
+
+test("an interrupted reply can be heard after reload without paying or rolling twice", async ({
+  page,
+}) => {
+  const clean = await open(page, "quick");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await type(page, "I duck past the guard when she looks down.");
+  await page.getByRole("button", { name: "Dedicate one more Luck Point" }).click();
+  await page.evaluate(() => sessionStorage.setItem("drop-next-reply", "1"));
+  await page.getByRole("button", { name: "Roll d10" }).click();
+  const hear = page.getByRole("button", { name: "Hear what happened" });
+  await expect(hear).toBeEnabled({ timeout: 15000 });
+  const recorded = await ledger(page);
+  expect(recorded).toMatchObject({ checks: 1, luck: 4, travel: 1, started: 1 });
+  await clean();
+  await capture(page, "quick-interrupted");
+  await page.reload();
+  await expect(hear).toBeEnabled({ timeout: 65000 });
+  await expect(page.getByRole("button", { name: "Roll d10" })).toHaveCount(0);
+  await hear.click();
+  await expect(page.getByText(/The door clicks shut/).first()).toBeVisible();
+  await expect(hear).toHaveCount(0);
+  await expect(page.locator("#life-intent")).toBeEditable();
+  expect(await ledger(page)).toEqual(recorded);
+  await page.reload();
+  await expect(page.locator("#life-intent")).toBeEditable({ timeout: 65000 });
+  await expect(hear).toHaveCount(0);
+  expect(await ledger(page)).toEqual(recorded);
+  await clean();
+});
+
+test("the offer, file, composer and check have accessible controls", async ({ page }) => {
+  const clean = await open(page, "quick");
+  async function scan(scope: string) {
+    const { violations } = await new AxeBuilder({ page })
+      .include(scope)
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect
+      .soft(
+        violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])]),
+        scope,
+      )
+      .toEqual([]);
+  }
+  await scan(".work-offer");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  await scan(".job-strip, .life-entry");
+  await page.getByRole("button", { name: "Job file" }).click();
+  await scan(".job-file");
+  await page.keyboard.press("Escape");
+  await page.locator(".job-strip > .job-go").click();
+  await type(page, "I duck past the guard when she looks down.");
+  await page.getByRole("button", { name: "Roll d10" }).waitFor();
+  await scan(".life-check");
+  await clean();
+});
+
+test("large type reflows the job file, long replies, draft and dice", async ({ page }) => {
+  const clean = await open(page, "quick");
+  await page.addStyleTag({ content: "html {font-size:200% !important}" });
+  const reflows = async (selector: string) => {
+    await clean();
+    const clipped = await page.locator(selector).evaluateAll((nodes) =>
+      nodes
+        .flatMap((n) => [n, ...n.querySelectorAll("button,summary,p,h1,h2,h3,span,textarea")])
+        .filter(
+          (n) =>
+            n.clientWidth > 0 &&
+            n.scrollWidth > n.clientWidth + 2 &&
+            !n.classList.contains("sr-only"),
+        )
+        .map((n) => [n.nodeName, n.className, n.clientWidth, n.scrollWidth])
+        .slice(0, 6),
+    );
+    expect.soft(clipped, selector).toEqual([]);
+  };
+  await reflows(".work-offer");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  await reflows(".job-strip, .life-entry, .life-mast");
+  const overlaps = await page.locator(".life-mast").evaluate((mast) => {
+    const brand = mast.querySelector(".life-brand")!.getBoundingClientRect();
+    return brand.right > mast.querySelector(".life-utilities")!.getBoundingClientRect().left;
+  });
+  expect.soft(overlaps).toBe(false);
+  const dest = page.locator(".job-strip > .job-go > span").first();
+  expect
+    .soft(await dest.evaluate((n) => n.clientWidth || n.getBoundingClientRect().width))
+    .toBeGreaterThan(105);
+  await capture(page, "large-accepted");
+  const file = page.getByRole("button", { name: "Job file" });
+  await file.focus();
+  await file.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await reflows(".job-file,.job-pages");
+  await capture(page, "large-file");
+  await page.getByRole("button", { name: "Close file" }).click();
+  await expect(file).toBeFocused();
+  await page.locator(".job-strip > .job-go").click();
+  await type(page, "I want the full account.");
+  await expect(page.locator(".life-passage")).toContainText("One last name", { timeout: 10000 });
+  await expect(page.locator(".life-passage")).toContainText("A hundred voices");
+  await reflows(".job-strip, .life-passage, .life-entry");
+  await capture(page, "large-reply");
+  await page.locator("#life-intent").focus();
+  await expect(page.locator("#life-intent")).toBeInViewport();
+  await type(
+    page,
+    "I duck past the guard when she looks down and head towards the other end of the room.",
+  );
+  const roll = page.getByRole("button", { name: "Roll d10" });
+  await roll.waitFor();
+  await reflows(".life-check, .job-stakes");
+  await capture(page, "large-check");
+  await roll.click();
+  await expect(page.locator("#life-intent")).toBeEditable();
+  expect(await ledger(page)).toMatchObject({ checks: 1 });
   await clean();
 });
