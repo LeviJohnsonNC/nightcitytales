@@ -478,6 +478,9 @@ export class Person {
       // the usual exit here would snap the person all the way onto the seat.
       busy.phase = "back";
     } else if (busy.phase === "do") {
+      // A sleep symbol belongs to the sleeper. Don't leave one hovering
+      // over an empty bed or carry it into the next action.
+      if (busy.doing.use === "sleep") this.bits = this.bits.filter((b) => b.what !== "zed");
       if (this.body?.as) busy.fromPose = this.body.as;
       busy.release = busy.t;
       busy.phase = "out";

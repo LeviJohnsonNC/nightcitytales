@@ -130,6 +130,7 @@ it.each(["mattress", "cot", "futon", "bed", "canopy", "pod"])(
     const { live, mesh } = stage();
     draw.mockClear();
     person.draw(live, home, 0);
+    expect(mesh).toHaveBeenCalled();
     expect(mesh.mock.calls.every(([key]) => key === "prop/zed")).toBe(true);
     const { only } = draw.mock.calls[0]![0];
     if (good === "pod") expect(only).toBeUndefined();
@@ -139,6 +140,10 @@ it.each(["mattress", "cot", "futon", "bed", "canopy", "pod"])(
     }
     expect(person.tall.reclining).toBe(true);
     expect(person.tall.feet).toBe(action.at.z);
+    person.stop();
+    mesh.mockClear();
+    person.draw(live, home, 0);
+    expect(mesh).not.toHaveBeenCalled();
   },
 );
 
