@@ -46,6 +46,9 @@
   text-wrap: pretty;
   outline: none;
 }
+.after-costs:empty {
+  display: none;
+}
 .after-costs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

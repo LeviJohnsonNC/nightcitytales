@@ -37,6 +37,7 @@ export const IRON: Plot = {
       main: ["end", "end.back"],
       left: `They came for ${it} with a crane. It took all morning, and by the end of it there was no market either.`,
       gift: {
+        asks: "That old walker in the market. You got a minute before you go near it?",
         says: on({
           orders: `Their mother told them about the evacuation. One machine stayed behind to hold the crossing until the last bus came. Nobody ever told it that there was no last bus.`,
           strings: `They saw somebody on a roof over the market, with a pair of goggles and two little sticks, waving their hands about. And down below ${it} waved too.`,

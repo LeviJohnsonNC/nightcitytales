@@ -17,6 +17,14 @@ import type { GmAnswer, GmAsk, GmTurn } from "./schema";
 type InStory = NonNullable<GmAsk["story"]>;
 type Fight = InStory["fights"][number];
 
+/** An available contact is not permission to return a call. A mistaken
+ * suggestion cannot turn an ignored message into help or a confrontation. */
+function defersPhone(player: string) {
+  return /\b(?:(?:ignore|dismiss|mute|reject|decline|silence|delete|screen|skip)(?: the| this| that| my)? (?:incoming |voice )?(?:call|message|voicemail|agent|phone|ringing|it)|hang up|let (?:it|the phone|my agent) ring|go to (?:voice ?mail|messages)|(?:do not|don['’]?t|won['’]?t|without) (?:(?:answer|reply|respond|return|call)(?:ing)?|pick(?:ing)? up)|(?:call|ring|answer|reply).{0,24}\b(?:later|tomorrow))\b/i.test(
+    player,
+  );
+}
+
 /** Whoever it has here, among everybody else who is. */
 export const storyPeople = (story: InStory) =>
   story.people
@@ -187,6 +195,7 @@ export function storyStakes(
     const who = story.people.find((p) => p.id === (step.who ?? step.against));
     // A person isn't a shortcut to a particular request. A named target
     // that disagrees with the proposed step is an ordinary interaction.
+    if (who?.where === "phone" && defersPhone(player)) return null;
     if (roll.against.trim() && against !== (step.against ?? step.who)) return null;
     if (
       who &&
@@ -300,7 +309,9 @@ export function storyDone(
         // must be on this scene's list and explicitly selected as completed.
         if (!said.includes(s.id)) return false;
         if ((s.costs || s.final) && (ask.rolled || rolling)) return false;
-        const who = story.people.find((p) => p.id === s.who)?.name;
+        const person = story.people.find((p) => p.id === s.who);
+        if (person?.where === "phone" && defersPhone(ask.player)) return false;
+        const who = person?.name;
         if (
           s.costs &&
           !pays(

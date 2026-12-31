@@ -26,7 +26,7 @@ import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
 import { postHookOffer } from "../../postHookOffer";
 import { NEXT_JOB_SEED_FLAG } from "../../hookOffer";
-import { storyCard } from "../../lifeStory";
+import { firstCall, storyCard, storyForGm, storyInWords } from "../../lifeStory";
 import type { GmAsk, GmTurn } from "../schema";
 
 let db: Db = freshDb();
@@ -171,7 +171,7 @@ const flag = (name: string, value: unknown) =>
 
 vi.setConfig({ testTimeout: 30_000 });
 /** An evening with one of them already on the wire, and somebody they know in it. */
-async function onTheWire(plot: string, n: number, quoted: boolean) {
+async function onTheWire(plot: string, n: number, quoted: boolean, feels?: "warm" | "sour") {
   vi.spyOn(Math, "random").mockImplementation(seededRng(700 + n));
   db = freshDb({ location: "e3", day: 5 });
   turns = [];
@@ -190,7 +190,7 @@ async function onTheWire(plot: string, n: number, quoted: boolean) {
     data: { missionId: quick.id },
   });
   const { work } = await loadLife(CAMPAIGN_ID);
-  const tie = work.ties[n % work.ties.length]!;
+  const tie = feels ? work.ties.find((t) => t.feels === feels)! : work.ties[n % work.ties.length]!;
   const id = taleId({
     plot,
     seed: 5000 + n * 77,
@@ -204,6 +204,20 @@ async function onTheWire(plot: string, n: number, quoted: boolean) {
   return { id, tie };
 }
 
+it("lets the player leave a message unanswered without cashing in the connection", async () => {
+  const { tie } = await onTheWire("nights", 1, true, "warm");
+  await takeTheJob(await loadLife(CAMPAIGN_ID));
+  await say("I ignore the call and wash my hands.", doing("friend.tells"));
+  const after = await loadLife(CAMPAIGN_ID);
+  const known = (run: typeof after.story) =>
+    run!.moves.filter((m) => m.did?.includes("friend.tells")).length;
+  expect(known(after.story)).toBe(0);
+  await say(`I call ${tie.name} back. I’m alone. What do you know?`, doing("friend.tells"));
+  const next = await loadLife(CAMPAIGN_ID);
+  expect(known(next.story)).toBe(1);
+  expect(storyCard(next)!.knows.length).toBeGreaterThan(storyCard(after)!.knows.length);
+});
+
 describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (n, plot) => {
   it.each([false, true])(
     "is offered, taken, played to an end and settled (already quoted %s)",
@@ -213,8 +227,30 @@ describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (
       const offered = await loadLife(CAMPAIGN_ID);
       expect(offered.hook!.missionId).toBe(id);
       if (quoted) expect(offered.hook!.offer.pitch).toContain("“Glass”");
-      turns = [said()];
+      const before = packets.length;
       await takeTheJob(offered);
+      expect(packets.length).toBe(before);
+      const accepted = await loadLife(CAMPAIGN_ID);
+      const opening = firstCall(accepted.story)!;
+      expect(opening.id).toBe(tie.key);
+      const { moves, story } = accepted.story!;
+      expect(moves[0]?.seen).toEqual([opening.event]);
+      expect(moves[0]?.did).toBeUndefined();
+      const card = storyCard(accepted)!;
+      expect(card.knows[0]).toContain(opening.asks);
+      expect(storyInWords(accepted).slice(0, 6).join(" ")).toContain(opening.asks);
+      const call = storyForGm({ ...accepted, cash: 0, quiet: false, warned: [] })!.told;
+      expect(call.people.find((p) => p.id === tie.key)?.where).toBe("phone");
+      expect(call.knows.join(" ")).toContain(opening.asks);
+      const option = story.steps.find((s) => s.with === tie.key)!;
+      expect(card.knows.join(" ")).not.toContain(option.says);
+      expect(call.happens?.id).not.toBe(opening.event);
+      // Existing work in progress cannot acquire an earlier invitation on reload.
+      const legacy = { ...accepted.story!, moves: [{ missionId: story.id, day: moves[0]!.day }] };
+      expect(firstCall(legacy)).toBeNull();
+      expect(storyCard({ ...accepted, story: legacy })!.knows.join(" ")).not.toContain(
+        opening.asks,
+      );
       const rng = seededRng(n);
       const pick = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!;
       let turnsTaken = 0;
@@ -261,6 +297,11 @@ describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (
       const { over, title, pays } = storyCard(await loadLife(CAMPAIGN_ID))!;
       expect(over, `${turnsTaken} turns`).toBeTruthy();
       expect(turnsTaken).toBeGreaterThan(5);
+      expect(
+        (await loadLife(CAMPAIGN_ID))
+          .story!.moves.flatMap((m) => m.seen ?? [])
+          .filter((id) => id === opening.event),
+      ).toHaveLength(1);
 
       db.vitals.eurobucks = 0;
       await settleOpenJob(CAMPAIGN_ID);

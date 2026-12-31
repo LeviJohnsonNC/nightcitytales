@@ -123,6 +123,9 @@ export type StoryEvent = {
   when?: When;
   /** Where it finds them. Left out, anywhere at all. */
   at?: string;
+  /** On new work this can arrive with the first move. Older jobs still
+   * receive this event when its original condition is met. */
+  call?: { who: string; asks: string };
   /** What walks in, for the Game Master to play. */
   is: string;
   note?: string;

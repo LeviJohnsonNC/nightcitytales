@@ -80,7 +80,7 @@ import { applyResponse, dayBegan } from "./lifeApplyOps";
 import { takeLocalTurn, saveIncomeRoll } from "./lifeIncomeOps";
 import { simpleAgreement } from "./jobIntent";
 import { jobCard } from "./lifeJob";
-import { storyCard } from "./lifeStory";
+import { storyCard, firstCall } from "./lifeStory";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import { jobIncomeLimit, noPay, shiftCommand, workHere } from "./localWork";
 import { consultOracles } from "./lifeOracleOps";
@@ -461,6 +461,9 @@ export async function takeTheJob(bundle: LifeBundle, depart = false): Promise<vo
         true,
       );
   }
+  // A call already saved at acceptance is the opening scene. Give the
+  // player the line directly, even offline, without answering it for them.
+  if (firstCall(accepted.story)) return;
   try {
     await liveTurn({ ...accepted, inScene: true }, "", {
       minutes: 0,

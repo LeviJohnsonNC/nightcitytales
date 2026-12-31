@@ -111,23 +111,31 @@ async function step(bundle: LifeBundle, on: LifeStory, what: Step) {
 /** The first row there is: the day it was taken, which its last day is counted from. */
 export function storyOpening(
   campaignId: string,
-  { id, days, brings, people, spots, offer }: Story,
+  { id, days, brings, people, spots, offer, events }: Story,
   day: number,
   /** Where they already know to look. */
   hinted: string[],
   here: string | null,
 ): CampaignEventInsert {
+  // One invitation, no answer assumed. The same event cannot fire again
+  // when the story reaches its original mid-job trigger.
+  const contact = events.find((e) => e.call);
+  const caller = contact?.call && people.find((p) => p.id === contact.call!.who);
   const crew = people.find((p) => p.id === brings);
   const first = crew && spots.find((s) => s.id === offer.spot);
   const meeting = first && first.placeKey !== here ? first.placeKey : null;
   return {
     campaign_id: campaignId,
     type: LEDGER_EVENTS.storyMoved,
-    summary: `It has to be settled by the end of day ${day + days.most}.`,
+    summary:
+      contact?.call && caller
+        ? `${caller.name} called. “${contact.call.asks}”`
+        : `It has to be settled by the end of day ${day + days.most}.`,
     data: storyMovedEventData({
       missionId: id,
       day,
       ...(hinted.length && { hinted }),
+      ...(contact && { seen: [contact.id] }),
       ...(meeting ? { meetAt: meeting } : crew && { crew: { id: crew.id, name: crew.name } }),
     }) as unknown as Json,
   };

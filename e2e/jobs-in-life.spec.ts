@@ -7,7 +7,7 @@ test.use({
   contextOptions: { reducedMotion: "reduce" },
 });
 
-async function open(page: Page, pilot: "opera" | "quick", media = false) {
+async function open(page: Page, pilot: "opera" | "quick" | "tale" | "personal", media = false) {
   const width =
     Number(process.env["JOBS_WIDTH"]) || (test.info().project.name === "phone" ? 390 : 1366);
   await page.setViewportSize({ width, height: width === 390 ? 844 : width <= 375 ? 700 : 768 });
@@ -71,7 +71,9 @@ async function open(page: Page, pilot: "opera" | "quick", media = false) {
     await capture(page, "opera-first");
     await review.click();
   }
-  await expect(page.getByRole("button", { name: "Take the job" }))
+  await expect(
+    page.getByRole("button", { name: pilot === "personal" ? "I’ll be there" : "Take the job" }),
+  )
     .toBeVisible({ timeout: 90000 })
     .catch((e) => {
       throw failures.length ? new Error(failures.join(" / ")) : e;
@@ -343,3 +345,69 @@ test("a Media can review a different approach after a miss and a reload", async 
   expect(await ledger(page)).toMatchObject({ checks: 2, travel: 1, started: 1, phase: "job" });
   await clean();
 });
+
+for (const pilot of ["personal", "tale"] as const) {
+  test(
+    pilot + " survives reload, respects company and closes a withdrawal once",
+    async ({ page }) => {
+      const clean = await open(page, pilot);
+      const personal = pilot === "personal";
+      const file = page.getByRole("button", {
+        name: personal ? "Promise" : "Job file",
+        exact: true,
+      });
+      await capture(page, pilot + "-offer");
+      await page.getByRole("button", { name: personal ? "I’ll be there" : "Take the job" }).click();
+      await expect(file).toBeVisible();
+      await expect(page.locator("#life-intent")).toBeEditable();
+      await page.reload();
+      await expect(file).toBeVisible({ timeout: 60000 });
+      await clean();
+      await fits(page, ".life-act");
+      await capture(page, pilot + "-agreed");
+      const panel = page.getByRole("dialog");
+      if (personal) {
+        await expect(page.locator("#life-job")).toHaveText(/^Meet /);
+        await file.click();
+        await expect(panel).not.toContainText("With you");
+        await page.keyboard.press("Escape");
+        await page.locator(".job-strip > .job-go").click();
+        await expect.poll(async () => (await ledger(page)).travel).toBe(1);
+        await expect(page.locator("#life-job")).not.toHaveText(/^Meet /);
+        await file.click();
+        await expect(panel).toContainText("With you");
+      } else {
+        await expect(page.locator(".job-speaker")).toContainText("Voice message");
+        const portrait = await page.locator(".job-speaker img").getAttribute("src");
+        expect(portrait).toBeTruthy();
+        await type(page, "I call back. I'm alone. What did you hear?");
+        await expect(page.locator(".job-speaker")).toHaveCount(0);
+        await expect(page.locator("#life-intent")).toBeEditable();
+        await file.click();
+        await expect(panel).toContainText("called.");
+        expect(
+          await panel
+            .locator("li img")
+            .evaluateAll((images) => images.map((img) => img.getAttribute("src"))),
+        ).toContain(portrait);
+      }
+      await capture(page, pilot + "-file");
+      await panel.locator(".job-leave summary").click();
+      await expect(panel).toContainText("can’t undo");
+      expect((await ledger(page)).settled).toBe(0);
+      await panel.getByRole("button", { name: "Confirm and walk away" }).click();
+      const end = page.getByRole("button", { name: "See how it ends" });
+      await expect(end).toBeVisible();
+      await page.reload();
+      await end.click();
+      await expect(page.getByRole("button", { name: "Back to the street" })).toBeVisible();
+      await clean();
+      if (personal) await expect(page.locator(".after-lead")).not.toContainText("fee");
+      await capture(page, pilot + "-after");
+      await page.getByRole("button", { name: "Back to the street" }).click();
+      await expect.poll(async () => (await ledger(page)).phase).toBe("life");
+      expect(await ledger(page)).toMatchObject({ settled: 1, started: 1 });
+      await clean();
+    },
+  );
+}

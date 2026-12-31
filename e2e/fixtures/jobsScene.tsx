@@ -1,5 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { generateJob } from "@/engine";
+import { generateJob, getMission, goodAt, taleId, theirId, type GoodAt } from "@/engine";
+import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { goodAtOf } from "@/features/campaign/fromBefore";
+import { loadLife } from "@/features/life/lifeBundleOps";
 import { LifeScreen } from "@/features/life/LifeScreen";
 import { PlayScreen } from "@/features/play/PlayScreen";
 import { campaignScreen } from "@/features/play/campaignScreen";
@@ -10,7 +13,28 @@ import { db, api } from "./jobsCampaign";
 
 async function seed() {
   if (db.events.length) return;
-  if (new URL(location.href).searchParams.get("pilot") === "quick") {
+  const pilot = new URL(location.href).searchParams.get("pilot");
+  if (pilot === "personal" || pilot === "tale") {
+    const { npcs, work } = await loadLife(id);
+    const who = npcs.find((n) => castMemberFrom(n)?.role === "friend")!;
+    const contact = castMemberFrom(who)!;
+    const { key, name, role } = contact;
+    const tie = work.ties.find((t) => t.key === key)!;
+    const friend = { key, name, good: goodAt({ id: key, role, good: goodAtOf(who) }) as GoodAt };
+    const code =
+      pilot === "personal"
+        ? theirId({ night: 1, tier: 0, seed: 8421, friend })
+        : taleId({ plot: "parcel", tier: 0, seed: 8421, tie });
+    await postHookOffer(
+      id,
+      "life",
+      getMission(code),
+      undefined,
+      pilot === "personal" ? contact : null,
+    );
+    return;
+  }
+  if (pilot === "quick") {
     await api.appendCampaignEvent({
       campaign_id: id,
       type: "life_narration",

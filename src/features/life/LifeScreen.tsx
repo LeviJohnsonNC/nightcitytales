@@ -82,8 +82,8 @@ const LiveDeck = lazy(() =>
   import("@/features/netrun/AfterHours").then((m) => ({ default: m.AfterHours })),
 );
 import { LifeJobCard } from "./LifeJobCard";
-import { StoryCard } from "./StoryCard";
-import { callsBy } from "./lifeStory";
+import { OpeningCaller, StoryCard } from "./StoryCard";
+import { callsBy, firstCall } from "./lifeStory";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
   currentLifeRoll,
@@ -1275,6 +1275,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     );
   const broker = bundle.story?.broker ?? bundle.job?.broker;
   const agreement = broker && !call && !life.fight && atAgreement(bundle.events, passage?.event.id);
+  const openingCaller = agreement ? firstCall(bundle.story) : null;
+  const knownCaller = openingCaller && life.people.find((p) => p.key === openingCaller.id);
   const exchange = lifeExchange(bundle.events, passage?.event, !!passage?.before);
   const artExchange =
     passage?.event === life.narration?.event
@@ -1568,7 +1570,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                           />
                         )}
                         {sharedJob && <p className="text-sm text-muted-foreground">{sharedJob}</p>}
-                        {agreement && broker && (
+                        {agreement && broker && !openingCaller && (
                           <div className="job-speaker">
                             <DoorArt
                               door={{ choice: "take_work", person: { name: broker.name } }}
@@ -1579,13 +1581,18 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                             </span>
                           </div>
                         )}
-                        {!deciding && exchange.player?.summary && showPassage && (
+                        {!deciding && !openingCaller && exchange.player?.summary && showPassage && (
                           <div className="life-player-line">
                             <span>You</span>
                             <p>{playerWords(exchange.player.summary)}</p>
                           </div>
                         )}
-                        {showPassage && passage ? (
+                        {openingCaller ? (
+                          <OpeningCaller
+                            caller={openingCaller}
+                            known={knownCaller && faceOnFile(knownCaller)?.src}
+                          />
+                        ) : showPassage && passage ? (
                           <article className="life-passage" aria-live="polite">
                             {!life.hook &&
                               passage.title &&

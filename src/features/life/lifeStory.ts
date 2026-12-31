@@ -78,6 +78,31 @@ export function openStoryFrom(
   return { ...rest, story, moves };
 }
 
+/** Read only a call actually committed with the opening. Later calls on
+ * older saves keep their original timing, narration and notebook entry. */
+export function firstCall(run: LifeStory | null) {
+  const move = run?.moves[0];
+  if (!run || !move?.seen?.length) return null;
+  const event = run.story.events.find((e) => e.call && move.seen?.includes(e.id));
+  if (!event?.call) return null;
+  const person = run.story.people.find((p) => p.id === event.call!.who);
+  if (!person) return null;
+  return {
+    event: event.id,
+    id: person.id,
+    name: person.name,
+    asks: event.call.asks,
+    look: person.look,
+  };
+}
+
+function notesOf(run: LifeStory, now: StoryNow) {
+  const call = firstCall(run);
+  return now.notes.map((n) =>
+    call && n.id === call.event ? `${call.name} called. “${call.asks}”` : n.note,
+  );
+}
+
 export type AtStory = {
   story: LifeStory | null;
   campaign: Pick<Campaign, "location_key" | "day">;
@@ -352,7 +377,7 @@ export function storyForGm(
     by: `the end of day ${now.due}: ${daysLeft(now.due - input.campaign.day)}`,
     knows: [
       ...learned,
-      ...now.notes.slice(learned.length - PACKET_BUDGET.storyNotes).map((n) => n.note),
+      ...notesOf(input.story, now).slice(learned.length - PACKET_BUDGET.storyNotes),
     ],
     here: spots.map((s) => ({
       name: s.name,
@@ -480,7 +505,7 @@ export function storyCard(
       .here.map((p) => p.id)
       .filter((id) => id !== story.brings),
     /** What they know, newest first. */
-    knows: [...now.notes].reverse().map((n) => n.note),
+    knows: notesOf(run, now).reverse(),
     /** Where somebody has told them to look, until they have. */
     pointers: leadsFor(story, now),
     terms: run.terms ?? [],

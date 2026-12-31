@@ -15,19 +15,16 @@ function Costs({ view }: { view: SettlementView }) {
   const hurt = mechanical.hp?.lost;
   return (
     <div className="after-costs">
-      {payment &&
-        (payment.paid || payment.agreed ? (
-          <div className="after-cash">
-            <strong>
-              {payment.paid ? "+" + payment.paid + "eb paid" : payment.agreed + "eb fee forgone"}
-            </strong>
-            {!!payment.paid && payment.paid !== payment.agreed && (
-              <span>{payment.agreed}eb agreed</span>
-            )}
-          </div>
-        ) : (
-          <strong>No fee agreed</strong>
-        ))}
+      {payment && !!(payment.paid || payment.agreed) && (
+        <div className="after-cash">
+          <strong>
+            {payment.paid ? "+" + payment.paid + "eb paid" : payment.agreed + "eb fee forgone"}
+          </strong>
+          {!!payment.paid && payment.paid !== payment.agreed && (
+            <span>{payment.agreed}eb agreed</span>
+          )}
+        </div>
+      )}
       {payment?.text && payment.agreed !== payment.paid && <p>{payment.text}</p>}
       {!!account?.sale && <p>+{account.sale}eb from the sale, already in hand</p>}
       {sold && <p>+{sold.eb}eb for the story</p>}

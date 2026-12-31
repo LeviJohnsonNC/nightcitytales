@@ -34,6 +34,7 @@ export const PARCEL: Plot = {
       main: ["end", "end.back"],
       left: `${rider.first}’s number was given to somebody else by the end of the week. The box was never signed for.`,
       gift: {
+        asks: "You’re after the courier too? Tell me the client can’t hear us.",
         says: on({
           sold: `They have used that courier office. Twice now a rider of theirs has been robbed on a road that nobody but the desk knew about.`,
           opened: `They know a nurse who says there is somebody on a ward who was promised a thing on Tuesday, and that the thing was stolen on the way, and not the first time either.`,

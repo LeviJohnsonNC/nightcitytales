@@ -33,7 +33,9 @@ export function hookPosting(
     event: {
       campaign_id: campaignId,
       type: "hook_offered",
-      summary: `${offer.brokerName} offers work: ${mission.title} (${terms.payout}eb)`,
+      summary: terms.basePayout
+        ? `${offer.brokerName} offers work: ${mission.title} (${terms.payout}eb)`
+        : `${offer.brokerName} asks for your help. ${mission.title}.`,
       data: {
         situationKey: key,
         missionId: mission.id,

@@ -114,3 +114,31 @@ it("carries everything about itself in its id, and nothing else is one", () => {
   for (const id of ["tale-", "tale-nights-1-0", "tale-nowhere-00000001-0", "job-00000001", ""])
     expect(readTaleId(id), id).toBeNull();
 });
+
+it("leaves the opening question the same while changing which evidence makes a final choice possible", () => {
+  const options = ["ran", "held", "gone"].map((truth) => {
+    const [story] = some("nights", truth, 1) as [Story];
+    const ring = story.events.find((e) => e.call)!;
+    const at = { placeKey: story.spots.find((s) => s.id === "meet")!.placeKey };
+    const opts = (...did: string[]) =>
+      stepsHere(
+        story,
+        storyNow(story, [{ day: 0, missionId: story.id, seen: [ring.id], did }], 0),
+        at,
+      ).find((s) => s.id === "tell.truth");
+    expect(opts("friend.tells")).toBeUndefined();
+    // Feed an actual reachable discovery into the story. A fabricated flag
+    // from another version can also imply the same common milestone.
+    const gate = story.steps
+      .filter((s) => ["lost.talks", "end.back", "mate.owns"].includes(s.id))
+      .map((s) => s.id)
+      .filter((f) => opts(f));
+    expect(gate).toHaveLength(1);
+    const ending = opts(gate[0]!)!;
+    expect(ending.final).toBe(true);
+    return { ask: ring.call!.asks, gate: gate[0]!, ends: ending.ends };
+  });
+  expect(new Set(options.map((o) => o.ask)).size).toBe(1);
+  expect(new Set(options.map((o) => o.gate)).size).toBe(3);
+  expect(new Set(options.map((o) => o.ends)).size).toBe(3);
+});

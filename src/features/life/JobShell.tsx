@@ -67,6 +67,7 @@ type FileProps = {
   onTravel: (key: string) => void;
   action?: ReactNode;
   onLeave?: (() => void) | undefined;
+  onFile?: (open: boolean) => void;
 };
 
 export function JobShell({
@@ -84,6 +85,7 @@ export function JobShell({
   action,
   children,
   onLeave,
+  onFile,
 }: FileProps) {
   const file = useRef<HTMLDialogElement>(null);
   const showing = pays ? "Job file" : "Promise";
@@ -95,6 +97,7 @@ export function JobShell({
   const openFile = () => {
     if (!file.current) return;
     file.current.showModal();
+    onFile?.(true);
     file.current.scrollTop = 0;
   };
   return (
@@ -103,7 +106,7 @@ export function JobShell({
         <div>
           <h3 id="life-job">{objective}</h3>
           <p className="job-terms">
-            <span>{pays ? pays + "eb" : broker}</span>
+            {pays ? <span>{pays}eb</span> : !objective.includes(broker) && <span>{broker}</span>}
             {deadline && <span>{deadline}</span>}
           </p>
         </div>
@@ -130,7 +133,12 @@ export function JobShell({
               <span>{destinations.length} places</span>
             </button>
           ) : null))}
-      <dialog ref={file} className="job-file" aria-labelledby="job-file-title">
+      <dialog
+        ref={file}
+        onClose={() => onFile?.(false)}
+        className="job-file"
+        aria-labelledby="job-file-title"
+      >
         <header>
           <div>
             <JobLabel>{showing}</JobLabel>

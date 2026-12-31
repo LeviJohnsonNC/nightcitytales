@@ -8,7 +8,7 @@ import { FacePlate } from "@/features/cast/FacePlate";
 import { useDrawnFace } from "@/features/play/people/drawnFace";
 import { cn } from "@/lib/utils";
 import { JobLabel, JobOver, JobReady, JobShell } from "./JobShell";
-import type { storyCard } from "./lifeStory";
+import type { firstCall, storyCard } from "./lifeStory";
 
 export type StoryOnScreen = NonNullable<ReturnType<typeof storyCard>>;
 type Person = StoryOnScreen["people"][number];
@@ -20,13 +20,43 @@ const NOTICED = {
   "a lot": "A lot of people know what you are asking about.",
 };
 
-function Met({ person }: { person: Person }) {
+export function OpeningCaller({
+  caller,
+  known,
+}: {
+  caller: NonNullable<ReturnType<typeof firstCall>>;
+  known?: string | null | undefined;
+}) {
+  const { name, look, id, asks } = caller;
+  const drawn = useDrawnFace(id, name, look, !known);
+  return (
+    <div className="life-passage" role="status">
+      <div className="job-speaker">
+        <FacePlate src={known ?? drawn} name={name} className="size-12" />
+        <span>
+          <strong>{name}</strong>Voice message
+        </span>
+      </div>
+      <p className="life-prose life-dialogue">“{asks}”</p>
+    </div>
+  );
+}
+
+function Met({
+  person,
+  known,
+  open,
+}: {
+  person: Person;
+  known: string | null | undefined;
+  open: boolean;
+}) {
   const { name, card, look, id, state } = person;
-  const face = useDrawnFace(id, name, look);
+  const face = useDrawnFace(id, name, look, open && !known);
   return (
     <li className="flex min-w-0 items-center gap-2.5">
       <FacePlate
-        src={face}
+        src={known ?? face}
         name={name}
         className={cn("size-12", state && "opacity-50 grayscale")}
       />
@@ -166,6 +196,7 @@ export function StoryCard({
   onDecide?: (choice: "leave" | "deliver") => void;
 }) {
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   if (story.over)
     return (
       <JobOver
@@ -181,6 +212,7 @@ export function StoryCard({
   return (
     <JobShell
       {...story}
+      onFile={setOpen}
       busy={busy}
       holding={holding}
       onLeave={onDecide && (() => onDecide("leave"))}
@@ -240,7 +272,7 @@ export function StoryCard({
           <JobLabel>Who you have met</JobLabel>
           <ul className="mt-2 grid gap-3 sm:grid-cols-2">
             {people.map((person) => (
-              <Met key={person.id} person={person} />
+              <Met key={person.id} person={person} known={faces(person.id)} open={open} />
             ))}
           </ul>
         </div>

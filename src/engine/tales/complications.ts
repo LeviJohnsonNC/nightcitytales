@@ -683,6 +683,7 @@ function known(tale: Tale, d: Deal, tie: TaleTie, n: number): Part {
       events: [
         {
           id: "friend.rings",
+          call: { who: key, asks: tale.gift.asks },
           when: under(tale, n),
           is: `The player’s agent rings, and it is ${name}. Word gets about. They heard which job the player is on, and they have had something to do with somebody in it, years ago, and would sooner say it than not.`,
           note: `${name} rang. They know something about somebody in this.`,
@@ -730,6 +731,10 @@ function known(tale: Tale, d: Deal, tie: TaleTie, n: number): Part {
     events: [
       {
         id: "grudge.rings",
+        call: {
+          who: key,
+          asks: `I took ${tale.crew.name}’s money for this one. Give me one good reason to give it back.`,
+        },
         when: under(tale, n),
         is: `The player’s agent rings and nobody speaks at first. Then ${name} does. They have taken ${tale.crew.name}’s money, they say. They asked for this one specially. They wanted the player to hear it from them.`,
         note: `${name} is working for ${tale.crew.name} on this, and asked to. You will be seeing them.`,

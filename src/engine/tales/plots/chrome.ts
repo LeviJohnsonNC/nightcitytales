@@ -38,6 +38,7 @@ export const CHROME: Plot = {
       main: ["end", "end.back"],
       left: `Three more ${part}s went wrong that week, and one of them was driving. People have started sleeping with theirs tied to the bed.`,
       gift: {
+        asks: "You taking that clinic job? Step out of earshot of the doc a minute.",
         says: on({
           graves: `They buried somebody in the winter, good chrome and all, and went back with flowers and found the ground soft.`,
           recall: `They know somebody who answers the phones at a chrome maker. All leave has been canceled, and there is a word on the wall of the office, and the word is “amnesty”.`,

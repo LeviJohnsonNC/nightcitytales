@@ -37,6 +37,7 @@ export const NIGHTS: Plot = {
       main: ["end"],
       left: `The messages from ${lost.first} go on arriving. ${kin.first} reads them out to people on the train.`,
       gift: {
+        asks: "I know something about the night shift. Can you keep my name out of it?",
         says: on({
           ran: `They once helped ${lost.first} move out of a place at four in the morning, and it was ${kin.first} that ${lost.he} was moving out on.`,
           held: `They used to drink with somebody who drove for ${crew.name}. ${crew.Name} have a place where people are kept while somebody makes up their mind.`,

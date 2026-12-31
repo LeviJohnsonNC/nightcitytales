@@ -41,6 +41,7 @@ export const COFFIN: Plot = {
       main: ["end", "end.back"],
       left: `The box never got there. ${kin.first} waited by the hole until it filled with rain, and then sent everybody home, and stayed.`,
       gift: {
+        asks: "Before you get behind the wheel, can I tell you something about that funeral?",
         says: on({
           empty: `They saw ${dead.first} on Tuesday. On Tuesday, at a bus station, in a hat. They thought that it was somebody else, since ${dead.first} had been dead since Sunday.`,
           gold: `They used to run with ${dead.first}. There was a job, the last one, and it paid, and nobody has ever seen any of it.`,

@@ -42,6 +42,7 @@ export const GIG: Plot = {
       main: ["end", "end.back"],
       left: `${star.first} went on. The third song was ${song}. There is a recording of it, and it stops.`,
       gift: {
+        asks: "I hear you’re working the show. Can you talk somewhere quiet?",
         says: on({
           song: `They knew the bass player ${band} had at the start, the one nobody mentions. That was who wrote ${song}. There was a funeral, and ${star.first} did not go.`,
           label: `They play cards with somebody from the label. ${star.first} owes them three records and has not got one. There is a policy on ${star.him}. There is always a policy.`,
