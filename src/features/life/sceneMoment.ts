@@ -20,6 +20,7 @@ import { arrivalScene, environmentScene } from "./sceneEnvironment";
 import {
   currentWhereabouts,
   lastSceneWhereabouts,
+  ownInterior,
   reportedWhereabouts,
   type SceneWhereabouts,
 } from "./sceneWhereabouts";
@@ -196,6 +197,7 @@ export function lifeSceneMoment(input: {
   localPerson?: { key: string; name: string } | null;
   player: string | null;
   atHome?: boolean;
+  residents?: readonly string[];
   homePicture?: string | null;
   mission?: Mission | undefined;
   blocked: boolean;
@@ -215,16 +217,20 @@ export function lifeSceneMoment(input: {
   const where = currentWhereabouts(location, reported, previous);
   const place = sceneAt(location, input.minute, where, !!notes?.where);
   // The street outside, an arrival and a saved apartment can all have the
-  // same address. The photo is only the default view at home.
+  // same address. Preserve an explicit title like "Zero's container".
+  const namedHome = !!where && ("room" in where || "area" in where);
   const scene: SceneArt =
-    atHome && input.homePicture && (!where || "indoors" in where)
+    atHome && input.homePicture && ownInterior(where, input.residents ?? [])
       ? {
           ...place,
-          title: "Home",
-          subtitle: [place.title, place.subtitle].filter(Boolean).join(", "),
+          title: namedHome ? place.title : "Home",
+          subtitle: namedHome
+            ? place.subtitle
+            : [place.title, place.subtitle].filter(Boolean).join(", "),
           artwork: { src: input.homePicture, srcSet: "" },
-          alt: "Your own room, as you last left it",
-          viewCaption: "As you left it",
+          precision: "place",
+          alt: "Your apartment with its current furniture and lighting",
+          viewCaption: "Your place",
           focalPoint: undefined,
           fallback: place,
         }

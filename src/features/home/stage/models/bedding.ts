@@ -13,13 +13,16 @@ export function coverlet(
   head: number,
   top: number,
   color: string,
-  rough = false,
+  sleeper?: readonly [number, number, number],
+  finish?: "rough" | "runner",
 ) {
+  const rough = finish === "rough";
   const across = width < 1 ? 18 : 24;
   const down = 24;
   const cotton = cloth(color);
   const trim = cloth(mixed(color, rough ? "#dc8744" : "#efe8db", rough ? 0.85 : 0.71));
   const hem = cloth(shaded(color, 0.62));
+  const wool = cloth(mixed(color, "#17181c", 0.62));
   const stagger = rough ? 1 : 0.37;
   function surface(i: number, j: number): V3 {
     const u = i / across,
@@ -44,12 +47,30 @@ export function coverlet(
     const cuff = 0.06 * Math.exp(-(((v - 0.932) / 0.061) ** 2));
     const z =
       top + 0.062 + arc * 0.012 + bunch + cuff - Math.max(0.106 * widthFall, 0.091 * footFall);
-    return [x, y, z];
+    const runner = finish === "runner" && j >= 3 && j <= 9 ? 0.045 : 0;
+    if (sleeper === undefined) return [x, y, z + runner];
+
+    // Pull up this very quilt, including its stitching. The feet make a
+    // smaller ridge than the knees and shoulders. Keep the three hanging
+    // edges pinned even on a cot, and leave the other pillow free.
+    const [acrossBed, , level] = sleeper;
+    const ridge = level - top + 0.268 + 0.116 * Math.exp(-(((v - 0.4) / 0.17) ** 2)) + 0.058 * v;
+    const spread = 0.39 + 0.027 * v;
+    const body = Math.exp(-(((x - acrossBed) / spread) ** 4));
+    const tuck = (1 - (2 * u - 1) ** 6) * (1 - (1 - v) ** 24);
+    return [x, y + body * 0.055 * v ** 3, z + runner + ridge * body * tuck];
   }
   let previous: number[] = [];
   for (let j = 0; j <= down; j++) {
     const row: number[] = [];
-    const skin = j === 2 || j === 21 ? trim : j === 1 || j === 20 ? hem : cotton;
+    const skin =
+      finish === "runner" && j >= 3 && j <= 9
+        ? wool
+        : j === 2 || j === 21
+          ? trim
+          : j === 1 || j === 20
+            ? hem
+            : cotton;
     for (let i = 0; i <= across; i++) {
       const n = unit(
         cross(
@@ -81,4 +102,12 @@ export function coverlet(
       trim,
       { sides: 4 },
     );
+  if (finish === "runner")
+    for (const offset of [0.59, 0.63, -0.59, -0.63])
+      b.tube(
+        Array.from({ length: 7 }, (_, j) => surface((offset / width + 0.5) * across, j + 3)),
+        0.007,
+        cloth("#dbad6f"),
+        { sides: 5 },
+      );
 }

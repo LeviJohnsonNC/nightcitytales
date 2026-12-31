@@ -5,6 +5,7 @@ import {
   readGmNotes,
   readLifeFightMarks,
   readNarrationPlace,
+  roomKey,
   type GmNotes,
   type MadeUpRoom,
 } from "@/engine";
@@ -21,6 +22,28 @@ import {
 
 export type SceneWhereabouts =
   { area: SceneArea } | { room: MadeUpRoom } | { ground: OutdoorSceneGround } | { indoors: true };
+
+/** Already at the home address. A narrator can name the very same room
+ * "Zero's container" or "your flat". The building can also contain other
+ * people's homes, shops and outdoor areas, which keep their own art. */
+export function ownInterior(where: SceneWhereabouts | undefined, residents: readonly string[]) {
+  if (!where || "indoors" in where) return true;
+  if ("area" in where) return where.area.id === "home-workbench";
+  if ("ground" in where) return false;
+  const name = roomKey(where.room.name).replace(/^(?:inside|in|at) /, "");
+  const owners = ["your", "my", ...residents.map(roomKey)].filter(Boolean);
+  const owner = owners.find((who) => name.startsWith(who + " "));
+  const room = owner ? name.slice(owner.length + 1).replace(/^own /, "") : name;
+  return (
+    /^(?:(?:cargo|shipping) container|container|apartment|flat|bedsit|studio(?: apartment)?|home|condo|penthouse|cube(?: hotel)?|house|pad)$/.test(
+      room,
+    ) ||
+    (!!owner &&
+      /^(?:place|room|bedroom|living room|kitchen|doorway|front door|apartment door|container door)$/.test(
+        room,
+      ))
+  );
+}
 
 export function reportedWhereabouts(
   location: string,

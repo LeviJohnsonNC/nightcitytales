@@ -1,5 +1,6 @@
 /** What only a storage unit nobody paid for has, and what only the Executive Zone does. */
 import type { Builder } from "../build";
+import { coverlet } from "./bedding";
 import { cross, unit, type V3 } from "../view";
 import { HOME_TALL } from "@/engine/homeRoom";
 import {
@@ -1118,8 +1119,7 @@ export const GRAND: Record<string, Make> = {
     b.box(0, -1.05, 0.28, 1.56, 0.05, 0.3, wood(k.second), 0.012);
     b.box(0, 0, 0.3, 1.58, 2.06, 0.1, wood(shaded(k.second, 0.7)));
     b.cushion(0, 0, 0.36, 1.56, 2.04, 0.26, cloth("#ebe5d8"), 7);
-    b.cushion(0, -0.3, 0.42, 1.62, 1.44, 0.24, cloth(k.color), 6);
-    b.cushion(0, 0.4, 0.53, 1.6, 0.22, 0.14, cloth("#f2ede2"), 4);
+    coverlet(b, 1.62, -1.02, 0.46, 0.62, k.color, k.sleeper);
     for (const s of TWICE) {
       b.at(s * 0.39, 0.78, 0.6, () => b.cushion(0, 0, 0, 0.62, 0.4, 0.17, cloth("#f2ede2"), 2.7), {
         tip: 16,

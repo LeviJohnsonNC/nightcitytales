@@ -50,7 +50,7 @@ const groundNames: readonly [OutdoorSceneGround, RegExp][] = [
   ["waterfront", /^(?:waterfront|docks?|pier|quay|wharf|jetty)\b/],
   ["park", /^(?:park|gardens?|plaza|cemetery|graveyard)\b/],
   ["camp", /^(?:camp|tents)\b/],
-  ["containers", /^(?:containers|container (?:homes|village|settlement|yard))\b/],
+  ["containers", /^(?:containers|container (?:homes|village|settlement|yard|lane))\b/],
   ["lot", /^(?:parking lot|car park|junkyard|scrapyard|lot)\b/],
 ];
 

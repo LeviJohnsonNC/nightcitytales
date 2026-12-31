@@ -33,11 +33,12 @@ test("the apartment mirror previews movement and keeps only the outfit the playe
     await expect(dialog.locator("canvas")).toBeInViewport({ ratio: 0.98 });
     await page.setViewportSize(upright);
   }
-  await button("Home").click();
+  await expect(button("Home")).toHaveAttribute("aria-pressed", "true");
+  await button("Gear").click();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await open();
-  await expect(button("Gear")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("Home")).toHaveAttribute("aria-pressed", "true");
   const coat = page.waitForResponse((r) => r.url().endsWith("/models/duster.webp") && r.ok());
   const cut = page.waitForResponse(
     (r) => new URL(r.url()).pathname.endsWith("/models/duster.bin") && r.ok(),

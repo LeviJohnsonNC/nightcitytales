@@ -1,13 +1,70 @@
-/** The last look at the player's own room, for the story to show while they are in it. It is
- * kept in this browser: anywhere else shows the building until they have been in. */
+/** The Life illustration is a still of the saved room. A campaign can start
+ * here without ever opening the interactive apartment on this device. */
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { districtOfPlace } from "@/engine";
+import { lightAt, viewOver, type CityView, type HomeRoom } from "@/engine/homeRoom";
+import { homeOf } from "@/features/campaign/home";
+import { gunsOf } from "@/features/campaign/homeGiven";
+import type { LifeBundle } from "@/features/life/lifeBundleOps";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
 
-const key = (campaignId: string) => `home-picture/${campaignId}`;
-/** One picture to a campaign, with the address it is of, so that it is never the last place's. */
-export function keepPicture(campaignId: string, at: string, picture: string | null) {
-  if (picture) keep(key(campaignId), `${at}|${picture}`);
+export type RoomPicture = {
+  room: HomeRoom;
+  outside: CityView;
+  hour: "day" | "night";
+  arms: string[];
+};
+
+/** A price change or a new shirt doesn't change the room. Earned
+ * decorations can change it even when the saved revision is the same. */
+export function pictureKey(at: string, { room, outside, hour, arms }: RoomPicture) {
+  const { plan, look, floors, walls, items, boxes, mess } = room;
+  return JSON.stringify([
+    2,
+    at,
+    plan,
+    look,
+    floors,
+    walls,
+    items,
+    boxes,
+    mess,
+    outside,
+    hour,
+    arms,
+  ]);
 }
-export function pictureOf(campaignId: string, at: string): string | null {
-  const kept = remembered(key(campaignId));
-  return kept?.startsWith(`${at}|data:image/`) ? kept.slice(at.length + 1) : null;
+
+export function useHomePicture(bundle: LifeBundle | undefined | null) {
+  const found = bundle?.homeRoom;
+  const inventory = bundle?.inventory;
+  const hour = lightAt(bundle?.clock.minute ?? 0);
+  const outside = viewOver(bundle && districtOfPlace(homeOf(bundle).at)?.key);
+  const key = `home-picture/${bundle?.campaign.id}`;
+  const source = useMemo(() => {
+    if (!found || !inventory) return null;
+    const arms = gunsOf(inventory).map((gun) => gun.id);
+    const input = { room: found.room, hour, outside, arms };
+    return { input, stamp: pictureKey(found.at, input) };
+  }, [found, inventory, hour, outside]);
+  const picture = useQuery({
+    queryKey: [key, source?.stamp],
+    enabled: !!source,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      if (!source) return null;
+      const { input, stamp } = source;
+      // Keep one rendition per campaign. Older screenshots included people,
+      // private activities and out-of-date furniture, so never reuse them.
+      const kept = remembered(key);
+      if (kept?.startsWith(stamp + "|data:image/jpeg;base64,")) return kept.slice(stamp.length + 1);
+      const { photographRoom } = await import("./stage/roomPhoto");
+      const src = await photographRoom(input, signal);
+      if (src && !signal.aborted) keep(key, stamp + "|" + src);
+      return src;
+    },
+  });
+  return picture.data ?? null;
 }

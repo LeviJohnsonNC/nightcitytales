@@ -31,7 +31,6 @@ import { dwellerOf } from "@/features/home/dweller";
 import { dressed } from "@/features/home/friends";
 import { shortName } from "@/features/home/guestWords";
 import { HomeKeeper } from "@/features/home/homeKeeper";
-import { keepPicture } from "@/features/home/homePicture";
 import { HomeView } from "@/features/home/HomeView";
 import { CityProjector } from "@/features/home/CityProjector";
 import type { TripRequest } from "@/engine/mapTravel";
@@ -238,7 +237,6 @@ export function AtHome({
     return () => {
       off();
       document.removeEventListener("visibilitychange", hidden);
-      keepPicture(id, found.at, stage.picture());
       void keeper.current?.done();
       void kept.flush();
       void round.flush();

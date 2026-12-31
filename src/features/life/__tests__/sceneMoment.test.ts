@@ -652,6 +652,25 @@ describe("street, travel and hour illustrations", () => {
     expect(see("x5", "inside a storage office").artwork?.src).not.toContain("x5-day");
   });
 
+  it("matches the player's named apartment, even when a later turn just carries the room", () => {
+    const homePicture = "data:image/jpeg;base64,test";
+    const see = (name: string, carry = false) => {
+      const first = narration({ where: name, room: { name, kind: "flat", things: [] } });
+      const next = narration({ where: "" }, 3);
+      const which = carry ? input(next, [first, next]) : input(first);
+      return lifeSceneMoment({ ...which, atHome: true, residents: ["Zero"], homePicture }).scene;
+    };
+    expect(see("Zero’s container")).toMatchObject({
+      title: "Zero’s container",
+      viewCaption: "Your place",
+      artwork: { src: homePicture },
+    });
+    expect(see("Zero's container", true).artwork?.src).toBe(homePicture);
+    expect(see("Your apartment").artwork?.src).toBe(homePicture);
+    expect(see("Sal’s apartment").artwork?.src).not.toBe(homePicture);
+    expect(see("Container lane").artwork?.src).not.toBe(homePicture);
+    expect(see("The back office").artwork?.src).not.toBe(homePicture);
+  });
   it("keeps a saved home photo off confirmed outdoor, arrival and named room views", () => {
     const location = "t9";
     const homePicture = "data:image/webp;base64,localhost";

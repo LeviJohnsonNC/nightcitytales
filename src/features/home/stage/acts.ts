@@ -8,8 +8,8 @@ import { instrument } from "./grasp";
 import { add, at, mix, type V } from "@/features/play/people/frames";
 import { mixRows, poseOf, ribCage, rowOf, type Stand } from "@/features/skirmish/figures/pose";
 
-export type PropId = "guitar" | "book" | "cup" | "can" | "pan" | "blanket" | "popcorn";
-export type Puff = "steam" | "water" | "drops" | "zed" | "note" | "sweat";
+export type PropId = "guitar" | "book" | "cup" | "can" | "pan" | "popcorn";
+export type Puff = "steam" | "drops" | "zed" | "note" | "sweat";
 /** Something heard as it happens: which, and how hard. */
 export type Heard = (
   what:
@@ -218,24 +218,26 @@ const seated = (t: number, z: number, seat?: string, size = 1): Stand => {
     leftKnee: [-0.24, 0.57, 1],
   };
 };
-const lying = (t: number, z: number): Stand => {
+const lying = (t: number, z: number, seat?: string, size = 1): Stand => {
   const breath = wave(t, 0.2) * 0.012;
   return {
-    hip: [0, -0.04, z + 0.115],
+    hip: [0, -0.04, z + 0.102],
     lean: -86,
     yaw: 0,
     head: [22, 8],
     // An arm across the eyes, against the light.
     right: [-0.13, -0.73, z + 0.36 + breath],
-    left: [-0.33, -0.78, z + 0.12],
+    left: seat === "pod" ? [-0.26, -0.13, z + 0.17] : [-0.31, -0.78, z + 0.12],
     rightElbow: [1, 0.35, 0.5],
     leftElbow: [-1, 0, 0],
-    rightFoot: [0.14, 0.8, z + 0.09],
-    leftFoot: [-0.12, 0.72, z + 0.1],
-    rightToe: [1, 0.35, 0.35],
-    leftToe: [-1, 0.35, 0.35],
-    rightKnee: [0.4, 0, 1],
-    leftKnee: [-0.7, 0, 1],
+    // Rest the heels side by side instead of splaying the boots through
+    // the sides of a narrow cot. Keep the ankles back from the footboard.
+    rightFoot: [0.088, Math.min(0.82, 0.8 / size), z + 0.068],
+    leftFoot: [-0.088, Math.min(0.79, 0.79 / size), z + 0.072],
+    rightToe: [0.35, 0.14, 1],
+    leftToe: [-0.35, 0.14, 1],
+    rightKnee: [0.06, 0, 1],
+    leftKnee: [-0.1, 0, 1],
   };
 };
 const reading = (t: number, _z: number, _seat?: string, size = 1): Stand => {
@@ -670,7 +672,6 @@ export const ACTS: Record<Use, Act> = {
   sit: { pose: seated, fingers: () => [0.74, 0.68, 0.58, 0.51, 0.72, 0.66, 0.56, 0.47] },
   sleep: {
     pose: lying,
-    prop: "blanket",
     puff: { what: "zed", every: 1.5, at: [0.05, -0.62, 0.3] },
     beat: { what: "snore", every: 4.4 },
   },
@@ -777,7 +778,7 @@ export const ACTS: Record<Use, Act> = {
       };
     },
     fingers: () => [0.83, 0.84, 0.81, 0.71, 0.76, 0.79, 0.72, 0.69],
-    puff: { what: "water", every: 0.03, at: [0, 0, 2.05] },
+    puff: { what: "steam", every: 0.13, at: [0, 0.14, 0.84] },
     beat: { what: "splash", every: 0.5 },
     ends: 16,
   },

@@ -38,7 +38,7 @@ export const RESTING: Record<string, Make> = {
         b.box(s * 0.477, 0, z, 0.012, 1.72, 0.012, cloth(shaded(k.color, 0.6)), 0.005);
       b.box(s * 0.479, -0.55, 0.073, 0.01, 0.135, 0.06, cloth("#df6336"));
     }
-    coverlet(b, 1.01, -0.92, 0.35, 0.2, "#414e50", true);
+    coverlet(b, 1.01, -0.92, 0.35, 0.2, "#414e50", k.sleeper, "rough");
   },
   cot(b, k) {
     const pipe = steel("#8d959d");
@@ -63,13 +63,13 @@ export const RESTING: Record<string, Make> = {
         );
     b.cushion(0, 0, 0.32, 0.74, 1.94, 0.06, cloth(k.color), 9);
     b.cushion(0, 0.76, 0.36, 0.5, 0.3, 0.11, cloth("#cfc9b8"), 3);
-    coverlet(b, 0.8, -0.96, 0.45, 0.38, shaded(k.color, 1.15));
+    coverlet(b, 0.8, -0.96, 0.45, 0.38, shaded(k.color, 1.15), k.sleeper);
   },
   futon(b, k) {
     for (let i = 0; i < 9; i++) b.box(0, -0.88 + i * 0.22, 0.06, 1.46, 0.11, 0.03, wood("#a67c4e"));
     for (const x of [-0.6, 0, 0.6]) b.box(x, 0, 0, 0.07, 1.86, 0.06, wood("#8a6238", "woodY"));
     b.cushion(0, 0, 0.09, 1.42, 1.92, 0.2, cloth("#e0d8c6"), 8);
-    coverlet(b, 1.48, -0.96, 0.46, 0.29, k.color);
+    coverlet(b, 1.48, -0.96, 0.46, 0.29, k.color, k.sleeper);
     for (const s of [-1, 1])
       b.cushion(
         s * 0.34,
@@ -90,11 +90,7 @@ export const RESTING: Record<string, Make> = {
     b.box(0, 0, 0.12, 1.7, 2.1, 0.14, w, 0.02);
     b.box(0, 0, 0, 1.4, 1.8, 0.12, black);
     b.cushion(0, 0.02, 0.24, 1.62, 2.02, 0.26, cloth("#e9e4d8"), 9);
-    coverlet(b, 1.76, -1.035, 0.482, 0.5, k.color);
-    // Folded wool runner over the foot, tucked into the frame.
-    b.cushion(0, -0.665, 0.521, 1.77, 0.383, 0.105, cloth(mixed(k.color, "#17181c", 0.62)), 6);
-    for (const x of [-0.63, -0.59, 0.59, 0.63])
-      b.box(x, -0.665, 0.622, 0.014, 0.322, 0.004, cloth("#dbad6f"));
+    coverlet(b, 1.76, -1.035, 0.482, 0.5, k.color, k.sleeper, "runner");
     b.box(0, 0.999, 0.89, 1.66, 0.015, 0.013, steel("#dab079"));
     for (const x of [-0.75, 0.75]) b.box(x, 1.02, 0.425, 0.024, 0.028, 0.49, steel("#a68459"));
     for (const s of [-1, 1]) {

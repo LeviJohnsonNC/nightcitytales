@@ -1,3 +1,5 @@
+**Apartment continuity · 2026-12-31 18:22 UTC** · /workspace/nightcitytales on `codex/apartment-continuity` from origin/main `6bdbf7e5`. Sent the ranked critique before editing. Local checkpoint in engine/homeRoom, features/home, life, likeness and e2e/wardrobe for Home default, actions and saved room illustration. 82 focused tests passed and style tests passed. Fixed two TS errors pending recheck. Real Chromium stage frames of six beds, shower, both tubs and stills of two layouts in /workspace/scratch/apartment. Next connect people and conversation across views, then full checks. No push or deployment.
+
 **Role performances · 2026-12-31 17:29 UTC** · Night City Tales on `codex/role-performances-creator-home` over `08f3c018` (merged [Netrunner](character-performance/NETRUNNER.md), #643). [Progress](character-performance/ROLES-PROGRESS.md). [PR #645](https://github.com/LeviJohnsonNC/nightcitytales/pull/645) has pushed implementation `ccc19936` in likeness, figures, skeleton and tools/art/performance. [Nine comparisons](character-performance/ROLES.md), README and ROADMAP in the review checkpoint. Full lint, typecheck, 7,816 tests, build, 21 browser tests, both local production layouts and implementation CI passed. The portable viewer and Blender source are local. See progress for paths, evidence and limits. Confirm review commit checks on the PR, then owner visual review and merge decision. Physical iPhone and signed-in play unverified. No deployment.
 
 **Three performances · 2026-12-31 07:08 UTC** · Night City Tales on `codex/character-performance-pilot` from main `00b94904`. [Progress](character-performance/PROGRESS.md). Implementation `122eac01` pushed to [#642](https://github.com/LeviJohnsonNC/nightcitytales/pull/642). [Compare Koa, Echo and Ember](character-performance/REVIEW.md). Blender sources in tools/art/performance, viewer in src/features/likeness/performance, opt-in only via /test-fight. Passed Blender round trip, 54 baseline frames, production Chromium / WebKit, 7,778 tests, lint, typecheck, build and CI on that revision. Merged at `6d8bd57a`. Owner asked for the Netrunner next. See the entry above.
@@ -83,28 +85,7 @@
 - Implementation e9efa35a on #588 passed [CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52046596065) with 8,269 tests, formatting, lint (16 existing warnings), typecheck and migration replay (fresh runner after a registry limit before SQL). Local buildFinal6 passed. All 4,204 public files matched byte for byte. Across wideFinal6, roomsClear6, homeFinal6, boardIntegration6 and phoneRetry6, 99 distinct Chromium cases passed and one phone keyboard case was skipped. Two phone setup timeouts cleared with a single worker and unchanged tests. No known map blocker. Isolated campaigns and touch emulation only. Reviewed the 49-second clip with sound at /Users/levijohnson/.codex/visualizations/2026/12/25/01a2af4d-6307-7350-ac92-542a3d597ac4/City-in-Motion/City-in-Motion.mp4. Last change is this handoff only.
 - Check #588 live for final CI and review. Leave merge to the owner. After merge, resume with “Review City in Motion in a hosted campaign and on a physical phone using my playback notes.”
 
-# Combat cinematography merged in #587
-
-- [Replay guide and frames](combat-cinematography.md) · [#587](https://github.com/LeviJohnsonNC/nightcitytales/pull/587). Both boards in src/features/{play,skirmish}, e2e and tools/scenes. Implementation 90eb348f passed [CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52041032353), all 14 comparison jobs, 8,256 tests, build and 27 Chromium cases with one keyboard phone skip. Local silent reels and logs in /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d. Check live sound, physical phone and a signed-in fight before tuning.
-
-# Night City map · milestones 4 and 5
-
-- [Your Night City](your-night-city.md) in [#586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) shipped campaign stars, personal records, Surprise me and apartment holograms. Implementation 295aa057 passed 8,208 tests, build and 60 Chromium cases. Local campaigns only. CI passed on fd8af432 including migration replay on retry after a public registry limit.
-- [Six layers](map-layers.md) shipped in [PR #584](https://github.com/LeviJohnsonNC/nightcitytales/pull/584). The first four milestones share the Life and Play map. All 8,157 tests, migration replay, production build and 26 map browser cases passed. Local campaigns and simulated phones only.
-
-# Earlier map work · milestones 1–3 merged in #583
-
-- [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) merged at 849cd1a4. Its 3D map, directory and trip planner are in `src/features/atlas`. See [controls, testing and screenshots](city-map.md).
-- The original checkout contains the owner's untracked `public/models/night-city/night-city-complete.glb`. Leave it alone. The optimized scene and importer are in the repository. The atlas determines actual addresses.
-- Earlier browser review limitations, including unrelated combat-acting cases reproduced on the #583 base, are recorded in the guide.
-
-**Night City After Dark** · [#578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578) · [Review](after-dark.md). Seven homes and combat rooms. No hosted campaign, audio check or physical phone.
-
-# Faces of Night City · 27 December 2026
-
-- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 28 Dec · 01:33 UTC · [Wave 2 review](faces-of-night-city/wave-two/README.md) · [#596](https://github.com/LeviJohnsonNC/nightcitytales/pull/596). Tested f37b3e13, 8,515 tests, build and all 140 release browser cases passed. Check the PR for final CI. Owner reviews and merges.
-
-**Player motion and style** · [#577](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) · [Review](player-style.md). Next check a character at the mirror and in a fight on a physical phone.
+[Earlier combat, map and face checkpoints](https://github.com/LeviJohnsonNC/nightcitytales/blob/6bdbf7e5/docs/AI_HANDOFF.md#combat-cinematography-merged-in-587)
 
 # What a live run of a big job found · 28 December 2026
 

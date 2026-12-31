@@ -134,7 +134,7 @@ import { FavoursSheet } from "./FavoursSheet";
 import { HomeSheet } from "./HomeSheet";
 import type { Talk } from "./TalkAcross";
 import { homeOf } from "@/features/campaign/home";
-import { pictureOf } from "@/features/home/homePicture";
+import { useHomePicture } from "@/features/home/homePicture";
 import { ClimbIntro } from "./ClimbIntro";
 import { climbLogLine } from "@/features/campaign/climbNews";
 import { ClimbStrip } from "@/features/climb/ClimbScene";
@@ -879,6 +879,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // Theirs only while they are standing in it, and not with somebody swinging at them.
   const myRoom = bundle?.homeRoom && homeOf(bundle).here ? bundle.homeRoom : null;
   const inside = homeOpen && !!myRoom && !life.fight;
+  const homePicture = useHomePicture(myRoom && !inside && !life.fight ? bundle : null);
   const atlas = useCityMap({
     compact: true,
     bundle,
@@ -1433,8 +1434,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     contacts: bundle.npcs,
     dead: bundle.dead,
     localPerson,
-    atHome: !!atHome,
-    homePicture: myRoom ? pictureOf(bundle.campaign.id, myRoom.at) : null,
+    atHome: !!myRoom || !!atHome,
+    residents: [bundle.character.character.name, bundle.character.character.handle ?? ""],
+    homePicture,
     mission: bundle.job?.mission ?? bundle.story?.mission,
     player: artExchange.player?.summary ? playerWords(artExchange.player.summary) : null,
     blocked: !illustrated || !!call || !!life.narration?.before || !!life.fight,
