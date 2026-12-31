@@ -138,6 +138,7 @@ export type OfferResponse =
       summary: string;
       brokerKey: string;
       brokerName: string;
+      credit?: { key: string; name: string; standing: string };
       opening: CampaignEventInsert;
       preparation: CampaignEventInsert[];
       ready?: string;

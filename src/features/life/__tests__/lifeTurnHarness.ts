@@ -728,6 +728,9 @@ export function fakeBackend(db: () => Db) {
         payout?: number;
         asked?: string[];
         learned?: string[];
+        brokerName?: string;
+        brokerKey?: string;
+        brokerLine?: string;
       };
       if (terms.missionId !== p.mission) return false;
       const add = (type: string, summary: string, data: object) =>
@@ -802,6 +805,12 @@ export function fakeBackend(db: () => Db) {
       }
       if (pending) throw new Error("Finish or take back the question first.");
       if (p.kind === "accept") {
+        if (
+          (p.credit && terms.brokerLine !== p.credit.standing) ||
+          (terms.brokerKey && terms.brokerKey !== (p.credit?.key ?? p.brokerKey)) ||
+          (terms.brokerName && terms.brokerName !== (p.credit?.name ?? p.brokerName))
+        )
+          throw new Error("invalid job opening");
         if (p.ready) {
           const held = flagValue("home_ready")?.value as
             { id: string; on: string | null } | undefined;

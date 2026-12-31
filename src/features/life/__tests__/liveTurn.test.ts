@@ -11,6 +11,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  A_NIGHT_AT_THE_OPERA,
+  getMission,
   AGENT_CALL_ENDED,
   agentCallEventData,
   DEFAULT_START,
@@ -165,6 +167,26 @@ beforeEach(() => {
   setup();
   sceneItems = [];
   inventoryCommits.mockReset();
+});
+
+it("accepts the printed fee from a save that stored a credit in place of the speaker", async () => {
+  const { acceptHook } = await import("../lifeHookOps");
+  const mission = getMission(A_NIGHT_AT_THE_OPERA.id);
+  await postHookOffer(CAMPAIGN_ID, "life", mission);
+  const row = db.situations.find((s) => s.category === "hook")!;
+  Object.assign(row.data as object, {
+    brokerKey: "credit",
+    brokerName: mission.patron,
+    brokerLine: mission.source,
+  });
+  const before = await loadLife(CAMPAIGN_ID);
+  expect(before.hook?.offer.brokerName).toBe(mission.offer!.brokerName);
+  await acceptHook(before);
+  expect(ofType("mission_started")[0]?.data).toMatchObject({
+    brokerKey: mission.offer!.brokerKey,
+    brokerName: mission.offer!.brokerName,
+    payout: mission.reward!.eurobucksPerHead,
+  });
 });
 
 it("moves a timed retrieval back to Life when rest crosses midnight", async () => {
@@ -883,6 +905,8 @@ describe("a Life roll that reaches the ledger", () => {
     await save();
     const saved = currentLifeRoll(db.events)!;
     expect(saved.promptId).toBe(pending.eventId);
+    for (const type of ["check_prompt", "hook_offered", "check_retracted"])
+      expect(currentLifeRoll([...db.events, { ...saved.event, type }])).toBeNull();
     expect(lifeRollOutcome(saved, db.events)?.summary).toBe("The casing slides off.");
     await fakeBackend(() => db).appendCampaignEvent({
       campaign_id: CAMPAIGN_ID,

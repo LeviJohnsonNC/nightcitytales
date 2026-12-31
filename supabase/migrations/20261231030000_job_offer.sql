@@ -95,8 +95,11 @@ BEGIN
   ELSIF kind='accept' THEN
     IF progress->>'mission_id' IS DISTINCT FROM mission OR progress->>'status' IS DISTINCT FROM 'active'
        OR coalesce(first_move->>'type','') NOT IN ('story_moved','job_moved')
-       OR (h.data ? 'brokerKey' AND h.data->>'brokerKey' IS DISTINCT FROM payload->>'brokerKey')
-       OR (h.data ? 'brokerName' AND h.data->>'brokerName' IS DISTINCT FROM payload->>'brokerName')
+       -- A legacy offer used the book credit as its contact. Compare with
+       -- the original attribution before storing the actual speaker.
+       OR (payload ? 'credit' AND h.data->>'brokerLine' IS DISTINCT FROM payload#>>'{credit,standing}')
+       OR (h.data ? 'brokerKey' AND h.data->>'brokerKey' IS DISTINCT FROM coalesce(payload#>>'{credit,key}',payload->>'brokerKey'))
+       OR (h.data ? 'brokerName' AND h.data->>'brokerName' IS DISTINCT FROM coalesce(payload#>>'{credit,name}',payload->>'brokerName'))
        OR (payload->>'luck')::int IS DISTINCT FROM greatest(0,(
          SELECT luck FROM public.character_stats WHERE character_id=c.character_id))
     THEN RAISE EXCEPTION 'invalid job opening'; END IF;

@@ -12,6 +12,8 @@
  */
 import { readerAt } from "@/engine/netrun/live";
 import {
+  formatDuration,
+  hookAskSpec,
   jobFile,
   districtOfPlace,
   findFactionIn,
@@ -59,6 +61,8 @@ export type LifeHook = {
   dueDay?: number;
   mission: Mission;
   offer: MissionOffer;
+  /** Only for old offers that put the publication credit in the contact slot. */
+  credit?: { key: string; name: string; standing: string };
   terms: HookTerms;
 };
 
@@ -125,6 +129,7 @@ export function hookFromSituation(situation: LifeSituation): LifeHook | null {
     ...(situation.dueDay !== undefined ? { dueDay: situation.dueDay } : {}),
     mission,
     offer: offerThrough(offer, legacyCredit ? null : stored),
+    ...(legacyCredit && stored && { credit: stored }),
     terms: {
       basePayout,
       payout: int(data.payout, basePayout),
@@ -351,4 +356,17 @@ export function pickJobSeed(
     if (!generateJob(next).retired) any = next;
   }
   return wired ?? local ?? fits ?? hires ?? any;
+}
+
+/** A negotiation has a fixed cost and a single attempt at each question. */
+export function negotiationStakes(ask: HookAsk) {
+  const cost = formatDuration(hookAskSpec(ask).minutes);
+  const win = {
+    pay: "A higher fee.",
+    patron: "Find out who’s paying.",
+    risk: "Learn what’s waiting there.",
+  }[ask];
+  const lose =
+    ask === "risk" ? "No lead. You can only ask once." : "A refusal can cost you goodwill.";
+  return { win, lose: `${lose} Either way, ${cost}.` };
 }

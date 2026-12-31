@@ -141,6 +141,8 @@ for (const pilot of ["opera", "quick"] as const) {
   test(pilot + " offer and acceptance", async ({ page }) => {
     const clean = await open(page, pilot);
     await capture(page, pilot + "-offer");
+    await fits(page, ".lucy-decisions button:first-child");
+    if (pilot === "quick") await fits(page, ".life-act");
     await page.getByRole("button", { name: "Take the job" }).click();
     await expect(page.locator("#life-job")).toBeAttached({ timeout: 12000 });
     await expect(page.locator("#life-intent")).toBeEnabled();
@@ -249,7 +251,13 @@ test("Opera names the client, lets me withdraw a question and keeps the quote", 
   const cancel = page.getByRole("button", { name: "Take back the question" });
   await expect(cancel).toBeVisible();
   await capture(page, "opera-push");
+  await fits(page, ".life-check-button");
+  await page.getByText("News & pitch").click();
+  await expect(page.getByAltText("Lucy’s student photo on the Net 54 broadcast")).toBeVisible();
+  await page.getByText("News & pitch").click();
   await cancel.click();
+  await expect(page.getByRole("button", { name: "Take the job" })).toBeEnabled();
+  if (!(await ask.isVisible())) await page.getByText("Negotiate or ask around").click();
   await expect(ask).toBeEnabled();
   expect(await ledger(page)).toMatchObject({ checks: 0, phase: "hook", luck: 5 });
   await ask.click();
@@ -258,7 +266,14 @@ test("Opera names the client, lets me withdraw a question and keeps the quote", 
   await expect(ask).toHaveCount(0);
   expect(await ledger(page)).toMatchObject({ checks: 1, phase: "hook", started: 0 });
   await capture(page, "opera-quote");
+  await fits(page, ".life-act");
+  await fits(page, ".lucy-decisions button:first-child");
+  await page.getByText("Questions", { exact: true }).click();
+  await page.getByRole("button", { name: /Ask for a higher fee/ }).click();
+  await expect(cancel).toBeVisible();
+  await expect(page.locator(".job-result")).toHaveCount(0);
   await page.reload();
+  await cancel.click({ timeout: 65000 });
   await page.getByRole("button", { name: "Take the job" }).click({ timeout: 65000 });
   await expect(page.locator(".job-strip")).toBeVisible();
   expect(await ledger(page)).toMatchObject({ started: 1, checks: 1 });

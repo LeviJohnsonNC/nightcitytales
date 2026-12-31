@@ -89,7 +89,7 @@ export function LifeCheckCard({
 }: {
   pending: PendingCheck;
   job?: boolean;
-  stakes?: GmStakes | null;
+  stakes?: Pick<GmStakes, "win" | "lose"> | null;
   focusHeading?: boolean;
   busy: boolean;
   luckRemaining: number;
@@ -152,7 +152,9 @@ export function LifeCheckCard({
             </span>
           )}
         </h2>
-        {!job && pending.intent && <p className="life-check-intent">{pending.intent}</p>}
+        {(!job || !stakes) && pending.intent && (
+          <p className="life-check-intent">{pending.intent}</p>
+        )}
         {!job && (
           <p className="life-check-spec">
             {signed(preview?.base ?? pending.base)} ·{" "}

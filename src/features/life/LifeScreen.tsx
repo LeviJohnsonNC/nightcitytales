@@ -1,6 +1,6 @@
 import { homeTurf } from "@/features/campaign/you";
 import { givenIn } from "@/engine/homeRoom";
-import { LucyOffer, OfferDecisions } from "./LucyOffer";
+import { WorkOffer, OfferDecisions } from "./WorkOffer";
 import "./job.css";
 import { DoorArt } from "@/features/opening/DoorArt";
 import { FirstReply } from "./FirstReply";
@@ -13,7 +13,7 @@ import { lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
 import { LifeSceneContent } from "./LifeSceneContent";
-import { askTagFrom } from "./hookOffer";
+import { askTagFrom, negotiationStakes } from "./hookOffer";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
 import { sceneArt } from "./sceneArt";
@@ -23,7 +23,6 @@ import {
   AGENT_CALL_ENDED,
   FIXER_VENDOR,
   readAgentCallEventData,
-  calledBy,
   readSceneCombatEnd,
   shopsAt,
   travelMinutes,
@@ -48,19 +47,16 @@ import {
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ChevronDown, House, MessageSquare, ShoppingBag } from "lucide-react";
+import { House, MessageSquare, ShoppingBag } from "lucide-react";
 import {
   A_NIGHT_AT_THE_OPERA,
   hasFlag,
   formatLifeClock,
   formatDuration,
   getSkill,
-  knownTerms,
   luckPoolMax,
   luckRemaining,
-  openAsks,
   resolveSkillId,
   DEFAULT_START,
   resolvePosition,
@@ -104,7 +100,7 @@ import {
 import { useCityMap } from "@/features/atlas/useCityMap";
 import { carriedKit } from "@/features/play/carriedKit";
 import { SheetDrawer } from "@/features/play/SheetDrawer";
-import { CharacterCard, VitalBar } from "./hud/CharacterCard";
+import { CharacterCard } from "./hud/CharacterCard";
 import { faceOnFile, PeopleStrip } from "./hud/PeopleStrip";
 import { planFor } from "./lifeStoryOps";
 import { feudPlanFor } from "./gm/feudTurn";
@@ -119,7 +115,6 @@ import {
 import { ReceiptBar } from "@/features/status/ReceiptBar";
 import { snapshotOf } from "@/features/status/receipts";
 import { useReceipts } from "@/features/status/useReceipts";
-import { MobileStatusBar } from "@/features/play/mobileShell";
 import { gmSkillList, statsRecord, type CurrentStatsContext } from "@/features/play/playModel";
 import { type CheckRoll, type PendingCheck } from "@/features/play/checkPrompt";
 import { previewPendingCheck, rollPendingCheck } from "@/features/play/rollCheck";
@@ -154,14 +149,6 @@ import { cardInput } from "./lifeOptions";
 
 /** Only for whoever goes in: it has a renderer of its own. */
 const AtHome = lazy(() => import("./AtHome").then((m) => ({ default: m.AtHome })));
-
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-      {children}
-    </p>
-  );
-}
 
 type Climber = { roleId: string | null; homeDistrictKey: string | null };
 const NO_CLIMBER: Climber = { roleId: null, homeDistrictKey: null };
@@ -537,182 +524,6 @@ function ActionCard({
   );
 }
 
-/**
- * The offer on the table.
- *
- * Everything shown here is read off the mission this offer will actually start:
- * the title, the broker, the fee, the pitch. Pushing on the terms posts a real
- * check the player rolls on the same card as any other, and the engine decides
- * what it bought.
- */
-function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
-  const hook = life.hook;
-  const [reason, setReason] = useState("");
-  const [isOpen, setIsOpen] = useState(true);
-  const [isClosing, setIsClosing] = useState(false);
-  const [passed, setPassed] = useState(false);
-  if (!hook && !passed) return null;
-  if (!hook) return null;
-
-  const { offer, terms, mission } = hook;
-  const free = !terms.basePayout;
-  const raised = terms.payout !== terms.basePayout;
-  const learned = knownTerms(terms, offer);
-  const asks = openAsks(terms, offer);
-  const blocked = life.busy || life.held;
-  const expanded = isOpen && !isClosing && !passed;
-
-  if (passed) {
-    return (
-      <section className="border border-neon-pink/40 bg-neon-pink/5 px-4 py-3">
-        <p className="text-sm text-muted-foreground">
-          Passed on <span className="font-semibold text-foreground">{mission.title}</span>
-        </p>
-      </section>
-    );
-  }
-
-  return (
-    <section className="border border-neon-pink bg-neon-pink/5">
-      <Collapsible open={expanded} onOpenChange={setIsOpen}>
-        <CollapsibleTrigger asChild>
-          <button
-            type="button"
-            className="flex w-full items-start justify-between gap-3 p-4 text-left"
-            aria-label="Toggle job offer details"
-          >
-            <div className="min-w-0 flex-1">
-              <Label>{free ? "Somebody is asking" : "Work on the table"}</Label>
-              <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h3 className="text-base font-bold">{mission.title}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {offer.brokerName}, {offer.brokerLine}
-                </p>
-                <p className="num font-mono text-sm">
-                  {raised && (
-                    <span className="mr-2 text-muted-foreground line-through">
-                      {terms.basePayout}eb
-                    </span>
-                  )}
-                  <span className="font-bold text-neon-pink">
-                    {free ? "Nobody is paying" : `${terms.payout}eb`}
-                  </span>
-                  <span className="ml-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                    {offer.district}
-                  </span>
-                </p>
-              </div>
-              {hook.dueDay !== undefined && (
-                <p className="mt-2 text-xs text-amber-400">
-                  Accept before midnight at the start of day {hook.dueDay}.
-                </p>
-              )}
-            </div>
-            <span className="mt-0.5 shrink-0 text-muted-foreground">
-              <ChevronDown
-                className={`h-5 w-5 transition-transform duration-200 ${
-                  expanded ? "rotate-180" : ""
-                }`}
-              />
-            </span>
-          </button>
-        </CollapsibleTrigger>
-
-        <CollapsibleContent className="px-4 pb-4">
-          <div className="space-y-3">
-            <p className="text-sm leading-relaxed">
-              <NpcText text={offer.pitch} />
-            </p>
-            <p className="text-sm">
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                They want{" "}
-              </span>
-              {offer.ask}
-            </p>
-
-            {learned.length > 0 && (
-              <ul className="space-y-1 border-l-2 border-accent pl-3">
-                {learned.map((fact) => (
-                  <li key={fact} className="text-sm text-accent">
-                    {fact}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {asks.length > 0 && (
-              <div className="space-y-1">
-                <Label>Before you answer</Label>
-                <div className="grid gap-2 sm:flex sm:flex-wrap">
-                  {asks.map((spec) => (
-                    <Button
-                      key={spec.ask}
-                      variant="outline"
-                      disabled={blocked}
-                      title={spec.blurb}
-                      onClick={() => life.pushHook(spec.ask)}
-                      className="h-auto w-full flex-col items-start gap-1 whitespace-normal py-2 text-left sm:w-auto"
-                    >
-                      <span className="text-sm font-semibold">{spec.label}</span>
-                      <span className="num font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                        {getSkill(spec.skillId).name} · {formatDuration(spec.minutes)}
-                      </span>
-                      {/* Hover-only blurbs are invisible on touch, so it is written out here. */}
-                      <span className="text-xs font-normal text-muted-foreground sm:hidden">
-                        {spec.blurb}
-                      </span>
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <p className="text-xs text-muted-foreground">
-              Nothing starts until you say yes.
-              {free && ` Say no, and ${calledBy(offer.brokerName)} goes without you.`}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                disabled={blocked}
-                onClick={() => {
-                  setIsClosing(true);
-                  life.acceptHook();
-                }}
-              >
-                {free ? "Go with them" : "Take the job"}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={blocked}
-                onClick={() => {
-                  setIsClosing(true);
-                  setPassed(true);
-                  life.declineHook(reason || "Not this one.");
-                }}
-              >
-                {free ? "Not this time" : "Turn it down"}
-              </Button>
-              <input
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="…or say why (optional)"
-                className="min-w-[12rem] flex-1 border border-border bg-background px-2 py-1 text-sm"
-                disabled={blocked}
-              />
-            </div>
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
-  );
-}
-
-/**
- * The full status sheet for illustrated Life and the rail for the authored
- * opera offer. Both use the same character, resources, journal and tools.
- */
 function LifeRail({
   life,
   bundle,
@@ -720,7 +531,6 @@ function LifeRail({
   luckMax,
   status,
   journal,
-  compact = false,
   onOpenShop,
   onOpenHome,
 }: {
@@ -729,7 +539,6 @@ function LifeRail({
   luckLeft: number;
   luckMax: number;
   status: StatusView;
-  compact?: boolean;
   /** History and neighborhood leads, with a way to return to the scene. */
   journal: (close: () => void) => ReactNode;
   /** Turn the main column into the shop (the Counter). */
@@ -777,7 +586,7 @@ function LifeRail({
         }}
       />
       <RecordSheet bundle={bundle} journal={journal} />
-      {!compact && <ScreamsheetSheet bundle={bundle} />}
+      {<ScreamsheetSheet bundle={bundle} />}
     </nav>
   );
   const resources = (
@@ -812,14 +621,10 @@ function LifeRail({
   );
   const tools = (
     <>
-      {compact ? (
-        <div className="life-tools">{services}</div>
-      ) : (
-        <details className="life-tools">
-          <summary>Tools and services</summary>
-          {services}
-        </details>
-      )}
+      <details className="life-tools">
+        <summary>Tools and services</summary>
+        {services}
+      </details>
       <Link
         to="/roster"
         className="block text-center font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-foreground"
@@ -841,35 +646,13 @@ function LifeRail({
         luck={{ left: luckLeft, max: luckMax }}
         wound={bundle.vitals.wound_state}
         injury={bundle.injury ? injuryName(bundle.injury) : undefined}
-        cash={compact ? formatMoney(status.money.eurobucks) : undefined}
       />
       <ClimbStrip bundle={bundle} />
       {bundle.want && <WantStrip want={bundle.want} onOpen={() => setReachOpen(true)} />}
 
-      {compact ? (
-        <>
-          {navigation}
-          <details className="lucy-rail-details">
-            <summary>More status and tools</summary>
-            <div>
-              <VitalBar
-                label="Humanity"
-                current={bundle.vitals.humanity_current}
-                max={bundle.vitals.humanity_max}
-              />
-              {resources}
-              <ScreamsheetSheet bundle={bundle} />
-              {tools}
-            </div>
-          </details>
-        </>
-      ) : (
-        <>
-          {resources}
-          {navigation}
-          {tools}
-        </>
-      )}
+      {resources}
+      {navigation}
+      {tools}
     </>
   );
 }
@@ -1134,7 +917,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   useEffect(() => {
     // A cached terminal scene can mount briefly during the return to Life.
     // Never start a paid turn off the old phase or an unanswered agreement.
-    if (!bundle || life.refreshing || lucyHook || life.busy || life.actionError) return;
+    if (!bundle || life.refreshing || bundle.hook || life.busy || life.actionError) return;
     if (bundle.phase === "aftermath" || bundle.phase === "job") return;
     if (life.narration || life.held) return;
     if (life.atNeighborhoodScene || atArrival(bundle.events)) return;
@@ -1142,7 +925,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     if (opened.current === key) return;
     opened.current = key;
     life.openMoment();
-  }, [bundle, life, lucyHook]);
+  }, [bundle, life]);
 
   // A fight that is over is paid for and told without being asked, once a visit. After
   // that there is a button, so a dropped connection never strands anybody.
@@ -1200,7 +983,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // Read at render rather than held in a hook: this sits after the screen's
   // early returns, and the card should vanish the moment they act anyway —
   // their own turn makes the newest event recent.
-  const working = !!(life.story || life.job);
+  const working = !!(life.story || life.job || life.hook);
   const returning =
     !working && welcomeBack(bundle.events.at(-1)?.created_at, Date.now(), status.commitments);
   // How the last job closed, until the player does anything or puts it away.
@@ -1267,6 +1050,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const unresolved = !!activeAttempt && !saved && !life.checkBusy;
   const settlement = activeAttempt ? life.checkSettlement : undefined;
   const canRoll = life.pendingCheck?.eventId !== resultPrompt ? life.pendingCheck : null;
+  const promptEvent = canRoll && bundle.events.find((e) => e.id === canRoll.eventId);
+  const question = bundle.hook && promptEvent && askTagFrom(promptEvent);
   // Keep the setup passage in its original place when the answer arrives below the die.
   const setup =
     outcome && saved
@@ -1274,17 +1059,25 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
           .filter((event) => event.type === "life_narration" && event.seq < saved.event.seq)
           .at(-1)
       : undefined;
+  const negotiationReceipt = outcome?.type === "hook_negotiated" ? outcome : null;
   const passage =
-    !working && outcome && life.narration?.event.id === outcome.id
-      ? setup
-        ? {
-            title: (setup.data as { title?: string } | null)?.title ?? "",
-            text: setup.summary ?? "",
-            before: sceneBeforeTrip(bundle.events, setup.seq),
-            event: setup,
-          }
-        : null
-      : life.narration;
+    negotiationReceipt && life.hook
+      ? {
+          event: negotiationReceipt,
+          title: "",
+          text: negotiationReceipt.summary ?? "",
+          before: null,
+        }
+      : !working && outcome && life.narration?.event.id === outcome.id
+        ? setup
+          ? {
+              title: (setup.data as { title?: string } | null)?.title ?? "",
+              text: setup.summary ?? "",
+              before: sceneBeforeTrip(bundle.events, setup.seq),
+              event: setup,
+            }
+          : null
+        : life.narration;
   const resultStatus = outcome
     ? null
     : life.checkBusy
@@ -1427,10 +1220,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       )}
     </>
   );
-  const rail = (compact = false) => (
+  const rail = (
     <div className="life-rail">
       <LifeRail
-        compact={compact}
         life={life}
         bundle={bundle}
         luckLeft={luckLeft}
@@ -1467,11 +1259,12 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const latest = visibleEvents.at(-1);
   // A resumed offer may contain the old automatic introduction. Show replies to
   // player actions here, while keeping earlier narration available in the Journal.
-  const offeredAt = lucyHook
+  const offeredAt = life.hook
     ? bundle.events.filter((e) => e.type === "hook_offered").at(-1)?.seq
     : undefined;
   const showPassage =
-    !lucyHook ||
+    !life.hook ||
+    (!!outcome && outcome.id === passage?.event.id) ||
     !!call ||
     bundle.events.some(
       (e) =>
@@ -1479,7 +1272,6 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
         e.seq > (offeredAt ?? -1) &&
         e.seq < (life.narration?.event.seq ?? -1),
     );
-  const illustrated = !lucyHook;
   const broker = bundle.story?.broker ?? bundle.job?.broker;
   const agreement = broker && !call && !life.fight && atAgreement(bundle.events, passage?.event.id);
   const exchange = lifeExchange(bundle.events, passage?.event, !!passage?.before);
@@ -1502,7 +1294,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     homePicture: myRoom ? pictureOf(bundle.campaign.id, myRoom.at) : null,
     mission: bundle.job?.mission ?? bundle.story?.mission,
     player: artExchange.player?.summary ? playerWords(artExchange.player.summary) : null,
-    blocked: !illustrated || !!call || !!life.narration?.before || !!life.fight,
+    blocked: !!life.hook || !!call || !!life.narration?.before || !!life.fight,
     checking: !!canRoll || life.checkBusy || (!!checkResult && !outcome),
   });
   const featured = agreement ? null : moment.portrait;
@@ -1581,7 +1373,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const composer = (
     <LifeComposer
       first={!!arrival}
-      job={working}
+      job={working && !arrival}
       draft={draft}
       onDraft={setDraft}
       busy={waiting}
@@ -1630,7 +1422,6 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
               <OfferDecisions
                 hook={lucyHook}
                 busy={waiting}
-                composer={null}
                 onAccept={life.acceptHook}
                 onPass={life.declineHook}
                 onAsk={life.pushHook}
@@ -1663,60 +1454,40 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     <TooltipProvider delayDuration={150}>
       <div className="life-play">
         {atlas.dialog}
-        <div className={lucyHook ? "life-shell lucy-shell" : "life-shell life-illustrated"}>
+        <div className="life-shell life-illustrated">
           <header className="life-mast">
             <div className="life-brand">
-              {illustrated && <b aria-hidden="true">//</b>}
-              Night City Tales {!illustrated && <b aria-hidden="true">//</b>}
+              <b aria-hidden="true">//</b> Night City Tales
             </div>
-            {!illustrated && <span className="life-campaign">{bundle.campaign.name}</span>}
             <div className="life-utilities">
               {atlas.pin}
               <NCAmp compact>{soundControls}</NCAmp>
-              {illustrated && (
-                <nav className="life-header-nav" aria-label="Campaign">
-                  <RecordSheet bundle={bundle} journal={journal} />
-                  <PeopleStrip people={life.people} standings={life.standings} />
-                </nav>
-              )}
+              <nav className="life-header-nav" aria-label="Campaign">
+                <RecordSheet bundle={bundle} journal={journal} />
+                <PeopleStrip people={life.people} standings={life.standings} />
+              </nav>
             </div>
-            {illustrated && (
-              <LifeStatus
-                character={bundle.character.character}
-                chips={chips}
-                wound={bundle.vitals.wound_state}
-                injury={bundle.injury ? injuryName(bundle.injury) : undefined}
-                open={statusOpen}
-                onOpenChange={setStatusOpen}
-              >
-                {rail()}
-              </LifeStatus>
-            )}
-          </header>
-          {!illustrated && (
-            <MobileStatusBar
-              title={bundle.character.character.name}
+            <LifeStatus
+              character={bundle.character.character}
               chips={chips}
+              wound={bundle.vitals.wound_state}
+              injury={bundle.injury ? injuryName(bundle.injury) : undefined}
               open={statusOpen}
               onOpenChange={setStatusOpen}
-              showRadio={false}
-              wideDesktop={!!lucyHook}
             >
-              {rail()}
-            </MobileStatusBar>
-          )}
+              {rail}
+            </LifeStatus>
+          </header>
           <div
             className={
-              lucyHook
-                ? "life-layout lucy-layout"
-                : shopOpen
-                  ? "life-counter-layout"
-                  : working
-                    ? "life-layout life-spread on-job"
-                    : "life-layout life-spread"
+              shopOpen
+                ? "life-counter-layout"
+                : working
+                  ? "life-layout life-spread on-job"
+                  : "life-layout life-spread"
             }
           >
-            {illustrated && !shopOpen && (
+            {!shopOpen && (
               <SceneHero
                 key={locationKey}
                 locationKey={locationKey}
@@ -1746,15 +1517,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                 />
               ) : (
                 <>
-                  {illustrated && (
-                    <div className="life-scene-heading">
-                      <span>{scene.subtitle || scene.title}</span>
-                      <span className="life-scene-clock">{formatLifeClock(bundle.clock)}</span>
-                    </div>
-                  )}
-                  {illustrated && homeSwitch}
+                  <div className="life-scene-heading">
+                    <span>{scene.subtitle || scene.title}</span>
+                    <span className="life-scene-clock">{formatLifeClock(bundle.clock)}</span>
+                  </div>
+                  {homeSwitch}
                   {/* What happened on the job they just finished: the peak, and what it left open. */}
-                  {previously && bundle.lastFrame && (
+                  {!working && previously && bundle.lastFrame && (
                     <PreviouslyCard
                       frame={previously}
                       onDismiss={() => {
@@ -1779,19 +1548,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                   )}
 
                   <LifeSceneContent
-                    lead={
-                      lucyHook ? (
-                        <LucyOffer
-                          hook={lucyHook}
-                          location={scene.title + " · " + formatLifeClock(bundle.clock)}
-                          busy={waiting || life.held}
-                          onAccept={life.acceptHook}
-                          onPass={life.declineHook}
-                          onAsk={life.pushHook}
-                          composer={showComposer && !call ? composer : null}
-                        />
-                      ) : null
-                    }
+                    lead={null}
                     narration={
                       <>
                         <p role="status" className={callEnded ? "life-agent-ended" : "sr-only"}>
@@ -1820,18 +1577,15 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                             </span>
                           </div>
                         )}
-                        {illustrated && !deciding && exchange.player?.summary && showPassage && (
+                        {!deciding && exchange.player?.summary && showPassage && (
                           <div className="life-player-line">
                             <span>You</span>
                             <p>{playerWords(exchange.player.summary)}</p>
                           </div>
                         )}
                         {showPassage && passage ? (
-                          <article
-                            className="life-passage"
-                            aria-live={illustrated ? "polite" : undefined}
-                          >
-                            {!lucyHook &&
+                          <article className="life-passage" aria-live="polite">
+                            {!life.hook &&
                               passage.title &&
                               passage.title.trim().toLowerCase() !==
                                 scene.title.trim().toLowerCase() && <h2>{passage.title}</h2>}
@@ -1840,42 +1594,36 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                                 <NpcText text={passage.before} />
                               </div>
                             )}
-                            {illustrated && featured && !outcome && (
+                            {featured && !outcome && (
                               <p className="life-speaker">{featured.name}</p>
                             )}
-                            {illustrated ? (
-                              <div className="life-prose">
-                                {passage.text.split(/\n\s*\n/).map((paragraph, i, paragraphs) => {
-                                  const parts = paragraph.split(
-                                    /(\u201c[^\u201d]+\u201d|"[^"\n]+")/u,
-                                  );
-                                  const emphasis =
-                                    !exchange.player &&
-                                    paragraphs.length === 2 &&
-                                    i === 1 &&
-                                    paragraph.length < 240;
-                                  return (
-                                    <p key={i} className={emphasis ? "life-dialogue" : undefined}>
-                                      {parts.map((part, j) =>
-                                        j % 2 === 1 ? (
-                                          <span key={j} className="life-dialogue">
-                                            <NpcText text={part} />
-                                          </span>
-                                        ) : (
-                                          <NpcText key={j} text={part} />
-                                        ),
-                                      )}
-                                    </p>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <div>
-                                <NpcText text={passage.text} />
-                              </div>
-                            )}
+                            <div className="life-prose">
+                              {passage.text.split(/\n\s*\n/).map((paragraph, i, paragraphs) => {
+                                const parts = paragraph.split(
+                                  /(\u201c[^\u201d]+\u201d|"[^"\n]+")/u,
+                                );
+                                const emphasis =
+                                  !exchange.player &&
+                                  paragraphs.length === 2 &&
+                                  i === 1 &&
+                                  paragraph.length < 240;
+                                return (
+                                  <p key={i} className={emphasis ? "life-dialogue" : undefined}>
+                                    {parts.map((part, j) =>
+                                      j % 2 === 1 ? (
+                                        <span key={j} className="life-dialogue">
+                                          <NpcText text={part} />
+                                        </span>
+                                      ) : (
+                                        <NpcText key={j} text={part} />
+                                      ),
+                                    )}
+                                  </p>
+                                );
+                              })}
+                            </div>
                           </article>
-                        ) : !lucyHook &&
+                        ) : !life.hook &&
                           !checkResult &&
                           !life.atNeighborhoodScene &&
                           latest &&
@@ -1903,39 +1651,37 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     }
                     controls={
                       <>
-                        {illustrated && (
-                          <div className="life-scene-footer">
-                            {!deciding && exchange.earlier.length > 0 && (
-                              <details key={exchange.player?.id} className="life-earlier">
-                                <summary>Earlier this scene</summary>
-                                <div>
-                                  {exchange.earlier.map((event) => (
-                                    <div
-                                      key={event.id}
-                                      className={
-                                        event.type === "player_input"
-                                          ? "life-earlier-player"
-                                          : undefined
-                                      }
-                                    >
-                                      {event.type === "player_input" && <span>You</span>}
-                                      <p>
-                                        <NpcText
-                                          text={
-                                            event.type === "player_input"
-                                              ? playerWords(event.summary ?? "")
-                                              : (event.summary ?? "")
-                                          }
-                                        />
-                                      </p>
-                                    </div>
-                                  ))}
-                                </div>
-                              </details>
-                            )}
-                            {!deciding && localActions}
-                          </div>
-                        )}
+                        <div className="life-scene-footer">
+                          {!deciding && exchange.earlier.length > 0 && (
+                            <details key={exchange.player?.id} className="life-earlier">
+                              <summary>Earlier this scene</summary>
+                              <div>
+                                {exchange.earlier.map((event) => (
+                                  <div
+                                    key={event.id}
+                                    className={
+                                      event.type === "player_input"
+                                        ? "life-earlier-player"
+                                        : undefined
+                                    }
+                                  >
+                                    {event.type === "player_input" && <span>You</span>}
+                                    <p>
+                                      <NpcText
+                                        text={
+                                          event.type === "player_input"
+                                            ? playerWords(event.summary ?? "")
+                                            : (event.summary ?? "")
+                                        }
+                                      />
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            </details>
+                          )}
+                          {!deciding && localActions}
+                        </div>
                       </>
                     }
                   />
@@ -1967,7 +1713,6 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         browse={openShop}
                       />
                     )}
-                  {life.hook && !lucyHook && <HookCard life={life} />}
                   {life.job && reader && !life.held && !life.fight && (
                     <aside className="my-3 space-y-2 border border-accent/60 bg-black/70 p-4 text-sm">
                       <h3 className="font-mono uppercase tracking-wider text-accent">
@@ -2098,7 +1843,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         }
                         outcome={
                           working
-                            ? outcome && setup?.summary && <p>{setup.summary}</p>
+                            ? !life.hook && outcome && setup?.summary && <p>{setup.summary}</p>
                             : outcome?.summary && (
                                 <div className="life-check-outcome">
                                   <NpcText text={outcome.summary} />
@@ -2108,22 +1853,34 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         }
                       />
                     )}
+                    {life.hook && !life.fight && (
+                      <WorkOffer
+                        key={life.hook.situationKey}
+                        hook={life.hook}
+                        report={!!lucyHook}
+                        pending={deciding || unresolved}
+                        short={!!checkResult || !!(showPassage && passage)}
+                        busy={waiting || life.held}
+                        onAccept={life.acceptHook}
+                        onPass={life.declineHook}
+                        onAsk={life.pushHook}
+                      />
+                    )}
                     {canRoll && (
                       <LifeCheckCard
                         key={canRoll.eventId}
                         pending={canRoll}
                         job={working}
-                        stakes={readGmStakes(
-                          bundle.events.find((e) => e.id === canRoll.eventId)?.data,
-                        )}
-                        {...((bundle.story ||
-                          bundle.job ||
-                          (bundle.hook &&
-                            askTagFrom(bundle.events.find((e) => e.id === canRoll.eventId)))) && {
+                        stakes={
+                          question
+                            ? negotiationStakes(question.ask)
+                            : readGmStakes(promptEvent?.data)
+                        }
+                        {...((bundle.story || bundle.job || question) && {
                           onBack: () => void correctCheck(canRoll.eventId),
                           backLabel: bundle.hook ? "Take back the question" : "Not what I meant",
                         })}
-                        focusHeading={!!lucyHook}
+                        focusHeading={working}
                         roll={(luckSpend) => rollCheck(canRoll, luckSpend)}
                         odds={(luckSpend) => checkOdds(canRoll, luckSpend)}
                         onLanded={(rolled, hadFocus) => {
@@ -2159,16 +1916,11 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         ))}
                       </div>
                     )}
-                    {showComposer && (!lucyHook || call) && composer}
+                    {showComposer && composer}
                   </div>
                 </>
               )}
             </div>
-            {!illustrated && (
-              <aside className="life-desktop-status" aria-label="Character status">
-                {rail(!!lucyHook)}
-              </aside>
-            )}
           </div>
         </div>
       </div>

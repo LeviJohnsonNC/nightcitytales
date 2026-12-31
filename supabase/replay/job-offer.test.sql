@@ -83,6 +83,17 @@ BEGIN
     RAISE EXCEPTION 'rollback declined';
   EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'rollback declined' THEN RAISE; END IF; END;
 
+  BEGIN
+    UPDATE public.campaign_situations SET data=data ||
+      '{"brokerKey":"old","brokerName":"Credit","brokerLine":"Source"}' WHERE campaign_id=cid;
+    IF NOT public.save_job_offer(p || jsonb_set(yes,'{opening,data,story,day}','2') || '{"credit":{"key":"old","name":"Credit","standing":"Source"}}')
+       THEN RAISE EXCEPTION 'legacy credit refused'; END IF;
+    IF NOT EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND type='mission_started'
+         AND data->>'brokerKey'='b' AND data->>'brokerName'='B')
+      THEN RAISE EXCEPTION 'legacy credit lost'; END IF;
+    RAISE EXCEPTION 'rollback credit';
+  EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'rollback credit' THEN RAISE; END IF; END;
+
   IF NOT public.save_job_offer(p || ask) OR public.save_job_offer(p || ask)
     THEN RAISE EXCEPTION 'double question'; END IF;
   SELECT id INTO pid FROM public.campaign_events WHERE type='check_prompt' AND campaign_id=cid;

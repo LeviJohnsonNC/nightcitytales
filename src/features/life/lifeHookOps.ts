@@ -102,6 +102,7 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
     summary: `${hook.terms.basePayout ? "Took the job" : "Said yes"}: ${mission.title} — ${hook.offer.brokerName}${negotiated}`,
     brokerKey: hook.offer.brokerKey,
     brokerName: hook.offer.brokerName,
+    ...(hook.credit && { credit: hook.credit }),
     ...openingFor(bundle, hook),
   });
   if (!saved) throw new Error("This offer is no longer available.");
