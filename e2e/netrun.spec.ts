@@ -158,7 +158,7 @@ test("netrun · reveal lands on the real roll, skip spends only one action, shut
   await moves(page, "Backdoor");
   const roll = page.getByRole("dialog", { name: "NET roll" });
   await expect(roll).toBeVisible();
-  await expect(roll.locator(".holo-svg")).toHaveCSS("width", "122px");
+  await expect(roll.locator(".glass-face")).toHaveCSS("width", "122px");
   await expect(roll.locator(".nr-equation strong")).toHaveText("11");
   await expect(roll.locator(".nr-verdict")).toHaveText("Success");
   await moves(page, "Control");
@@ -170,7 +170,7 @@ test("netrun · reveal lands on the real roll, skip spends only one action, shut
   await expect(page.locator("dialog .nr-camera")).toHaveAttribute("data-open", "true");
   await press(page, "Close");
   await moves(page, "Go deeper");
-  await expect(roll.locator(".holo-svg")).toHaveCount(2);
+  await expect(roll.locator(".glass-face")).toHaveCount(2);
   await page.keyboard.press("Escape");
   await expect(page.locator(".nr-vitals")).toContainText("10 HP");
   await moves(page, "Sword");

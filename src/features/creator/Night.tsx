@@ -144,6 +144,8 @@ export function Night() {
                 <HoloDie
                   sides={10}
                   value={result.rolls[0]!}
+                  extra={result.rolls[1]}
+                  subtract={result.critical === "failure"}
                   autoRoll="mount"
                   size={72}
                   label="The bad night"

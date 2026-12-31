@@ -1,15 +1,5 @@
-/**
- * What a roll sounds and feels like: synthesised dice audio, a dip in the
- * music under it, and a buzz on phones that can.
- *
- * No audio files: every sound is built from oscillators and noise, so it costs
- * nothing to download and can follow the roll — the clatter slows as the die
- * does, the settle rings higher for a higher number, a crit gets a chord and a
- * fumble a crushed glitch. On by default, quietly, and remembered off.
- *
- * Everything is inert outside a browser, when Web Audio is missing, and when
- * the player has turned dice sound off. Nothing here decides anything.
- */
+/** Glass on wood for throws, Web Audio cues for the monitor and camera.
+ * Sound is optional and never gates an engine result. */
 import { duckMusic } from "@/features/music/musicDirector";
 
 const STORAGE_KEY = "nct.dice.sound";
@@ -40,7 +30,9 @@ export function setDiceSoundEnabled(on: boolean): void {
     /* ignore */
   }
   listeners.forEach((fn) => fn(on));
-  if (on) void ctx()?.resume();
+  if (bus) bus.gain.value = on ? LEVEL : 0;
+  if (on) unlockDiceSound();
+  else for (const stop of active) stop();
 }
 
 /** Subscribe to the toggle, so every control shows the same state. */
@@ -80,7 +72,7 @@ function live(): { c: AudioContext; out: GainNode } | null {
   if (!enabled) return null;
   const c = ctx();
   if (!c || !bus) return null;
-  if (c.state !== "running") void c.resume();
+  if (c.state !== "running") void c.resume().catch(() => {});
   return { c, out: bus };
 }
 
@@ -133,78 +125,93 @@ function tone(
   osc.stop(at + dur + 0.02);
 }
 
-// Many dice at once (a cascade) should read as a handful, not a hailstorm.
-let recentTumbles: number[] = [];
+const samples = ["glass-roll", "glass-roll-2", "glass-roll-3"] as const;
+type Clip = (typeof samples)[number] | "glass-extra" | "glass-land";
+const decoded = new Map<Clip, Promise<AudioBuffer | null>>();
+const active = new Set<() => void>();
+let variation = 0;
+let recent: number[] = [];
 
-// ── the sounds ───────────────────────────────────────────────────────────
-
-/**
- * The die in the air and across the table: contacts that come further apart
- * as it slows, each a little quieter, with a thin digital tick on top.
- * `seconds` is how long the tumble lasts; `energy` 1 is a tap, more is a throw.
- */
-export function playTumble(seconds: number, energy = 1): void {
-  const a = live();
-  if (!a) return;
-  const { c, out } = a;
-  const nowMs = performance.now();
-  recentTumbles = recentTumbles.filter((t) => nowMs - t < 250);
-  recentTumbles.push(nowMs);
-  const crowd = 1 / Math.max(1, recentTumbles.length - 1);
-  const now = c.currentTime;
-  let t = 0.02;
-  let gap = 0.035 / Math.min(2, energy);
-  let level = 0.5 * crowd * Math.min(1.4, energy);
-  while (t < seconds) {
-    click(c, out, now + t, level, 1600 + Math.random() * 2400);
-    if (Math.random() < 0.4)
-      tone(c, out, now + t, 2800 + Math.random() * 900, 0.02, level * 0.12, "square");
-    t += gap * (0.7 + Math.random() * 0.6);
-    gap *= 1.22;
-    level *= 0.9;
-  }
-  duckMusic(seconds * 1000 + 250);
+function loadClip(c: AudioContext, clip: Clip) {
+  const current = decoded.get(clip);
+  if (current) return current;
+  const next = fetch(
+    clip === "glass-land" ? "/audio/skirmish/glassLand.mp3" : `/audio/dice/${clip}.mp3`,
+  )
+    .then((response) => {
+      if (!response.ok) throw new Error("Missing roll sound");
+      return response.arrayBuffer();
+    })
+    .then((data) => c.decodeAudioData(data))
+    .catch(() => {
+      decoded.delete(clip);
+      return null;
+    });
+  decoded.set(clip, next);
+  return next;
 }
 
-/** The die comes to rest: a ring pitched to the number, higher for more. */
-export function playSettle(value: number, sides: number): void {
-  const a = live();
-  if (!a) return;
-  const { c, out } = a;
-  const now = c.currentTime;
-  const f = 520 * Math.pow(2, ((value - 1) / Math.max(1, sides - 1)) * 0.75);
-  click(c, out, now, 0.35, 900);
-  tone(c, out, now + 0.01, f, 0.32, 0.5);
-  tone(c, out, now + 0.04, f * 1.5, 0.28, 0.22);
+/** Warm the next cue only while a player can actually roll. */
+export function prepareDiceSound(reduced: boolean) {
+  if (!enabled || typeof fetch === "undefined") return;
+  const c = ctx();
+  if (c) void loadClip(c, reduced ? "glass-land" : samples[variation % samples.length]!);
 }
 
-/** A natural 10: a rising chord and a shimmer. */
-export function playCrit(): void {
+/** Resume in the initiating input event. Some mobile browsers require it. */
+export function unlockDiceSound() {
+  live();
+}
+
+/** Three different throws hit the table at frames 19, 32 and 37.
+ * Never start a late sample at the beginning or play it after a skip.
+ * Several dice arriving together share the first few audible impacts. */
+export function playGlass(kind: "throw" | "extra" | "land" = "throw", energy = 1) {
+  const silent = () => {};
   const a = live();
-  if (!a) return;
+  if (!a || typeof fetch === "undefined") return silent;
   const { c, out } = a;
-  const now = c.currentTime;
-  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-    tone(c, out, now + i * 0.06, f, 0.7 - i * 0.08, 0.32, "sawtooth");
-    tone(c, out, now + i * 0.06, f * 2, 0.4, 0.08, "sine");
+  const start = performance.now();
+  recent = recent.filter((t) => start - t < 280);
+  if (recent.length >= 3) return silent;
+  const level = [1, 0.56, 0.36][recent.length]!;
+  recent.push(start);
+  const clip =
+    kind === "throw"
+      ? samples[variation++ % samples.length]!
+      : kind === "extra"
+        ? "glass-extra"
+        : "glass-land";
+  let src: AudioBufferSourceNode | undefined;
+  const stop = () => {
+    active.delete(stop);
+    src?.stop();
+  };
+  active.add(stop);
+  void loadClip(c, clip).then((buf) => {
+    if (!buf || !enabled || !active.has(stop) || c.state !== "running") {
+      active.delete(stop);
+      return;
+    }
+    const offset = (performance.now() - start) / 1000;
+    const duration = kind === "throw" ? 0.7 : kind === "extra" ? 0.38 : 0.09;
+    if (offset >= duration) {
+      active.delete(stop);
+      return;
+    }
+    const gain = c.createGain();
+    gain.gain.value = level * Math.min(1.32, energy) * (kind === "throw" ? 1.16 : 0.84);
+    src = c.createBufferSource();
+    src.buffer = buf;
+    src.connect(gain).connect(out);
+    src.onended = () => {
+      active.delete(stop);
+      gain.disconnect();
+    };
+    src.start(0, offset);
+    duckMusic(1000 * (duration - offset) + 180);
   });
-  for (let i = 0; i < 8; i += 1)
-    tone(c, out, now + 0.25 + i * 0.03, 3000 + i * 180, 0.08, 0.05, "sine");
-  duckMusic(1100);
-}
-
-/** A natural 1: a crushed, stuttering drop. */
-export function playFumble(): void {
-  const a = live();
-  if (!a) return;
-  const { c, out } = a;
-  const now = c.currentTime;
-  for (let i = 0; i < 6; i += 1) {
-    const at = now + i * 0.055 + Math.random() * 0.02;
-    tone(c, out, at, 420 - i * 55, 0.05, 0.28, "square");
-  }
-  tone(c, out, now + 0.3, 140, 0.45, 0.35, "sawtooth", 55);
-  duckMusic(1000);
+  return stop;
 }
 
 /** Two dice meeting in an opposed check. */
@@ -216,22 +223,6 @@ export function playClash(): void {
   tone(c, out, now, 610, 0.35, 0.3, "sine");
   tone(c, out, now, 947, 0.3, 0.2, "sine");
   click(c, out, now, 0.6, 2400);
-}
-
-/** The losing die breaks apart. */
-export function playShatter(): void {
-  const a = live();
-  if (!a) return;
-  const { c, out } = a;
-  const now = c.currentTime;
-  for (let i = 0; i < 9; i += 1)
-    click(
-      c,
-      out,
-      now + i * 0.018 + Math.random() * 0.02,
-      0.4 - i * 0.03,
-      3000 + Math.random() * 4000,
-    );
 }
 
 /** The verdict lands: up for a success, down for a failure, a sting for a near miss. */

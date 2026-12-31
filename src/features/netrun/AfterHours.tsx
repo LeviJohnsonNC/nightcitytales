@@ -432,6 +432,7 @@ export function AfterHours({ live }: { live?: Live } = {}) {
         <Showdown
           checks={pending.history.at(-1)!.checks}
           play={sound.play}
+          audible={sound.enabled}
           finish={() => deliver(pending)}
         />
       )}

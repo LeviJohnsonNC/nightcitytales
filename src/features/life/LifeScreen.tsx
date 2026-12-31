@@ -1973,6 +1973,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                         key={resultPrompt}
                         roll={checkResult}
                         skillName={saved?.skillName ?? activeAttempt?.pending.skillName ?? "Skill"}
+                        intent={saved?.intent || activeAttempt?.pending.intent}
+                        luckLeft={saved && !life.checkBusy ? luckLeft : undefined}
                         summaryRef={landedSummary}
                         status={resultStatus}
                         recovery={

@@ -1,7 +1,8 @@
 /** What floats over people's heads: how they are, and what they are about to do. */
+import { GlassDie } from "@/features/dice/GlassDie";
 import { meleeRisk } from "./stage/planning";
 import { dockLock } from "./dockWeather";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import {
   ArrowBigDownDash,
   Bomb,
@@ -395,28 +396,13 @@ export function DieChip({ game: { director, die } }: { game: Controller }) {
   return (
     <div ref={node} className="sk-die" aria-hidden data-mine={die.mine || undefined}>
       <span className="sk-die-chance">{die.tenths * 10}%</span>
-      {die.roll === null ? (
-        <Rolling />
-      ) : (
-        <span className="sk-die-face" data-grade={die.grade} key={`${die.roll}`}>
-          {die.roll}
-        </span>
-      )}
+      <span
+        className="sk-die-face"
+        data-grade={die.grade}
+        data-rolling={die.roll === null || undefined}
+      >
+        <GlassDie sides={10} value={die.roll} spinning={die.roll === null} small silent />
+      </span>
     </div>
-  );
-}
-function Rolling() {
-  const face = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    let n = 0;
-    const turn = setInterval(() => {
-      if (face.current) face.current.textContent = `${1 + ((n++ * 7) % 10)}`;
-    }, 55);
-    return () => clearInterval(turn);
-  }, []);
-  return (
-    <span ref={face} className="sk-die-face" data-rolling>
-      ?
-    </span>
   );
 }

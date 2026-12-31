@@ -9,6 +9,7 @@ import music from "@/assets/neon-storm-front.mp3.asset.json";
 
 /** Every sound, and how many takes of it there are, so that nothing is heard twice running. */
 export const SOUNDS = {
+  glassLand: 1,
   heavyPistol: 3,
   shotgun: 3,
   smg: 3,

@@ -1,4 +1,9 @@
-import { readGmStakes, readLifeIncome, readStandoffRolled } from "@/engine/ledger";
+import {
+  readPlayerCheckData,
+  readGmStakes,
+  readLifeIncome,
+  readStandoffRolled,
+} from "@/engine/ledger";
 import type { CampaignEvent } from "@/lib/backend";
 import type { CheckRoll } from "@/features/play/checkPrompt";
 
@@ -6,21 +11,17 @@ export type SavedLifeRoll = {
   event: CampaignEvent;
   promptId: string;
   skillName: string;
+  intent: string;
   roll: CheckRoll;
 };
 
 /** Use the immutable ledger's totals and modifiers, including after a reload. */
 export function readLifeRoll(event: CampaignEvent): SavedLifeRoll | null {
   if (event.type !== "skill_check") return null;
-  const data = event.data as {
-    prompt_event_id?: unknown;
-    skill_name?: unknown;
-    luck_spent?: unknown;
-    auto?: unknown;
-  } | null;
-  if (!data || data.auto === true || typeof data.prompt_event_id !== "string") return null;
+  const data = readPlayerCheckData(event.data);
+  if (!data) return null;
+  const { luckSpent, promptId, skillName, intent } = data;
   const result = event.roll as CheckRoll["result"] | null;
-  const luckSpent = typeof data.luck_spent === "number" ? data.luck_spent : 0;
   let roll: CheckRoll;
   if (
     result &&
@@ -41,12 +42,7 @@ export function readLifeRoll(event: CampaignEvent): SavedLifeRoll | null {
   } else {
     return null;
   }
-  return {
-    event,
-    promptId: data.prompt_event_id,
-    skillName: typeof data.skill_name === "string" ? data.skill_name : "Skill",
-    roll,
-  };
+  return { event, promptId, skillName, intent, roll };
 }
 
 export function currentLifeRoll(events: CampaignEvent[]): SavedLifeRoll | null {

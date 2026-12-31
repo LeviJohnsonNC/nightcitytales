@@ -207,6 +207,8 @@ function Roll({
             <DiceRoll
               sides={10}
               value={rolled?.yours.rolls[0] ?? null}
+              extra={myCrit}
+              subtract={rolled?.yours.critical === "failure"}
               label="Roll your 1d10 for Trading"
               size={56}
               disabled={rolled !== null || shop.haggleSpent || shop.busy}
@@ -215,15 +217,13 @@ function Roll({
                 const next = shop.rollHaggle(pitch.id);
                 return {
                   face: next.yours.rolls[0] ?? 1,
+                  extra: next.yours.rolls[1],
                   tone: toneOf(next.yours.critical),
                   commit: () => setRolled(next),
                 };
               }}
             />
           </span>
-          {myCrit !== null && (
-            <DiceRoll sides={10} value={myCrit} size={38} autoRoll="mount" delay={150} />
-          )}
           <div>
             <p className="text-sm font-semibold">You</p>
             <p className="num text-sm text-text-muted">{rolled ? rolled.yours.total : "—"}</p>
@@ -237,6 +237,8 @@ function Roll({
             <DiceRoll
               sides={10}
               value={theirsShown ? (rolled?.theirs.rolls[0] ?? null) : null}
+              extra={theirsShown ? theirCrit : null}
+              subtract={rolled?.theirs.critical === "failure"}
               label={`Roll ${name}'s 1d10`}
               size={56}
               disabled={rolled === null || theirsShown}
@@ -245,25 +247,20 @@ function Roll({
                 if (!rolled) throw new Error("Roll your own die first.");
                 return {
                   face: rolled.theirs.rolls[0] ?? 1,
+                  extra: theirCrit,
                   tone: toneOf(rolled.theirs.critical),
                   commit: () => {
                     setTheirsShown(true);
                     setClash(true);
-                    window.setTimeout(
-                      () => {
-                        setDecided(true);
-                        playClash();
-                      },
-                      theirCrit !== null ? 900 : 260,
-                    );
+                    window.setTimeout(() => {
+                      setDecided(true);
+                      playClash();
+                    }, 260);
                   },
                 };
               }}
             />
           </span>
-          {theirsShown && theirCrit !== null && (
-            <DiceRoll sides={10} value={theirCrit} size={38} autoRoll="mount" delay={150} />
-          )}
           <div>
             <p className="text-sm font-semibold">{name}</p>
             <p className="num text-sm text-text-muted">
@@ -295,7 +292,7 @@ function Roll({
             margin={rolled.tie ? null : rolled.margin}
             tie={rolled.tie}
             words={{ success: "Beat them", failure: "They hold" }}
-            delay={theirCrit !== null ? 1100 : 450}
+            delay={450}
           />
           <p className="border-l-2 border-accent/60 pl-3 text-[15px] leading-relaxed">
             {haggleReply({

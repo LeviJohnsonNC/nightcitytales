@@ -534,9 +534,6 @@
     display: none;
   }
 }
-.nr-face:last-child .holo-body {
-  filter: hue-rotate(132deg);
-}
 .nr-face:last-child > span {
   color: #ff98c6;
 }

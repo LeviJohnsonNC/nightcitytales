@@ -9,18 +9,21 @@ function Face({
   landed,
   settle,
   label,
+  audible,
 }: {
   die: NetDie;
   landed: boolean;
   settle: () => void;
   label: string;
+  audible: boolean;
 }) {
   const tone = die.critical === "success" ? "crit" : die.critical ? "fumble" : null;
   return (
     <div className="nr-face">
       <span>{label}</span>
       <HoloDie
-        silent
+        silent={!audible}
+        extra={die.criticalDie}
         sides={10}
         size={122}
         value={die.base}
@@ -45,10 +48,12 @@ export function Showdown({
   checks,
   finish,
   play,
+  audible,
 }: {
   checks: Reveal[];
   finish: () => void;
   play: (name: Effect) => void;
+  audible: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -63,7 +68,6 @@ export function Showdown({
   }, []);
   useEffect(() => {
     if (!landed) {
-      play("roll");
       const fallback = window.setTimeout(() => setSettled(2), 2500);
       return () => clearTimeout(fallback);
     }
@@ -107,10 +111,16 @@ export function Showdown({
           {label} / {check.enemy ? "Opposed check" : "Interface check"}
         </div>
         <div className="nr-duel">
-          <Face die={check.player} label="You" landed={landed} settle={settle} />
+          <Face die={check.player} label="You" landed={landed} settle={settle} audible={audible} />
           <i>VS</i>
           {check.enemy ? (
-            <Face die={check.enemy} label="Hunter" landed={landed} settle={settle} />
+            <Face
+              die={check.enemy}
+              label="Hunter"
+              landed={landed}
+              settle={settle}
+              audible={audible}
+            />
           ) : (
             <div className="nr-face">
               <span>Beat DV</span>

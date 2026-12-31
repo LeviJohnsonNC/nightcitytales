@@ -202,6 +202,8 @@ export function StandoffCard({
         <LifeCheckResult
           roll={last.roll}
           skillName={last.pending.skillName}
+          intent={last.pending.intent}
+          luckLeft={saving ? undefined : luckRemaining}
           summaryRef={result}
           status={saving && busy ? "Seeing what they make of it." : null}
           outcome={!saving && line && <p className="life-check-outcome">{line}</p>}

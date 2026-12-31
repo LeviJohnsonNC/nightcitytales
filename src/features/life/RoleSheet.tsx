@@ -38,6 +38,7 @@ import {
 } from "@/engine";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { unlockDiceSound } from "@/features/dice/fx";
 import { DiceRoll } from "@/features/chargen/DiceRoll";
 import { DockTile } from "./hud/DockTile";
 import type { LifeBundle } from "./lifeBundleOps";
@@ -343,6 +344,7 @@ function CredibilitySection({ role }: { role: RoleControls }) {
   const impact = storyImpactFor(rank);
   const [factionId, setFactionId] = useState<FactionId>(FACTIONS[0]!.id);
   const [result, setResult] = useState<BelievabilityResult | null>(null);
+  const [publishing, setPublishing] = useState(false);
 
   // Not a stepper. What the story is worth is what the character has actually
   // found out about these people since they last filed — which is why the
@@ -370,7 +372,7 @@ function CredibilitySection({ role }: { role: RoleControls }) {
             key={faction.id}
             size="sm"
             variant={faction.id === factionId ? "default" : "outline"}
-            disabled={result !== null}
+            disabled={publishing || result !== null}
             onClick={() => setFactionId(faction.id)}
           >
             {faction.name}
@@ -400,6 +402,7 @@ function CredibilitySection({ role }: { role: RoleControls }) {
             disabled={role.busy || !band || !evidence.publishable}
             label="Roll Believability"
             roll={() => {
+              setPublishing(true);
               const rolled = believabilityCheck(rank, evidence.pieces);
               return {
                 face: rolled.roll,
@@ -419,11 +422,14 @@ function CredibilitySection({ role }: { role: RoleControls }) {
           </p>
         </div>
       ) : (
-        <p className={result.believed ? "text-sm text-accent" : "text-sm text-destructive"}>
-          {result.believed
-            ? `Rolled ${result.roll} — ${result.audience} believes it. ${result.impact}.`
-            : `Rolled ${result.roll} — the story does not land.`}
-        </p>
+        <div className="flex items-center gap-3" role="status">
+          <DiceRoll sides={10} value={result.roll} size={44} />
+          <p className={result.believed ? "text-sm text-accent" : "text-sm text-destructive"}>
+            {result.believed
+              ? `Rolled ${result.roll} — ${result.audience} believes it. ${result.impact}.`
+              : `Rolled ${result.roll} — the story does not land.`}
+          </p>
+        </div>
       )}
     </section>
   );
@@ -434,7 +440,14 @@ function TeamworkSection({ role }: { role: RoleControls }) {
   const { rank, team } = role;
   const [name, setName] = useState("");
   const [memberClass, setMemberClass] = useState(TEAM_MEMBER_CLASSES[0] ?? "Bodyguard");
-  const [save, setSave] = useState<{ id: string; text: string } | null>(null);
+  const [save, setSave] = useState<{
+    id: string;
+    text: string;
+    roll: number;
+    landed: boolean;
+    attempt: number;
+  } | null>(null);
+  const rolling = save !== null && !save.landed;
   if (!team) return null;
 
   const full = team.members.length >= team.slots;
@@ -515,11 +528,15 @@ function TeamworkSection({ role }: { role: RoleControls }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={role.busy}
+                    disabled={role.busy || rolling}
                     onClick={() => {
+                      unlockDiceSound();
                       const result = loyaltySave(member.loyalty);
                       setSave({
                         id: member.id,
+                        attempt: (save?.attempt ?? 0) + 1,
+                        roll: result.roll,
+                        landed: false,
                         text: result.betrays
                           ? `Rolled ${result.roll}. They are past caring — they work against you.`
                           : result.passed
@@ -540,7 +557,20 @@ function TeamworkSection({ role }: { role: RoleControls }) {
                   </Button>
                 </div>
 
-                {save?.id === member.id && <p className="text-xs text-accent">{save.text}</p>}
+                {save?.id === member.id && (
+                  <div className="flex items-center gap-2" role="status">
+                    <DiceRoll
+                      key={save.attempt}
+                      label="Loyalty save"
+                      sides={6}
+                      value={save.roll}
+                      size={52}
+                      autoRoll="mount"
+                      onSettled={() => setSave({ ...save, landed: true })}
+                    />
+                    <p className="text-xs text-accent">{save.landed ? save.text : "Rolling…"}</p>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap gap-1">
                   {[...LOYALTY_GAINS, ...LOYALTY_LOSSES].map((change) => (

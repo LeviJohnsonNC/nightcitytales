@@ -11,7 +11,7 @@ const LINGER = 2200;
 /** The dice, in the open. What they decide is written when the last of them lands. */
 export function Tray({ thrown }: { thrown: Decision }) {
   const landed = useSeat((s) => s.landed);
-  const rolling = useRef(thrown.dice.reduce((n, d) => n + d.rolls.length, 0));
+  const rolling = useRef(thrown.dice.reduce((n, d) => n + (d.critical ? 1 : d.rolls.length), 0));
   const settle = () => {
     rolling.current -= 1;
     if (rolling.current > 0 || useSeat.getState().landed) return;
@@ -34,13 +34,15 @@ export function Tray({ thrown }: { thrown: Decision }) {
         <div key={die.label}>
           <span className="tray-label">{die.label}</span>
           <span className="tray-dice">
-            {die.rolls.map((face, i) => (
+            {(die.critical ? die.rolls.slice(0, 1) : die.rolls).map((face, i) => (
               <HoloDie
                 key={i}
                 sides={die.sides}
                 value={face}
+                extra={die.critical ? die.rolls[1] : null}
+                subtract={die.critical === "failure"}
                 autoRoll="mount"
-                size={die.rolls.length > 1 ? 40 : 52}
+                size={die.rolls.length > 1 && !die.critical ? 40 : 52}
                 label={die.label}
                 onSettled={settle}
               />

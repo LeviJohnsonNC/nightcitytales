@@ -1,0 +1,325 @@
+/* Keep the check typography local to the roll and its inspector. */
+@font-face {
+  font-family: RollSans;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/dice/fonts/ibm-plex-sans-400.woff2) format("woff2");
+}
+@font-face {
+  font-family: RollSans;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/dice/fonts/ibm-plex-sans-700.woff2) format("woff2");
+}
+@font-face {
+  font-family: RollMono;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/dice/fonts/ibm-plex-mono-500.woff2) format("woff2");
+}
+@font-face {
+  font-family: RollMono;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/dice/fonts/ibm-plex-mono-700.woff2) format("woff2");
+}
+@font-face {
+  font-family: RollDisplay;
+  font-weight: 800;
+  font-display: swap;
+  src: url(/dice/fonts/archivo-800.woff2) format("woff2");
+}
+@font-face {
+  font-family: RollDisplay;
+  font-weight: 900;
+  font-display: swap;
+  src: url(/dice/fonts/archivo-900.woff2) format("woff2");
+}
+@font-face {
+  font-family: RollStamp;
+  font-weight: 800;
+  font-display: swap;
+  src: url(/dice/fonts/barlow-condensed-800.woff2) format("woff2");
+}
+
+.glass-die {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.glass-die::before,
+.glass-exhibit::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background: url(/dice/ground.webp) center/100% 100% no-repeat;
+  z-index: -1;
+  pointer-events: none;
+}
+.glass-die::before {
+  opacity: var(--shade, 1);
+  mask-image: radial-gradient(ellipse 42% 38% at 50% 52%, black 50%, transparent);
+  filter: brightness(var(--caustic, 1)) blur(var(--blur, 0));
+  transform: translateX(var(--drift, 0%));
+}
+.glass-primary {
+  display: block;
+  width: 100%;
+  position: relative;
+  filter: drop-shadow(0 2px 3px #0006);
+}
+.glass-die canvas,
+.glass-viewer canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.glass-die canvas {
+  transform-origin: 50% 80%;
+}
+.glass-extra:not([hidden]) {
+  position: absolute;
+  bottom: 2%;
+  right: -5%;
+  height: 46%;
+  display: flex;
+  align-items: center;
+  filter: drop-shadow(0 2px 5px #040609) drop-shadow(0 1px 3px #040609);
+  z-index: 1;
+}
+.glass-extra canvas {
+  height: 100%;
+  width: auto;
+}
+.glass-extra > span {
+  font:
+    900 clamp(11px, 18cqw, 22px)/1 RollDisplay,
+    sans-serif;
+  color: #f7f2e9;
+  margin-right: -0.18em;
+  text-shadow: 1px 1px 2px black;
+}
+.glass-die button,
+.glass-viewer button {
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-die button:enabled {
+  cursor: zoom-in;
+}
+.glass-die button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.glass-die button:focus-visible,
+.glass-viewer button:focus-visible {
+  outline: 2px solid #68f3ec;
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.holo-die {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  vertical-align: middle;
+  overflow: visible;
+}
+.holo-die:disabled {
+  opacity: 1;
+}
+.holo-die .glass-primary {
+  transition: filter 0.18s;
+}
+.holo-die:not(.is-rolling):is(:hover, :focus-visible):enabled .glass-primary,
+.holo-die:is(.tone-win, .tone-top) .glass-primary {
+  filter: drop-shadow(0 0 5px #68f3ec88) brightness(1.12);
+}
+.holo-die:is(.tone-crit, .tone-mid) .glass-primary {
+  filter: drop-shadow(0 0 6px #c685f9b0);
+}
+.holo-die.tone-fumble .glass-primary {
+  filter: drop-shadow(0 0 6px #ff416ea8);
+}
+.holo-die.tone-lose .glass-primary {
+  filter: saturate(0.46) brightness(0.85);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .holo-die:active:enabled:not(.is-rolling) .glass-primary {
+    animation: glass-charge 0.68s ease-out forwards;
+  }
+  @keyframes glass-charge {
+    to {
+      transform: translateY(-9%) scale(1.08) rotate(8deg);
+    }
+  }
+}
+
+.glass-viewer {
+  --cyan: #68f3ec;
+  background: #0c1016;
+  color: #f7f2e9;
+  border: 1px solid #495264;
+  border-radius: 9px;
+  margin: auto;
+  padding: 0;
+  width: min(510px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  box-shadow: 0 18px 96px #000a;
+  overscroll-behavior: contain;
+}
+body:has(.glass-viewer[open]) {
+  overflow: hidden;
+}
+.glass-viewer::backdrop {
+  background: #04050adb;
+  backdrop-filter: blur(5px);
+}
+.glass-gallery {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  position: relative;
+  overflow: hidden;
+  padding: 12px 18px 16px;
+  background: radial-gradient(ellipse at 50% 47%, #161e33 0%, #0c1017 66%, #0a0e14);
+}
+.glass-caption,
+.glass-turn,
+.glass-turn button,
+.glass-caption button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.glass-turn,
+.glass-caption {
+  position: relative;
+  z-index: 1;
+}
+.glass-caption {
+  justify-content: space-between;
+}
+.glass-caption h2 {
+  margin: 0 0 0 7px;
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  font:
+    700 15px/1.2 RollMono,
+    monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+.glass-caption h2::before {
+  content: "";
+  width: 4px;
+  height: 17px;
+  transform: skew(-25deg);
+  background: currentColor;
+}
+.glass-turn button,
+.glass-caption button {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  color: #c0cfde;
+}
+.glass-turn button {
+  border: 1px solid #455367;
+  background: #0d111a8c;
+}
+.glass-turn button:hover,
+.glass-caption button:hover {
+  color: var(--cyan);
+  background: #1c2734;
+  border-color: var(--cyan);
+}
+.glass-exhibit {
+  width: min(100%, 57vh);
+  width: min(100%, max(160px, calc(100dvh - 228px)));
+  isolation: isolate;
+  justify-self: center;
+  position: relative;
+  aspect-ratio: 1;
+}
+.glass-exhibit::before {
+  opacity: var(--ground-intensity, 1);
+  mask-image: linear-gradient(to bottom, black 71%, #000a 78%, transparent 85%);
+  filter: brightness(0.89);
+}
+.glass-exhibit canvas {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  filter: drop-shadow(0 7px 11px #02040b66);
+}
+.glass-exhibit canvas:active {
+  cursor: grabbing;
+}
+.glass-turn {
+  padding: 17px 0 7px;
+  background: linear-gradient(transparent 0%, #0b1017d9 23%, #0b1017 80%);
+  margin: 0 -18px -7px;
+  gap: clamp(15px, 8vw, 58px);
+}
+.glass-turn div {
+  display: grid;
+  text-align: center;
+  gap: 3px;
+}
+.glass-turn strong {
+  font:
+    700 18px/1.33 RollMono,
+    monospace;
+  letter-spacing: 0.03em;
+}
+.glass-turn span {
+  font:
+    400 14px/1.35 RollSans,
+    sans-serif;
+  color: #acb9ca;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-viewer[open] {
+    animation: glass-reveal 0.15s ease-out both;
+  }
+  .glass-exhibit::before {
+    transition: opacity 0.15s ease-in;
+  }
+  @keyframes glass-reveal {
+    from {
+      opacity: 0.2;
+      transform: translateY(4px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (max-height: 500px) {
+  .glass-gallery {
+    padding: 5px 12px 12px;
+  }
+  .glass-turn {
+    padding-top: 6px;
+  }
+  .glass-exhibit {
+    width: min(100%, max(115px, calc(100dvh - 158px)));
+  }
+}

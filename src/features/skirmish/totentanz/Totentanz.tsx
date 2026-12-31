@@ -14,6 +14,8 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { GlassDie } from "@/features/dice/GlassDie";
+import { isDiceSoundEnabled, unlockDiceSound } from "@/features/dice/fx";
 import { Aftermath } from "../CampaignFight";
 import { SceneGraphics } from "@/components/SceneGraphics";
 import { remembered, SkirmishFight } from "../SkirmishFight";
@@ -128,6 +130,34 @@ function Headlines({ receipt }: { receipt: Receipt }) {
   );
 }
 
+/** A reaction shot has its own timing. Keep the dice beside the subtitle
+ * until the engine's totals are ready to read, without holding the film. */
+function ReactionRoll({ receipt, silent }: { receipt: Receipt; silent: boolean }) {
+  const { roll } = receipt.read;
+  const dice = roll.kind === "opposed" ? [roll.result.actor, roll.result.opponent] : [roll.result];
+  const [landed, setLanded] = useState(0);
+  return (
+    <div className="tz-roll">
+      <div className="tz-dice" aria-hidden>
+        {dice.map((result, i) => (
+          <GlassDie
+            key={i}
+            sides={10}
+            value={result.rolls[0]!}
+            extra={result.rolls[1]}
+            subtract={result.critical === "failure"}
+            animate={landed < dice.length}
+            silent={silent}
+            delay={i * 70}
+            onSettled={() => setLanded((n) => n + 1)}
+          />
+        ))}
+      </div>
+      {landed >= dice.length && <Headlines receipt={receipt} />}
+    </div>
+  );
+}
+
 function Menu({ play, close, reset }: { play: Run; close: () => void; reset: () => void }) {
   const dlg = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -197,7 +227,10 @@ export default function Totentanz({ closeUp }: { closeUp?: CloseUp }) {
     setTake(run);
     setMenu(false);
     setShot({ ...poster, title: false, stopped: false });
-    if (!muted) sound.unlock();
+    if (!muted) {
+      sound.unlock();
+      unlockDiceSound();
+    }
     audio.bed(0.52);
   }
   function reset() {
@@ -212,6 +245,8 @@ export default function Totentanz({ closeUp }: { closeUp?: CloseUp }) {
   }
   function roll(o: Offer, scripted = false) {
     // The selected stream ends when the take hands control back.
+    if (!muted && !scripted) unlockDiceSound();
+    if (quiet && isDiceSoundEnabled()) sound.play("glassLand", 0, 0.28);
     const read = o.roll(scripted ? dice.current : Math.random);
     setReceipt({ read, against: o.odds.against });
     setShot({
@@ -420,9 +455,7 @@ export default function Totentanz({ closeUp }: { closeUp?: CloseUp }) {
         <>
           <h1 className="sr-only">Ember at Totentanz</h1>
           {!choosing && receipt && (
-            <div className="tz-roll">
-              <Headlines receipt={receipt} />
-            </div>
+            <ReactionRoll key={now.tries.length} receipt={receipt} silent={menu || muted} />
           )}
           {choosing && (
             <section className="tz-hand" aria-label="Standoff">
