@@ -91,14 +91,16 @@ campaign, including a pre-update save.
 | Negotiation, acceptance, refusal or expiry | One decision, one clock change, the agreed terms and no stale second offer      |
 | Roll and correction                        | One winner, one die at most, the right Luck and preparation                     |
 | Narration after a saved roll               | Reload, hear the result and continue with the same history                      |
+| Two departures on the same turn            | One trip, one arrival clock, one destination and the right known places         |
 | Arrival or a long fight                    | One appearance, the correct room, the same unresolved goal and one fight result |
 | Payment, sale or withdrawal                | The held item and balance agree with the action, including on retry             |
 | Ending before collection                   | Reopen the saved ending, one settlement, one receipt and one return to Life     |
 
-The transactions cover the core operations above. A whole conversation,
-travel, follow-up narration, some NPC updates and place visits can still
-span separate calls. A lost connection can leave an existing action without
-its follow-up. Verify reconnection in a real campaign and inspect the saved
+Try a quick double click with a slow connection, then different destinations
+in two tabs. In a Job the clock, location, known places and travel receipt
+save together. A typed instruction, the trip and the next scene can commit
+separately. Some NPC and place visits also span calls. A lost connection
+can leave an existing action without its follow-up. Verify reconnection in a real campaign and inspect the saved
 events before treating any client message as evidence of a second charge.
 The event ledger is append-only, with the existing trust model for its owner.
 

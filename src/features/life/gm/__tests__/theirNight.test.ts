@@ -218,7 +218,7 @@ async function theNight(
     expect(waiting.places.some((p) => p.placeKey === waiting.meetingAt)).toBe(true);
     expect(asked.at(-1)!.story?.people.find((p) => p.id === key())?.where).toBe("phone");
     expect(asked.at(-1)!.story?.partner).toBeUndefined();
-    await goToTheJob({ campaign: db.campaign, clock: (await load()).clock, to: waiting.meetingAt });
+    await goToTheJob({ ...(await load()), to: waiting.meetingAt });
     expect(storyCard(await load())?.partner?.id).toBe(key());
   }
   const rng = seededRng(n);
@@ -312,9 +312,9 @@ describe("being asked along", () => {
     const { jobMix } = await import("@/features/dev/jobMix");
     expect(jobMix(later.events).personal).toMatchObject({ offered: 1, accepted: 1, settled: 0 });
     expect(asked.at(-1)!.story?.people.find((p) => p.id === key())?.where).toBe("phone");
-    await goToTheJob({ campaign: db.campaign, clock: later.clock, to: destination });
+    await goToTheJob({ ...later, to: destination });
     expect(storyCard(await load())!.partner?.id).toBe(key());
-    await goToTheJob({ campaign: db.campaign, clock: (await load()).clock, to: from });
+    await goToTheJob({ ...(await load()), to: from });
     expect(storyCard(await load())!.partner?.id).toBe(key());
     // A pre-update save already has the person with them.
     const opening = db.events.find((e) => e.type === "story_moved")!;

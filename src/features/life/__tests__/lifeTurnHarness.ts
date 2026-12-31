@@ -570,6 +570,25 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
     recordLifeCheck,
     saveJobAction: async (p: JobActionSave) => {
       const { events, vitals, campaign } = db();
+      let seen = p.seen;
+      if (p.kind === "trip") {
+        if (
+          events.some(
+            (e) => e.type === "travelled" && (e.data as { jobTrip?: string }).jobTrip === p.request,
+          )
+        )
+          return 0;
+        if (p.fromScene) {
+          const scene = events.find(
+            (e) =>
+              e.type === "life_narration" &&
+              e.seq > seen &&
+              (e.data as { jobRequest?: string }).jobRequest === p.request,
+          );
+          if (!scene) throw new Error("departure scene changed");
+          seen = scene.seq;
+        }
+      }
       if (
         p.kind === "fight" &&
         events.some(
@@ -630,7 +649,7 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
         p.minute !== campaign.minute ||
         events.some(
           (e) =>
-            e.seq > p.seen &&
+            e.seq > seen &&
             [
               "life_narration",
               "skill_check",
@@ -650,6 +669,16 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
         (vitals.eurobucks !== p.expected_cash || vitals.eurobucks + p.cash < 0)
       )
         throw new Error("invalid job payment or changed balance");
+      if (p.kind === "trip") {
+        Object.assign(campaign, {
+          day: p.after.day,
+          minute: p.after.minute,
+          location_key: p.after.place,
+          known_places: clone(p.known),
+        });
+        if (p.input) event({ campaign_id: p.campaign, type: "player_input", summary: p.input });
+        return event({ ...p.trip, data: { ...(p.trip.data as object), jobTrip: p.request } }).seq;
+      }
       if (p.kind === "check") {
         const before = flagValue("home_ready")?.value as { id?: string; on?: string } | undefined;
         if (p.ready && (before?.id !== p.ready || before.on))

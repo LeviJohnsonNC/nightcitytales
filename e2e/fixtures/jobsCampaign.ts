@@ -15,10 +15,23 @@ if (new URL(location.href).searchParams.has("media")) {
   db.character.character.role = "media";
   db.character.roleAbility!.ability_id = "credibility";
 }
-export const api = fakeBackend(
+const backend = fakeBackend(
   () => db,
   () => new Date().toISOString(),
 );
+export const api = {
+  ...backend,
+  async saveJobAction(p: Parameters<typeof backend.saveJobAction>[0]) {
+    if (p.kind === "trip" && sessionStorage.getItem("hold-trip")) {
+      const n = Number(sessionStorage.getItem("trip-count"));
+      sessionStorage.setItem("trip-count", String(n + 1));
+      await new Promise<void>((release) =>
+        window.addEventListener("release-trip", () => release(), { once: true }),
+      );
+    }
+    return backend.saveJobAction(p);
+  },
+};
 window.addEventListener("pagehide", () =>
   sessionStorage.setItem("jobs-campaign", JSON.stringify(db)),
 );

@@ -889,6 +889,16 @@ export type JobAction =
     }
   | { kind: "retract"; retract: string }
   | {
+      kind: "trip";
+      request: string;
+      trip: CampaignEventInsert;
+      after: { day: number; minute: number; place: string };
+      known: string[];
+      /** Button travel writes the command with the trip. Typed travel has a saved scene. */
+      input?: string;
+      fromScene?: { request: string; seq: number };
+    }
+  | {
       kind: "fight";
       /** The narration that put them face to face. */
       source: string;

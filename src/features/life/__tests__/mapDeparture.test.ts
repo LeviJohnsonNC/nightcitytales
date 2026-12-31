@@ -22,14 +22,14 @@ vi.mock("../lifeJob", () => ({
 }));
 
 function preview(ride: Ride) {
-  const { campaign, character, events } = structuredClone(db);
+  const { campaign, character, vitals, events } = structuredClone(db);
   const vehicle = liveVehicleRule(campaign, character);
   const trip = planRoute({ from: campaign.location_key!, clock: campaign, ride, vehicle }, [
     { key: "d4", stay: 45 },
     { key: "t10" },
   ]);
   return {
-    bundle: { campaign, character, events, job: null, story: null },
+    bundle: { campaign, character, vitals, events, job: null, story: null },
     request: trip.legs[0]!.request,
     vehicle,
   };
@@ -82,16 +82,37 @@ describe("travel from the city map", () => {
     db.campaign.phase = "job";
     db.campaign.current_mission_id = story.id;
     const moves = [{ missionId: story.id, day: db.campaign.day }];
+    const start = { id: "s", seq: 1, type: "mission_started" } as (typeof db.events)[number];
+    db.events.push(start);
+    bundle.events.push(start);
     const on = {
       ...bundle,
       campaign: { ...bundle.campaign, ...db.campaign },
-      story: { story, moves },
+      story: { story, mission: { id: story.id }, seq: 1, moves },
     };
     await departInLife(on as Parameters<typeof departInLife>[0], "b1");
     expect(goToTheJob).toHaveBeenCalledWith(expect.objectContaining({ to: "b1" }));
-    expect(db.events).toHaveLength(0);
-    await departInLife(on as Parameters<typeof departInLife>[0], "d4");
-    expect(db.campaign.location_key).toBe("d4");
+    expect(db.events).toEqual([start]);
+    const leave = () => departInLife(on as Parameters<typeof departInLife>[0], "d4");
+    const trips = await Promise.allSettled([leave(), leave()]);
+    expect(trips.filter((t) => t.status === "fulfilled")).toHaveLength(1);
+    expect(db.events).toEqual([
+      start,
+      expect.objectContaining({
+        type: "travelled",
+        data: expect.objectContaining({
+          from: "heywood_docks",
+          to: "d4",
+          minutes: 18,
+          jobTrip: expect.any(String),
+        }),
+      }),
+    ]);
+    expect(db.campaign).toMatchObject({
+      location_key: "d4",
+      known_places: ["d4"],
+      minute: bundle.campaign.minute + 18,
+    });
   });
   it("refuses a stale route without overwriting a newer turn", async () => {
     const { bundle, request } = preview("cab");

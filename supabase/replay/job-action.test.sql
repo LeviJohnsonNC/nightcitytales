@@ -26,6 +26,76 @@ CREATE TRIGGER test_interruption BEFORE INSERT ON public.campaign_events
 
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+-- Save a crossing and its clock together. The second tab might be going
+-- somewhere different, even when both started on the same decision.
+DO $trip$
+DECLARE
+ c uuid := '00000000-0000-0000-0000-000000000003';
+ s bigint;
+ p jsonb := '{"kind":"trip","campaign":"00000000-0000-0000-0000-000000000003","mission":"job-00000033",
+   "place":"c3","day":2,"minute":1430,"request":"trip-1","known":["d4"],"input":"Go there",
+   "trip":{"type":"travelled","summary":"Trip","data":{"from":"c3","to":"d4","minutes":25}},
+   "after":{"day":3,"minute":15,"place":"d4"}}';
+BEGIN
+ SELECT max(seq) INTO s FROM public.campaign_events WHERE campaign_id=c;
+ p := p || jsonb_build_object('seq',s,'seen',s);
+ BEGIN
+   PERFORM public.save_job_action(jsonb_set(p,'{trip,summary}','"forced interruption"'));
+   RAISE EXCEPTION 'trip did not interrupt';
+ EXCEPTION WHEN raise_exception THEN
+   IF SQLERRM<>'test interruption' THEN RAISE; END IF;
+ END;
+ IF NOT EXISTS(SELECT FROM public.campaigns WHERE id=c AND location_key='c3' AND day=2 AND minute=1430 AND known_places='[]')
+   OR EXISTS(SELECT FROM public.campaign_events WHERE campaign_id=c AND seq>s)
+   THEN RAISE EXCEPTION 'half a trip saved'; END IF;
+ BEGIN
+   PERFORM public.save_job_action(jsonb_set(p,'{trip,data,minutes}','26'));
+   RAISE EXCEPTION 'receipt disagrees with arrival';
+ EXCEPTION WHEN raise_exception THEN
+   IF SQLERRM<>'trip changed' THEN RAISE; END IF;
+ END;
+ BEGIN
+   IF public.save_job_action(p)<=s THEN RAISE EXCEPTION 'missing trip'; END IF;
+   IF public.save_job_action(p)<>0 THEN RAISE EXCEPTION 'trip retry'; END IF;
+   BEGIN
+     PERFORM public.save_job_action(p || '{"request":"trip-2"}');
+     RAISE EXCEPTION 'stale trip accepted';
+   EXCEPTION WHEN raise_exception THEN
+     IF SQLERRM<>'job changed, refresh before continuing' THEN RAISE; END IF;
+   END;
+   IF NOT EXISTS(SELECT FROM public.campaigns WHERE id=c AND location_key='d4' AND day=3 AND minute=15 AND known_places='["d4"]')
+     OR (SELECT array_agg(type ORDER BY seq) FROM public.campaign_events WHERE campaign_id=c AND seq>s)
+        IS DISTINCT FROM ARRAY['player_input','travelled'] THEN RAISE EXCEPTION 'wrong arrival'; END IF;
+   RAISE EXCEPTION 'direct trip complete';
+ EXCEPTION WHEN raise_exception THEN
+   IF SQLERRM<>'direct trip complete' THEN RAISE; END IF;
+ END;
+ BEGIN
+   p := (p - 'input') || jsonb_build_object('fromScene',jsonb_build_object('request','trip-1','seq',s));
+   BEGIN
+     PERFORM public.save_job_action(p);
+     RAISE EXCEPTION 'missing scene permitted';
+   EXCEPTION WHEN raise_exception THEN
+     IF SQLERRM<>'departure scene changed' THEN RAISE; END IF;
+   END;
+   INSERT INTO public.campaign_events(campaign_id,type,data) VALUES(c,'life_narration','{"jobRequest":"trip-1"}');
+   BEGIN
+     INSERT INTO public.campaign_events(campaign_id,type,data) VALUES(c,'check_prompt','{}');
+     PERFORM public.save_job_action(p);
+     RAISE EXCEPTION 'travel overwrote a check';
+   EXCEPTION WHEN raise_exception THEN
+     IF SQLERRM<>'job changed, refresh before continuing' THEN RAISE; END IF;
+   END;
+   IF public.save_job_action(p)<=s THEN RAISE EXCEPTION 'missing typed trip'; END IF;
+   IF public.save_job_action(p)<>0 THEN RAISE EXCEPTION 'typed trip retry'; END IF;
+   IF (SELECT count(*) FROM public.campaign_events WHERE campaign_id=c AND seq>s)<>2
+     THEN RAISE EXCEPTION 'wrong typed trip event count'; END IF;
+   RAISE EXCEPTION 'typed trip complete';
+ EXCEPTION WHEN raise_exception THEN
+   IF SQLERRM<>'typed trip complete' THEN RAISE; END IF;
+ END;
+END $trip$;
+
 -- A paid standoff, then a real fight that crosses midnight. Roll the
 -- subtransaction back before using the same campaign for checks and sales.
 DO $fight$

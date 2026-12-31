@@ -774,7 +774,7 @@ describe("A Night at the Opera from the opening", () => {
     const destination = bundle.story!.story.spots.find((s) => s.id === to)!;
     const { goToTheJob } = await import("../../lifeOps");
     turns = [said()];
-    await goToTheJob({ campaign: bundle.campaign, clock: bundle.clock, to: destination.placeKey });
+    await goToTheJob({ ...bundle, to: destination.placeKey });
     expect(turns).toHaveLength(0);
     expect((await loadLife(CAMPAIGN_ID)).campaign.location_key).toBe(destination.placeKey);
   };

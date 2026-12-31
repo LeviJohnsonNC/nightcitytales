@@ -10,6 +10,7 @@ DECLARE
   kind text := payload->>'kind';
   req text := payload->>'request';
   scene jsonb := payload->'scene';
+  trip jsonb := payload->'trip';
   result jsonb := payload->'resolution';
   details jsonb := result->'data';
   encounter text := details->>'encounterId';
@@ -37,7 +38,8 @@ DECLARE
 BEGIN
   SELECT * INTO c FROM public.campaigns WHERE id=cid AND user_id=auth.uid() FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'campaign not found'; END IF;
-  IF kind IS NULL OR kind NOT IN ('scene','check','retract','recruit','fight')
+  IF kind IS NULL OR kind NOT IN ('scene','check','retract','recruit','fight','trip')
+    OR (kind='trip') <> (trip IS NOT NULL)
     OR (kind='fight') <> (result IS NOT NULL)
     OR (kind='scene') <> (scene IS NOT NULL)
     OR (kind='check') <> (die IS NOT NULL)
@@ -57,6 +59,23 @@ BEGIN
       THEN RAISE EXCEPTION 'invalid job scene'; END IF;
     IF EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND type='life_narration'
                AND data->>'jobRequest'=req) THEN RETURN 0; END IF;
+  END IF;
+  IF kind='trip' THEN
+    IF trip->>'type' IS DISTINCT FROM 'travelled' OR coalesce(length(req),0) NOT BETWEEN 1 AND 200
+       OR move IS NOT NULL OR delta<>0 OR coalesce(length(finish->>'place'),0) NOT BETWEEN 1 AND 256
+       OR finish->>'place' IS DISTINCT FROM trip#>>'{data,to}'
+       OR jsonb_typeof(payload->'known') IS DISTINCT FROM 'array'
+       OR (payload ? 'input' AND payload ? 'fromScene')
+      THEN RAISE EXCEPTION 'invalid job trip'; END IF;
+    IF EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND type='travelled'
+               AND data->>'jobTrip'=req) THEN RETURN 0; END IF;
+    -- A typed command has already written its scene. Advance the read marker
+    -- to exactly that reply, never past a later decision in another tab.
+    IF payload ? 'fromScene' THEN
+      SELECT seq INTO seen FROM public.campaign_events WHERE campaign_id=cid
+        AND type='life_narration' AND seq>seen AND data->>'jobRequest'=req;
+      IF seen IS NULL THEN RAISE EXCEPTION 'departure scene changed'; END IF;
+    END IF;
   END IF;
   IF kind='fight' THEN
     IF result->>'type' IS DISTINCT FROM 'life_fight_settled'
@@ -92,6 +111,27 @@ BEGIN
       AND type IN ('life_narration','check_prompt','skill_check','check_retracted','travelled',
                    'encounter_started','encounter_ended','life_fight_settled'))
     THEN RAISE EXCEPTION 'job changed, refresh before continuing'; END IF;
+
+  IF kind='trip' THEN
+    IF (c.location_key IS NOT NULL AND c.location_key IS DISTINCT FROM trip#>>'{data,from}')
+       OR NOT ((payload->'known') @> c.known_places)
+       OR finish->>'day' IS NULL OR finish->>'minute' IS NULL
+       OR (finish->>'day')::integer<c.day OR (finish->>'minute')::integer NOT BETWEEN 0 AND 1439
+       OR coalesce((trip#>>'{data,minutes}')::integer,-1)<0
+       OR (finish->>'day')::bigint*1440+(finish->>'minute')::int
+          IS DISTINCT FROM c.day::bigint*1440+c.minute+(trip#>>'{data,minutes}')::integer
+      THEN RAISE EXCEPTION 'trip changed'; END IF;
+    UPDATE public.campaigns SET day=(finish->>'day')::integer,minute=(finish->>'minute')::integer,
+      location_key=finish->>'place',known_places=payload->'known' WHERE id=cid;
+    IF payload->>'input' IS NOT NULL THEN
+      INSERT INTO public.campaign_events(campaign_id,type,summary,data)
+        VALUES(cid,'player_input',payload->>'input','{}');
+    END IF;
+    INSERT INTO public.campaign_events(campaign_id,type,summary,data)
+      VALUES(cid,'travelled',trip->>'summary',(trip->'data') || jsonb_build_object('jobTrip',req))
+      RETURNING seq INTO latest;
+    RETURN latest;
+  END IF;
 
   IF move IS NOT NULL THEN
     part := CASE move->>'type' WHEN 'story_moved' THEN move#>'{data,story}' WHEN 'job_moved' THEN move#>'{data,job}' END;

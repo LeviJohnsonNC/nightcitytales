@@ -42,8 +42,7 @@ function ledgerPhrase(
   return { heading: `${directionName(heading)} `, what };
 }
 
-/** Move the campaign to a destination, spending the house-rule travel time. */
-export async function travelTo(args: {
+export type Travel = {
   campaign: Campaign;
   clock: GameClock;
   to: string;
@@ -54,7 +53,11 @@ export async function travelTo(args: {
    * atlas names, or the rule for a vehicle the character owns.
    */
   mode?: TravelMode;
-}): Promise<TravelResult> {
+};
+
+/** Both ordinary travel and a job departure must use the same destination,
+ * time, visited places and ledger wording, however the trip is saved. */
+export function planTravel(args: Travel) {
   const { campaign, clock, to } = args;
   if (!canTravel(to)) throw new Error(`"${to}" is not a place on the Night City map.`);
 
@@ -88,13 +91,6 @@ export async function travelTo(args: {
   known.add(placeKeyOf(key) ?? key);
 
   const nextClock = minutes > 0 ? advanceClock(clock, minutes) : clock;
-  if (minutes > 0) await setCampaignClock(campaign.id, nextClock);
-
-  const updated = await updateCampaign(campaign.id, {
-    location_key: key,
-    known_places: [...known],
-  });
-
   // "by cab", or "by roadbike" for a vehicle handed in whole. Read once so the
   // ledger's sentence and its payload cannot disagree about how they got there.
   const modeSaid =
@@ -104,7 +100,7 @@ export async function travelTo(args: {
   // trip east as heading west.
   const heading = directionBetween(from, key);
   const where = ledgerPhrase(heading, describePosition(key));
-  await appendCampaignEvent({
+  const entry = {
     campaign_id: campaign.id,
     type: "travelled",
     summary:
@@ -117,7 +113,18 @@ export async function travelTo(args: {
       ...(modeSaid ? { mode: modeSaid } : {}),
       ...(heading ? { direction: heading } : {}),
     },
-  });
+  };
+  return { key, known: [...known], clock: nextClock, minutes, entry };
+}
 
-  return { campaign: updated, clock: nextClock, minutes };
+/** Move the campaign to a destination, spending the house-rule travel time. */
+export async function travelTo(args: Travel): Promise<TravelResult> {
+  const { key, known, clock, minutes, entry } = planTravel(args);
+  if (minutes > 0) await setCampaignClock(args.campaign.id, clock);
+  const campaign = await updateCampaign(args.campaign.id, {
+    location_key: key,
+    known_places: known,
+  });
+  await appendCampaignEvent(entry);
+  return { campaign, clock, minutes };
 }

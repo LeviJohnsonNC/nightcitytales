@@ -413,11 +413,43 @@ describe("getting to it", () => {
       expect(jobIncomeLimit(s), s).toBeNull();
   });
 
+  it("takes one typed trip from the saved departure scene, including after midnight", async () => {
+    db.campaign.minute = 1439;
+    const before = await loadLife(CAMPAIGN_ID);
+    const first = db.events.length;
+    const go = { to: "Afterlife", kind: "", heading: "", blocks: 0, how: "cab" as const };
+    const command = "I take a cab to the Afterlife.";
+    const requestId = "take-a-cab";
+    turns = [said({ go }), said({ scene: "A cab door slams behind you." })];
+    await liveTurn(before, command, { requestId });
+    const added = db.events.slice(first);
+    expect(added.filter((e) => e.type === "player_input")).toHaveLength(1);
+    expect(added.filter((e) => e.type === "travelled")).toMatchObject([
+      {
+        data: {
+          from: before.campaign.location_key,
+          to: db.campaign.location_key,
+          jobTrip: requestId,
+        },
+      },
+    ]);
+    expect(db.campaign.location_key).not.toBe(before.campaign.location_key);
+    expect(db.campaign.day).toBe(before.clock.day + 1);
+    expect(added.filter((e) => e.type === "day_began")).toHaveLength(1);
+    expect(
+      added
+        .filter((e) => e.type === "life_narration")
+        .map((e) => (e.data as { jobRequest: string }).jobRequest),
+    ).toEqual([requestId, requestId + ":arrival"]);
+    const after = structuredClone(db.events);
+    await liveTurn(await loadLife(CAMPAIGN_ID), command, { requestId });
+    expect(db.events).toEqual(after);
+  });
+
   it("is a scene when they go by the button, and still a trip when nobody can write one", async () => {
-    const go = () =>
+    const go = async () =>
       goToTheJob({
-        campaign: db.campaign,
-        clock: { day: db.campaign.day, minute: db.campaign.minute },
+        ...(await loadLife(CAMPAIGN_ID)),
         to: file.placeKey,
       });
     turns = [said({ scene: "A light is on where it should not be." })];
@@ -475,8 +507,7 @@ describe("getting to it", () => {
     const visit = async (to: string) => {
       turns = [said()];
       await goToTheJob({
-        campaign: db.campaign,
-        clock: { day: db.campaign.day, minute: db.campaign.minute },
+        ...(await loadLife(CAMPAIGN_ID)),
         to,
       });
     };

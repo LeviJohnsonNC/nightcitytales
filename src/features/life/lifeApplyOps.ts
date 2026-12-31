@@ -102,7 +102,7 @@ import { seenToOn } from "./gm/tonight";
 import type { GmAnswer } from "./gm/schema";
 import { planStoryArrival, planStoryScene } from "./lifeStoryOps";
 import { planJobScene } from "./lifeJobOps";
-import { commitJobAction } from "./jobAction";
+import { commitJobAction, travelInLife } from "./jobAction";
 import type { LifeTurnResult } from "./lifeTurn.server";
 import type { LifeActionCard } from "./lifeResponse";
 import { planBrowse } from "./browseIntent";
@@ -113,7 +113,6 @@ import { askOracle, spendWire } from "@/features/campaign/oracles";
 import { commitmentsStatus, dayBrief, whatIsNext } from "@/features/status/statusModel";
 import { noteCloser } from "@/features/campaign/closer";
 import { offerOf } from "./friendOps";
-import { travelTo } from "@/features/atlas/travel";
 import { applyPlaceObservations, notePlaceVisit } from "@/features/campaign/placeState";
 import { recognitionRecord } from "@/features/campaign/recognition";
 import { carrySceneRoom } from "./sceneWhereabouts";
@@ -390,16 +389,19 @@ export async function applyResponse(
   })();
   const offerRoll = onJob && !turn.fixedResult && response.proposedActions.find(isCheck);
   const jobPrompt = offerRoll ? checkPrompt(bundle, offerRoll, atStake) : undefined;
+  let fromScene: { request: string; seq: number } | undefined;
   if (onJob) {
-    const request = turn.requestId ?? crypto.randomUUID();
+    const id = turn.requestId ?? crypto.randomUUID();
+    const request = turn.continuation ? id + ":arrival" : id;
     const saved = await commitJobAction(bundle, {
       kind: "scene",
       scene,
       ...change,
-      request: turn.continuation ? request + ":arrival" : request,
+      request,
       ...(jobPrompt && { prompt: { ...jobPrompt, id: crypto.randomUUID() } }),
     });
     if (!saved) return { duplicate: true };
+    fromScene = { request, seq: saved };
     if (change?.cash)
       bundle = {
         ...bundle,
@@ -786,13 +788,16 @@ export async function applyResponse(
         continue;
       }
       const before = bundle.campaign.location_key ?? DEFAULT_START;
-      const moved = await travelTo({
-        campaign: bundle.campaign,
-        clock,
-        to: decision.to,
-        minutes: decision.minutes,
-        mode: decision.mode,
-      });
+      const moved = await travelInLife(
+        {
+          ...bundle,
+          clock,
+          to: decision.to,
+          minutes: decision.minutes,
+          mode: decision.mode,
+        },
+        fromScene ? { fromScene } : {},
+      );
       bundle.campaign = moved.campaign;
       clock = moved.clock;
       // Being somewhere is the beginning of knowing it. Step seven reads these
@@ -1064,7 +1069,10 @@ export const nextFor = (bundle: LifeBundle): string | null =>
 export async function moveClock(bundle: LifeBundle, clock: LifeBundle["clock"]): Promise<void> {
   const campaignId = bundle.campaign.id;
   if (clock.day === bundle.clock.day && clock.minute === bundle.clock.minute) return;
-  await setCampaignClock(campaignId, clock);
+  // Travel already saved its clock. A late second write could put a
+  // subsequent turn in another tab back at the arrival time.
+  if (clock.day !== bundle.campaign.day || clock.minute !== bundle.campaign.minute)
+    await setCampaignClock(campaignId, clock);
   if (clock.day <= bundle.clock.day) return;
   await appendCampaignEvent(dayBegan(bundle, clock.day));
 }

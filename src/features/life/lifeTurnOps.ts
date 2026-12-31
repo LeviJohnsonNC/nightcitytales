@@ -14,7 +14,6 @@ import {
   sceneInventoryPrompt,
 } from "@/features/campaign/chatInventory";
 import { isInventoryAction } from "@/features/narration/chatInventory";
-import { travelTo } from "@/features/atlas/travel";
 import { currentAgentCall, resolveAgentCall } from "./lifeAgentCall";
 import { checkResolvedLine } from "./checkResult";
 import {
@@ -56,7 +55,7 @@ import {
 } from "@/lib/backend";
 import { currentLifeRoll, lifeRollOutcome } from "./lifeCheckView";
 import { aroundCheck } from "./gm/tonight";
-import { recordCheckOnJob } from "./jobAction";
+import { recordCheckOnJob, type LifeTrip, travelInLife } from "./jobAction";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
 import {
   facedownOutcomeLine,
@@ -452,8 +451,7 @@ export async function takeTheJob(bundle: LifeBundle, depart = false): Promise<vo
     if (stop)
       return goToTheJob(
         {
-          campaign: accepted.campaign,
-          clock: accepted.clock,
+          ...accepted,
           to: stop.placeKey,
           minutes: stop.minutes,
           ...(mode && { mode }),
@@ -478,19 +476,12 @@ export async function takeTheJob(bundle: LifeBundle, depart = false): Promise<vo
 
 /** A trip to where the job is, by a button. Pressing it says so, and walking up to the
  * place is a scene: the Game Master writes it, which no other trip by a button gets. */
-export async function goToTheJob(
-  trip: Parameters<typeof travelTo>[0],
-  alreadySaid = false,
-): Promise<void> {
+export async function goToTheJob(trip: LifeTrip, alreadySaid = false): Promise<void> {
   const { id, location_key: from } = trip.campaign;
-  if (!alreadySaid)
-    await appendCampaignEvent({
-      campaign_id: id,
-      type: "player_input",
-      summary: `Go to ${describePosition(trip.to)}`,
-      data: {} as Json,
-    });
-  const { minutes } = await travelTo(trip);
+  const { minutes } = await travelInLife(
+    trip,
+    alreadySaid ? {} : { input: `Go to ${describePosition(trip.to)}` },
+  );
   const bundle = await loadLife(id);
   const line = `From ${describePosition(from ?? DEFAULT_START)} to ${describePosition(trip.to)}, ${minutes} minutes.`;
   try {

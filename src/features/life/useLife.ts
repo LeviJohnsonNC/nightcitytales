@@ -12,7 +12,7 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
  * The turn logic is in lifeOps.ts and knows nothing about React; this is the
  * half that wires it to TanStack Query.
  */
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
 import { isStranger } from "@/features/campaign/people";
@@ -302,6 +302,22 @@ export function useLife(campaignId: string) {
     // A stale quote needs a fresh clock, position and vehicle even on refusal.
     onSettled: invalidate,
   });
+
+  // Two activations can reach the same handler before React Query publishes
+  // isPending. Take the trip immediately and keep it until the new scene loads.
+  const departing = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const depart = async (choice: string | TripRequest) => {
+    if (departing.current) throw new Error("You're already on your way.");
+    departing.current = true;
+    setLeaving(true);
+    try {
+      await travel.mutateAsync(choice);
+    } finally {
+      departing.current = false;
+      setLeaving(false);
+    }
+  };
 
   const sleep = useMutation({
     mutationFn: () => sleepAtHome(campaignId),
@@ -604,7 +620,7 @@ export function useLife(campaignId: string) {
       along.isPending ||
       decline.isPending ||
       push.isPending ||
-      travel.isPending ||
+      leaving ||
       sleep.isPending ||
       getReady.isPending ||
       friend.isPending ||
@@ -643,6 +659,7 @@ export function useLife(campaignId: string) {
       input: string,
       costs?: { minutes?: number; spend?: TurnOptions["spend"]; local?: TurnOptions["local"] },
     ) => {
+      if (departing.current) return false;
       try {
         const requestId =
           turn.isError && turn.variables?.input === input
@@ -698,11 +715,12 @@ export function useLife(campaignId: string) {
     moveError: (move.error as Error | null) ?? null,
     pinsError: (pins.error as Error | null) ?? null,
     /** Cross the city. The engine prices the trip; the clock pays for it. */
-    travelTo: (to: string) => travel.mutate(to),
-    depart: (trip: TripRequest) => travel.mutateAsync(trip),
+    // The mutation exposes travel errors on the scene.
+    travelTo: (to: string) => void depart(to).catch(() => {}),
+    depart,
     /** The same, for whoever has something to do when they get there. */
     arriveAt: (to: string) =>
-      travel.mutateAsync(to).then(
+      depart(to).then(
         () => true,
         () => false,
       ),
@@ -711,7 +729,7 @@ export function useLife(campaignId: string) {
     vehicleRule,
     // Nobody leaves between the end of a fight and what it cost them, which would go unpaid,
     // and walking out of one that is about to start is backing down, which is on its card.
-    travelBusy: travel.isPending || !!fight,
+    travelBusy: leaving || !!fight,
     narrateFixedResult: async (resolved: string) => {
       try {
         await fixedNarration.mutateAsync(resolved);

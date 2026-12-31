@@ -1,9 +1,12 @@
 import { saveJobAction, type JobAction, type CampaignEventInsert, type Json } from "@/lib/backend";
+import { planTravel, travelTo, type Travel, type TravelResult } from "@/features/atlas/travel";
 import type { LifeBundle } from "./lifeBundleOps";
 import type { RolledOnJob } from "./lifeJobOps";
 
+type JobState = Pick<LifeBundle, "campaign" | "vitals" | "events" | "clock" | "job" | "story">;
+
 /** Never fall back to separate writes if the database isn't ready. */
-export function commitJobAction(bundle: LifeBundle, action: JobAction) {
+export function commitJobAction(bundle: JobState, action: JobAction) {
   const { campaign, vitals, events } = bundle;
   const run = bundle.story ?? bundle.job;
   if (!run?.seq || campaign.phase !== "job" || campaign.current_mission_id !== run.mission.id)
@@ -13,12 +16,39 @@ export function commitJobAction(bundle: LifeBundle, action: JobAction) {
     mission: run.mission.id,
     place: campaign.location_key,
     ...bundle.clock,
-    seq: run.seq,
+    seq: action.kind === "trip" && action.fromScene ? action.fromScene.seq : run.seq,
     seen: events.reduce((latest, e) => Math.max(latest, e.seq), run.seq),
     expected_luck: vitals.luck_current,
     expected_cash: vitals.eurobucks,
     ...action,
   });
+}
+
+export type LifeTrip = Travel & JobState;
+
+/** The trip, including its optional button press, is one effect. A typed
+ * departure follows the scene this turn just saved, which can have moved
+ * the job. A second tab cannot leave from the same decision. */
+export async function travelInLife(
+  trip: LifeTrip,
+  options: { input?: string; fromScene?: { request: string; seq: number } } = {},
+): Promise<TravelResult> {
+  if (!trip.story && !trip.job) return travelTo(trip);
+  const { key, known, clock, minutes, entry } = planTravel(trip);
+  const saved = await commitJobAction(trip, {
+    kind: "trip",
+    request: options.fromScene?.request ?? crypto.randomUUID(),
+    ...options,
+    trip: entry,
+    after: { ...clock, place: key },
+    known,
+  });
+  if (!saved) throw new Error("That trip is already saved. Check your location.");
+  return {
+    campaign: { ...trip.campaign, ...clock, location_key: key, known_places: known },
+    clock,
+    minutes,
+  };
 }
 
 /** The roll is the receipt for the exact miss that was waived. Keep what

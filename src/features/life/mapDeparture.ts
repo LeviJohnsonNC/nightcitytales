@@ -1,6 +1,6 @@
 import { DEFAULT_START } from "@/engine/geography";
 import { confirmedLeg, type TripRequest } from "@/engine/mapTravel";
-import { travelTo } from "@/features/atlas/travel";
+import { travelInLife } from "./jobAction";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import { getCampaign, listCampaignEvents } from "@/lib/backend";
 import type { LifeBundle } from "./lifeBundleOps";
@@ -14,7 +14,7 @@ import { leadsTo } from "./lifeStory";
  * it before spending anything. There is deliberately no "travel all stops".
  */
 export async function departInLife(
-  bundle: Pick<LifeBundle, "campaign" | "character" | "events" | "job" | "story">,
+  bundle: Pick<LifeBundle, "campaign" | "character" | "events" | "job" | "story" | "vitals">,
   choice: string | TripRequest,
 ): Promise<void> {
   const before = bundle.campaign;
@@ -45,7 +45,7 @@ export async function departInLife(
   ) {
     throw new Error("The trip changed. Check your route and departure time again.");
   }
-  const trip = { campaign, clock, ...leg };
+  const trip = { ...bundle, campaign, clock, ...leg };
   const job = onTheJob({ job: bundle.job, campaign });
   if (job && !job.here && !job.now.inHand && trip.to === bundle.job?.file.placeKey) {
     return goToTheJob(trip);
@@ -58,5 +58,5 @@ export async function departInLife(
   )
     return goToTheJob(trip);
   if (leadsTo({ story: bundle.story, campaign }, trip.to)) return goToTheJob(trip);
-  await travelTo(trip);
+  await travelInLife(trip);
 }

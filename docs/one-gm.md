@@ -258,7 +258,9 @@ After the throw, an interrupted reply can use the saved result. The one GM promp
 The event history still holds the job. `job_moved` rows fold into the current retrieval
 and `story_moved` rows hold the story. `save_job_offer` commits a choice about the pitch.
 `save_job_action` commits a scene, a check and its costs, a correction or a fight return
-with its related move. A one-time event seen on arrival is saved alongside the scene.
+with its related move. A Job trip saves the clock, destination, known places and travel
+record together. A typed trip follows its own saved scene. A later decision in another
+tab stops the trip. A one-time event seen on arrival is saved alongside the reply.
 `settle_job` and `close_aftermath` remain separate. [Deployment and recovery checks](jobs-in-life/REVIEW.md)
 list the two required migrations. Existing active retrieval and story IDs still work.
 Only retired kinds use the older release path in `oldJob.ts`.

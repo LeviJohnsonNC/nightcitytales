@@ -226,9 +226,24 @@ for (const pilot of ["opera", "quick"] as const) {
     await expect(file).toBeFocused();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
     await clean();
-    await page.locator(".job-strip > .job-go").click();
-    await expect.poll(async () => (await ledger(page)).travel).toBe(1);
+    // Two clicks may be delivered before a pending mutation has rendered.
+    // Hold the first network save and count requests as well as receipts.
+    await page.evaluate(() => sessionStorage.setItem("hold-trip", "1"));
+    const go = page.locator(".job-strip > .job-go");
+    await go.dblclick();
+    await expect(go).toBeDisabled();
+    await expect(page.locator("#life-intent")).not.toBeEditable();
+    await page.waitForFunction(() => sessionStorage.getItem("trip-count"));
+    expect(await page.evaluate(() => sessionStorage.getItem("trip-count"))).toBe("1");
+    expect((await ledger(page)).travel).toBe(0);
+    await page.evaluate(() => {
+      sessionStorage.removeItem("hold-trip");
+      window.dispatchEvent(new Event("release-trip"));
+    });
+    await expect(page.locator("h1")).toContainText(pilot === "opera" ? "University" : "Danger Gal");
+    await expect(go).toHaveCount(0);
     await expect(page.locator(".life-entry textarea")).toBeEditable();
+    expect(await ledger(page)).toMatchObject({ travel: 1, started: 1 });
     await capture(page, pilot + "-arrival");
     await clean();
     if (pilot === "quick") {
