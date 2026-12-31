@@ -6,7 +6,7 @@ import type { BarFight } from "./case";
 import { socket, aperture } from "./optic";
 import type { Moment } from "./score";
 import { sole } from "./steps";
-import { barTop, castModels, company, tableau } from "./actors";
+import { barTop, castModels, company, tableau, type CloseUp } from "./actors";
 import { film, type Shot } from "./lens";
 import { metalwork } from "./club";
 import { boardLens, fragment, vertex } from "./lighting";
@@ -325,7 +325,7 @@ function reflected(shot: Shot): Shot {
   return { ...shot, close: false, view, eye: [shot.eye[0], shot.eye[1], 2 * barTop - shot.eye[2]] };
 }
 
-export async function openClub(gl: GL, game: BarFight) {
+export async function openClub(gl: GL, game: BarFight, closeUp?: CloseUp) {
   const cast = company(game);
   const set = program(gl, vertex, fragment),
     post = program(gl, cover, grade),
@@ -333,13 +333,14 @@ export async function openClub(gl: GL, game: BarFight) {
   const reflection = target(gl, false),
     frame = target(gl, true),
     props = scenery(gl);
-  const [art, paint] = await Promise.all([images(gl), castModels(gl, cast)]);
+  const [art, paint] = await Promise.all([images(gl), castModels(gl, cast, closeUp)]);
   return (m: Moment, lean = false) => {
     const width = gl.drawingBufferWidth,
       height = gl.drawingBufferHeight;
     if (!width || !height || gl.isContextLost()) return;
     const scene = tableau(cast, m);
     const shot = film(scene, m, width / height);
+    closeUp?.perform(scene.you.sitter, m);
     const feet = Object.values(scene).flatMap(({ sitter, world, id }) =>
       [sitter.bones.footL, sitter.bones.footR].flatMap((boot) =>
         sole.flatMap((p) => (id === "pin" && m.alone ? [50, 50, 0] : world(at(boot, p)))),

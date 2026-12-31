@@ -402,6 +402,7 @@ describe("paired portrait fittings", () => {
     ...heads.map((name) => [detailFile(name), boardFile(name)] as const),
     ["totentanz/krail", "board-totentanz/krail"] as const,
     ["totentanz/ember", "board-totentanz/ember"] as const,
+    ["performance/ember", "board-performance/ember"] as const,
   ];
   it("keeps the fixed rim and moving lid on separate triangles at both distances", () => {
     // The shader reads the sign of W once per triangle so adjacent pixels

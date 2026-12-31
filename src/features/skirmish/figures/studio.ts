@@ -64,6 +64,9 @@ export type Dressed = {
 };
 /** Somebody to draw: what they have on, where their bones are and what light is on them. */
 export type Sitter = {
+  /** A take can supply both already-solved palms and their finger contacts.
+   * Don't run a second IK pass on the same hands. */
+  placed?: { primary: number; support: number; thumbTravel: number };
   projection?: Projection | undefined;
   pocket?: number;
   sight?: number;
@@ -273,7 +276,13 @@ export class Studio {
     [0.16, 0.78, 1],
   ];
 
-  constructor(width = 1024, height = 1024, host?: WebGL2RenderingContext, multisample = true) {
+  constructor(
+    width = 1024,
+    height = 1024,
+    host?: WebGL2RenderingContext,
+    multisample = true,
+    private readonly corrective = "",
+  ) {
     this.guest = !!host;
     if (host) {
       this.canvas = host.canvas as HTMLCanvasElement;
@@ -358,7 +367,7 @@ export class Studio {
   private begin() {
     const { gl } = this;
     if (this.models) void this.restoreModels();
-    else this.models = new Models(gl);
+    else this.models = new Models(gl, "", this.corrective);
     this.at.clear();
     this.program = this.link(VERTEX, FRAGMENT);
     this.project = undefined;

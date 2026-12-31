@@ -308,12 +308,25 @@ export const fittings = new Map([
   ["fitted-rusk-optics", "totentanz/krail"],
 ]);
 
-export async function castModels(gl: WebGL2RenderingContext, company: Company) {
-  const bank = new Models(gl, footlights);
+export type CloseUp = {
+  model: string;
+  finish: string;
+  perform: (sitter: Sitter, moment: Moment) => void;
+};
+
+export async function castModels(gl: WebGL2RenderingContext, company: Company, closeUp?: CloseUp) {
+  const bank = new Models(gl, closeUp ? footlights + closeUp.finish : footlights);
+  const models = closeUp ? new Map(fittings) : fittings;
+  if (closeUp) {
+    for (const [key, file] of fittings) {
+      if (file === "totentanz/ember") models.set(key, closeUp.model);
+      if (file === "board-totentanz/ember") models.set(key, "board-" + closeUp.model);
+    }
+  }
   const looks = Object.values(company).map((a) => a.look);
   // Both camera distances use the same sculpt. The far pack leaves out
   // individual fibres that only the portrait lens can resolve.
-  await bank.load(looks, "board", ["held-heavyPistol"], fittings);
+  await bank.load(looks, "board", ["held-heavyPistol"], models);
   if (!looks.every((look) => bank.covers(look))) throw new Error("Missing cast");
   printAtlas(gl);
   const limbs = new Float32Array(BONES.length),

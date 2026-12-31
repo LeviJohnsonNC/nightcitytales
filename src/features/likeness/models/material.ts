@@ -62,7 +62,7 @@ export function needsEquipment(vertices: Uint8Array) {
   return false;
 }
 
-export const vertex = (light: Lighting) => `#version 300 es
+export const vertex = (light: Lighting, corrective = "") => `#version 300 es
 #define FITTED ${fitting(light)}
 precision highp float;
 layout(location=0) in vec3 position;
@@ -337,6 +337,7 @@ ${fingers}
     cuff(joints,local,n,world.xyz,N);
   }
   if(cap && joints.z>0. && joints.z<1.)shoulder(p.x,joints,flex.yzw,world.xyz,material);
+  ${corrective}
   if(collar.y>.5 && material.z==${F.neck}.){
     // The lining cuts off light from below while the head can still
     // turn inside it. Measure the recess in the garment's frame.

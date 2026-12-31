@@ -119,6 +119,7 @@ export class Models {
   constructor(
     private readonly gl: GL,
     private readonly finish = "",
+    private readonly corrective = "",
   ) {}
   async load(
     looks: Iterable<Look>,
@@ -215,7 +216,7 @@ export class Models {
   }
   private async fetch(images: Set<string>, packs: Set<string>) {
     try {
-      const bank = library(this.gl, packs, this.mode, this.finish);
+      const bank = library(this.gl, packs, this.mode, this.finish, this.corrective);
       const failed = await bank.load(images, packs, this.mode);
       if (failed) this.warn(failed.reason);
       if (this.gl.isContextLost()) return;
@@ -307,7 +308,7 @@ export class Models {
     const held = who.parts.find((piece) => !piece.mount && heldFits.has(piece.part));
     const dropped = who.parts[0]?.part.startsWith("held-");
     const fitting =
-      held && !dropped
+      held && !dropped && !who.placed
         ? supporting(
             bones,
             held.part,
@@ -317,8 +318,9 @@ export class Models {
             !!who.stow,
           )
         : undefined;
-    const pose =
-      fitting && held
+    const pose = who.placed
+      ? bones
+      : fitting && held
         ? sighted(fitting.bones, held.part, who.sight ?? 0, outfit.visor || !!outfit.headFit[2])
         : fingers && !who.clenched && !held
           ? restingWrists(bones, who.pocket)
@@ -343,10 +345,10 @@ export class Models {
     gl.uniform2f(u("handle"), fitting?.handle?.[0] ?? 0, fitting?.handle?.[1] ?? 0);
     gl.uniform4f(
       u("contact"),
-      fitting?.primary ?? 0,
+      who.placed?.primary ?? fitting?.primary ?? 0,
       fitting?.brace ?? 0,
-      fitting?.support ?? 0,
-      fitting?.thumbTravel ?? 0,
+      who.placed?.support ?? fitting?.support ?? 0,
+      who.placed?.thumbTravel ?? fitting?.thumbTravel ?? 0,
     );
     const claws = who.parts.some((p) => !p.mount && p.part === "held-claws");
     gl.uniform1i(u("fist"), who.clenched || claws ? 1 : 0);

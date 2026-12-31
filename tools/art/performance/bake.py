@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 from ember import SCORES
-from face import head, read_face
+from face import head, read_face, export_head
 from rig import animate, read_body
 
 ROOT = HERE.parents[2]
@@ -110,9 +110,11 @@ def main():
     parser.add_argument("--edited", action="store_true")
     parser.add_argument("--save")
     parser.add_argument("--out", type=Path, default=ROOT / "src/features/likeness/performance/takes.json")
+    parser.add_argument("--models", type=Path, default=ROOT / "public/images/people/models")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     scene = bpy.context.scene if args.edited else build()
     tracks = bake(scene)
+    export_head(scene.objects["Ember"].data.shape_keys, ROOT / "public/images/people/models", args.models)
     with args.out.open("w") as dest:
         # One track per line keeps the diff local to the edited control.
         lines = []

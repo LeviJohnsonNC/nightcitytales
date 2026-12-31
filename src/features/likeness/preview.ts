@@ -4,7 +4,7 @@ import type { Device } from "./chrome";
 import { BUILT, type HeldKind } from "../play/people/figureParts";
 import { unit } from "../play/people/frames";
 import { castBearing } from "../skirmish/figures/castBearing";
-import { Studio, type Rgb } from "../skirmish/figures/studio";
+import { Studio, type Rgb, type Sitter } from "../skirmish/figures/studio";
 import { bearing } from "../skirmish/figures/bearing";
 import { changeHands, EXCHANGE } from "../skirmish/figures/handling";
 import { Body, turnBy } from "../skirmish/figures/body";
@@ -15,6 +15,27 @@ import { portraitView, PreviewPace, previewCentre } from "./previewSurface";
 
 export type Light = "day" | "neon" | "amber" | "frost";
 export type Pose = "still" | "idle" | "walk" | "ready";
+/** A paused, unsaved fitting can supply its own animation clock and a
+ * presentation pose. No direction is retained for subsequent views. */
+export type Fitting = {
+  span: number;
+  z: number;
+  x: number;
+  direct: (
+    body: Body,
+  ) => Pick<
+    Sitter,
+    | "bones"
+    | "expression"
+    | "fingers"
+    | "pocket"
+    | "projection"
+    | "placed"
+    | "sight"
+    | "drape"
+    | "hairTips"
+  >;
+};
 type Lighting = { key: Rgb; low: Rgb; high: Rgb; rims: [Rgb, Rgb] };
 // Give the hands and holster time to read in the mirror. The board keeps its own clock.
 const DRAW_RATE = 0.56;
@@ -83,6 +104,7 @@ export class Preview {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly rest?: () => void,
+    corrective = "",
   ) {
     const gl = canvas.getContext("webgl2", {
       alpha: true,
@@ -92,7 +114,7 @@ export class Preview {
     });
     if (!gl) throw new Error("WebGL 2 is unavailable");
     this.gl = gl;
-    this.studio = new Studio(0, 0, gl);
+    this.studio = new Studio(0, 0, gl, true, corrective);
     gl.enable(gl.DEPTH_TEST);
   }
   async dress(
@@ -191,14 +213,14 @@ export class Preview {
     this.parts = layers;
     this.draw();
   }
-  view(angle: number, zoom: boolean, light: Light, paused = false) {
+  view(angle: number, zoom: boolean, light: Light, paused = false, fitting?: Fitting) {
     this.angle = angle;
     this.zoom = zoom;
     this.light = light;
     if (this.paused !== paused) this.previous = performance.now();
     if (this.paused && !paused) this.pace.optIn();
     this.paused = paused;
-    this.draw();
+    this.draw(paused ? fitting : undefined);
   }
   redraw() {
     this.draw();
@@ -227,7 +249,7 @@ export class Preview {
     }
     this.draw();
   };
-  private draw = () => {
+  private draw = (fitting?: Fitting) => {
     cancelAnimationFrame(this.frame);
     const { studio, gl, body, zoom } = this;
     if (!body || this.suspended || gl.isContextLost()) return;
@@ -264,12 +286,13 @@ export class Preview {
       }
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const take = fitting?.direct(body);
     const heading = Math.PI / 2 + (this.angle * Math.PI) / 180;
     const { width, height } = gl.canvas;
     const portrait = zoom
       ? portraitView(width, height, turnBy(heading)(body.bones.head.o), body.size)
       : null;
-    const sy = 2 / 2.31,
+    const sy = 2 / (fitting?.span ?? 2.31),
       sx = (sy * height) / width;
     const held =
       !zoom && body.kind
@@ -292,8 +315,8 @@ export class Preview {
       sy,
       0,
       0,
-      x * sx,
-      -1.038 * sy,
+      (fitting?.x ?? x) * sx,
+      -(fitting?.z ?? 1.038) * sy,
       0,
       1,
     ];
@@ -303,7 +326,7 @@ export class Preview {
       {
         id: "preview",
         parts: this.parts,
-        bones: body.bones,
+        bones: take?.bones ?? body.bones,
         rest: body.rest,
         heading,
         size: body.size,
@@ -317,6 +340,7 @@ export class Preview {
         drape: body.drape,
         hairTips: body.hairTips,
         expression: body.expression,
+        ...take,
         low,
         high,
       },

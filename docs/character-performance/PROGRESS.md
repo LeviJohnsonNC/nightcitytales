@@ -19,3 +19,14 @@ Night City Tales · `codex/character-performance-pilot` from `00b94904`. Keep th
 - Added tools/art/performance for the Koa and Echo armatures, pole and wrist controls, a pose library, and Ember's editable shape keys built on the original fitted head. The two arms use fixed-length chains. The free arm is FK, the pocket and prop hands use targets. New 30 fps tracks are baked into src/features/likeness/performance/takes.json. The original NCM files are read-only.
 - Blender 5.2.1 LTS in background mode, saved source, reopened the file and re-exported. Byte-identical 27,151-byte curves, all finite and strictly ordered. Corrected an overlap between two Ember reactions during this check.
 - First checkpoint covers source and bake only. Next connect the review-only render paths, check skinning in motion, compare against the main baseline, then run the repository gates. Owner review still required.
+
+## 06:25 UTC · Review integration in progress
+
+- Draft [#642](https://github.com/LeviJohnsonNC/nightcitytales/pull/642) is open with Blender milestone 1fb35c0f. Current local work adds the lazy, unsaved /test-fight?performance=koa|echo|ember route, synchronized Preview and Totentanz render callbacks, a fitted neutral head for Ember at both model distances, gaze shading and final prop hand placement. No other review routes, saved actors or engine state select a pilot.
+- Typecheck passed on the first connected pass. Desktop Chromium Metal and WebKit in a 390 × 844 phone layout loaded all three, sought to cues and played at half speed. The external font requests were blocked during checks. All 54 recaptured Before WebPs matched the original 00b94904 captures exactly. Added a larger view switch for narrow screens since then.
+- Refining physical contact. Wrist bend at Echo's ready position fell from 80° in the first draft to 33°. Her eyeline came down to within 7 mm on the measured hold but geometric cross-checks show a conflict with the stock. Next correct cheek / hair clearance and verify the pocket seam, then checkpoint. Full gates pending.
+
+## 06:32 UTC · First connected takes
+
+- Review controls, two fitted head packs and scoped prop and eye shading are connected. Echo's hair now lifts over the stock, with about 12 mm between sight axis and eye centre in the hold. Reviewed front, side and rear renders. Koa's pocket stays fixed to the belt. All 668 frames of the body sequences now have automated checks on fixed lengths, planting and movement. Ember's camera and other actors are invariant.
+- Corrected the chin relief after the existing profile test rejected the first bake. Re-baked in Blender. Passed 151 tests including both distances, typecheck and scoped ESLint. Next refine hand silhouettes, check Blender control fidelity, make matched motion comparisons and run mobile and desktop verification plus full gates. No widening beyond these review takes.

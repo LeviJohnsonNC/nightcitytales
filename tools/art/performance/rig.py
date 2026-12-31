@@ -139,7 +139,7 @@ def animate(name):
         if koa:
             if f == 0:
                 pose("Wrist.L", mm((-201, 67, 130)), along((.287, .104, -1), (-1, .8, 0)))
-                pose("Pole.L", Vector((-.27, -.39, -.105)), Matrix.Identity(3))
+                pose("Pole.L", Vector((-.158, -.465, -.14)), Matrix.Identity(3))
             if "upper" in entry or "lower" in entry or "chest" in entry:
                 a, b = Vector(c["upper"]), Vector(c["lower"])
                 plane = a.cross(b).normalized()
