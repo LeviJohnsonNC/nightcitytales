@@ -269,7 +269,10 @@ export function jobForGm(at: At) {
       inHand: true as const,
       ...(meet && { meeting: { at: meet.name, here: meet.key === at.campaign.location_key } }),
       worth: now.worth,
-      ...(now.wrinkle && { wrong: now.wrinkle.says.replaceAll("{broker}", broker.name) }),
+      ...(now.wrinkle && {
+        problem: now.wrinkle.id,
+        wrong: now.wrinkle.says.replaceAll("{broker}", broker.name),
+      }),
     }),
   };
   return {

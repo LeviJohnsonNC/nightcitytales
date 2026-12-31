@@ -317,3 +317,59 @@ export function retrievalQuestion(
     return "site";
   return null;
 }
+
+/** Resolve an explicit topic only against this scene's possible requests.
+ * Common verbs and a shared surname can't pick a clue. A focused but
+ * unrecognised search stays a Life check at the proposed difficulty. */
+export function storyInquiry(
+  input: string,
+  rolls: readonly { id: string; what: string; final?: boolean | undefined }[],
+) {
+  const neutral = new Set(
+    "find look check see search read where here watch spot when how could heard know any out work did been some does around which off went down study examine room behind other really try into".split(
+      " ",
+    ),
+  );
+  const topics = new Set(objectWords(input).filter((w) => !neutral.has(w)));
+  const named = rolls.filter((r) => !r.final && objectWords(r.what).some((w) => topics.has(w)));
+  if (named.length === 1) return named[0]!.id;
+  if (
+    /\b(?:find|locate|track down|look(?:ing)? for|search(?:ing)? (?:\w+ ){0,3}for|check for|trace)\s+\w+/i.test(
+      input,
+    ) &&
+    !/\b(?:find out|job|case|evidence|clues?|leads?|information|anything|signs?)\b/i.test(input)
+  )
+    return null;
+  return "any";
+}
+
+/** A model proposing "fixed" is only credible when the player actually
+ * addresses the complication. Going home or phoning a friend keeps it live. */
+export function facesProblem(input: string, kind?: string) {
+  if (
+    kind === "buyer" &&
+    /^(?:no (?:deal|thanks|sale|dice|way)|(?:I )?(?:refuse|decline|reject) (?:it|(?:the |your |that )?(?:buyer['’]s )?(?:offer|deal|bid)))[.!]?$/i.test(
+      plain(input),
+    )
+  )
+    return true;
+  const s = decisionWords(input);
+  if (!s || unrelatedObject(s)) return false;
+  if (kind === "tag")
+    return (
+      /\b(?:disable|scramb\w*|jam|block|remove|cut|kill|crush|smash|strip|pry|spoof|rip|pull|ditch|shield|fry|destroy|shut|deactivat\w*)\b/i.test(
+        s,
+      ) && /\b(?:tag|bug|transmitter|signal|track\w*|beacon|tracer|chip|gps)\b/i.test(s)
+    );
+  if (kind === "buyer")
+    return /\b(?:refuse|decline|turn (?:\w+ )?down|reject|no deal|no thanks|no sale|no dice|no way|keep your money|tell .{1,30} no|send .{1,30} away)\b/i.test(
+      s,
+    );
+  if (kind === "owner")
+    return /\b(?:comfort|reassure|pay|convince|help|persuade|send|threaten|lose|promise|cover|protect)\b/i.test(
+      s,
+    );
+  return /\b(?:expose|report|confront|reveal|warn|tell|publish|broadcast|alert|cover up|erase|wipe|hide)\b/i.test(
+    s,
+  );
+}

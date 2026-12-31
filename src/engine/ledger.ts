@@ -2085,6 +2085,8 @@ export type GmStakes = {
   exposed?: true;
   /** Which step of a story it is, or "any" for a way at it nobody had thought of. */
   step?: string;
+  /** A particular line of inquiry for an improvised story check. */
+  lead?: string;
 };
 
 export function gmStakesEventData(stakes: GmStakes): { at_stake: GmStakes } {
@@ -2109,6 +2111,7 @@ export function readGmStakes(data: unknown): GmStakes | null {
     ...(isJobPart(d["focus"]) && { focus: d["focus"] }),
     ...(d["exposed"] === true && { exposed: true as const }),
     ...(str(d["step"]) && { step: str(d["step"])! }),
+    ...(str(d["lead"]) && { lead: str(d["lead"])! }),
     win,
     lose,
     cash: cash === "small" || cash === "decent" ? cash : "none",

@@ -803,6 +803,7 @@ export const STAYING_VIGILANT: Story = {
     {
       id: "toll.paid",
       what: "pay the two Scavvers what they ask",
+      with: "wick",
       at: "tents",
       needs: { all: ["toll"], not: ["toll.past", ...TOLL_DONE] },
       costs: 50,

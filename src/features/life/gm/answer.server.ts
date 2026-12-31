@@ -62,6 +62,7 @@ import {
   aboutCargo,
   decisionWords,
   transfersCargo,
+  facesProblem,
   unrelatedObject,
 } from "../jobIntent";
 import { snapDv } from "@/features/narration/narratorRules";
@@ -177,7 +178,7 @@ function observing(job: OnJob, player: string) {
 /** Hide off-camera details even in the narration packet. The engine
  * retains all remaining obstacles to validate unusual attempts. */
 function jobShown(source: OnJob, player: string) {
-  const { guards: _, resist: __, target: ___, inTheWay, ...job } = source;
+  const { guards: _, resist: __, target: ___, problem: ____, inTheWay, ...job } = source;
   if (!inTheWay) return job;
   const seeing = observing(source, player);
   const acting =
@@ -590,7 +591,7 @@ function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
       did.thing !== "none" && could[did.thing] && transfersCargo(job, did.thing, typed)
         ? did.thing
         : ("none" as const),
-    fixed: did.fixed && !!job.wrong && acts,
+    fixed: did.fixed && !!job.wrong && facesProblem(typed, job.problem),
     // Walking off with it is not the same as leaving it there.
     quits: quits ? (job.inHand ? ("gone" as const) : ("quit" as const)) : null,
   };
@@ -798,6 +799,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
           ? ""
           : short(item, 60),
       ...(inStory && { step: inStory.step }),
+      ...(inStory?.lead && { lead: inStory.lead }),
       ...(onJob.past.length && { past: onJob.past }),
       ...(onJob.learns && { learns: true as const }),
       ...(onJob.focus && { focus: onJob.focus }),
@@ -828,7 +830,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     } else check = { skillId, stakes, dv: inStory?.dv ?? onJob.dv ?? snapDv(dv) };
   }
 
-  const story = storyDone(ask, turn, { rolling: !!check || pushing, fighting: !!fight });
+  const story = storyDone(ask, turn, { rolling: !!check || pushing, fighting: !!fight, nameOf });
   const moved = check || pushing || fight ? null : jobDone(ask, turn);
   const clarification = decisionQuestion(ask, turn, moved, story, offer);
   if (!settled && !fight && !check && clarification)
@@ -866,6 +868,13 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     }
     for (const { amount, to } of settled || story?.costs ? [] : turn.pays) {
       if (amount <= 0) continue;
+      if (
+        (ask.job || ask.story) &&
+        !/\b(?:pay|tip|give|hand|slide|transfer|lend|wire|leave|spend|here['’]s|cover|buy|offer|send|settle)\b/i.test(
+          ask.player,
+        )
+      )
+        continue;
       if (theirs(amount) || isDebt(amount, to))
         costs.push({ what: nameOf(to) || "handed over", amount });
       else unsaid = true;

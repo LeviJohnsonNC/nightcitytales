@@ -6,6 +6,7 @@ import {
   leavesWork,
   transfersCargo,
   choosesEnding,
+  facesProblem,
 } from "../jobIntent";
 
 describe("the player makes the decision", () => {
@@ -89,4 +90,18 @@ describe("the player makes the decision", () => {
       expect(choose(s), s).toBe(false);
     expect(choose("I hand Ali the tapes.")).toBe(true);
   });
+});
+
+describe("a complication stays alive until someone deals with it", () => {
+  it.each([
+    ["I politely decline dinner", "buyer", false],
+    ["I refuse to turn down the buyer", "buyer", false],
+    ["I decline the offer", "buyer", true],
+    ["I refuse the buyer’s offer", "buyer", true],
+    ["I disable the tracker", "tag", true],
+    ["I disable my phone", "tag", false],
+    ["What if I disable the tracker?", "tag", false],
+    ["I go back home", "owner", false],
+    ["I convince her to lose my number", "owner", true],
+  ] as const)("%s", (words, kind, result) => expect(facesProblem(words, kind)).toBe(result));
 });

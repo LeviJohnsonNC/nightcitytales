@@ -793,6 +793,21 @@ describe("how it ends", () => {
     expect(moves().filter((m) => JSON.stringify(m).includes("delivered"))).toHaveLength(1);
   });
 
+  it("leaves an offer open while they do something unrelated", async () => {
+    await gotIt();
+    const before = cash();
+    await say(
+      "I call my friend to get dinner",
+      said({ ...doing({ fixed: true }), pays: [{ amount: 5, to: "friend" }] }),
+    );
+    expect(cash()).toBe(before);
+    expect(moves()).not.toContainEqual(
+      expect.objectContaining({ job: expect.objectContaining({ settled: true }) }),
+    );
+    await say("I refuse the buyer’s offer", said(doing({ fixed: true })));
+    expect(moves().at(-1)).toMatchObject({ job: { settled: true } });
+  });
+
   it("allows a confirmed withdrawal without needing the model", async () => {
     await onIt();
     const bundle = await loadLife(CAMPAIGN_ID);

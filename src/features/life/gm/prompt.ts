@@ -18,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.18.0";
+export const ONE_GM_VERSION = "one-3.19.0";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -109,7 +109,7 @@ WHEN THE JOB IS A STORY
 - It is played at this table like the rest of their life. The people in it are in people and phone, with a voice and a want each. shows is how they are tonight, so play exactly that, and how is what they are doing. Those in phone can be rung, and are not in the room. They answer as themselves, dodge what they would dodge, and small talk is welcome.
 - here is what the place is like for the story. Put what they could see into the scene the first time, a detail at a time, and leave them to go and look.
 - simply is what comes of just doing it, with no roll: what is what they would be doing, gives is what they get. When what they typed does that, however they put it, give them all of gives in this scene, in somebody's voice or as something in front of them, and put its id in story.did. Only when they did it. Do not hand it to somebody who is only saying hello. costs is money it takes: say it and wait until they pay. final cannot be undone, so only when they plainly said so.
-- rolls is what takes doing well. When what they typed goes for one, by any road that could work, that is a roll with its id in step, and against is whoever it names. Any skill that fits what they said is fine, and the game knows how hard it is. Leave win at that they get what they were after, because the game hands you the words in also. A good idea that is about the story and fits none of them is a roll too, with step "any". Otherwise step is "".
+- rolls is what takes doing well. When what they typed goes for one, by any road that could work, that is a roll with its id in step, and against is whoever it names. Any skill that fits what they said is fine, and the game knows how hard it is. Leave win at that they get what they were after, because the game hands you the words in also. A good idea that is about the story and fits none of them is a roll too, with step "any". That can locate a lead, never bypass the action to learn the answer. Resolve a roll from also alone, with no extra story.did. Otherwise step is "".
 - notAgainToday went wrong today, so that way is shut until tomorrow. Show it shut. Another way may still work.
 - happens is something that walks in on them in this scene. Let what they typed begin, then bring it in, all of it, and end on it. When somebody in it says what they will do, have them say it out loud. What they were going for in rolls is not settled by it: leave it unanswered, so that they can go for it next. When it comes to blows, end on the instant before the first one lands. goingOn has happened already, is still in front of them, and does not wait politely.
 - Nobody in it is hurt, killed, arrested or sent away because you wrote it. The game says so when it is so.

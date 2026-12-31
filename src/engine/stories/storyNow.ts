@@ -245,21 +245,31 @@ export function worthGoing(story: Story, now: StoryNow, spot: StorySpot): boolea
   );
 }
 
-/** What asking around gets somebody who has done it well: something that can be found right
- * here, or failing that where to look next. Nobody is ever left with nothing to go on. */
+/** Research points somewhere. Only attempting the specific step can grant
+ * its result, even if the place happens to contain a single clue. A focused
+ * inquiry never falls through to an unrelated address. */
 export function nextLead(
   story: Story,
   now: StoryNow,
   at: Standing,
-): { step: StoryStep; here: boolean } | null {
-  const lead = (s: StoryStep) => !!s.note && !s.final && !s.ends;
-  const here = stepsHere(story, now, at).find((s) => lead(s) && s.at && s.roll);
-  if (here) return { step: here, here: true };
+  focus?: string,
+): { step: StoryStep } | null {
   const open = story.steps.filter(
-    (s) => lead(s) && s.hint && !now.flags.has(s.id) && holds(s.needs, now),
+    (s) =>
+      s.note &&
+      s.hint &&
+      !s.final &&
+      !s.ends &&
+      !s.costs &&
+      !now.flags.has(s.id) &&
+      !now.shut.has(s.id) &&
+      !now.hinted.has(s.id) &&
+      holds(s.needs, now),
   );
-  const step = open.find((s) => !now.hinted.has(s.id)) ?? open[0];
-  return step ? { step, here: false } : null;
+  const step = focus
+    ? open.find((s) => s.id === focus)
+    : (stepsHere(story, now, at).find((s) => s.at && open.includes(s)) ?? open[0]);
+  return step ? { step } : null;
 }
 
 /** What it pays: a share of what was agreed or a sum of its own, and why. */

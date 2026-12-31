@@ -267,6 +267,12 @@ describe("being offered it", () => {
 });
 
 describe("playing it", () => {
+  const saved = () =>
+    db.events.filter((e) => e.type === "check_prompt").at(-1)?.data as {
+      at_stake: { step?: string; item: string };
+      dv?: number;
+    };
+
   beforeEach(onIt);
 
   it("tells them something for asking, opens what that leads to, and only then", async () => {
@@ -365,11 +371,6 @@ describe("playing it", () => {
       "I ask to borrow her screwdriver",
       trying("", { against: "ume", item: "screwdriver" }),
     );
-    const saved = () =>
-      db.events.filter((e) => e.type === "check_prompt").at(-1)?.data as {
-        at_stake: { step?: string; item: string };
-        dv?: number;
-      };
     expect(saved().at_stake.item).toBe("screwdriver");
     expect(saved().at_stake.step).toBeUndefined();
     await press(1);
@@ -384,6 +385,39 @@ describe("playing it", () => {
     expect(moves().flatMap((m) => m["missed"] ?? [])).toEqual([]);
   });
 
+  it("does not turn an unrelated search into an investigation without an item tag", async () => {
+    already("trace.meet");
+    at("garage");
+    await say("I look for a spare tire", trying("any", { skill: "perception", dv: 9 }));
+    expect(saved().dv).toBe(9);
+    expect(saved().at_stake).not.toHaveProperty("step");
+    await press(10);
+    expect(moves().flatMap((m) => m["hinted"] ?? [])).toEqual([]);
+  });
+
+  it("keeps a focused improvised inquiry on that topic even after reload", async () => {
+    already("trace.meet");
+    at("garage");
+    const look = async () => {
+      await say("I check Bishop’s recent calls", trying("any", { skill: "perception" }));
+      expect(saved().at_stake).toMatchObject({ step: "any", lead: "garage.book" });
+      await loadLife(CAMPAIGN_ID);
+      await press(10);
+    };
+    await look();
+    await look();
+    expect(moves().flatMap((m) => m["hinted"] ?? [])).toEqual(["garage.book"]);
+    expect(moves().flatMap((m) => m["did"] ?? [])).toEqual(["trace.meet"]);
+  });
+
+  it("ignores a free discovery tagged onto a failed check", async () => {
+    at("afterlife");
+    await say("I look around", trying("any", { skill: "perception" }));
+    turns = [doing("trace.meet")];
+    await press(1);
+    expect(moves().flatMap((m) => m["did"] ?? [])).toEqual([]);
+  });
+
   it("gives a good idea nobody wrote down something to go on", async () => {
     already("trace.meet");
     at("garage");
@@ -393,10 +427,8 @@ describe("playing it", () => {
     );
     await press(10);
     const last = moves().at(-1)!;
-    expect([
-      ...((last["did"] as string[]) ?? []),
-      ...((last["hinted"] as string[]) ?? []),
-    ]).toHaveLength(1);
+    expect(last["did"]).toBeUndefined();
+    expect(last["hinted"]).toHaveLength(1);
   });
 
   it("puts anybody they have met on the card, and nobody else", async () => {
@@ -423,12 +455,25 @@ describe("somebody in the way", () => {
     expect(told().simply?.map((s) => s.id)).toEqual(["toll.paid"]);
     expect(moves().flatMap((m) => m["did"] ?? [])).toEqual(["trace.meet", "garage.ash"]);
     const before = db.vitals.eurobucks;
-    for (const words of ["How much do I pay?", "I won't pay", "I pay 5eb", "I pay 90eb"]) {
+    for (const words of [
+      "How much do I pay?",
+      "I won't pay",
+      "I pay 5eb",
+      "I pay 90eb",
+      "I pay Eddie 50eb",
+      "I give 50eb to Trace",
+      "I pay 50eb and 200eb",
+    ]) {
       await say(words, doing("toll.paid"));
       expect(db.vitals.eurobucks).toBe(before);
       expect(moves().flatMap((m) => m["did"] ?? [])).not.toContain("toll.paid");
     }
-    await say("Fine, here's your fifty", doing("toll.paid"));
+    await say("I pay 50eb", { ...doing("toll.paid"), pays: [{ amount: 50, to: "Eddie" }] });
+    expect(db.vitals.eurobucks).toBe(before);
+    await say("Fine, here's your fifty", {
+      ...doing("toll.paid"),
+      pays: [{ amount: 50, to: "wick" }],
+    });
     expect(db.vitals.eurobucks).toBe(before - 50);
     await say("I ask what needs doing", said());
     expect(told().simply!.map((s) => s.id)).toContain("tents.trust");

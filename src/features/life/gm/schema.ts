@@ -265,6 +265,7 @@ const onAJob = z
     meeting: z.object({ at: line, here: z.boolean() }).strict().optional(),
     worth: int.optional(),
     wrong: line.optional(),
+    problem: key.optional(),
   })
   .strict();
 

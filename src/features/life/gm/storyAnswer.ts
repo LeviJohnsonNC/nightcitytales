@@ -1,7 +1,7 @@
 /** Reading a turn of a story job: what the Game Master is shown of it, and what its reply
  * is allowed to have done. Everything it may do was on the list the engine sent
  * (`storyForGm`), and nothing off the list happens. Pure. */
-import { choosesEnding, decisionWords, unrelatedObject } from "../jobIntent";
+import { choosesEnding, decisionWords, storyInquiry, unrelatedObject } from "../jobIntent";
 import { offers } from "./words";
 import { readFighters, type LifeFight, type LifeFighter } from "@/engine/lifeFight";
 import { isRoomNamed, readRoom, roomKey, type MadeUpRoom } from "@/engine/indoors";
@@ -162,7 +162,7 @@ export function storyStakes(
   roll: NonNullable<GmTurn["roll"]>,
   /** Whoever it is against, by id. */
   against: string | undefined,
-): { step: string; dv?: number; against?: string } | null {
+): { step: string; lead?: string; dv?: number; against?: string } | null {
   if (!story || stops(story)) return null;
   const said = roll.step.trim();
   if (!said || !player.trim() || roll.item.trim() || unrelatedObject(player)) return null;
@@ -177,7 +177,8 @@ export function storyStakes(
       who &&
       !callsBy(player, who.name, names) &&
       story.people.some(
-        (p) => p.id !== who.id && callsBy(player, p.name, names) && !step.what.includes(p.name),
+        (p) =>
+          p.id !== who.id && callsBy(player, p.name, names) && !callsBy(step.what, p.name, names),
       )
     )
       return null;
@@ -195,18 +196,63 @@ export function storyStakes(
     )
   )
     return null;
-  return { step: "any", ...(!against && { dv: Math.max(LEARN_DV, snapDv(roll.dv)) }) };
+  const lead = storyInquiry(player, story.rolls);
+  if (!lead) return null;
+  return {
+    step: "any",
+    ...(lead !== "any" && { lead }),
+    ...(!against && { dv: Math.max(LEARN_DV, snapDv(roll.dv)) }),
+  };
 }
 
 /** An author's price is the only price. An amount the player actually
  * names must agree, including when the model proposes a payment too. */
-function pays(player: string, amount: number) {
+function pays(
+  player: string,
+  amount: number,
+  who: string | undefined,
+  what: string,
+  transfers: GmTurn["pays"],
+) {
   const s = decisionWords(player);
   const sums = offers(s);
+  const relates = (to: string) => {
+    const word = to
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}' -]/gu, "");
+    if (
+      !word ||
+      /^(?:the|them|him|her|you|it|me|these|those|our|my|your|here|up|for|what|a|an|this|that|his|their|somebody|pay|buy|bid|give|hand|cover|stand)$/i.test(
+        word,
+      )
+    )
+      return true;
+    return [what, who].some(
+      (x) =>
+        x &&
+        (x.toLowerCase() === word ||
+          x
+            .toLowerCase()
+            .split(/[^\p{L}'-]+/u)
+            .includes(word)),
+    );
+  };
+  // A beneficiary and amount inconsistent with this story price cannot be
+  // quietly rewritten into the one price the storyteller recognises.
+  if (transfers.some((t) => t.amount !== amount || (t.to && !relates(t.to)))) return false;
+  const target =
+    s.match(
+      /\b(?:pay|give|hand|wire|send|transfer|slide) (?:the |my )?([\p{L}'-]+)(?= (?:\d|fifty|a hundred|the (?:money|cash|eddies)))/iu,
+    )?.[1] ??
+    s.match(
+      /\b(?:\d+(?:eb| eddies)?|fifty|hundred|money|cash) to (?:the |my )?([\p{L}'-]+)/iu,
+    )?.[1];
+  if (target && !relates(target)) return false;
   return (
     !!s &&
     (sums.length
-      ? sums.includes(amount) &&
+      ? sums.every((sum) => sum === amount) &&
         /\b(?:pay|here|hand|give|slide|transfer|send|buy|cover|spend|wire)\b/i.test(s)
       : /\b(?:pay (?:the|it|him|her|them|up|what)|buy|cover the|pick up the tab)\b/i.test(s))
   );
@@ -216,7 +262,11 @@ function pays(player: string, amount: number) {
 export function storyDone(
   ask: GmAsk,
   turn: GmTurn,
-  { rolling, fighting }: { rolling: boolean; fighting: boolean },
+  {
+    rolling,
+    fighting,
+    nameOf,
+  }: { rolling: boolean; fighting: boolean; nameOf: (who: string) => string },
 ): GmAnswer["story"] {
   const { story } = ask;
   if (!story) return null;
@@ -229,18 +279,40 @@ export function storyDone(
         // must be on this scene's list and explicitly selected as completed.
         if (!said.includes(s.id)) return false;
         if ((s.costs || s.final) && (ask.rolled || rolling)) return false;
-        if (s.costs && !pays(ask.player, s.costs)) return false;
+        const who = story.people.find((p) => p.id === s.who)?.name;
         if (
-          s.final &&
-          !choosesEnding(ask.player, s.what, names, story.people.find((p) => p.id === s.who)?.name)
+          s.costs &&
+          !pays(
+            ask.player,
+            s.costs,
+            who,
+            s.what,
+            turn.pays.map((t) => ({ ...t, to: nameOf(t.to) })),
+          )
         )
           return false;
+        // Resolving dice cannot pick up an additional free scene by id.
+        // A separately spoken introduction must actually be on the page.
+        if ((ask.rolled || rolling) && (!who || !turn.scene.includes(s.gives))) return false;
+        if (
+          who &&
+          !callsBy(ask.player, who, names) &&
+          story.people.some(
+            (p) =>
+              p.name !== who &&
+              callsBy(ask.player, p.name, names) &&
+              !callsBy(s.what, p.name, names),
+          )
+        )
+          return false;
+        if (s.final && !choosesEnding(ask.player, s.what, names, who)) return false;
         if (!s.costs && !s.final && unrelatedObject(ask.player)) return false;
         return true;
       })
     : [];
-  const decisions = did.filter((s) => s.final || s.costs);
-  const taken = decisions.length === 1 ? decisions : decisions.length ? [] : did;
+  const decisions = story.simply.filter((s) => said.includes(s.id) && (s.final || s.costs));
+  const taken =
+    decisions.length > 1 ? [] : decisions.length ? did.filter((s) => s === decisions[0]) : did;
   const met = story.people.filter((p) => callsBy(turn.scene, p.name, names));
   const quits = open && !rolling && !ask.rolled && !!turn.story?.quits && droppedIt(ask.player);
   const costs = taken.reduce((sum, s) => sum + (s.costs ?? 0), 0);

@@ -126,7 +126,7 @@ export function storyOpening(
  */
 export function planStoryRoll(
   bundle: LifeBundle,
-  stakes: Pick<GmStakes, "step">,
+  stakes: Pick<GmStakes, "step" | "lead">,
   worked: boolean,
 ): RolledOnJob | null {
   const { story: run } = bundle;
@@ -135,11 +135,12 @@ export function planStoryRoll(
   const { now, at } = on;
   if (stakes.step === "any") {
     if (!worked) return { story: run, also: [] };
-    const lead = nextLead(run.story, now, at);
+    const lead = nextLead(run.story, now, at, stakes.lead);
     if (!lead)
-      return { story: run, also: ["There is nothing more to find out that way. They have it."] };
-    if (lead.here)
-      return { ...planStep(bundle, run, { did: [lead.step.id] }), also: [lead.step.says] };
+      return {
+        story: run,
+        also: ["No new lead on that question. Use only what they already know."],
+      };
     return {
       ...planStep(bundle, run, { hinted: [lead.step.id] }),
       also: [`What it gets them is where to look next: ${lead.step.hint}`],
