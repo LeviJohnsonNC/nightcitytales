@@ -76,6 +76,8 @@ export type StorySpot = {
   open?: When;
   /** Why they would, for their own card. */
   why: string;
+  /** When an earlier invitation no longer describes a return visit. */
+  revisit?: Case<{ why: string }>[];
   /** What is so here. Every one that holds is told. */
   now: Case<{ is: string }>[];
 };

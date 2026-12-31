@@ -472,11 +472,12 @@ export function storyCard(
   for (const spot of story.spots) {
     if (!worthGoing(story, now, spot)) continue;
     const known = places.get(spot.placeKey);
-    if (known) known.why.push(spot.why);
+    const why = (spot.revisit && firstOf(spot.revisit, now)?.why) || spot.why;
+    if (known) known.why.push(why);
     else
       places.set(spot.placeKey, {
         name: getPlace(spot.placeKey)?.name ?? spot.name,
-        why: [spot.why],
+        why: [why],
       });
   }
   const goal = firstOf(story.goal, now)!;

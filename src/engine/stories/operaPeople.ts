@@ -464,6 +464,15 @@ export const OPERA_SPOTS: StorySpot[] = [
     name: "Night City University",
     placeKey: "f4",
     why: "Mr. Harrow is waiting by the noodle truck, with a contract.",
+    revisit: [
+      {
+        when: { all: ["campus.receipt"] },
+        why: "Campus security is reading the same student paper you are.",
+      },
+      { when: { all: ["campus.number"] }, why: "Your number is up on the side of the truck." },
+      { when: { all: ["campus.alert"] }, why: "Your picture is on a campus alert." },
+      { when: { any: ["harrow.meet", "harrow.out"] }, why: "The missing students all went here." },
+    ],
     now: [
       {
         when: { all: ["campus.receipt"] },

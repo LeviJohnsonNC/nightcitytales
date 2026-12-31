@@ -11,7 +11,7 @@ import { localExpertIn } from "@/features/play/playModel";
 import { memoryNames, type MemoryKind, type Moment, type PlaceKnowledge } from "./personalMap";
 import type { MapCampaign } from "./campaignAtlas";
 import { needs, normalize, type Entry } from "./directory";
-import { mapJob } from "./mapJob";
+import { mapJobs } from "./mapJob";
 import { districtSecurity, type Coverage } from "./mapSecurity";
 
 export const layerNames = {
@@ -67,8 +67,8 @@ export function mapLayers(
     list.push(note);
     addresses.set(key, list);
   }
-  const job = mapJob(bundle);
-  if (job) add(job.site, { layer: "jobs", title: job.title, detail: job.detail });
+  for (const job of mapJobs(bundle))
+    add(job.site, { layer: "jobs", title: job.title, detail: job.detail });
 
   // Memories say where the conversation took place. They do not put the
   // other party there now, nor tell us where an appointment will be.

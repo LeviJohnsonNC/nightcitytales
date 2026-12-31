@@ -537,3 +537,30 @@ test("Life sound stays opt-in and carries one room through the agreement, then y
   expect(await state()).toMatchObject({ count: 0, music: "off" });
   await clean();
 });
+
+test("the Jobs map offers the same earned stop and travel quote as the file", async ({ page }) => {
+  const clean = await open(page, "opera");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  const go = page.locator(".job-strip > .job-go");
+  await expect(go).toBeEnabled();
+  const quote = await go.locator("span").last().innerText();
+  await page.getByRole("button", { name: "Open the map of Night City" }).click();
+  const dialog = page.getByRole("dialog", { name: "Map of Night City" });
+  const select = dialog.getByRole("button", { name: "Jobs", exact: true });
+  await select.click();
+  const destinations = dialog.locator(".nc-results .nc-address");
+  await expect(destinations).toHaveCount(1);
+  await expect(destinations).toContainText("Night City University");
+  await expect(destinations.locator("time")).toHaveText(quote);
+  await destinations.click();
+  const confirm = dialog.locator(".nc-go");
+  await expect(confirm).toContainText(quote);
+  expect((await ledger(page)).travel).toBe(0);
+  await capture(page, "opera-map");
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(async () => (await ledger(page)).travel).toBe(1);
+  await expect(page.locator("#life-intent")).toBeEditable();
+  expect(await ledger(page)).toMatchObject({ phase: "job", place: "f4", started: 1, travel: 1 });
+  await clean();
+});
