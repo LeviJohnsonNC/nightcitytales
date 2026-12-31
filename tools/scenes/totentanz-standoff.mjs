@@ -1,10 +1,12 @@
 /** Play the three real, unsaved takes on a local app.
- * node tools/scenes/totentanz-standoff.mjs http://localhost:3000 [--metal | --webkit]
+ * node tools/scenes/totentanz-standoff.mjs http://localhost:3000 [--metal | --webkit] [--ember]
  * No hosted campaign, server actions or remote assets. */
 import assert from "node:assert/strict";
 import { launchBrowser, positional, verifyRenderer } from "../art/models/browser.mjs";
 
 const address = new URL("/test-fight?standoff=totentanz", positional[0]);
+const study = positional.includes("--ember");
+if (study) address.searchParams.set("performance", "ember");
 assert(["localhost", "127.0.0.1", "[::1]"].includes(address.hostname));
 const browser = await launchBrowser();
 
@@ -15,6 +17,12 @@ async function watch(width, height, deviceScaleFactor) {
     reducedMotion: "no-preference",
   });
   const errors = [];
+  const heads = new Set();
+  page.on("response", (r) => {
+    const file = new URL(r.url()).pathname;
+    if (file.includes("/people/models/") && file.endsWith("/ember.bin") && r.ok())
+      heads.add(file.split("/").at(-2));
+  });
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(60000);
   await page.route("**/*", (route) => {
@@ -32,6 +40,8 @@ async function watch(width, height, deviceScaleFactor) {
   const take = async (name) => title.getByRole("button", { name }).click();
   const result = (clip) => page.locator(`.tz[data-phase=decision][data-clip=${clip}]`).waitFor();
   await title.waitFor();
+  const pack = study ? "performance" : "totentanz";
+  assert.deepEqual(heads, new Set([pack, "board-" + pack]));
   await title
     .getByRole("heading", { name: "Two Fingers of Chrome" })
     .waitFor({ state: "attached" });
@@ -62,7 +72,7 @@ async function watch(width, height, deviceScaleFactor) {
   });
   verifyRenderer(renderer);
   await page.getByRole("button", { name: "Mute sound" }).click();
-  await page.getByRole("button", { name: "Turn sound on" }).click();
+  if (!study) await page.getByRole("button", { name: "Turn sound on" }).click();
   await take(/Both walk/);
   await result("win");
   assert.equal(await page.locator(".tz-result strong").innerText(), "They both back off");

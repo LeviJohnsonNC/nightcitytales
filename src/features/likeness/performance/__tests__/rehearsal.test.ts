@@ -138,7 +138,7 @@ describe("three unsaved performances", () => {
       const scene = tableau(actors, m),
         baseline = tableau(actors, m);
       const camera = film(scene, m, 1.42);
-      ember.perform(scene.you.sitter, m);
+      ember.perform(scene.you.sitter, m, sub(scene.krail.eye, scene.you.eye));
       expect(film(scene, m, 1.42)).toEqual(camera);
       expect(scene.krail.sitter.bones).toEqual(baseline.krail.sitter.bones);
       expect(scene.pin.sitter.bones).toEqual(baseline.pin.sitter.bones);

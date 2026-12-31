@@ -1,5 +1,5 @@
 import { fitHeadpiece } from "@/features/likeness/models/renderer";
-import { at, mul, type V } from "@/features/play/people/frames";
+import { at, mul, sub, type V } from "@/features/play/people/frames";
 import { turnBy } from "../figures/body";
 import { CAST } from "../skirmishCast";
 import type { BarFight } from "./case";
@@ -340,7 +340,7 @@ export async function openClub(gl: GL, game: BarFight, closeUp?: CloseUp) {
     if (!width || !height || gl.isContextLost()) return;
     const scene = tableau(cast, m);
     const shot = film(scene, m, width / height);
-    closeUp?.perform(scene.you.sitter, m);
+    closeUp?.perform(scene.you.sitter, m, sub(scene.krail.eye, scene.you.eye));
     const feet = Object.values(scene).flatMap(({ sitter, world, id }) =>
       [sitter.bones.footL, sitter.bones.footR].flatMap((boot) =>
         sole.flatMap((p) => (id === "pin" && m.alone ? [50, 50, 0] : world(at(boot, p)))),

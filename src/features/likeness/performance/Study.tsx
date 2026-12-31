@@ -66,8 +66,9 @@ export default function Study({ lead }: { lead: Lead }) {
     const lean = window.innerWidth < 760;
     const width = Math.round(
       Math.min(
-        lean ? 600 : 1152,
-        Math.max(280, hosts[0]!.clientWidth) * Math.min(2, window.devicePixelRatio),
+        lean ? 680 : 1152,
+        Math.max(lean ? Math.min(480, window.innerWidth - 28) : 280, hosts[0]!.clientWidth) *
+          Math.min(2, window.devicePixelRatio),
       ),
     );
     const canvas = (host: HTMLDivElement) => {
@@ -262,6 +263,12 @@ export default function Study({ lead }: { lead: Lead }) {
             </div>
           )}
         </fieldset>
+        {lead === "ember" && (
+          <nav aria-label="Play the full scene" className="take-scene">
+            <a href="?standoff=totentanz">Original scene</a>
+            <a href="?standoff=totentanz&performance=ember">New performance</a>
+          </nav>
+        )}
       </div>
     </main>
   );

@@ -311,7 +311,7 @@ export const fittings = new Map([
 export type CloseUp = {
   model: string;
   finish: string;
-  perform: (sitter: Sitter, moment: Moment) => void;
+  perform: (sitter: Sitter, moment: Moment, toPartner: V) => void;
 };
 
 export async function castModels(gl: WebGL2RenderingContext, company: Company, closeUp?: CloseUp) {

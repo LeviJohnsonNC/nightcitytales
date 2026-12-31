@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 from ember import SCORES
 from face import head, read_face, export_head
 from rig import animate, read_body
+from standins import layout
 
 ROOT = HERE.parents[2]
 
@@ -57,6 +58,7 @@ def build():
     scene.timeline_markers.new("Koa / Cuff", frame=71)
     scene.timeline_markers.new("Koa / Return", frame=157)
     scene.frame_set(0)
+    layout(koa, echo, ember, ROOT / "public/images/people/models")
     return scene
 
 
@@ -82,7 +84,8 @@ def reduce_curve(data, tolerance):
 
 def bake(scene):
     tolerances = dict(hip=.00065, belt=.13, chest=.13, head=.18, right=.0007, left=.0007,
-                      grip=.00055, top=.003, fore=.003, aim=.0025, face=.014)
+                      grip=.00055, top=.003, fore=.003, aim=.0025, up=.003, face=.014,
+                      neck=.00025, handle=.00025, pocket=.00025, cradle=.00025)
     output = {}
     for name, end in (("Koa", 240), ("Echo", 30)):
         tracks = {}

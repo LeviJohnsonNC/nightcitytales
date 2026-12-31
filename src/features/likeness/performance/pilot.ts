@@ -6,6 +6,8 @@ import {
   along,
   at,
   cross,
+  dot,
+  len,
   mul,
   rad,
   sub,
@@ -14,11 +16,17 @@ import {
   type Frame,
   type V,
 } from "@/features/play/people/frames";
-import { bend, skeleton, standingHeight, type Pose } from "@/features/play/people/skeleton";
-import type { Body } from "@/features/skirmish/figures/body";
+import {
+  bend,
+  FORE,
+  skeleton,
+  standingHeight,
+  UPPER,
+  type Pose,
+} from "@/features/play/people/skeleton";
+import { turnBy, type Body } from "@/features/skirmish/figures/body";
 import type { Sitter } from "@/features/skirmish/figures/studio";
 import { ease, type Moment } from "@/features/skirmish/totentanz/score";
-import { restingWrists } from "../models/hands";
 import { optics } from "./eyes";
 import clips from "./takes.json";
 
@@ -51,6 +59,11 @@ function vector(track: Curve, time: number): V {
 }
 const direction = (frame: Frame, v: V) => sub(at(frame, v), frame.o);
 
+function sizedHead(frame: Frame, size: number) {
+  const { o, x, y, z } = frame;
+  return { o, x: mul(x, size), y: mul(y, size), z: mul(z, size) };
+}
+
 function posture(
   body: Body,
   take: typeof clips.koa | typeof clips.echo,
@@ -70,7 +83,6 @@ function posture(
     yaw: yaw - 1.9 * kick,
     lean: lean + breath * 0.5 - 3.4 * kick,
     roll,
-    head: [turn, nod - 0.4 * breath - 1.27 * kick],
     rightFoot: footR.o,
     leftFoot: footL.o,
     rightToe: footR.y,
@@ -83,17 +95,14 @@ function posture(
   const height = standingHeight(pose, body.spec, 0.005);
   if (pose.hip[2] > height) pose.hip = [hip[0], pose.hip[1], height];
   const k = skeleton(pose, body.spec);
-  // Roll at the base of the neck. The fitted head has its own scale.
-  const angle = tilt * rad;
-  const { x, z, o } = k.head;
-  const c = Math.cos(angle),
-    s = Math.sin(angle);
-  k.head = {
-    o: add(o, mul(x, 0.138 * s)),
-    y: k.head.y,
-    x: sub(mul(x, c), mul(z, s)),
-    z: add(mul(z, c), mul(x, s)),
-  };
+  const skull = turned(
+    k.chest,
+    at(k.chest, vector(take.neck, time)),
+    turn,
+    nod - 0.36 * breath - 1.27 * kick,
+    tilt,
+  );
+  k.head = sizedHead(skull, len(k.head.x));
   const bones = bonesOf(k);
   const right = at(k.chest, vector(take.right, time));
   const left = at(k.chest, vector(take.left, time));
@@ -103,7 +112,7 @@ function posture(
 // Forearms fold around a common hinge. The contact hand can rotate
 // independently of the elbow. All lengths are in model space.
 function reach(shoulder: V, target: V, pole: V) {
-  const { joint, end, side } = bend(shoulder, target, 0.285, 0.262, pole);
+  const { joint, end, side } = bend(shoulder, target, UPPER, FORE, pole);
   const [arm, fore] = elbowFrames(shoulder, joint, end, side);
   return [arm, fore, { ...fore, o: end }] as const;
 }
@@ -138,8 +147,8 @@ export function koa(body: Body) {
   // wrist positions across the chest, which can invert the elbow.
   const upper = unit(vector(take.top, time)),
     lower = unit(vector(take.fore, time));
-  const elbow = add(right, mul(upper, 0.285)),
-    wrist = add(elbow, mul(lower, 0.262));
+  const elbow = add(right, mul(upper, UPPER)),
+    wrist = add(elbow, mul(lower, FORE));
   [bones.armR, bones.foreR] = elbowFrames(right, elbow, wrist, upper);
   const hand = vector(take.hand, time),
     back = vector(take.back, time);
@@ -151,7 +160,12 @@ export function koa(body: Body) {
     pocket,
     direction(bones.chest, vector(take.pole, time)),
   );
-  bones.handL = restingWrists(bones, -1).handL;
+  bones.handL = palm(
+    pocket,
+    direction(bones.pelvis, vector(take.hooked, time)),
+    direction(bones.pelvis, vector(take.knuckles, time)),
+    -1,
+  );
   const fingers = new Float32Array([...sample(take.curl, time), 0.92, 0.89, 0.85, 0.84]);
   return {
     bones,
@@ -181,50 +195,42 @@ export function echo(body: Body, raise = body.sight, seconds = 0) {
   const take = clips.echo;
   // The game already integrates the recoil impulse, independently of
   // render rate. Follow it with the chest and cheek on the same frame.
-  const kick = Math.min(1, Math.max(0, body.bones.grip.y[2] * 10)) * sight;
+  const kick = Math.min(1, Math.max(-0.08, body.bones.grip.y[2] / 0.145)) * sight;
   const breath = body.quiet ? 0 : Math.sin(seconds * 2.6) * (1 - 0.79 * sight);
   const { bones, right, left } = posture(body, take, time, breath, kick);
-  // Settle the cheek beside the comb without moving the camera.
-  bones.head.o = add(bones.head.o, mul([-0.004, 0.023, -0.024], ease(0.25, 1, sight)));
-  const brace = ease(0.38, 1, sight);
-  const head = bones.head;
-  const swivel = turned(
-    { o: head.o, x: unit(head.x), y: unit(head.y), z: unit(head.z) },
-    at(head, [-0.007 * brace, 0.004 * brace, 0.002 * brace]),
-    -6 * brace,
-    -brace,
-    7 * brace,
-  );
-  for (const key of ["x", "y", "z"] as const) swivel[key] = mul(swivel[key], 1.09);
-  bones.head = swivel;
   const aim = unit(add(vector(take.aim, time), [0, 0, kick * 0.089]));
-  const base = along(
+  const grip = along(
     add(bones.chest.o, add(vector(take.grip, time), [0, -0.023 * kick, 0.011 * kick])),
     aim,
+    vector(take.up, time),
   );
-  const grip = turned(base, at(base, [0.017 * brace, 0, -0.01 * brace]), 0, 0, -7 * brace);
   bones.grip = grip;
   // Solve against the handle and fore-end in rifle space. Roll the
   // support palm up around the near edge as the muzzle rises.
   [bones.armR, bones.foreR, bones.handR] = reach(
     right,
-    at(grip, [0.044, -0.075, -0.075 + 0.011 * sight]),
+    at(grip, vector(take.handle, time)),
     direction(bones.chest, vector(take.rear, time)),
   );
   [bones.armL, bones.foreL, bones.handL] = reach(
     left,
-    at(grip, [-0.066, 0.247, -0.039]),
+    at(grip, vector(take.cradle, time)),
     direction(bones.chest, vector(take.front, time)),
   );
   bones.handR = palm(
     bones.handR.o,
-    direction(grip, [-0.231, 0.918, 0.84 - 0.428 * sight]),
-    grip.x,
+    direction(grip, vector(take.hand, time)),
+    direction(grip, vector(take.back, time)),
     1,
   );
-  bones.handL = palm(bones.handL.o, direction(grip, [0.84, 0.555, 0.369]), mul(grip.z, -1), -1);
+  bones.handL = palm(
+    bones.handL.o,
+    direction(grip, vector(take.support, time)),
+    direction(grip, vector(take.under, time)),
+    -1,
+  );
   const fingers = new Float32Array([
-    0.91 - 0.51 * sight,
+    0.955 - 0.44 * ease(0.7, 1, sight) - 0.117 * kick,
     0.061,
     0.029,
     0.016,
@@ -238,27 +244,33 @@ export function echo(body: Body, raise = body.sight, seconds = 0) {
   return { bones, expression, fingers, placed: { primary: 1, support: 1, thumbTravel: 38 } };
 }
 
-function performance(sitter: Sitter, m: Moment) {
+function blend(from: readonly number[], to: Face, t: number) {
+  for (let i = 0; i < to.length; i++) {
+    const a = from[i] ?? 0;
+    to[i] = a + t * (to[i]! - a);
+  }
+}
+
+function performance(sitter: Sitter, m: Moment, toPartner: V) {
   const { clip, t, clock, talk } = m;
   const { challenge, read, warn, release, easy } = clips.ember;
   let expression: Face;
   if (clip === "enter") {
     if (t < 8.1) return;
     expression = face(challenge, t * 30 - 250);
+    if (t < 8.43) blend(sitter.expression ?? [], expression, ease(8.1, 8.43, t));
     if (t > 11.34) {
       expression[0] = sitter.expression?.[0] ?? 0;
       expression[1] += 0.037 * Math.sin(clock * 3);
     }
-  } else if (talk && t < 0.9 && clip !== "draw") {
-    expression = face(easy, t * 30);
   } else if (clip === "win" && t >= 109 / 30) {
     expression = face(release, t * 30 - 109);
   } else if (clip === "win" || clip === "warn" || clip === "split") {
     expression = face(clip === "warn" ? warn : read, t * 30);
-    if (t > 1) {
-      expression[0] = sitter.expression?.[0] ?? 0;
-      expression[1] += sitter.expression?.[1] ?? 0;
-    }
+    const follow = ease(1, 1.3, t) * (clip === "win" ? 1 - ease(3.25, 109 / 30, t) : 1);
+    expression[0] += ((sitter.expression?.[0] ?? 0) - expression[0]) * follow;
+    expression[1] += (sitter.expression?.[1] ?? 0) * follow;
+    if (talk && t < 1.17) blend(face(easy, t * 30), expression, ease(0.9, 1.17, t));
   } else return;
   expression[0] += (1 - expression[0]) * (0.041 + 0.048 * Math.abs(expression[5]));
   const [blink, gaze, brow] = expression;
@@ -273,11 +285,28 @@ function performance(sitter: Sitter, m: Moment) {
     { o: head.o, x: unit(head.x), y: unit(head.y), z: unit(head.z) },
     head.o,
     -2.45 * gaze,
-    3.6 * chin - 1.77 * brow + 0.45 * blink,
+    2.06 * chin - 1.77 * brow + 0.45 * blink,
     roll,
   );
-  for (const key of ["x", "y", "z"] as const) move[key] = mul(move[key], 1.09);
-  sitter.bones = { ...bones, head: move };
+  // Aim in head-local space. The painted socket spans .321 mm per
+  // texel, the globe radius is about 12 mm. Keep small authored eye
+  // darts. Release the constraint when she turns to Pin or looks away.
+  const meet =
+    clip === "enter"
+      ? ease(8.88, 9.52, t)
+      : clip === "win"
+        ? 1 - ease(3.21, 4.03, t)
+        : clip === "split"
+          ? 1 - ease(1.02, 1.29, t) + ease(3.75, 4.11, t)
+          : 1;
+  const world = turnBy(sitter.heading);
+  const ray = unit(toPartner);
+  const project = (axis: V) => -(12 / 0.321) * dot(ray, world(axis));
+  const clamp = (value: number) => Math.min(0.8, Math.max(-0.8, value));
+  expression[1] += meet * (clamp(project(move.x) / 14.7) - 0.55 * expression[1]);
+  expression[4] += meet * (clamp(project(move.z) / 9.6) - 0.68 * expression[4]);
+  expression[7] += meet * (Math.min(0.85, 0.36 / Math.max(0.2, len(toPartner))) - expression[7]);
+  sitter.bones = { ...bones, head: sizedHead(move, len(head.x)) };
   sitter.expression = expression;
 }
 

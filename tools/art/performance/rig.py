@@ -1,9 +1,9 @@
 """Build the two editable body actions. No Blender code ships to the client."""
 
-from math import radians, degrees
+from math import radians, degrees, sin
 
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 from blocking import KOA, ECHO
 
@@ -38,6 +38,11 @@ def along(direction, normal):
     return Matrix((x, y, x.cross(y))).transposed()
 
 
+def ease(a, b, f):
+    t = min(1., max(0., (f-a)/(b-a)))
+    return t*t*(3-2*t)
+
+
 def armature(name):
     """Y is the local length axis, as it is for the game bones."""
     rig = bpy.data.objects.new(name, bpy.data.armatures.new(name))
@@ -56,10 +61,19 @@ def armature(name):
 
     bone("Pelvis", (0, 0, .92), .121)
     bone("Chest", (0, 0, 1.325), .141, "Pelvis")
-    bone("Head", (0, 0, 1.5), .145, "Chest")
+    bone("Head", (0, .01, 1.65), .145, "Chest")
     if name == "Echo":
         bone("Prop", (0, .32, 1.4), .404, "Chest")
     for side, s in (("R", 1), ("L", -1)):
+        # Planted ankle marks from the review looks. The game keeps its
+        # own stance and floor contacts when it evaluates an upper body.
+        hip = Vector(((.094 if name=="Koa" else .098)*s, 0, .905))
+        bone("Thigh." + side, hip, .435, "Pelvis")
+        bone("Shin." + side, hip + .435*Y, .425, "Thigh."+side).use_connect = True
+        marks = ((154,-93),(-127,107)) if name=="Koa" else ((165,-212),(-152,198))
+        foot = mm((*marks[0 if s==1 else 1], 80))
+        bone("Ankle." + side, foot, .162)
+        bone("Knee." + side, foot+Vector((.46*s,.71,.4)), .06)
         origin = Vector((.18 * s, 0, 1.43))
         fk = name == "Koa" and side == "R"
         bone("Clavicle." + side, origin, .063, "Chest")
@@ -76,9 +90,22 @@ def armature(name):
     rig.data.display_type = 'STICK'
     rig.show_in_front = True
     for side in ("R", "L"):
-        if "Wrist." + side not in rig.pose.bones:
+        p = rig.pose.bones
+        shin = p["Shin."+side]
+        shin.rotation_quaternion = Quaternion((0,0,1), .59)
+        leg = shin.constraints.new("IK")
+        leg.name = "Planted sole"
+        leg.target = leg.pole_target = rig
+        leg.subtarget, leg.pole_subtarget = "Ankle."+side, "Knee."+side
+        leg.chain_count, leg.use_stretch = 2, False
+        p["Ankle."+side].rotation_quaternion = Quaternion((0,0,1), -.54 if side=="R" else .124)
+        if "Wrist." + side not in p:
             continue
-        ik = rig.pose.bones["Fore." + side].constraints.new('IK')
+        # A perfectly collinear rest chain is singular in the Blender
+        # solver. Seed the hinge on the side that faces the pole.
+        fore = rig.pose.bones["Fore." + side]
+        fore.rotation_quaternion = Quaternion((0, 0, 1), .66)
+        ik = fore.constraints.new('IK')
         ik.name = "Two links, fixed lengths"
         ik.target = ik.pole_target = rig
         ik.subtarget = "Wrist." + side
@@ -124,13 +151,22 @@ def animate(name):
         spine = turn(yaw, lean, roll)
         pelvis = turn(belt, lean * .45, drop)
         if "root" in entry or "belt" in entry or "chest" in entry:
-            from math import sin
             pose("Pelvis", mm(c["root"]), pelvis)
             offset = Vector((.32 * sin(radians(drop)), -.012, .405))
             pose("Chest", pelvis.transposed() @ spine @ offset, pelvis.transposed() @ spine)
-        if "head" in entry or "chest" in entry:
+        brace = 0 if koa else ease(.38, 1, f / 30)
+        if "head" in entry or "chest" in entry or "belt" in entry:
+            # The final roll pivots about the neck. Register the eye line
+            # and jaw to the moving comb on the authored take itself.
             h, nod, tilt = c["head"]
-            pose("Head", Vector((0, -.012, .175)), turn(h, nod - .62 * lean, tilt + .36 * drop))
+            skull = turn(h, nod - .62 * lean, .36 * drop)
+            offset = Vector((0, -.012, .175)) + skull @ Vector((.150*sin(radians(tilt)), .022, .15))
+            skull = skull @ turn(0, 0, tilt)
+            if not koa:
+                offset += spine.transposed() @ mm((-4, 23, -24)) * ease(.25, 1, f/30)
+                offset += skull @ mm((-7, 4, 2)) * (1.09 * brace)
+                skull = skull @ turn(-6 * brace, -brace, 7 * brace)
+            pose("Head", offset, skull)
 
         for label, side in (("right", "R"), ("left", "L")):
             if label in entry:
@@ -138,8 +174,8 @@ def animate(name):
 
         if koa:
             if f == 0:
-                pose("Wrist.L", mm((-201, 67, 130)), along((.287, .104, -1), (-1, .8, 0)))
-                pose("Pole.L", Vector((-.158, -.465, -.14)), Matrix.Identity(3))
+                pose("Wrist.L", mm((-201, 67, 130)), along((.287, .104, -1), (-.594, .804, 0)))
+                pose("Pole.L", Vector((-.247, -.427, -.14)), Matrix.Identity(3))
             if "upper" in entry or "lower" in entry or "chest" in entry:
                 a, b = Vector(c["upper"]), Vector(c["lower"])
                 plane = a.cross(b).normalized()
@@ -151,12 +187,15 @@ def animate(name):
                 pose("Palm.R", Y * FORE, fore.transposed() @ hand)
         else:
             grip = along(c["aim"], Z)
-            pose("Prop", spine.transposed() @ mm(c["grip"]), spine.transposed() @ grip)
+            offset = mm(c["grip"]) + grip @ mm((17, 0, -10)) * brace
+            pose("Prop", spine.transposed() @ offset, spine.transposed() @ grip @ turn(0,0,-7*brace))
             pose("Pole.R", Vector(c["rear"]) * .52, Matrix.Identity(3))
             pose("Pole.L", Vector(c["front"]) * .52, Matrix.Identity(3))
             if f == 0:
-                pose("Wrist.R", mm((36, -87, -38)), along((-.13, 1, .1), X))
-                pose("Wrist.L", mm((-76, 253, -21)), along((1, .29, .19), -Z))
+                pose("Wrist.L", mm((-66, 247, -39)), along((.84, .555, .369), -Z))
+            lift = f / 30
+            hand = along((-.231, .918, .84-.428*lift), X)
+            pose("Wrist.R", mm((44, -75, -79 + 12*lift)), hand)
         for group, names in (("curl", DIGITS), ("face", FACE)):
             if group in entry:
                 for key, value in zip(names, c[group]):
@@ -178,10 +217,15 @@ def read_body(obj):
 
     h, _, drop = angles(p["Pelvis"].matrix)
     turn, lean, roll = angles(p["Chest"].matrix)
-    yaw, nod, tilt = angles(relative("Head"))
+    for side in ("R", "L"):
+        wrist = p.get("Wrist." + side)
+        if wrist:
+            gap = (wrist.head - p["Fore." + side].tail).length
+            if gap > .0005:
+                raise ValueError(f"{obj.name} wrist {side} misses by {1000*gap:.2f} mm")
     out = dict(
         hip=p["Pelvis"].head, belt=(h, drop), chest=(turn, lean, roll),
-        head=(yaw, nod + .62 * lean, tilt - .36 * drop),
+        head=angles(relative("Head")), neck=relative("Head").translation,
         right=relative("Clavicle.R").translation, left=relative("Clavicle.L").translation,
         face=[obj[k] for k in FACE],
     )
@@ -190,10 +234,14 @@ def read_body(obj):
             top=axis("Upper.R"), fore=axis("Fore.R"), hand=axis("Palm.R"),
             back=axis("Palm.R", 2), curl=[obj[k] for k in DIGITS],
             pocket=relative("Wrist.L").translation, pole=relative("Pole.L").translation,
+            hooked=relative("Wrist.L").col[1].xyz, knuckles=relative("Wrist.L").col[2].xyz,
         )
     else:
         out.update(
-            grip=p["Prop"].head - p["Chest"].head, aim=axis("Prop"),
+            grip=p["Prop"].head - p["Chest"].head, aim=axis("Prop"), up=axis("Prop", 2),
+            handle=relative("Wrist.R").translation, cradle=relative("Wrist.L").translation,
+            hand=relative("Wrist.R").col[1].xyz, back=relative("Wrist.R").col[2].xyz,
+            support=relative("Wrist.L").col[1].xyz, under=relative("Wrist.L").col[2].xyz,
             rear=relative("Pole.R").translation, front=relative("Pole.L").translation,
         )
     return out
