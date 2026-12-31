@@ -83,7 +83,7 @@ function CheckDemo({ force }: { force?: number }) {
         {result && (
           <button
             type="button"
-            className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-text"
+            className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-text"
             onClick={() => {
               setResult(null);
               setKey((k) => k + 1);
@@ -148,7 +148,7 @@ function ClashDemo() {
             }}
           />
         </span>
-        <span className="clash-vs inline-block font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
+        <span className="clash-vs inline-block font-mono text-xs uppercase tracking-[0.2em] text-text-muted">
           vs
         </span>
         <span className="clash-right inline-block">
@@ -186,7 +186,7 @@ function ClashDemo() {
         {decided && (
           <button
             type="button"
-            className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-text"
+            className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-text"
             onClick={reset}
           >
             Again
@@ -275,7 +275,7 @@ function DeathDemo() {
       {state !== "waiting" && (
         <button
           type="button"
-          className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-text"
+          className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-text"
           onClick={() => {
             setState("waiting");
             setFace(null);

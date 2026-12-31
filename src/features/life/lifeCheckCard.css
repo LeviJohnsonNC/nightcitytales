@@ -1,3 +1,12 @@
+/* A roll follows its question. Let the composer come back under the verdict
+   without pulling the die up from the bottom of a tall screen. */
+.life-spread > .life-main:has(.gc-card) .life-scene {
+  flex: none;
+}
+.life-spread > .life-main:has(.gc-card) .life-turn-area {
+  margin-top: 0.2rem;
+}
+
 /* The same card sits in the Life column, standoffs and the style guide.
    Its own width determines when controls wrap. */
 .gc-card {

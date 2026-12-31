@@ -154,7 +154,7 @@ export function HoloDie({
         subtract={outcome ? outcome.tone === "fumble" : (subtract ?? tone === "fumble")}
         animate={rolling}
         warm={interactive && !rolling}
-        small={size < 44 || (automatic && size <= 52)}
+        small={size < 44 || (!!autoRoll && size <= 52)}
         silent={silent}
         cascade={automatic}
         delay={delay}

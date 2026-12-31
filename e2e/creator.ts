@@ -13,7 +13,24 @@ export async function at(page: Page, scene: string) {
 /** Lets the dice answer the scene, then moves on. The figure is not waited for. */
 export async function throwAndGo(page: Page) {
   await page.getByRole("button", { name: "Let the dice decide this scene" }).click();
-  await expect(page.locator(".tray[data-landed]")).toBeVisible();
+  const tray = page.locator(".tray[data-landed]");
+  await expect(tray).toBeVisible();
+  // A cleared canvas is still "visible" to the browser. Confirm that a landed
+  // die has pixels, including when the face sheet was cached by an earlier roll.
+  expect(
+    await tray
+      .locator("canvas.glass-face")
+      .evaluateAll(
+        (dice: HTMLCanvasElement[]) =>
+          dice.length > 0 &&
+          dice.every(
+            (die) =>
+              Number(die.dataset["face"]) > 0 &&
+              die.getContext("2d")!.getImageData(die.width / 2, die.height / 2, 1, 1).data[3] ===
+                255,
+          ),
+      ),
+  ).toBe(true);
   await expect(go(page)).toHaveAttribute("aria-disabled", "false");
   await go(page).click();
 }

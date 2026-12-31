@@ -163,7 +163,7 @@ function Commands({ run, act }: Play) {
   );
 }
 
-export function Network({ run, act, log }: { log: () => void } & Play) {
+export function Network({ run, act, log, paused }: { log: () => void; paused: boolean } & Play) {
   const last = run.history[run.history.length - 1]!;
   return (
     <>
@@ -195,12 +195,13 @@ export function Network({ run, act, log }: { log: () => void } & Play) {
         )}
         {run.floor === "aisle" && (
           <Hunter
+            paused={paused}
             hit={last.hit ? run.history.length : 0}
             ready={run.left === 1}
             strike={last.damage ? run.history.length : 0}
           />
         )}
-        {run.floor === "node" && <Relay run={run} />}
+        {run.floor === "node" && <Relay run={run} paused={paused} />}
         <div className="nr-frame" />
         {last.hit > 0 && (
           <b key={run.history.length} className="nr-damage-pop">

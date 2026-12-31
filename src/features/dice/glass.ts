@@ -125,7 +125,8 @@ function fallback(canvas: HTMLCanvasElement, face: number) {
 // A delayed decode must never overwrite a newer frame, skip or re-roll.
 const painted = new WeakMap<HTMLCanvasElement, string>();
 export function showFace(canvas: HTMLCanvasElement, sides: number, face: number) {
-  const key = `d${sides}/${face}`;
+  // Changing a canvas dimension clears it, even if its face is unchanged.
+  const key = `d${sides}/${face}@${canvas.width}`;
   if (painted.get(canvas) === key) return;
   painted.set(canvas, key);
   canvas.dataset["face"] = String(face);
