@@ -68,35 +68,37 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
   const deliver = job?.inHand && /hand (it|the)/i.test(player);
   const agreed = /I'm in|take the job/i.test(player);
   return {
-    scene: callBack
-      ? callBack.gives
-      : story?.waiting
-        ? "You hear a little breath of relief. “All right. I’ll wait for you.”"
-        : story && rolled
-          ? rolled.worked
-            ? "Your Agent lights up with a reply."
-            : "A student recognizes you from a picture."
-          : rolled
+    scene: introduces
+      ? "Mr. Harrow says, “Quiet means no police and no reporters.”"
+      : callBack
+        ? callBack.gives
+        : story?.waiting
+          ? "You hear a little breath of relief. “All right. I’ll wait for you.”"
+          : story && rolled
             ? rolled.worked
-              ? "The door clicks shut behind you. Your footsteps are the only sound in the corridor."
-              : "The guard turns. You can see your reflection in her glasses."
-            : trying
-              ? "The desk clerk looks down at her screen. One of the guards is still watching the door."
-              : reach
-                ? "The weight shifts as you lift the crate. Something rattles inside."
-                : deliver
-                  ? "Your contact takes the crate, thumb already on the latch."
-                  : job?.meeting?.here
-                    ? "Two fingers lift from a corner booth. Your contact has kept you a seat."
-                    : job?.here
-                      ? "Behind the desk a woman taps the same spot on her monitor twice.\n\n“Got a name for me?”"
-                      : job
-                        ? "Your Agent buzzes. A pin lands on the map.\n\n“Keep the seal on it, all right?”"
-                        : !data.story && !data.offered
-                          ? "The train clears the crossing. People start to move again."
-                          : data.location === "u2"
-                            ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
-                            : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.",
+              ? "Your Agent lights up with a reply."
+              : "A student recognizes you from a picture."
+            : rolled
+              ? rolled.worked
+                ? "The door clicks shut behind you. Your footsteps are the only sound in the corridor."
+                : "The guard turns. You can see your reflection in her glasses."
+              : trying
+                ? "The desk clerk looks down at her screen. One of the guards is still watching the door."
+                : reach
+                  ? "The weight shifts as you lift the crate. Something rattles inside."
+                  : deliver
+                    ? "Your contact takes the crate, thumb already on the latch."
+                    : job?.meeting?.here
+                      ? "Two fingers lift from a corner booth. Your contact has kept you a seat."
+                      : job?.here
+                        ? "Behind the desk a woman taps the same spot on her monitor twice.\n\n“Got a name for me?”"
+                        : job
+                          ? "Your Agent buzzes. A pin lands on the map.\n\n“Keep the seal on it, all right?”"
+                          : !data.story && !data.offered
+                            ? "The train clears the crossing. People start to move again."
+                            : data.location === "u2"
+                              ? "A pin lands on your Agent. You hear the rattle of a train on the other end.\n\n“Harrow’s at the noodle cart. Ask him what he means by quiet.”"
+                              : "Rain ticks against the awning. Steam from the cook’s stockpot drifts across the pavement.\n\nA man in a pressed shirt checks his watch.",
     after: player,
     minutes: 0,
     costs: [],
@@ -149,17 +151,22 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
         ? { did: ["harrow.meet"], met: ["harrow"], quits: false, costs: 0 }
         : null,
     unsaid: false,
-    notes: fight
+    notes: introduces
       ? {
-          where: "By the front desk",
-          fight: {
-            against: job!.guards!.map(({ id, name, kind, look }) => ({ id, name, kind, look })),
-            others: [],
-            crowd: "empty",
-            wants: "beat",
-          },
+          where: data.place.name,
+          view: { at: data.location, speaker: { id: "harrow", kind: "story" } },
         }
-      : { where: data.place.name },
+      : fight
+        ? {
+            where: "By the front desk",
+            fight: {
+              against: job!.guards!.map(({ id, name, kind, look }) => ({ id, name, kind, look })),
+              others: [],
+              crowd: "empty",
+              wants: "beat",
+            },
+          }
+        : { where: data.place.name },
     met: [],
     noticed: [],
     people: { remember: [], warmer: [], settled: [], numbers: [] },

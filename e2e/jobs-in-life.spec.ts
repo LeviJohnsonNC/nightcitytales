@@ -203,6 +203,8 @@ for (const pilot of ["opera", "quick"] as const) {
       await capture(page, "quick-meet");
       await give.click();
       await expect(page.getByRole("button", { name: "Get paid" })).toBeVisible();
+      await expect(page.getByText("Handoff completed", { exact: true }).first()).toBeVisible();
+      await expect(page.locator(".receipt")).toHaveCount(0);
       await capture(page, "quick-gave");
       await page.getByRole("button", { name: "Get paid" }).click();
       await expect.poll(async () => (await ledger(page)).phase).toBe("aftermath");
@@ -328,8 +330,22 @@ test("a Media can review a different approach after a miss and a reload", async 
   await page.getByRole("button", { name: "Take the job" }).click();
   await page.locator(".job-strip > .job-go").click();
   await expect.poll(async () => (await ledger(page)).travel).toBe(1);
+  const before = Date.now();
   await type(page, "I hear the client out.");
   await expect(page.locator("#life-intent")).toBeEditable();
+  const speaker = page.locator(".life-passage .job-speaker");
+  await expect(speaker).toContainText("Mr. Harrow");
+  const reply = Date.now();
+  const photo = speaker.locator("img");
+  await expect(photo).toBeVisible();
+  await expect(photo).toHaveAttribute("src", /^\/images\/people\/stories\//);
+  await photo.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+  });
+  console.log("Reply and portrait ms", reply - before, Date.now() - reply);
+  await expect(page.locator(".life-faces")).toHaveCount(0);
+  await capture(page, "opera-talk");
+  await fits(page, ".life-act");
   await type(page, "I interview the students.");
   await expect(page.locator(".job-stakes")).toContainText("alert feed");
   const roll = page.getByRole("button", { name: "Roll d10" });

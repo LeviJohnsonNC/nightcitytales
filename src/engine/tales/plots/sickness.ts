@@ -300,6 +300,7 @@ export const SICKNESS: Plot = {
         },
         {
           id: "pipes.seen",
+          gain: "evidence",
           what: "go down to the basement and have a look round",
           at: "hotel",
           needs: { all: ["maid.meet"] },

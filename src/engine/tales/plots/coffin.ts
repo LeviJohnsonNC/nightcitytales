@@ -278,6 +278,7 @@ export const COFFIN: Plot = {
         },
         {
           id: "bolts.counted",
+          gain: "evidence",
           what: `help to try the weight of the box`,
           at: "parlor",
           needs: { all: ["kin.meet"], not: ["set.off"] },

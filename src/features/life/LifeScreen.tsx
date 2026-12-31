@@ -10,7 +10,7 @@ import { atArrival, sceneBeforeTrip } from "./lifeArrival";
 import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
 import { LifeStatus } from "./LifeStatus";
-import { lifeExchange, playerWords, atAgreement } from "./lifeExchange";
+import { jobReceiptTurn, lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
 import { LifeSceneContent } from "./LifeSceneContent";
@@ -68,7 +68,7 @@ import { WalkOnStrip } from "@/features/cast/WalkOnStrip";
 import { castHere } from "./lifeContextOps";
 import { inventoryPlayerInput } from "@/features/campaign/chatInventory";
 import { acquaintanceOf } from "@/features/campaign/people";
-import { SceneFaces } from "./SceneFaces";
+import { SceneFaces, StoryFace } from "./SceneFaces";
 import { FateCard, TrustCard, WarnedCard } from "./FriendSection";
 import { sceneFaces } from "./sceneFaceModel";
 import { readGmStakes } from "@/engine/ledger";
@@ -116,7 +116,7 @@ import {
   type StatusView,
 } from "@/features/status/statusModel";
 import { ReceiptBar } from "@/features/status/ReceiptBar";
-import { snapshotOf } from "@/features/status/receipts";
+import { receiptsBetween, snapshotOf } from "@/features/status/receipts";
 import { useReceipts } from "@/features/status/useReceipts";
 import { gmSkillList, statsRecord, type CurrentStatsContext } from "@/features/play/playModel";
 import { type CheckRoll, type PendingCheck } from "@/features/play/checkPrompt";
@@ -922,6 +922,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
           ...(bundle.homeRoom ? { given: givenIn(bundle.homeRoom.room) } : {}),
         })
       : null,
+    receiptsBetween,
+    bundle?.phase === "job" ? jobReceiptTurn(bundle.events) : undefined,
   );
 
   // Open the first moment automatically, once, so Life is never a blank page.
@@ -1024,6 +1026,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const sharedJob = call && !working ? lastWorkTogether(bundle.mapEvents, call.contactKey) : null;
   const speaker = call?.name ?? readAgentCallEventData(life.narration?.event.data)?.name;
   const localPerson = castHere(bundle);
+  const site = onTheJob(bundle);
+  const storyNames = life.story?.people.map((p) => p.name);
   const faces = sceneFaces({
     text: life.narration?.text ?? "",
     walkOns: life.narration?.walkOns.filter((person) => person.name !== speaker || !speaker) ?? [],
@@ -1034,9 +1038,15 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       .map((p) => p.name)
       .filter((name) => name !== speaker),
     people: life.people,
-    story: life.story?.people.filter(
-      (p) => life.story!.near.includes(p.id) && callsBy(life.narration?.text ?? "", p.name),
-    ),
+    story: site?.here
+      ? site.now.guards
+          .filter((p) => life.narration?.text.includes(p.name))
+          .map(({ id, name, look }) => ({ id, name, look, card: "On watch" }))
+      : life.story?.people.filter(
+          (p) =>
+            life.story!.near.includes(p.id) &&
+            callsBy(life.narration?.text ?? "", p.name, storyNames),
+        ),
   });
   const latestRoll = currentLifeRoll(bundle.events);
   const attempt = life.checkAttempt;
@@ -1313,6 +1323,15 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     checking: !!canRoll || life.checkBusy || (!!checkResult && !outcome),
   });
   const featured = agreement ? null : moment.portrait;
+  const speaking =
+    !agreement && !outcome && !submitted && showPassage && passage?.event === life.narration?.event
+      ? moment.storySpeaker
+      : undefined;
+  const present = speaking ? faces.filter((f) => f.key !== speaking.key) : faces;
+  const knownFace = (id: string) => {
+    const who = !bundle.job && life.people.find((p) => p.key === id);
+    return who ? faceOnFile(who)?.src : undefined;
+  };
   // Both views unmount on a switch. Return focus only after an explicit choice,
   // including when the apartment has to load before its controls are ready.
   const focusSelectedView = (button: HTMLButtonElement | null) => {
@@ -1349,11 +1368,11 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       </button>
     </div>
   );
-  const localActions = (faces.length > 0 ||
+  const localActions = (present.length > 0 ||
     sellerHere ||
     (atHome && bundle.character.character.role === "tech")) && (
     <div className="life-presence">
-      <SceneFaces faces={faces} compact />
+      <SceneFaces faces={present} compact known={knownFace} />
       <div className="life-local-actions">
         {sellerHere && (
           <button
@@ -1615,6 +1634,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                                 <NpcText text={passage.before} />
                               </div>
                             )}
+                            {speaking && <StoryFace face={speaking} known={knownFace} speaking />}
                             {featured && !outcome && (
                               <p className="life-speaker">{featured.name}</p>
                             )}
@@ -1782,10 +1802,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       ready={bundle.home.ready}
                       holding={!showComposer || !!call}
                       busy={life.busy || life.held || life.travelBusy}
-                      faces={(id) => {
-                        const who = life.people.find((p) => p.key === id);
-                        return who && faceOnFile(who)?.src;
-                      }}
+                      faces={knownFace}
                       cash={bundle.vitals.eurobucks}
                       onDraft={(text) => {
                         setDraft((previous) =>

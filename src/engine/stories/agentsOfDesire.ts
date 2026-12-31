@@ -112,6 +112,7 @@ export const AGENTS_OF_DESIRE: Story = {
     },
     {
       id: "house.obit",
+      gain: "evidence",
       what: "go through his desk",
       at: "house",
       roll: { dv: 13 },

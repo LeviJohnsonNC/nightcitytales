@@ -200,7 +200,12 @@ export function lifeSceneMoment(input: {
   mission?: Mission | undefined;
   blocked: boolean;
   checking: boolean;
-}): { scene: SceneArt; portrait: ScenePortrait | null; item: ItemMoment | null } {
+}): {
+  scene: SceneArt;
+  portrait: ScenePortrait | null;
+  item: ItemMoment | null;
+  storySpeaker?: Extract<SceneFace, { kind: "story" }>;
+} {
   const { location, events, faces, contacts, narration, blocked, checking } = input;
   const current =
     narration?.type === "life_narration" &&
@@ -269,6 +274,12 @@ export function lifeSceneMoment(input: {
   const speaker = notes?.view?.at === location ? notes.view.speaker : undefined;
   if (notes?.view) {
     if (!speaker) return plain;
+    if (speaker.kind === "story") {
+      // This portrait is square. Keep the room in view, and reuse the
+      // exact face from the file next to the reply instead of stretching it.
+      const face = faces.find((f) => f.kind === "story" && f.id === speaker.id);
+      return face?.kind === "story" ? { ...plain, storySpeaker: face } : plain;
+    }
     if (speaker.kind === "contact") {
       const contact = contacts.find((npc) => (npc.npc_id ?? npc.name) === speaker.id);
       if (contact)

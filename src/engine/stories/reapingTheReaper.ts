@@ -734,6 +734,7 @@ export const REAPING_THE_REAPER: Story = {
     },
     {
       id: "arcade.log",
+      gain: "evidence",
       what: "find out what the box was saying to them",
       at: "arcade",
       needs: { any: ["feed.over"] },

@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_START, STORIES, type Story } from "@/engine";
 import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { STAYING_VIGILANT as story } from "@/engine/stories/stayingVigilant";
-import { cardTakenEventData, readFinishedWith, readStoryEnd } from "@/engine/ledger";
+import { cardTakenEventData, readGmNotes, readFinishedWith, readStoryEnd } from "@/engine/ledger";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import type { Ground } from "../../__tests__/fightHarness";
@@ -285,6 +285,21 @@ describe("playing it", () => {
     const { places, knows } = await card();
     expect(places.length).toBeGreaterThan(2);
     expect(knows[0]).toContain("Three crews");
+  });
+
+  it("keeps a named local speaker, excluding distant people and mere tags", async () => {
+    const last = () =>
+      readGmNotes(db.events.filter((event) => event.type === "life_narration").at(-1)?.data)?.view
+        ?.speaker;
+    at("afterlife");
+    const speaker = said({ speaker: "trace", scene: "Trace Santiago says, “Pull up a chair.”" });
+    await say("I say hello to Trace.", speaker);
+    expect(last()).toEqual({ id: "trace", kind: "story" });
+    await say("I turn around.", said({ speaker: "trace", scene: "Someone calls, “Hey!”" }));
+    expect(last()).toBeUndefined();
+    at("camp");
+    await say("I call Trace.", speaker);
+    expect(last()).toBeUndefined();
   });
 
   it("needs an explicit move even if the scene repeats every word", async () => {

@@ -82,6 +82,9 @@ export type StorySpot = {
 
 export type StoryStep = {
   id: string;
+  /** Physical outcome of a completed step, when there is one. A mere
+   * attempt or a conversation cannot establish that an object changed hands. */
+  gain?: "evidence" | "access" | "transfer";
   /** What the player would be doing, however they go about it. */
   what: string;
   /** Where. Left out, it is wherever `with` is, and with neither it can be done anywhere. */

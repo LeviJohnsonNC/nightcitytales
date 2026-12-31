@@ -190,6 +190,7 @@ export const ONE_RED_NIGHT: Story = {
     },
     {
       id: "helmet.reads",
+      gain: "evidence",
       what: "unfold one of the paper helmets",
       at: "plaza",
       needs: { any: ["concert.over"] },

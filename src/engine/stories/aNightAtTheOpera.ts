@@ -113,6 +113,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     // The campus.
     {
       id: "campus.board",
+      gain: "evidence",
       what: "look at the seven faces on the notice board",
       at: "campus",
       needs: { all: ["harrow.meet"] },
@@ -162,6 +163,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "cube.card",
+      gain: "evidence",
       what: "search Lucy’s cube for something she would not have wanted found",
       at: "cubes",
       roll: { dv: 13 },
@@ -193,6 +195,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     // The show.
     {
       id: "hall.paper",
+      gain: "evidence",
       what: "look at what the people who broke up the show left behind",
       at: "hall",
       needs: { all: ["opera.over"] },
@@ -263,6 +266,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "office.notes",
+      gain: "evidence",
       what: "read what was on the professor’s computer",
       at: "office",
       needs: { any: ["office.done", "office.calm"] },
@@ -272,6 +276,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "office.ash",
+      gain: "evidence",
       what: "put the shredded paper back together",
       at: "office",
       needs: { all: ["office.over"], not: ["office.done", "office.calm"] },
@@ -315,6 +320,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "office.photo",
+      gain: "evidence",
       what: "look at the framed picture on his desk",
       at: "office",
       needs: { all: ["office.over"] },
@@ -423,6 +429,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "watch.past",
+      gain: "access",
       what: "find some other way down, or slip by her",
       at: "chapel",
       needs: { all: ["watch"], not: ["down", "watch.over"] },
@@ -432,6 +439,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "watch.cloak",
+      gain: "access",
       what: "walk straight past her in Lord Ruthven’s cloak",
       at: "chapel",
       needs: { all: ["watch", "master.cloak"], not: ["down", "watch.over"] },

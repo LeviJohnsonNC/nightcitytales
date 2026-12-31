@@ -100,6 +100,7 @@ export const BATHED_IN_RED: Story = {
     },
     {
       id: "body.reads",
+      gain: "evidence",
       what: "take a proper look at the body",
       at: "club",
       needs: { all: ["body"], not: LAWED },

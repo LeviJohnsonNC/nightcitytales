@@ -274,6 +274,7 @@ export const WITNESS: Plot = {
         },
         {
           id: "phone.checked",
+          gain: "evidence",
           what: `go over the flat, and ${wit.first}’s agent`,
           at: "safe",
           needs: { all: ["wit.meet"], not: ["end", "end.away"] },

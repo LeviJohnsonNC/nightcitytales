@@ -302,6 +302,7 @@ export const NIGHTS: Plot = {
         },
         {
           id: "msgs.read",
+          gain: "evidence",
           what: "go over the messages, one against another",
           needs: { all: ["kin.meet"] },
           roll: { dv: 13 },

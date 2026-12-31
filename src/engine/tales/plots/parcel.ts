@@ -336,6 +336,7 @@ export const PARCEL: Plot = {
         },
         {
           id: "bike.found",
+          gain: "evidence",
           what: "go over the road at the lights, a yard at a time",
           at: "street",
           roll: { dv: 13 },

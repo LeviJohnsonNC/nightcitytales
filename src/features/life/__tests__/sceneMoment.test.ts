@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gmNotesEventData, readGmNotes, type GmNotes } from "@/engine";
+import { STORIES, storyMission } from "@/engine/stories";
 import { generateJob } from "@/engine/missions/generator";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
 import { lifeSceneMoment, roomScene } from "../sceneMoment";
@@ -612,6 +613,65 @@ describe("illustrations earned on a job", () => {
       lifeSceneMoment({ ...input(away, [start, away, receipt]), mission, location: "g6" }).scene
         .artwork?.src,
     ).not.toBe(asset);
+  });
+
+  it("illustrates a direct decision only beside its own saved move", () => {
+    const mission = generateJob(51);
+    const show = (d: Json, id = mission.id, between: CampaignEvent[] = []) => {
+      const row = event(4, "life_narration", d);
+      return lifeSceneMoment({
+        ...input(row, [
+          event(1, "travelled", {}),
+          row,
+          ...between,
+          event(7, "job_moved", { job: { missionId: id, day: 1, ended: "delivered" } }),
+        ]),
+        mission,
+      }).scene.title;
+    };
+    const data = { at: "o3", decision: "deliver", jobRequest: "deliver-1" };
+    expect(show(data)).toBe("Handoff completed");
+    expect(show(data, "other")).not.toBe("Handoff completed");
+    expect(show(data, mission.id, [event(5, "player_input", {})])).not.toBe("Handoff completed");
+    expect(show({ ...data, decision: "leave" })).not.toBe("Handoff completed");
+    expect(show({ ...data, jobRequest: "" })).not.toBe("Handoff completed");
+  });
+
+  it("uses an authored gain only after that very step, never just on an attempt", () => {
+    const mission = storyMission(STORIES[0]!);
+    const row = narration({ where: "market" });
+    const show = (move: Record<string, Json>) =>
+      lifeSceneMoment({
+        ...input(row, [
+          start,
+          row,
+          event(3, "story_moved", { story: { missionId: mission.id, day: 1, ...move } }),
+        ]),
+        mission,
+      }).scene.title;
+    expect(show({ missed: ["campus.board"] })).not.toBe("Lead uncovered");
+    expect(show({ did: ["harrow.meet"] })).not.toBe("Lead uncovered");
+    expect(show({ did: ["campus.board"] })).toBe("Lead uncovered");
+    expect(show({ did: ["watch.past"] })).toBe("Obstacle cleared");
+    expect(STORIES.every((s) => s.steps.some((step) => step.gain))).toBe(true);
+  });
+
+  it("keeps a known, local story speaker next to the room unless a check or inspection takes focus", () => {
+    const person = STORIES[0]!.people[0]!;
+    const face = { ...person, kind: "story" as const, key: person.id };
+    const row = narration({
+      where: "",
+      view: { at: "o3", speaker: { id: person.id, kind: "story" } },
+    });
+    const scene = { ...input(row, [start, row]), faces: [face] };
+    expect(lifeSceneMoment(structuredClone(scene)).storySpeaker?.id).toBe(face.id);
+    expect(lifeSceneMoment({ ...scene, faces: [] }).storySpeaker).toBeUndefined();
+    expect(lifeSceneMoment({ ...scene, checking: true }).storySpeaker).toBeUndefined();
+    expect(lifeSceneMoment({ ...scene, player: "I look around." }).storySpeaker).toBeUndefined();
+    expect(
+      lifeSceneMoment({ ...scene, events: [...scene.events, event(4, "travelled", {})] })
+        .storySpeaker,
+    ).toBeUndefined();
   });
 
   it("reserves Lead uncovered for a story hint, never an arbitrary completed step", () => {

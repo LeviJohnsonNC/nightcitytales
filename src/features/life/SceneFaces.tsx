@@ -15,13 +15,28 @@ import type { SceneFace } from "./sceneFaceModel";
 import { FacePlate } from "@/features/cast/FacePlate";
 import { useDrawnFace } from "@/features/play/people/drawnFace";
 
-/** Somebody in the job they are on: nobody painted them, so they are drawn as in a fight. */
-function StoryFace({
+type KnownFace = (id: string) => string | null | undefined;
+
+/** One verified identity across the reply, the room and the job file. */
+export function StoryFace({
   face: { id, name, card, look },
+  speaking,
+  known,
 }: {
   face: Extract<SceneFace, { kind: "story" }>;
+  speaking?: boolean;
+  known?: KnownFace | undefined;
 }) {
-  const src = useDrawnFace(id, name, look);
+  const painting = known?.(id);
+  const drawn = useDrawnFace(id, name, look, !painting);
+  const src = painting ?? drawn;
+  if (speaking)
+    return (
+      <div className="job-speaker">
+        <FacePlate src={src} name={name} className="size-12 shrink-0" />
+        <strong>{name}</strong>
+      </div>
+    );
   return (
     <div title={card} className="flex w-[5.5rem] shrink-0 flex-col gap-1 text-left">
       <FacePlate src={src} name={name} alt={`${name}. ${card}`} className="size-[5.5rem]" />
@@ -35,9 +50,11 @@ function StoryFace({
 export function SceneFaces({
   faces,
   compact = false,
+  known,
 }: {
   faces: readonly SceneFace[];
   compact?: boolean;
+  known?: KnownFace;
 }) {
   if (faces.length === 0) return null;
   return (
@@ -49,7 +66,7 @@ export function SceneFaces({
         {faces.map((face) => (
           <li key={face.key} className="shrink-0">
             {face.kind === "story" ? (
-              <StoryFace face={face} />
+              <StoryFace face={face} known={known} />
             ) : face.kind === "person" ? (
               <NpcFace npc={face.npc} ringClass={face.tone ? RING[face.tone] : undefined} />
             ) : (

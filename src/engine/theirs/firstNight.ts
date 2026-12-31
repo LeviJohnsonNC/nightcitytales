@@ -296,6 +296,7 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
       },
       {
         id: "old.searched",
+        gain: "evidence",
         what: `go over every inch of it`,
         at: "old",
         needs: { all: ["old.seen"], not: ["end", "got"] },

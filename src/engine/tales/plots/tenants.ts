@@ -296,6 +296,7 @@ export const TENANTS: Plot = {
         },
         {
           id: "cellar.seen",
+          gain: "evidence",
           what: "go down to the cellar with a light",
           at: "house",
           roll: { dv: 13 },

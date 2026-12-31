@@ -258,6 +258,7 @@ export const IRON: Plot = {
         },
         {
           id: "plate.read",
+          gain: "evidence",
           what: `get close enough to ${it} by daylight to read its plate`,
           at: "market",
           needs: { all: ["stall.meet"], not: ["end"] },

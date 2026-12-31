@@ -172,6 +172,7 @@ export const DRUMMER_AND_THE_WHALE: Story = {
     },
     {
       id: "log.reads",
+      gain: "evidence",
       what: "work out what the last line of each signal says",
       at: "cube",
       roll: { dv: 15 },

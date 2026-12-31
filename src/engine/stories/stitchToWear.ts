@@ -302,6 +302,7 @@ export const STITCH_TO_WEAR: Story = {
     },
     {
       id: "lining.reads",
+      gain: "evidence",
       what: "unpick the lining of the gray suit",
       needs: { all: ["box.open"], not: ["safe"] },
       roll: { dv: 15 },

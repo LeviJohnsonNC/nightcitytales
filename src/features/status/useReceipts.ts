@@ -19,6 +19,7 @@ export function useReceipts(snapshot: TurnSnapshot | null): Receipt[];
 export function useReceipts<T>(
   snapshot: T | null,
   diff: (before: T, after: T) => Receipt[],
+  turn?: string,
 ): Receipt[];
 /**
  * `diff` defaults to a turn's receipts. Anything else that changes in front of
@@ -31,9 +32,12 @@ export function useReceipts<T>(
     before: T,
     after: T,
   ) => Receipt[],
+  turn?: string,
 ): Receipt[] {
   const previous = useRef<T | null>(null);
-  const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [latest, setLatest] = useState<{ turn: string | undefined; receipts: Receipt[] } | null>(
+    null,
+  );
 
   // A fresh object every render, so the effect is keyed on the CONTENT. The
   // serialised form is small and settles: this is state the turn just wrote.
@@ -48,20 +52,20 @@ export function useReceipts<T>(
     // screen has not just spent anything.
     if (!before) return;
     const change = diff(before, next);
-    if (change.length > 0) setReceipts(change);
+    if (change.length > 0) setLatest({ turn, receipts: change });
     // `diff` is a module-level pure function at every call site; keying on it
     // would only re-fire on an identity change that never happens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fingerprint]);
+  }, [fingerprint, turn]);
 
   // The receipts' own lifetime, kept apart from the diff. It used to be the
   // diff effect's cleanup, so a second refetch inside the lifetime that changed
   // nothing cancelled the timer and left the receipts up for good.
   useEffect(() => {
-    if (receipts.length === 0) return;
-    const timer = setTimeout(() => setReceipts([]), RECEIPT_LIFETIME_MS);
+    if (!latest) return;
+    const timer = setTimeout(() => setLatest(null), RECEIPT_LIFETIME_MS);
     return () => clearTimeout(timer);
-  }, [receipts]);
+  }, [latest]);
 
-  return receipts;
+  return latest && latest.turn === turn ? latest.receipts : [];
 }

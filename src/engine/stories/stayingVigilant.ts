@@ -651,6 +651,7 @@ export const STAYING_VIGILANT: Story = {
     },
     {
       id: "garage.book",
+      gain: "evidence",
       what: "find out what Bishop had been working on",
       at: "garage",
       roll: { dv: 13 },

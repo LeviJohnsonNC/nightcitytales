@@ -294,6 +294,7 @@ export const TAPE: Plot = {
         },
         {
           id: "tape.felt",
+          gain: "evidence",
           what: `put the wreath on, and sit through it`,
           at: "office",
           needs: { all: ["client.meet"] },
@@ -408,6 +409,7 @@ export const TAPE: Plot = {
         },
         {
           id: "give.back",
+          gain: "transfer",
           what: `hand the recording over to ${client.first}, and say nothing`,
           at: "office",
           with: "client",

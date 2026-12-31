@@ -291,6 +291,7 @@ export const PIT: Plot = {
         },
         {
           id: "book.read",
+          gain: "evidence",
           what: `get a look in the little black book`,
           at: "bar",
           needs: { all: ["champ.meet"] },

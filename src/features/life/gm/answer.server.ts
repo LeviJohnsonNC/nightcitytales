@@ -92,6 +92,7 @@ import {
   storyStops,
   storyThreat,
 } from "./storyAnswer";
+import { callsBy } from "../lifeStory";
 import { offers, tidy } from "./words";
 
 const TIMEOUT_MS = 30_000;
@@ -648,7 +649,22 @@ function sceneView(
   const alive = !ask.dead?.some((dead) => dead.id === id);
   if (!alive) return view;
   const contact = ask.contacts.find((c) => c.id === id && c.hereTonight);
-  if (contact) view.speaker = { id, kind: "contact" };
+  const cast = ask.story?.people ?? [];
+  const subject = cast.find((person) => person.id === id);
+  const guard = ask.job?.here && ask.job.guards?.find((person) => person.id === id);
+  if (
+    (subject &&
+      subject.where !== "phone" &&
+      callsBy(
+        turn.scene,
+        subject.name,
+        cast.map((person) => person.name),
+      )) ||
+    (guard && turn.scene.includes(guard.name))
+  )
+    view.speaker = { id, kind: "story" };
+  else if (subject || guard) return view;
+  else if (contact) view.speaker = { id, kind: "contact" };
   else if (!room && people.some((p) => p.id === id)) view.speaker = { id, kind: "person" };
   else if (turn.faces.some((f) => f.id === id)) view.speaker = { id, kind: "walkon" };
   return view;

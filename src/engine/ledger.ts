@@ -1680,7 +1680,7 @@ export type GmSceneView = {
   area?: { id: string; name: string };
   /** A previously established room for the illustration only. */
   room?: MadeUpRoom;
-  speaker?: { id: string; kind: "contact" | "person" | "walkon" };
+  speaker?: { id: string; kind: "contact" | "person" | "walkon" | "story" };
 };
 
 function readSceneView(raw: unknown): GmSceneView | undefined {
@@ -1707,7 +1707,7 @@ function readSceneView(raw: unknown): GmSceneView | undefined {
     ...(room && { room }),
     ...(id &&
       id.length <= 120 &&
-      (kind === "contact" || kind === "person" || kind === "walkon") && {
+      (kind === "contact" || kind === "person" || kind === "walkon" || kind === "story") && {
         speaker: { id, kind },
       }),
   };

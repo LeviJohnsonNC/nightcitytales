@@ -251,6 +251,7 @@ export const GIG: Plot = {
         },
         {
           id: "notes.read",
+          gain: "evidence",
           what: "go over the six notes",
           at: "club",
           needs: { all: ["star.meet"] },

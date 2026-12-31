@@ -78,6 +78,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
     },
     {
       id: "set.light",
+      gain: "evidence",
       what: "look at the light that fell",
       at: "set",
       needs: { all: ["fanta.meet"] },
@@ -181,6 +182,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
     },
     {
       id: "set.guns",
+      gain: "evidence",
       what: "go through the prop guns with Lazar",
       with: "lazar",
       roll: { dv: 15 },

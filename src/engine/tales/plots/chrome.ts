@@ -275,6 +275,7 @@ export const CHROME: Plot = {
         },
         {
           id: "part.opened",
+          gain: "evidence",
           what: `take one of the ${part}s apart`,
           at: "clinic",
           roll: { dv: 15 },

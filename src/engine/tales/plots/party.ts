@@ -355,6 +355,7 @@ export const PARTY: Plot = {
         },
         {
           id: "house.cased",
+          gain: "evidence",
           what: `walk round the outside of ${host.first}’s house by daylight, looking lost`,
           at: "house",
           needs: { not: ["trail"], all: ["client.meet"] },
