@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gmNotesEventData, readGmNotes, type GmNotes } from "@/engine";
+import { HOME_PLANS } from "@/engine/homeRoom/goods";
 import { generateJob } from "@/engine/missions/generator";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
 import { lifeSceneMoment, roomScene } from "../sceneMoment";
@@ -667,6 +668,10 @@ describe("street, travel and hour illustrations", () => {
     });
     expect(see("Zero's container", true).artwork?.src).toBe(homePicture);
     expect(see("Your apartment").artwork?.src).toBe(homePicture);
+    for (const { name } of Object.values(HOME_PLANS)) {
+      expect(see("Zero’s " + name).artwork?.src, name).toBe(homePicture);
+      expect(see("Sal’s " + name).artwork?.src, name).not.toBe(homePicture);
+    }
     expect(see("Sal’s apartment").artwork?.src).not.toBe(homePicture);
     expect(see("Container lane").artwork?.src).not.toBe(homePicture);
     expect(see("The back office").artwork?.src).not.toBe(homePicture);

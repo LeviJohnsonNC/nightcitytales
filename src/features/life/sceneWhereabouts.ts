@@ -9,6 +9,7 @@ import {
   type GmNotes,
   type MadeUpRoom,
 } from "@/engine";
+import { HOME_PLANS } from "@/engine/homeRoom/goods";
 import type { CampaignEvent } from "@/lib/backend";
 import {
   confirmedSceneGround,
@@ -23,6 +24,8 @@ import {
 export type SceneWhereabouts =
   { area: SceneArea } | { room: MadeUpRoom } | { ground: OutdoorSceneGround } | { indoors: true };
 
+const homeNames = new Set(Object.values(HOME_PLANS).map((plan) => roomKey(plan.name)));
+
 /** Already at the home address. A narrator can name the very same room
  * "Zero's container" or "your flat". The building can also contain other
  * people's homes, shops and outdoor areas, which keep their own art. */
@@ -32,10 +35,13 @@ export function ownInterior(where: SceneWhereabouts | undefined, residents: read
   if ("ground" in where) return false;
   const name = roomKey(where.room.name).replace(/^(?:inside|in|at) /, "");
   const owners = ["your", "my", ...residents.map(roomKey)].filter(Boolean);
-  const owner = owners.find((who) => name.startsWith(who + " "));
+  const owner = owners
+    .sort((a, b) => b.length - a.length)
+    .find((who) => name.startsWith(who + " "));
   const room = owner ? name.slice(owner.length + 1).replace(/^own /, "") : name;
   return (
-    /^(?:(?:cargo|shipping) container|container|apartment|flat|bedsit|studio(?: apartment)?|home|condo|penthouse|cube(?: hotel)?|house|pad)$/.test(
+    homeNames.has(room) ||
+    /^(?:shipping container|container|apartment|flat|bedsit|studio|home|condo|conapt|penthouse|cube|house|pad)$/.test(
       room,
     ) ||
     (!!owner &&

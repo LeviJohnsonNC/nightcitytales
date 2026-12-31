@@ -1,15 +1,26 @@
 /** Only served through Playwright route substitutions. No hosted campaign. */
 import { gmNotesEventData, placeChangedEventData, screamsheet } from "@/engine";
-import { buy, firstHome, moveIn, squareUp, type Wish } from "@/engine/homeRoom";
+import {
+  buy,
+  firstHome,
+  moveIn,
+  rolePiece,
+  squareUp,
+  unpack,
+  withGiven,
+  type Wish,
+} from "@/engine/homeRoom";
 import { CAMPAIGN_ID, fakeBackend, freshDb } from "@/features/life/__tests__/lifeTurnHarness";
 
 const params = new URLSearchParams(location.search);
 const paper = params.get("paper") ?? "mixed";
 const screens = params.get("screens") ?? "both";
-let db = freshDb({ location: "p4", day: 8 });
+const doorstep = params.has("doorstep");
+const address = doorstep ? "x3" : "p4";
+let db = freshDb({ location: address, day: 8 });
 db.campaign.housing_id = "studio_apartment";
-db.campaign.home_place_key = "p4";
-db.campaign.known_places = ["p4", "g6", "d4"];
+db.campaign.home_place_key = address;
+db.campaign.known_places = [address, "g6", "d4"];
 db.campaign.minute = params.has("day") ? 720 : 1320;
 db.character.character.handle = "Sable";
 const local = fakeBackend(() => db);
@@ -44,13 +55,19 @@ for (const it of room.items) {
   if (it.good === "bulb" && it.x < 4) it.on = false;
   if (screens === "off" && it.good === "wallscreen") it.on = false;
 }
-const doorstep = params.has("doorstep");
 if (doorstep) {
   db.character.character.name = db.character.character.handle = "Zero";
+  db.character.character.role = "netrunner";
+  db.vitals.eurobucks = 170;
   db.campaign.minute = 1095;
   db.campaign.housing_id = "cargo_container";
-  room = { ...moveIn("container", { look: 1 }), mess: [] };
-  place("sign_cat", 3.25, 5);
+  const home = withGiven(moveIn("container", { look: 1 }), [rolePiece("netrunner", 4)!]);
+  const chair = unpack(home, home.boxes[0]!.id, { x: 0.875, y: 1.75, turn: 1 });
+  if (!chair.ok) throw new Error(chair.reason);
+  room = { ...chair.home, mess: [] };
+  place("sign_cat", 1.75, 5);
+  place("lava", 2.25, 4.5);
+  place("tubes", 0.25, 0.5, 1);
   for (const [key, name, role] of [
     ["sal_ozturk", "Sal Ozturk", "landlord"],
     ["yuri_pastrana", "Yuri Pastrana", "fixer"],
@@ -147,13 +164,13 @@ void local.appendCampaignEvent({
     : "The lift hums in the hall.",
   data: doorstep
     ? {
-        at: "p4",
+        at: address,
         day: 8,
         ...gmNotesEventData({
           where: "Zero’s container",
           room: { name: "Zero’s container", kind: "bedsit", things: [] },
           with: ["sal_ozturk", "yuri_pastrana"],
-          view: { at: "p4", speaker: { kind: "contact", id: "sal_ozturk" } },
+          view: { at: address, speaker: { kind: "contact", id: "sal_ozturk" } },
         }),
       }
     : { title: "Home again" },
@@ -183,12 +200,12 @@ export const fixture = {
         type: "life_narration",
         summary: "Sal walks out. Yuri waits by the sink. “Did he fix it?”",
         data: {
-          at: "p4",
+          at: address,
           day: 8,
           ...gmNotesEventData({
             where: "Zero’s container",
             with: ["yuri_pastrana"],
-            view: { at: "p4", speaker: { kind: "contact", id: "yuri_pastrana" } },
+            view: { at: address, speaker: { kind: "contact", id: "yuri_pastrana" } },
           }),
         },
       });

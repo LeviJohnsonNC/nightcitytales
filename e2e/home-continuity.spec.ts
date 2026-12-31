@@ -9,6 +9,7 @@ test("the same container, two people and a draft survive switching views", async
   const hero = page.locator('.life-hero img.life-apartment[src^="data:image/jpeg"]');
   await expect(hero).toBeVisible({ timeout: 50_000 });
   await expect(page.locator(".life-hero")).toContainText("Zero’s container");
+  await expect(page.locator(".life-hero")).toContainText("Eagle Rock Stadium");
   const before = await hero.getAttribute("src");
   expect(before?.startsWith("data:image/jpeg;base64,")).toBe(true);
   await page.screenshot({ path: test.info().outputPath("life.png") });
@@ -28,11 +29,14 @@ test("the same container, two people and a draft survive switching views", async
   const at = await page.evaluate(() => {
     const stage = window.homeStage;
     const { guests, bubble } = stage.read();
+    const sal = stage.guests.top("sal_ozturk")!;
+    const you = stage.person!;
     return {
       names: guests.map((g) => g.name).sort(),
       bubble,
-      walking: stage.person!.walking,
-      sal: stage.guests.top("sal_ozturk"),
+      walking: you.walking,
+      facingSal: Math.cos(you.facing - Math.atan2(sal[1] - you.at.y, sal[0] - you.at.x)),
+      sal,
       yuri: stage.guests.top("yuri_pastrana"),
       visits: window.broadcastSource.writes.filter(
         (w) => w.includes("home_guests") || w === "setNpcDisposition",
@@ -41,6 +45,7 @@ test("the same container, two people and a draft survive switching views", async
   });
   expect(at.names).toEqual(["Sal Ozturk", "Yuri Pastrana"]);
   expect(at.sal![1]).toBeLessThan(0.8);
+  expect(at.facingSal).toBeGreaterThan(0.98);
   expect(at.yuri![1]).toBeGreaterThan(at.sal![1]);
   expect(at.bubble).toBeNull();
   expect(at.walking).toBe(false);

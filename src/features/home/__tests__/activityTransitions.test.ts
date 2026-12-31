@@ -33,6 +33,17 @@ function stage() {
   return { spot, mesh, flat, live };
 }
 
+it("already faces the speaker on the first frame of an ongoing conversation", async () => {
+  const person = new Person({} as WebGL2RenderingContext);
+  await person.become(CAST.solo, { x: 4, y: 2 });
+  person.faceNow({ x: 3, y: 3 });
+  draw.mockClear();
+  person.draw(stage().live, moveIn(), 0);
+  expect(draw.mock.calls[0]![0].heading).toBeCloseTo((3 * Math.PI) / 4);
+  expect(person.walking).toBe(false);
+  expect(person.doing).toBeNull();
+});
+
 it.each(["shower", "tub", "hottub"])(
   "shows only a blurred pose in the %s, even on interruption",
   async (good) => {

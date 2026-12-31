@@ -301,12 +301,12 @@ export class Guests {
       if (friend) void this.enter(friend, true);
       else this.keep(wentHome(this.house.kept, key));
     }
-    this.placeScene();
+    this.placeScene(true);
     this.listen(15);
   }
   /** Keep an actor through successive turns, including someone who has
    * finished speaking. A new guest can reuse one of four vacant slots. */
-  private placeScene() {
+  private placeScene(opening = false) {
     const { home, gl, person } = this.host;
     if (!gl || !person) return;
     const next =
@@ -348,6 +348,7 @@ export class Guests {
         .then((ready) => {
           if (!ready || this.host.closed || this.scene.get(key) !== r) return;
           r.ready = true;
+          r.person.faceNow(person.at);
           this.face(r, 0, r.speaking ? "talk" : "listen", r.stand);
           this.show();
         })
@@ -358,7 +359,8 @@ export class Guests {
     const focus = next.find((p) => p.speaking) ?? next[0];
     const target = focus && this.scene.get(focus.friend.key)?.stand;
     if (target && !person.doing && !person.walking) {
-      person.goTo(home, person.at, Math.atan2(target.y - person.at.y, target.x - person.at.x));
+      if (opening) person.faceNow(target);
+      else person.goTo(home, person.at, Math.atan2(target.y - person.at.y, target.x - person.at.x));
     }
     this.show();
   }

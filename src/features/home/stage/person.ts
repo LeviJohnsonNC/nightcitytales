@@ -337,6 +337,15 @@ export class Person {
   get facing() {
     return this.body?.face ?? 0;
   }
+  /** A conversation that's already happening when the room comes into
+   * view. Plant both feet in the right direction before the first paint. */
+  faceNow(toward: Spot) {
+    const body = this.body;
+    if (!body || this.busy || this.walking) return;
+    this.arrival = null;
+    body.heading = body.face = Math.atan2(toward.y - body.at.y, toward.x - body.at.x);
+    body.settle();
+  }
   get at(): Spot {
     return this.busy && this.busy.phase !== "walk"
       ? this.busy.doing.stand
