@@ -91,7 +91,7 @@ def preview(obj, models):
     if obj.name == "Netrunner":
         panel = [Vector(KEY_WIDTH)*x + Vector(KEY_HEIGHT)*y for x, y in ((-1,-1),(1,-1),(1,1),(-1,1))]
         mesh("Prop", (panel, [(0,1,2,3)]), teal).display_type = 'WIRE'
-    elif not koa:
+    elif obj.name == "Echo":
         mesh("Prop", native(models/"longarms.bin","rifle",(578.993,68.519,1040.993)), cloth)
     for s in ("R","L"):
         for bone, rows in [

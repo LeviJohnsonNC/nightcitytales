@@ -1,4 +1,20 @@
-import { along, cross, mul, rad, turned, type V } from "@/features/play/people/frames";
+import {
+  add,
+  type Frame,
+  along,
+  cross,
+  mul,
+  rad,
+  turned,
+  type V,
+} from "@/features/play/people/frames";
+
+export const ease = (t: number) => {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+};
+export const hold = (time: number, start: number, end: number, edge: number) =>
+  ease((time - start) / edge) * ease((end - time) / edge);
 
 export type Curve = readonly (readonly number[])[];
 
@@ -32,5 +48,21 @@ export function palm(origin: V, axis: V, back: V, side: 1 | -1) {
     0,
     0,
     (-side * 0.39) / rad,
+  );
+}
+
+/** Tip of the bare index, in metres. Same three hinge centres, bind twist
+ * and lateral spread as the hand mesh and models/digits vertex shader. */
+export function indexTip(hand: Frame, open: number, side: 1 | -1 = 1) {
+  const back = add(mul(hand.x, -side * Math.cos(0.39)), mul(hand.z, Math.sin(0.39)));
+  const thumb = mul(cross(back, hand.y), side);
+  const a = 0.56 - 0.594 * open,
+    b = 1.94 - 1.854 * open,
+    c = 3.13 - 2.948 * open;
+  const long = 0.08085 + 0.102 * (0.369 * Math.cos(a) + 0.235 * Math.cos(b) + 0.221 * Math.cos(c));
+  const high = 0.00163 - 0.102 * (0.369 * Math.sin(a) + 0.235 * Math.sin(b) + 0.221 * Math.sin(c));
+  return add(
+    add(hand.o, mul(hand.y, long)),
+    add(mul(back, high), mul(thumb, 0.03013 + 0.005 * open)),
   );
 }

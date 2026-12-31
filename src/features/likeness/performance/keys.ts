@@ -4,7 +4,6 @@ import {
   between,
   cross,
   dot,
-  mul,
   sub,
   unit,
   WORLD,
@@ -12,7 +11,7 @@ import {
   type V,
 } from "@/features/play/people/frames";
 import type { Bearing } from "@/features/skirmish/figures/bearing";
-import { palm, sample, vector } from "./curves";
+import { indexTip, palm, sample, vector } from "./curves";
 import take from "./keys.json";
 
 const triple = (a: number[]): V => [a[0]!, a[1]!, a[2]!];
@@ -70,27 +69,13 @@ export function keyHands(bones: Bones, fingers: Float32Array, [r, l, extension]:
 
 export const keyCentre = (support: Frame) => add(support.o, offset);
 
-/** Tip of the bare index, in metres. Same three hinge centres, bind twist
- * and lateral spread as the hand mesh and models/digits vertex shader. */
-export function keyTip(hand: Frame, open: number) {
-  const back = add(mul(hand.x, -Math.cos(0.39)), mul(hand.z, Math.sin(0.39)));
-  const thumb = cross(back, hand.y);
-  const a = 0.56 - 0.594 * open,
-    b = 1.94 - 1.854 * open,
-    c = 3.13 - 2.948 * open;
-  const long = 0.08085 + 0.102 * (0.369 * Math.cos(a) + 0.235 * Math.cos(b) + 0.221 * Math.cos(c));
-  const high = 0.00163 - 0.102 * (0.369 * Math.sin(a) + 0.235 * Math.sin(b) + 0.221 * Math.sin(c));
-  return add(
-    add(hand.o, mul(hand.y, long)),
-    add(mul(back, high), mul(thumb, 0.03013 + 0.005 * open)),
-  );
-}
+export { indexTip as keyTip };
 
 /** The support hand carries the plane. Measure the press against the
  * solved fingertip, even if a busy frame delayed the wrist springs. */
 export function keyPanel(bones: Bones, index: number) {
   const centre = keyCentre(bones.handL);
-  const tap = sub(keyTip(bones.handR, index), centre);
+  const tap = sub(indexTip(bones.handR, index, 1), centre);
   const cursor = [dot(tap, across) / dot(across, across), dot(tap, up) / dot(up, up)] as const;
   const gap = Math.abs(dot(tap, normal));
   const t = clamp((gap - 0.009) / 0.016);

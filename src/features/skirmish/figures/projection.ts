@@ -4,6 +4,7 @@ import { add, at, dot, mix, mul, sub, type V } from "@/features/play/people/fram
 import type { Bones } from "@/features/play/people/bones";
 import { hold, idleBeat } from "./acting";
 import type { Bearing } from "./bearing";
+import { roleAtRest } from "../../likeness/performance/roles";
 import { keyPanel, phantomKeys } from "../../likeness/performance/keys";
 
 export function projectionOf(b: Bones, p: Bearing, seconds: number, index = 1) {
@@ -18,7 +19,9 @@ export function projectionOf(b: Bones, p: Bearing, seconds: number, index = 1) {
   const centre = finder
     ? add(mix(handL.o, handR.o, 0.5), [0, 0.061, 0.077])
     : add(handL.o, [0.113, 0.064, 0.113]);
-  const across: V = finder ? mul(sub(handR.o, handL.o), 0.301) : [0.137, 0.009, -0.006];
+  // Fit the lit corners between the raised index fingers. Visitors keep their original spacing.
+  const span = roleAtRest(p) === "media" ? 0.375 : 0.301;
+  const across: V = finder ? mul(sub(handR.o, handL.o), span) : [0.137, 0.009, -0.006];
   const up: V = finder ? [0, 0.004, 0.069] : [0, 0.067, 0.057];
   // The palm drives the lit key. A closed frame has no cursor.
   const tap = sub(at(handR, [0, 0.137, -0.016]), centre);
