@@ -277,7 +277,7 @@ export function doingOf(
   let best: { stand: Spot; way: Spot[]; far: number } | null = null;
   for (const [i, stand] of stands.entries()) {
     if (!openAt(g, stand) || wallBetween(planOf(home.plan), item, stand)) continue;
-    if (use === "dance" && !free(stand, 0.6)) continue;
+    if ((use === "dance" || use === "watch") && !free(stand, 0.6)) continue;
     const way = wayTo(home, from, stand, true);
     if (!way) continue;
     const far =

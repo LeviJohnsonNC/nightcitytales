@@ -49,6 +49,7 @@ export function AtHome({
   life,
   home: found,
   scene,
+  watched,
   talk,
   onMap,
   planning,
@@ -57,6 +58,7 @@ export function AtHome({
   life: Life;
   home: LivedIn;
   scene: HomeScene | undefined;
+  watched: (seq: number) => void;
   planning: boolean;
   onMap: (
     button: HTMLButtonElement,
@@ -110,16 +112,24 @@ export function AtHome({
       ? to
       : null;
 
-  const { npcs, homeVisit } = bundle;
+  const { npcs, homeVisit, closer } = bundle;
   const friends = useMemo(
-    () => dressed(friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n))))),
-    [npcs, clock.day],
+    () =>
+      dressed(
+        friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n)))).map((c) => ({
+          ...c,
+          trusted: closer.some((p) => p.key === c.key && !p.cold && p.step !== "know"),
+        })),
+      ),
+    [npcs, clock.day, closer],
   );
   const visiting = useMemo(
     () => ({
       friends,
       scene: scene && {
         seq: scene.seq,
+        ...(scene.action && { action: scene.action }),
+        watched,
         people: dressed(scene.people).map((friend, i) => ({
           friend,
           by: scene.people[i]!.by,
@@ -138,6 +148,7 @@ export function AtHome({
     [
       friends,
       scene,
+      watched,
       homeVisit,
       clock.day,
       clock.minute,

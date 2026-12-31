@@ -26,7 +26,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { goodOf, HOME_RANKS, planOf, type Humanity } from "@/engine/homeRoom";
+import { BEDTIME_SHOUT, goodOf, HOME_RANKS, planOf, type Humanity } from "@/engine/homeRoom";
 import { tune, type Edition } from "@/features/broadcast/feed";
 import { Broadcast } from "@/features/broadcast/Viewer";
 import { keep, remembered } from "@/features/skirmish/SkirmishFight";
@@ -182,7 +182,9 @@ function Over({
   const [shelf, setShelf] = useState<Shelf>("sleep");
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
   useEffect(() => sound.mute(muted || !!planning), [sound, muted, planning]);
-  const playing = seen.home.items.some((it) => it.good === "radio" && it.on);
+  const playing = seen.home.items.some(
+    (it) => it.good === "radio" && (it.on || seen.playing?.power === it.id),
+  );
   useEffect(() => sound.tuned(playing), [sound, playing]);
 
   // What the shelf covers is not somewhere the room should be.
@@ -274,6 +276,7 @@ function Over({
       <div
         className="hm-bubble"
         data-on={(seen.bubble && !clear) || undefined}
+        data-shout={seen.bubble === BEDTIME_SHOUT || undefined}
         ref={(el) => void (stage.bubble = el)}
       >
         {seen.bubble && <p key={seen.bubble}>{seen.bubble}</p>}
@@ -313,7 +316,7 @@ function Over({
         <GuestCard key={seen.guest} stage={stage} seen={seen} />
       )}
       <p className="sr-only" role="status">
-        {seen.said?.words ?? seen.bubble}
+        {seen.bubble ?? seen.said?.words ?? seen.playing?.title}
       </p>
 
       <div className="hm-top" ref={top}>
@@ -333,7 +336,9 @@ function Over({
         </Purse>
         <div className="hm-tools">
           <RoomBackdrop.Provider value={stage}>{tools(stage, seen)}</RoomBackdrop.Provider>
-          {seen.home.items.some((it) => it.on && television(it.good)) && (
+          {seen.home.items.some(
+            (it) => (it.on || seen.playing?.power === it.id) && television(it.good),
+          ) && (
             <Broadcast edition={broadcast} stage={stage}>
               {seen.ready &&
               !planning &&
@@ -480,10 +485,12 @@ function Over({
             <InHand stage={stage} seen={seen} />
           ) : (
             <p className="hm-help">
-              {help?.(seen) ??
-                (seen.doing
-                  ? `${press()} the floor to stop.`
-                  : `${press()} the floor to walk, or a thing to use it.`)}
+              {seen.playing
+                ? `${seen.playing.title} · ${press()} the floor to stop.`
+                : (help?.(seen) ??
+                  (seen.doing
+                    ? `${press()} the floor to stop.`
+                    : `${press()} the floor to walk, or a thing to use it.`))}
             </p>
           )}
           <div className="hm-group">

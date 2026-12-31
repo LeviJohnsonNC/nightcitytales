@@ -12,3 +12,4 @@ export * from "./ready";
 export * from "./wardrobe";
 export * from "./pets";
 export * from "./guests";
+export * from "./together";

@@ -2,6 +2,7 @@
  * it. It asks the engine what may be done and draws what comes back; React only reads it. */
 import {
   type Wardrobe,
+  bedtimeShout,
   buy,
   doingOf,
   earn,
@@ -113,6 +114,8 @@ export type Seen = {
   following: boolean;
   clear: boolean;
   doing: Use | null;
+  /** A presentation of something already settled, or a shared activity. */
+  playing: { title: string; power: number | null } | null;
   /** Eyes shut. */
   dark: boolean;
   /** Nothing can be bought or moved for now. */
@@ -269,6 +272,7 @@ export class HomeStage {
       following: false,
       clear: false,
       doing: null,
+      playing: null,
       dark: false,
       locked: false,
       pets: [],
@@ -296,7 +300,10 @@ export class HomeStage {
       this.person = new Person(this.painter.gl, this.still);
       this.person.footstep = () => this.noise("step");
       this.person.hear = (what, hard) => this.noise(what, hard);
-      this.person.arrived = (d) => this.arrived(d);
+      this.person.arrived = (d) => {
+        if (d.part) this.set({ doing: d.use });
+        else this.arrived(d);
+      };
       this.person.done = () => {
         this.company.dot = null;
         this.set({ doing: null });
@@ -650,7 +657,14 @@ export class HomeStage {
     }
   }
   private hired = new WeakMap<HomeRoom, HomeRoom>();
+  private litForPlay: { source: HomeRoom; id: number; lit: HomeRoom } | null = null;
   private asLit(home: HomeRoom) {
+    const power = this.seen.playing?.power;
+    if (power != null && home.items.some((it) => it.id === power && !it.on)) {
+      if (this.litForPlay?.source !== home || this.litForPlay.id !== power)
+        this.litForPlay = { source: home, id: power, lit: flip(home, power) };
+      home = this.litForPlay.lit;
+    }
     if (!cabOccupied(home, (id) => id === this.company.catSeat || this.guests.seatedOn(id)))
       return home;
     let lit = this.hired.get(home);
@@ -762,6 +776,7 @@ export class HomeStage {
       this.tell(reason!, true);
       return false;
     }
+    this.busyNow();
     this.lastUse = id;
     this.freely = freely ? 12 + Math.random() * 14 : null;
     this.person.use(doing);
@@ -820,7 +835,9 @@ export class HomeStage {
     )
       this.mirror?.();
     const bad = d.use === "sleep" && asked && goodOf(asked.good)!.price <= 50;
-    if (!ready && Math.random() < 0.75)
+    const shout = d.use === "sleep" && !this.freely && bedtimeShout(Math.random);
+    if (shout) this.say(shout);
+    else if (!ready && Math.random() < 0.75)
       this.say(bad ? LINES.poorSleep : (ABOUT[asked?.good ?? ""] ?? LINES.use[d.use]));
     if (d.use === "sleep" && !this.freely) {
       this.nod = 4.2;
@@ -1037,6 +1054,8 @@ export class HomeStage {
   }
   /** Whatever they were on their way to do, they are doing something else. */
   busyNow() {
+    this.guests.interrupt(false);
+    this.nod = 0;
     this.readying = null;
     this.freely = null;
   }
@@ -1667,7 +1686,7 @@ export class HomeStage {
   /** Left to themselves, people find something to do. */
   private alone(dt: number) {
     const { person } = this;
-    if (!person || this.seen.mode !== "live") return;
+    if (!person || this.seen.mode !== "live" || this.seen.playing) return;
     if (person.using) {
       if (this.nod > 0 && (this.nod -= dt) <= 0 && person.using.use === "sleep") {
         // A night, in a second and a half.
@@ -1999,6 +2018,11 @@ export class HomeStage {
       const at = pet ? this.company.top(pet) : this.guests.top(guest!);
       if (at) {
         const p = onScreen(this.view, this.camera, this.size, at);
+        if (guest)
+          this.card.style.setProperty(
+            "--guest-space",
+            `${Math.max(130, height - this.inset.bottom - this.inset.top - 8)}px`,
+          );
         const [w, h] = [this.card.offsetWidth, this.card.offsetHeight];
         const [first, last] = [this.inset.top + 4, height - this.inset.bottom - h - 4];
         const up = p.y - h - 16;

@@ -25,6 +25,29 @@ export async function isolate(page: Page) {
 
 export async function apartment(page: Page, query = "") {
   const errors = await isolate(page);
+  if (new URLSearchParams(query).has("together")) {
+    // Substitute only the server answer and external inputs. Keep the real
+    // Life submission, ledger, room, turn application and query refresh.
+    const overrides = {
+      "/src/lib/backend/chatInventory.ts":
+        "export const listSceneItems=async()=>[], putSceneItems=async()=>{};",
+      "/src/features/life/lifeOracleOps.ts":
+        "export const consultOracles=async()=>({wireOffers:false});",
+      "/src/features/life/gm/gmTurn.server.ts":
+        'export {gmLifeTurnFn} from "/e2e/fixtures/night-city-broadcast/homeReply.ts";',
+    };
+    for (const [path, body] of Object.entries(overrides))
+      await page.route("**" + path + "*", (r) =>
+        r.request().url().includes("homeBase")
+          ? r.continue()
+          : r.fulfill({
+              contentType: "application/javascript",
+              body:
+                (path.endsWith(".server.ts") ? "" : 'export * from "' + path + '?homeBase";') +
+                body,
+            }),
+      );
+  }
   const routes = {
     index: lifeMethods,
     life: "setCampaignClock",

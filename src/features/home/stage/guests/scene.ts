@@ -10,12 +10,18 @@ import {
   type HomeRoom,
   type Spot,
 } from "@/engine/homeRoom";
+import type { HomeAction } from "@/features/life/homeAction";
 import type { Friend } from "./guests";
 import { viewFrom } from "../view";
 
 export type WhereAtHome = "door" | "table" | "seat" | "sink" | "bed" | "room";
 export type SceneGuest = { friend: Friend; by: WhereAtHome; speaking: boolean };
-export type Conversation = { seq: number; people: readonly SceneGuest[] };
+export type Conversation = {
+  seq: number;
+  people: readonly SceneGuest[];
+  action?: HomeAction;
+  watched: (seq: number) => void;
+};
 
 // On the opening diagonal, a metre of clear floor can still put one
 // person's face behind another. Prefer visible gaps when choosing a spot.

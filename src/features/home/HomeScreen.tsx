@@ -91,12 +91,18 @@ const FRIENDS = (
     ["Bern Halloran", "landlord", 1],
     ['Boro "Two-Thumbs" Kalinić', "ripperdoc", 3],
   ] as const
-).map(([name, role, disposition]) => ({ key: name, name, role, disposition }));
-/** Evening or the middle of the day: there is no clock here, only a light switch. */
+).map(([name, role, disposition]) => ({
+  key: name,
+  name,
+  role,
+  disposition,
+  trusted: role === "friend",
+}));
+/** Evening or breakfast: there is no clock here, only a light switch. */
 const when = ({ day, seed }: Pets, hour: string) => ({
   day,
   seed,
-  minute: hour === "night" ? 19 * 60 : 13 * 60,
+  minute: hour === "night" ? 19 * 60 : 8 * 60,
   visit: 1,
 });
 const visiting = (): Visiting => {
@@ -133,7 +139,7 @@ function wire(stage: HomeStage) {
   stage.company.passed = (day) => {
     house.day = day;
     keep(PETS, JSON.stringify(house));
-    stage.guests.now({ when: when(house, stage.read().hour) });
+    stage.guests.now({ when: when(house, "day") });
   };
   stage.guests.kept = (kept) => keep(GUESTS, JSON.stringify(kept));
   // A few guns that have been about, for a rack to have something on it.
@@ -167,7 +173,7 @@ export function HomeScreen() {
       if (night)
         stage.tell(slept({ mended: 0, back: night, humanity: now.current + night }).trim());
       stage.company.dayPasses();
-      return stage.read().hour === "night" ? "day" : "night";
+      return "day";
     };
     return wire(stage);
   };

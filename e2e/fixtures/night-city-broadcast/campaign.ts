@@ -68,6 +68,13 @@ if (doorstep) {
   place("sign_cat", 1.75, 5);
   place("lava", 2.25, 4.5);
   place("tubes", 0.25, 0.5, 1);
+  if (params.has("together")) {
+    room = { ...room, eurobucks: 12000 };
+    place("table", 4.5, 4.5);
+    place("coffee_maker", 4.25, 4.5);
+    place("sofa", 4.25, 1.25, 2);
+    place("cooker", 6, 4.5);
+  }
   for (const [key, name, role] of [
     ["sal_ozturk", "Sal Ozturk", "landlord"],
     ["yuri_pastrana", "Yuri Pastrana", "fixer"],
@@ -177,6 +184,7 @@ void local.appendCampaignEvent({
 });
 
 const writes: string[] = [];
+const asked: { player: string; home: string }[] = [];
 export const api = new Proxy(local, {
   get(target, key: keyof typeof local) {
     const original = target[key];
@@ -192,6 +200,7 @@ export const api = new Proxy(local, {
 export const fixture = {
   items: () => screamsheet({ events: db.events, handle: db.character.character.handle ?? "" }),
   writes,
+  asked,
   clock: () => [db.campaign.day, db.campaign.minute],
   publish: () => {
     if (doorstep)
