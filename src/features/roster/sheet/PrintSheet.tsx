@@ -43,7 +43,7 @@ export function PrintSheet({ file }: { file: SheetFile }) {
           <small>
             Night City Tales /{" "}
             {file.live
-              ? "Day " + file.live.campaign.day + " · " + file.live.tally.jobsFinished + " jobs"
+              ? `Day ${file.live.campaign.day} · ${file.live.tally.jobsFinished} ${file.live.tally.jobsFinished === 1 ? "job" : "jobs"}`
               : "Character sheet"}
           </small>
           <h1>
@@ -96,7 +96,11 @@ export function PrintSheet({ file }: { file: SheetFile }) {
       <div className="cp-stats">
         {sheet.statOrder.map((k) => (
           <div key={k}>
-            {k.toUpperCase()} <b>{(k === "emp" ? v.emp : sheet.stats[k]) ?? "—"}</b>
+            {k.toUpperCase()}{" "}
+            <b>
+              {k === "luck" && file.live && sheet.stats[k] != null && file.live.luck + " / "}
+              {(k === "emp" ? v.emp : sheet.stats[k]) ?? "—"}
+            </b>
           </div>
         ))}
       </div>
@@ -145,7 +149,10 @@ export function PrintSheet({ file }: { file: SheetFile }) {
                 {line.name}
                 {line.count > 1 && ` ×${line.count}`}
               </b>
-              <span>{specification(line)}</span>
+              <span>
+                {line.broken && "Broken · "}
+                {specification(line)}
+              </span>
             </div>
           ))}
           {!gear.length && <p>No gear on file.</p>}

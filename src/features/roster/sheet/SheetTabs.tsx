@@ -1,5 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
+import { DialogClose } from "@/components/ui/dialog";
+import { X } from "lucide-react";
 import { RapSheetMaker } from "@/features/rapsheet/RapSheetButton";
 import { sourceFromCharacter } from "@/features/rapsheet/rapSheetModel";
 import { pinnedSkills, PIN_LIMIT } from "./saved";
@@ -61,7 +63,7 @@ export function SheetTabs({
     const trigger = strip.querySelector<HTMLButtonElement>('[aria-selected="true"]');
     trigger?.focus({ preventScroll: true });
     trigger?.scrollIntoView({ inline: "nearest", block: "nearest" });
-    strip.parentElement?.scrollIntoView({ block: "start" });
+    strip.closest(".cs-pages")?.scrollIntoView({ block: "start" });
   }, [page]);
   return (
     <Tabs.Root
@@ -69,13 +71,20 @@ export function SheetTabs({
       value={page?.tab ?? "Overview"}
       onValueChange={(value) => show(value as Tab)}
     >
-      <Tabs.List className="cs-tabs" ref={list} aria-label="Character sheet">
-        {tabs.map((tab) => (
-          <Tabs.Trigger key={tab} value={tab}>
-            {tab === "RapSheet" ? "Rap sheet" : tab}
-          </Tabs.Trigger>
-        ))}
-      </Tabs.List>
+      <div className="cs-nav">
+        <Tabs.List className="cs-tabs" ref={list} aria-label="Character sheet">
+          {tabs.map((tab) => (
+            <Tabs.Trigger key={tab} value={tab}>
+              {tab === "RapSheet" ? "Rap sheet" : tab}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        {inPlay && (
+          <DialogClose aria-label="Close character sheet" className="cs-close-sheet">
+            <X aria-hidden />
+          </DialogClose>
+        )}
+      </div>
       <Tabs.Content value="Overview">
         <Overview
           file={file}

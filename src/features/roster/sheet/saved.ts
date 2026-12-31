@@ -105,6 +105,10 @@ export type KitLine = {
   broken?: boolean;
 };
 
+export function damaged({ item, currentSp }: KitLine) {
+  return !!(item && "sp" in item && item.sp != null && currentSp != null && currentSp < item.sp);
+}
+
 function gearOnFile(data: FullCharacter, lines: CartLine[]): KitLine[] {
   return data.gear.map((row) => {
     const line = lines.find((l) => l.lineId === row.id);

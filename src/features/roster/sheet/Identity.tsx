@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { Box, ChevronDown } from "lucide-react";
+import { ArrowLeftRight, Box } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -59,10 +59,10 @@ export function Identity({
             <DialogContent className="pc-fit cs-now">
               <header>
                 <DialogTitle>
-                  {name} <span>/ Day {live.campaign.day}</span>
+                  {name} <span>/ In person</span>
                 </DialogTitle>
                 <DialogDescription>
-                  Current gear, chrome and injuries. Drag to turn.
+                  Compare gear, chrome and injuries. Drag to turn.
                 </DialogDescription>
               </header>
               <Suspense fallback={<p role="status">Loading figure…</p>}>
@@ -79,12 +79,14 @@ export function Identity({
             <button
               className="cs-day"
               type="button"
-              aria-label={live ? "View saved character" : "View current adventure"}
               title={live ? "View saved character" : "View current adventure"}
               onClick={switchView}
             >
               {caption}
-              <ChevronDown aria-hidden />
+              <ArrowLeftRight aria-hidden />
+              <span className="sr-only">
+                {live ? "View saved character" : "View current adventure"}
+              </span>
             </button>
           ) : (
             <div className="cs-day">{caption}</div>

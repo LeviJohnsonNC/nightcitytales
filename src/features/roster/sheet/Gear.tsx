@@ -5,8 +5,8 @@ import { outfitOf, outfitPieces } from "@/engine/outfits";
 import { outfitStill } from "@/features/creator/pictures";
 import { ItemInfo } from "@/features/chargen/ItemInfo";
 import { ITEM_FLAVOR } from "@/features/chargen/itemFlavor";
-import { HardwareArt, damaged } from "./HardwareArt";
-import type { KitLine, SavedSheet } from "./saved";
+import { HardwareArt } from "./HardwareArt";
+import { damaged, type KitLine, type SavedSheet } from "./saved";
 
 const sections = [
   ["weapon", "Weapons"],

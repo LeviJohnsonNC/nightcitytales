@@ -241,31 +241,43 @@ export function adventureRows() {
       {
         type: "ip_awarded",
         id: "award",
-        seq: 103,
+        seq: 209,
         data: { day: 63, kind: "job", award: { ip: 40 } },
       },
       {
         type: "role_rank_raised",
         id: "rank",
-        seq: 102,
+        seq: 208,
         data: { ability_id: "interface", from_rank: 9, to_rank: 10, cost: 0 },
       },
       {
         type: "skill_raised",
         id: "raise",
-        seq: 101,
+        seq: 207,
         data: { skill_id: "stealth", from_level: 7, to_level: 8, cost: 160 },
       },
       {
         type: "skill_raised",
         id: "raise2",
-        seq: 100,
+        seq: 206,
         data: { skill_id: "perception", from_level: 6, to_level: 7, cost: 140 },
       },
       {
+        type: "skill_raised",
+        id: "first-raise",
+        seq: 124,
+        data: { skill_id: "stealth", from_level: 6, to_level: 7, cost: 140 },
+      },
+      ...Array.from({ length: 5 }, (_, i) => ({
+        type: "role_rank_raised",
+        id: "rank-" + i,
+        seq: 33 + 30 * i,
+        data: { ability_id: "interface", from_rank: 4 + i, to_rank: 5 + i, cost: 0 },
+      })),
+      {
         type: "moved_house",
         id: "keys",
-        seq: 89,
+        seq: 193,
         data: {
           day: 61,
           from_place: null,
@@ -282,7 +294,7 @@ export function adventureRows() {
       ...Array.from({ length: 20 }, (_, i) => ({
         type: "job_settled",
         id: "job-" + i,
-        seq: 90 - 2 * i,
+        seq: 200 - 10 * i,
         data:
           i === 0
             ? {
@@ -306,6 +318,12 @@ export function adventureRows() {
                 findings: [{ observation: "clean", count: 1 }],
                 payment: { agreed: 1000, paid: 500 },
               },
+      })),
+      ...Array.from({ length: 19 }, (_, i) => ({
+        type: "ip_awarded",
+        id: "award-" + i,
+        seq: 10 * (i + 1) + 1,
+        data: { day: 6 + 3 * i, kind: "job", award: { ip: i < 6 ? 30 : 20 } },
       })),
     ],
   };

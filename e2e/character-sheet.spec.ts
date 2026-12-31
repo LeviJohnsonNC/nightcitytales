@@ -46,6 +46,15 @@ test("the filed sheet links each shortcut to its details and keeps the player's 
     6,
   );
   await expect(panel).toContainText("370 eb");
+  await expect(page.locator(".cs-day")).toContainText(/Day 01.*0 jobs/);
+  const firstNight = panel.getByRole("button", { name: /First night in Night City/ });
+  await expect(firstNight.locator("img")).toHaveAttribute("src", "/images/sheet/first-key.webp");
+  await expect(firstNight).toContainText("Your first month of rent is covered.");
+  await firstNight.click();
+  const history = page.getByRole("dialog", { name: /History/ });
+  await expect(history).toContainText("Overcrowded Suburbs");
+  await expect(history.locator("ol")).toHaveCount(0);
+  await history.getByRole("button", { name: "Close history" }).click();
   await expect(panel.getByRole("heading", { name: "Humanity 46 / 60" })).toBeVisible();
   await checkPanel(page);
   await page.getByRole("button", { name: "Open Zero portrait full size" }).click();
@@ -224,6 +233,7 @@ test("adventure receipts, current injuries and the first key stay separate from 
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
   await expect(panel.getByRole("heading", { name: "Hit points 24 / 40" })).toBeVisible();
   await expect(panel.getByRole("heading", { name: "Humanity 36 / 60" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^luck/i })).toContainText("5 / 7");
   await expect(panel.getByRole("button", { name: /Very Heavy Pistol/ })).toContainText("3/8");
   await expect(panel.getByRole("button", { name: /Light Armorjack/ })).toContainText("body 7 SP");
   await expect(panel.getByRole("button", { name: /Stealth/ })).toContainText("15");
@@ -235,6 +245,16 @@ test("adventure receipts, current injuries and the first key stay separate from 
   await expect(key).toContainText("−16 HP");
   await expect(key).toContainText("−4 SP");
   await expect(key).toContainText("+1,500 eb");
+  await expect(key.locator("img")).toHaveAttribute("src", "/images/sheet/after-a-fight.webp");
+  // A positioned illustration previously covered every word even though
+  // the accessibility tree still contained the headline.
+  expect(
+    await key.evaluate((button) => {
+      const art = button.querySelector("img")!.getBoundingClientRect();
+      const title = button.querySelector("strong")!.getBoundingClientRect();
+      return art.right <= title.left && art.width > 0 && title.width > 0;
+    }),
+  ).toBe(true);
   await checkPanel(page);
   await key.click();
   const dialog = page.getByRole("dialog", { name: /History/ });
@@ -243,8 +263,23 @@ test("adventure receipts, current injuries and the first key stay separate from 
   await expect(dialog.locator("ol > li")).toHaveCount(20);
   await dialog.locator("summary").click();
   await expect(dialog).toContainText("Targeting Scope installed");
+  await expect(dialog).toContainText("Interface Rank 4 → 10");
+  await expect(dialog).toContainText("Stealth 6 → 8");
+  await expect(dialog).toContainText("Dock 14 Studio Apartments");
+  await expect(dialog).not.toContainText("Light Armorjack, gone");
   await page.keyboard.press("Escape");
   await expect(key).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "In person" }).click();
+  const figure = page.getByRole("dialog", { name: /In person/ });
+  await expect(figure).toContainText("6 installed");
+  await expect(figure).toContainText("Ruined arm");
+  await figure.getByRole("button", { name: "Starting kit" }).click();
+  await expect(figure).toContainText("4 installed");
+  await expect(figure).not.toContainText("Ruined arm");
+  await figure.getByRole("button", { name: "Day 63" }).click();
+  await expect(figure).toContainText("24 / 40 HP");
+  await page.keyboard.press("Escape");
   await panel.getByRole("button", { name: /Ruined arm/ }).click();
   await expect(panel.getByRole("heading", { name: "Ruined arm" })).toBeVisible();
   await expect(panel).toContainText("500 eb");
@@ -312,5 +347,39 @@ test("the same sheet in Aftermath closes one layer at a time without leaving the
   await expect(sheet).toBeHidden();
   await expect(open).toBeFocused();
   await expect(page).toHaveURL(/\/play\/campaign-1$/);
+  expect(requests).toEqual([]);
+});
+
+test("a failed lookup can be retried, then a quiet job shows its actual pay and the intact jacket", async ({
+  page,
+}) => {
+  const rows = adventureRows();
+  rows.campaign_events = rows.campaign_events.filter((e) => e.id !== "job-0");
+  rows.campaign_flags = [
+    { flag: "campaign_tally", value: { jobsFinished: 19, jobsTaken: 19, bodies: 1 } },
+  ];
+  for (const item of rows.campaign_inventory) if (item.slot === "body") item.current_sp = 11;
+  const requests = await savedCharacter(page, rows);
+  await page.route(
+    "**/rest/v1/campaigns?*",
+    (route) => route.fulfill({ status: 400, json: { message: "Unavailable" } }),
+    { times: 1 },
+  );
+  await page.goto("/character/zero");
+  await expect(page.getByRole("alert").filter({ hasText: "Adventure unavailable" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByRole("tabpanel")).toContainText("370 eb");
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  const key = page.getByRole("button", { name: /A clean job/ });
+  await expect(key).toContainText("Job 19");
+  await expect(key).toContainText("+500 eb");
+  await expect(key).not.toContainText("1,000");
+  await expect(key.locator("img")).toHaveAttribute("src", "/images/sheet/job-file.webp");
+  await expect(
+    page.getByRole("button", { name: /Light Armorjack/ }).locator("img"),
+  ).not.toHaveAttribute("src", /worn-armorjack/);
+  await expect(page.getByRole("tabpanel")).not.toContainText("Ruined arm");
+  await expect(page.getByRole("tabpanel")).toContainText("3,840 eb");
   expect(requests).toEqual([]);
 });

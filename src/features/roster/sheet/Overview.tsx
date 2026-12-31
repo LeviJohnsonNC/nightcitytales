@@ -21,8 +21,8 @@ import {
 } from "@/engine";
 import { StatInfoModal } from "@/features/chargen/SheetInfo";
 import { STAT_ICONS } from "@/features/chargen/statIcons";
-import { HardwareArt, damaged } from "./HardwareArt";
-import type { KitLine } from "./saved";
+import { HardwareArt } from "./HardwareArt";
+import { damaged, type KitLine } from "./saved";
 import type { SheetFile } from "./living";
 
 export function Meter({
@@ -171,7 +171,16 @@ export function Overview({
               >
                 <Icon aria-hidden />
                 {k}
-                <b>{value(k) ?? "—"}</b>
+                <b>
+                  {k === "luck" && file.live && value(k) != null && file.live.luck !== value(k) ? (
+                    <>
+                      {file.live.luck}
+                      <small className="cs-luck"> / {value(k)}</small>
+                    </>
+                  ) : (
+                    (value(k) ?? "—")
+                  )}
+                </b>
               </button>
             );
           })}

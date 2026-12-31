@@ -27,7 +27,7 @@ import { hasTurned, upAndAbout } from "@/features/campaign/friendState";
 import { callersOf } from "@/features/campaign/homeGuests";
 import type { LivedIn } from "@/features/campaign/homeRoom";
 import { loadShopContext } from "@/features/campaign/shopping";
-import { dwellerOf } from "@/features/home/dweller";
+import { dwellerOf, visibleHurt } from "@/features/home/dweller";
 import { dressed } from "@/features/home/friends";
 import { shortName } from "@/features/home/guestWords";
 import { HomeKeeper } from "@/features/home/homeKeeper";
@@ -73,20 +73,14 @@ export function AtHome({
     () => tune(bundle.sheet, clock, district),
     [bundle.sheet, clock, district],
   );
+  const hurt = visibleHurt(vitals);
   const dweller = useMemo(
     () => ({
       ...dwellerOf(bundle.character, bundle.inventory, bundle.cyberware),
       injury: bundle.injury?.part ?? null,
-      hurt: 1 - vitals.hp_current / Math.max(1, vitals.hp_max),
+      hurt,
     }),
-    [
-      bundle.character,
-      bundle.inventory,
-      bundle.cyberware,
-      bundle.injury,
-      vitals.hp_current,
-      vitals.hp_max,
-    ],
+    [bundle.character, bundle.inventory, bundle.cyberware, bundle.injury, hurt],
   );
   const [stage, setStage] = useState<HomeStage | null>(null);
   const [safe, setSafe] = useState(true);

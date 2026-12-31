@@ -1,4 +1,3 @@
-import type { KitLine } from "./saved";
 import { useState } from "react";
 import { Package, ScanHeart, Shirt } from "lucide-react";
 import { itemArt } from "@/features/chargen/art";
@@ -42,8 +41,4 @@ export function HardwareArt({
       decoding="async"
     />
   );
-}
-
-export function damaged({ item, currentSp }: KitLine) {
-  return !!(item && "sp" in item && item.sp != null && currentSp != null && currentSp < item.sp);
 }
