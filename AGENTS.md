@@ -777,11 +777,12 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   population count are presentation only. `descentAudio` shares one Web Audio
   context through the cuts and respects the music setting.
 - `src/features/music/` owns the soundtrack: the director (one shuffled playlist,
-  a module that outlives any screen), `soundtrack.ts`/`trackTitles.ts` (three
+  a module that outlives any screen), `soundtrack.ts`/`trackTitles.ts` (five
   playlists told apart by file name — `music-…` is NIGHT SHIFT, the instrumental
   score and the default; `radio-…` is RADIO FREE NIGHT CITY, the songs with
-  vocals; `quiet-…` is NO QUIET HOURS, an album with a running order (`order`) it
-  is listed and, with shuffle off, played in — and every uploaded file needs a
+  vocals; `quiet-…` is NO QUIET HOURS, `hazard-…` HAZARD PAY and `longway-…`
+  THE LONG WAY HOME. These three have a running order (`order`) for display and
+  playback with shuffle off. Empty playlists stay hidden. Every uploaded file needs a
   title and an entry in
   `docs/soundtrack.md`; the selection is a persisted pref, `setPlaylist`), and
   NCAmp, the player that views it. It is shared by the

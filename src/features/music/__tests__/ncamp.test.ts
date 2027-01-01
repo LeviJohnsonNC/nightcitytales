@@ -28,6 +28,7 @@ import {
   stop,
 } from "../musicDirector";
 import {
+  AVAILABLE_PLAYLISTS,
   DEFAULT_PLAYLIST,
   PLAYLISTS,
   allTracks,
@@ -128,25 +129,45 @@ describe("the playlists", () => {
     expect(getPlayerState().list).toBe("night-shift");
   });
 
-  it("are named, and split by file name with no track in both", () => {
+  it("are named and split by file name with no overlap", () => {
     expect(PLAYLISTS.map((p) => p.name)).toEqual([
       "Night Shift",
       "Radio Free Night City",
       "No Quiet Hours",
+      "Hazard Pay",
+      "The Long Way Home",
     ]);
-    const night = playlistTracks("night-shift");
-    const radio = playlistTracks("radio-free");
-    const quiet = playlistTracks("no-quiet-hours");
-    expect(night.length).toBeGreaterThan(0);
-    expect(radio.length).toBeGreaterThanOrEqual(9);
-    expect(night.filter((t) => radio.includes(t))).toEqual([]);
-    for (const t of night) expect(playlistOf(t)).toBe("night-shift");
-    for (const t of radio) expect(playlistOf(t)).toBe("radio-free");
-    for (const t of quiet) expect(playlistOf(t)).toBe("no-quiet-hours");
-    expect(allTracks()).toHaveLength(night.length + radio.length + quiet.length);
+    expect(playlistTracks("night-shift").length).toBeGreaterThan(0);
+    expect(playlistTracks("radio-free").length).toBeGreaterThanOrEqual(9);
+    expect(new Set(allTracks()).size).toBe(allTracks().length);
+    for (const list of PLAYLISTS) {
+      const tracks = playlistTracks(list.id);
+      for (const track of tracks) expect(playlistOf(track)).toBe(list.id);
+      expect(AVAILABLE_PLAYLISTS.includes(list)).toBe(tracks.length > 0);
+      if (!tracks.length) {
+        setPlaylist(list.id);
+        expect(getPlayerState().list).toBe(DEFAULT_PLAYLIST);
+      }
+    }
   });
 
-  it("list No Quiet Hours in its running order, and the others by title", () => {
+  it("split New Loves into two ordered sets with 33 distinct titles", () => {
+    const titles = new Set<string>();
+    for (const id of ["hazard-pay", "long-way-home"] as const) {
+      const order = playlistDef(id).order!;
+      expect(order).toHaveLength(id === "hazard-pay" ? 17 : 16);
+      expect(inPlaylistOrder(id, playlistTracks(id))).toEqual(order);
+      expect(inPlaylistOrder(id, [...order].reverse())).toEqual(order);
+      for (const song of order) {
+        expect(playlistOf(song)).toBe(id);
+        expect(SONG_TITLES[song]).toBeTruthy();
+        titles.add(SONG_TITLES[song]!);
+      }
+    }
+    expect(titles.size).toBe(33);
+  });
+
+  it("list No Quiet Hours in its running order and Radio Free by title", () => {
     const order = playlistDef("no-quiet-hours").order!;
     expect(order.map((song) => SONG_TITLES[song])).toEqual([
       "The Night Wants Us",
