@@ -30,6 +30,7 @@ test("The Swap · questions and stock tips cost nothing, an unsent reply follows
   await button(page, /Ask Marrow about this/).click();
   await expect(draft).toHaveValue(words);
   await button(talk, /Show me how/).click();
+  await button(page.getByRole("dialog"), "Mind the coffee").click();
   await expect(page.getByRole("dialog")).toContainText("crawler bolts");
   await page.keyboard.press("Escape");
   await expect(draft).toHaveValue(words);
@@ -48,6 +49,7 @@ test("The Swap · the name and claim number follow Rabbit home across a reload",
   const key = button(page, "Wind up Rabbit");
   await key.click();
   const dialog = page.getByRole("dialog");
+  await button(dialog, "Mind the coffee").click();
   await expect(dialog).toContainText(/crawler bolts straight into his mug/);
   await page.keyboard.press("Escape");
   await expect(key).toBeFocused();
@@ -147,6 +149,7 @@ test("The Swap · bookmarks cost nothing and a compatible refill charges once", 
 test("The Swap · on a quiet week a stranger can browse, but cannot reserve or enter the back room", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await page.goto("/shop-review?shop=k3&day=16&known=0", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".swap-stage")).toBeVisible({ timeout: 60000 });
   await expect(page.locator(".swap-stage>img")).toHaveAttribute("src", "/images/swap/marrow.webp");
@@ -163,7 +166,12 @@ test("The Swap · on a quiet week a stranger can browse, but cannot reserve or e
   await expect(draft).toHaveValue("");
   await button(page, "Close conversation").click();
   await button(page, /Haggle for/).click();
-  await expect(page.getByRole("dialog")).toContainText("Talk Marrow down");
+  const haggle = page.getByRole("dialog");
+  await expect(haggle).toContainText("Talk Marrow down");
+  await button(haggle, /^Pick it apart/).click();
+  await expect(haggle).toContainText("Chance before the pitch");
+  await button(haggle, "Edit pitch").click();
+  await expect(button(haggle, "Pitch it in my own words")).toBeVisible();
   await page.keyboard.press("Escape");
   await button(page, "Sell").click();
   await button(page, /^Sell ·/)
@@ -182,4 +190,41 @@ test("The Swap · on a quiet week a stranger can browse, but cannot reserve or e
   await page.keyboard.press("Escape");
   await expect(page.locator(".swap-open").first()).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("The Swap · inspect the mug, preview it for home and buy it once", async ({ page }) => {
+  const done = await openLife(page, "place=k3&week=8&regular&wallet=100");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await browse(page);
+  const before = await brief(page);
+  await button(page, "Talk to Marrow").click();
+  await button(page, "What would you recommend?").click();
+  const recommendations = page.getByRole("region", { name: "Recommendations" });
+  await button(recommendations, "Something for home").click();
+  await expect(recommendations).toContainText("Marrow’s Mug");
+  await button(page, "Close conversation").click();
+  await button(page, "Wind up Rabbit").click();
+  const modal = page.getByRole("dialog");
+  await expect(button(modal, "Wind the key")).toHaveAttribute("aria-pressed", "true");
+  await button(modal, "Next shot").click();
+  await expect(button(modal, "Draw their eyes")).toHaveAttribute("aria-pressed", "true");
+  await button(modal, "Replay").click();
+  await expect(button(modal, "Wind the key")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await button(page, "Mug").click();
+  await expect(page.locator(".swap-bench-note")).toContainText("Dented");
+  await button(page, /Review Marrow’s Mug/).click();
+  await expect(modal).toContainText("Set it on a surface at home");
+  expect(await brief(page)).toEqual(before);
+  await button(modal, "Buy · 20eb").click();
+  await expect(modal).toContainText("Waiting in a box at your door");
+  await button(modal, /Keep shopping/i).click();
+  await button(page, "For home").click();
+  await expect(page.locator(".swap-shelf")).not.toContainText("Marrow’s Mug");
+  const after = await brief(page);
+  expect(after.money).toBe(80);
+  expect(after.purchases).toHaveLength(before.purchases.length + 1);
+  const boxes = (after.room as { room: { boxes: { good: string }[] } }).room.boxes;
+  expect(boxes.filter((box) => box.good === "marrows_mug")).toHaveLength(1);
+  await done();
 });

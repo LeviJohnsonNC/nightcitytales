@@ -187,9 +187,7 @@ function localStock(input: ShopStockInput, period: number): ShelfStock[] {
   const { vendor, seed, had, bought } = input;
   if (!vendor.place) return [];
   const gear = local.gear.find((g) => g.vendor === vendor.id);
-  const pieces = vendor.deals.includes("home")
-    ? piecesAt(vendor.place).filter((g) => g.offer && g.offer !== "work")
-    : [];
+  const pieces = piecesAt(vendor.place).filter((g) => g.offer && g.offer !== "work");
   if (!gear && !pieces.length) return [];
   const show = localFindWeek(seed, vendor.id, period);
   const rows: ShelfStock[] = [];

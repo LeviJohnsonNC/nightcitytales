@@ -635,6 +635,9 @@ on Rabbit. Across the Counter begins here. The keeper answers quick questions be
 the painting, and players can reply in their own words through Life. Paid holds and
 recent receipts live in Orders. Check whether a player can tell which conversations
 cost time, find a held item on a return visit and verify what arrived after paying.
+Make It Personal adds an illustrated Rabbit demonstration, workbench details, a home delivery
+for Marrow’s Mug, recommendations based on stock and a larger bargaining layout. Check whether
+players can find the mug by looking around and can explain the stakes before rolling.
 
 Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
 a physical phone and the five-player comparison in the review. Four should repeat the

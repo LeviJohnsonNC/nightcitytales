@@ -43,8 +43,9 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
   );
   const firstBasic = ammo.find((i) => i.itemId === "basic_ammo");
   const front = [
-    ...counter,
+    ...counter.filter((i) => i.kind !== "home"),
     ...(firstBasic ? [firstBasic] : []),
+    ...counter.filter((i) => i.kind === "home"),
     ...line,
     ...ammo.filter((i) => i.layer === "unusual"),
     ...backRoom,
@@ -54,7 +55,8 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
   ).filter((i) => i !== feature);
   const groups: Record<string, StockedItem[]> = {
     "All stock": all,
-    Finds: counter,
+    Finds: counter.filter((i) => i.kind !== "home"),
+    "For home": shop.shelf.filter((i) => i.kind === "home"),
     Ammo: ammo,
     Kit: kit,
     "Back room": backRoom,
