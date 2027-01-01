@@ -96,6 +96,8 @@ export type StoryStep = {
   needs?: When;
   /** What it is rolled against. Without one it simply comes of doing it. */
   roll?: { dv: number } | { resists: true };
+  /** What success buys, without the answer. Shared by all methods at this step. */
+  aim?: string;
   /** What comes of it, for the Game Master to put on the page. */
   says: string;
   /** What the player knows from then on, on their card. */
@@ -105,8 +107,8 @@ export type StoryStep = {
   /** What trying and failing does, past drawing attention and shutting this way until
    * tomorrow. With `gets` it costs them this, and they get there anyway. */
   miss?: { says: string; risk?: string; sets?: string[]; gets?: true };
-  /** A distinct route after a miss, with a real requirement and the same DV. */
   offer?: { question: string; scene: string; terms: string };
+  /** A distinct route after a miss, with a real requirement and the same DV. */
   another?: {
     via: import("./storyWays").Method;
     needs?: When;

@@ -425,6 +425,7 @@ export function storyForGm(
         ...(who && { who }),
         id,
         what,
+        ...(step.aim && { aim: step.aim }),
         ...(step.miss?.risk && { risk: step.miss.risk }),
         ...(retry && { retry: true as const }),
         ...(ways.length && { ways }),

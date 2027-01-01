@@ -201,6 +201,7 @@ export function storyStakes(
   lead?: string;
   dv?: number;
   against?: string;
+  aim?: string;
   risk?: string;
   via?: string;
   skill?: string;
@@ -236,6 +237,7 @@ export function storyStakes(
     const risk = used?.risk ?? step.risk;
     return {
       step: step.id,
+      ...(step.aim && { aim: step.aim }),
       ...(risk && { risk }),
       ...(used && { via: used.via, skill: used.skill }),
       ...(step.against ? { against: step.against } : { dv: step.dv ?? LEARN_DV }),

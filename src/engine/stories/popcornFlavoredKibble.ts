@@ -78,6 +78,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
     },
     {
       id: "set.light",
+      aim: "You find out why the light fell and where to look next.",
       gain: "evidence",
       what: "look at the light that fell",
       at: "set",
@@ -223,6 +224,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
     },
     {
       id: "set.guns",
+      aim: "You and Lazar make the prop guns safe for the take.",
       gain: "evidence",
       what: "go through the prop guns with Lazar",
       with: "lazar",
@@ -439,6 +441,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
     },
     {
       id: "swept",
+      aim: "You clear all three impostors without stopping the shoot.",
       what: "take the three wrong zombies out of the crowd before anybody rolls",
       at: "set",
       needs: {

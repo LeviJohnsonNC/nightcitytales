@@ -742,6 +742,7 @@ export const REAPING_THE_REAPER: Story = {
     },
     {
       id: "arcade.log",
+      aim: "You learn what the machines told the players.",
       gain: "evidence",
       what: "find out what the box was saying to them",
       at: "arcade",
@@ -909,6 +910,7 @@ export const REAPING_THE_REAPER: Story = {
     },
     {
       id: "club.floor",
+      aim: "You pick out what happened on the dance floor.",
       what: "work out what happened on the dance floor",
       at: "club",
       needs: { not: ["doors", "coda.cornered"] },
@@ -945,6 +947,7 @@ export const REAPING_THE_REAPER: Story = {
     },
     {
       id: "club.booth",
+      aim: "You get into the booth and find a lead on the other incidents.",
       what: "get a look inside the locked booth",
       at: "club",
       needs: { all: ["coda.meet"], not: ["doors", "coda.cornered"] },

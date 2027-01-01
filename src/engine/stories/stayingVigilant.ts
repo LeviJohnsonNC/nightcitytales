@@ -623,6 +623,7 @@ export const STAYING_VIGILANT: Story = {
     },
     {
       id: "low.name",
+      aim: "You find the connection between the three crews.",
       what: "find out what the three crews had in common",
       at: "afterlife",
       with: "odds",
@@ -670,6 +671,7 @@ export const STAYING_VIGILANT: Story = {
     // The first scene.
     {
       id: "garage.guns",
+      aim: "You piece together who fired first in the garage.",
       what: "work out how the fight in the garage went",
       at: "garage",
       roll: { dv: 13 },
@@ -711,6 +713,7 @@ export const STAYING_VIGILANT: Story = {
     },
     {
       id: "garage.book",
+      aim: "You find the job Bishop was working on.",
       gain: "evidence",
       what: "find out what Bishop had been working on",
       at: "garage",
@@ -770,6 +773,7 @@ export const STAYING_VIGILANT: Story = {
     },
     {
       id: "can.chrome",
+      aim: "You learn what hit the crew before the blade.",
       what: "work out what happened to them before the blade",
       at: "container",
       roll: { dv: 13 },

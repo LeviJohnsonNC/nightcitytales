@@ -134,6 +134,7 @@ export const ONE_RED_NIGHT: Story = {
     },
     {
       id: "tip.traces",
+      aim: "You trace the tip that brought Raegan here.",
       what: "find out who told Raegan that they would be here",
       with: "raegan",
       needs: { all: ["raegan.calms"] },
@@ -172,6 +173,7 @@ export const ONE_RED_NIGHT: Story = {
     // The show.
     {
       id: "show.sound",
+      aim: "You get the sound working in time for the show.",
       what: "help Shannah get the sound working",
       with: "shan",
       at: "plaza",
@@ -217,6 +219,7 @@ export const ONE_RED_NIGHT: Story = {
     },
     {
       id: "show.watch",
+      aim: "You spot the pattern in the crowd.",
       what: "get up somewhere high, and watch the crowd",
       at: "plaza",
       needs: { not: ["song"] },
@@ -302,6 +305,7 @@ export const ONE_RED_NIGHT: Story = {
     },
     {
       id: "ab.other",
+      aim: "You narrow down who could have reached all three victims.",
       what: "go through the dates with them, one death at a time",
       with: "ab",
       needs: { all: ["opal.book"] },

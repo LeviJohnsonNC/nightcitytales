@@ -213,6 +213,7 @@ export const STITCH_TO_WEAR: Story = {
     // The lanes.
     {
       id: "lanes.sneak",
+      aim: "You slip past the lookouts without a shot fired.",
       what: "go over the top of the box flats without being seen",
       at: "roofs",
       needs: { not: PAST },
@@ -310,6 +311,7 @@ export const STITCH_TO_WEAR: Story = {
     },
     {
       id: "box.search",
+      aim: "You pick out Shears’s box in the hold.",
       what: "hunt through the hold for Shears’s box",
       at: "rose",
       needs: { not: ["box"] },
@@ -379,6 +381,7 @@ export const STITCH_TO_WEAR: Story = {
     },
     {
       id: "lining.reads",
+      aim: "You find out what makes the lining so heavy.",
       gain: "evidence",
       what: "unpick the lining of the gray suit",
       needs: { all: ["box.open"], not: ["safe"] },

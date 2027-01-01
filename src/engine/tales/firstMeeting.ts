@@ -10,6 +10,7 @@ type Meeting = {
   start: string;
   person: string;
   check: string;
+  aim: string;
   question: string;
   scene: string;
   expose: string;
@@ -35,6 +36,7 @@ const meetings: Record<string, Meeting> = {
     start: "kin.meet",
     person: "kin",
     check: "msgs.read",
+    aim: "You spot the pattern in the messages.",
     question: "Who gets to see the night roster?",
     scene:
       "A payroll clerk will trace the messages for a copy of the night roster. Three people on it are working under borrowed names.",
@@ -72,6 +74,7 @@ const meetings: Record<string, Meeting> = {
     start: "owner.asks",
     person: "owner",
     check: "bike.found",
+    aim: "You work out what happened to the parcel at the junction.",
     question: "A rider’s route for a lead?",
     scene:
       "A dispatch rival will trade a tip for the riders’ private shortcut. The couriers use it to bring the night takings in.",
@@ -110,6 +113,7 @@ const meetings: Record<string, Meeting> = {
     start: "head.meet",
     person: "head",
     check: "cellar.seen",
+    aim: "You find what’s changed below the building.",
     question: "Put the rent book on the record?",
     scene:
       "A housing reporter can make a call today if the tenants give up the rent book. It lists every family living two to a room.",
@@ -148,6 +152,7 @@ const meetings: Record<string, Meeting> = {
     start: "doc.meet",
     person: "doc",
     check: "part.opened",
+    aim: "You find a clue inside the hardware.",
     question: "What does the warranty desk get?",
     scene:
       "The warranty office has a lead on the arms. They want a patient’s unedited pain recording for a training reel.",
@@ -186,6 +191,7 @@ const meetings: Record<string, Meeting> = {
     start: "star.meet",
     person: "star",
     check: "notes.read",
+    aim: "You find a clue to the writer in the six notes.",
     question: "Who hears the sound check?",
     scene:
       "The house bootlegger knows something about the notes. He wants the whole sound check, including the bit where the singer loses the high end.",
@@ -224,6 +230,7 @@ const meetings: Record<string, Meeting> = {
     start: "champ.meet",
     person: "champ",
     check: "book.read",
+    aim: "You see what’s riding on the fight.",
     question: "Let the bookies see the weigh-in?",
     scene:
       "An odds clerk offers a name for the private weigh-in card. The fighter’s corner covered the bottom line with a strip of tape.",
@@ -261,6 +268,7 @@ const meetings: Record<string, Meeting> = {
     start: "client.meet",
     person: "client",
     check: "drop.watched",
+    aim: "You see who collects the money and how they work.",
     question: "Trade ten seconds of a private life?",
     scene:
       "A braindance dealer wants ten seconds of the blackmail clip to test on buyers. He’ll tell you what he knows in exchange.",
@@ -300,6 +308,7 @@ const meetings: Record<string, Meeting> = {
     start: "maid.meet",
     person: "maid",
     check: "pipes.seen",
+    aim: "You trace how the sickness reaches the guests.",
     question: "Let a claims office see the guest list?",
     scene:
       "An insurance clerk will compare cases if the hotel sends the whole guest register. A few guests paid cash to keep their names off the network.",
@@ -338,6 +347,7 @@ const meetings: Record<string, Meeting> = {
     start: "wit.meet",
     person: "wit",
     check: "phone.checked",
+    aim: "You find a lead on who’s involved with the witness.",
     question: "Who sees the witness’s face?",
     scene:
       "A courthouse stringer can check a lead if you send a fresh portrait. The witness keeps a hand over the lens.",
@@ -375,6 +385,7 @@ const meetings: Record<string, Meeting> = {
     start: "stall.meet",
     person: "stall",
     check: "plate.read",
+    aim: "You get a clear look at the machine and spot what’s unusual.",
     question: "Give a salvage crew the market plan?",
     scene:
       "A scrap foreman has a tip about the machine. His price is a copy of the market plan with the night locks marked.",
@@ -412,6 +423,7 @@ const meetings: Record<string, Meeting> = {
     start: "kin.meet",
     person: "kin",
     check: "lid.lifted",
+    aim: "You find out what’s worth hiding inside the coffin.",
     question: "Let an undertaker copy the guest book?",
     scene:
       "A rival undertaker says he can help. He wants a copy of the mourners’ addresses for his next mailing.",
@@ -449,6 +461,7 @@ const meetings: Record<string, Meeting> = {
     start: "client.meet",
     person: "client",
     check: "house.cased",
+    aim: "You spot a way in and a clue to what goes on inside.",
     question: "Give a columnist the seating plan?",
     scene:
       "A society columnist knows the collection. She’ll trade one fact for a seating plan that shows who’s sitting next to whom.",
@@ -543,6 +556,7 @@ export function firstMeeting(
     s.id === m.check
       ? {
           ...s,
+          aim: m.aim,
           miss: { risk: m.risk, says: m.miss, sets: [slip] },
           another: [
             { via: "neighbors", needs: protect, plan: { label, words }, risk, says, sets: [slip] },

@@ -904,7 +904,15 @@ describe("A Night at the Opera from the opening", () => {
       );
       const saved = db.events.slice(first);
       expect(saved.filter((r) => r.type === "check_prompt").map((r) => r.data)).toMatchObject([
-        { dv: 13, at_stake: { step: "campus.ask", via: way.via, lose: way.risk } },
+        {
+          dv: 13,
+          at_stake: {
+            step: "campus.ask",
+            via: way.via,
+            win: "You find out what the seven missing people have in common.",
+            lose: way.risk,
+          },
+        },
       ]);
       expect(putSceneItems).not.toHaveBeenCalled();
       expect(JSON.stringify(saved)).not.toMatch(/pay for the car|car keys/i);
@@ -1279,6 +1287,9 @@ describe.each(nights)(
               const way = (await card()).ways.find((w) => w.via === via);
               expect(way, id).toBeDefined();
               await say(way!.words, said());
+              expect(db.events.filter((e) => e.type === "check_prompt").at(-1)?.data).toMatchObject(
+                { at_stake: { step: id, via, win: step.aim, lose: way!.risk } },
+              );
               expect(await press(10)).toMatchObject({ skillId: way!.skill });
               expect(moves().at(-1), id).toMatchObject({ via });
               expect((await card()).ways).toEqual([]);

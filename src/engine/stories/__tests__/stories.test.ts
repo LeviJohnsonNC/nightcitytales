@@ -47,6 +47,7 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
       expect(step.miss?.risk, step.id).toBeTruthy();
       expect(step.miss?.says, step.id).toBeTruthy();
       if (!step.another) continue;
+      expect(step.aim, step.id).toMatch(/^(?=.*\byou\b).{12,94}\.$/i);
       expect(step.roll, step.id).toHaveProperty("dv");
       expect(step.ends || step.final || step.miss?.gets, step.id).toBeFalsy();
       expect(new Set(step.another.map((w) => w.via)).size).toBe(step.another.length);

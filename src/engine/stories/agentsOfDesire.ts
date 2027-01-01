@@ -100,6 +100,7 @@ export const AGENTS_OF_DESIRE: Story = {
     },
     {
       id: "lune.tape",
+      aim: "You see what happened at Kodai’s table.",
       what: "get a look at the restaurant’s own recording of that night",
       at: "lune",
       needs: { all: ["kodai.meet"] },
@@ -162,6 +163,7 @@ export const AGENTS_OF_DESIRE: Story = {
     },
     {
       id: "house.bill",
+      aim: "You trace a payment to someone who can explain it.",
       what: "see where his money goes",
       at: "house",
       roll: { dv: 13 },
@@ -246,6 +248,7 @@ export const AGENTS_OF_DESIRE: Story = {
     },
     {
       id: "ai.warm",
+      aim: "Ai gives you enough detail to place her.",
       what: "keep Ai talking until she notices something new",
       with: "ai",
       needs: { all: ["ai.hears"], not: ["agent"] },
@@ -332,6 +335,7 @@ export const AGENTS_OF_DESIRE: Story = {
     },
     {
       id: "flat.bills",
+      aim: "You find the delivery address the crew used.",
       what: "find out where they have taken it",
       at: "flat",
       needs: { all: ["raid.over"] },

@@ -191,7 +191,7 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
           skillId: "perception",
           dv: investigate.dv!,
           stakes: {
-            win: "Learn who uses the door.",
+            win: investigate.aim ?? "Learn who uses the door.",
             lose: investigate.risk!,
             cash: "none",
             item: "",
@@ -204,7 +204,7 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
             skillId: way?.skill ?? (check.id === "campus.ask" ? "persuasion" : "perception"),
             dv: check.dv!,
             stakes: {
-              win: check.id === "campus.ask" ? "Hear what they know." : "Get a closer look.",
+              win: check.aim ?? "Get a closer look.",
               lose: way?.risk ?? check.risk!,
               cash: "none",
               item: "",

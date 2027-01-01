@@ -123,6 +123,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "campus.ask",
+      aim: "You find out what the seven missing people have in common.",
       what: "find out from the students what the seven had in common",
       at: "campus",
       needs: { all: ["harrow.meet"] },
@@ -298,6 +299,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "office.jars",
+      aim: "You get inside the fridge and find a lead on Huntver.",
       what: "get into the little locked fridge",
       at: "office",
       needs: { all: ["office.over"] },
@@ -421,6 +423,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "carts.watch",
+      aim: "You see who uses the chapel entrance and how they get in.",
       what: "sit on the Chapel Steps and watch those boarded-up doors",
       at: "steps",
       roll: { dv: 13 },

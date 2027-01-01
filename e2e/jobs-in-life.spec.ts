@@ -635,6 +635,15 @@ test("a Media can review a different approach after a miss and a reload", async 
   await expect(page.locator("#life-intent")).toHaveValue(/private tip line/);
   await page.locator(".life-act").click();
   await expect(page.locator(".job-stakes")).toContainText("post your number");
+  await expect(page.locator(".job-stakes")).toContainText(
+    "You find out what the seven missing people have in common.",
+  );
+  await fits(page, ".gc-roll");
+  // Short phones can scroll to the roll. Both the stakes and the button
+  // must actually be visible before a tap, without Playwright scrolling.
+  await expect(page.locator(".job-stakes")).toBeInViewport({ ratio: 1 });
+  await expect(roll).toBeInViewport({ ratio: 1 });
+  await capture(page, "opera-second-check");
   await roll.click();
   await expect(page.locator("#life-intent")).toBeEditable();
   await expect(draft).toHaveCount(0);
@@ -669,6 +678,11 @@ test("a studio delay survives a recovery, the payday and other people’s storie
   await capture(page, "studio-another-way");
   await page.locator(".life-act").click();
   await expect(page.locator(".job-stakes")).toContainText("unreleased footage");
+  await expect(page.locator(".job-stakes")).toContainText(
+    "You find out why the light fell and where to look next.",
+  );
+  await fits(page, ".gc-roll");
+  await capture(page, "studio-second-check");
   await roll.click();
   await expect(intent).toBeEditable();
   await expect(draft).toHaveCount(0);
@@ -830,6 +844,11 @@ test("the hotel guest list is a choice and the engineer remembers after a reload
   await expect(intent).toHaveValue(/ask the building engineer/);
   await page.locator(".life-act").click();
   await expect(page.locator(".job-stakes")).toContainText("old plan");
+  await expect(page.locator(".job-stakes")).toContainText(
+    "You trace how the sickness reaches the guests.",
+  );
+  await fits(page, ".gc-roll");
+  await capture(page, "hotel-second-check");
   await roll.click();
   await expect(intent).toBeEditable();
   await expect(engineer).toHaveCount(0);

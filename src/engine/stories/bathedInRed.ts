@@ -91,6 +91,7 @@ export const BATHED_IN_RED: Story = {
     },
     {
       id: "club.shapes",
+      aim: "You spot who stayed out of the dream and where they stood.",
       what: "look for the people who are not in the dream",
       at: "club",
       needs: { all: ["anya.meet"], not: ["law"] },
@@ -221,6 +222,7 @@ export const BATHED_IN_RED: Story = {
     // Home.
     {
       id: "chores.heat",
+      aim: "You get the heat back on and earn the kids’ trust.",
       what: "help them get the heaters going",
       at: "home",
       needs: { not: ["call"] },
@@ -257,6 +259,7 @@ export const BATHED_IN_RED: Story = {
     },
     {
       id: "chores.queue",
+      aim: "You help Dave tend to the kids and earn their trust.",
       what: "help Dave with the sick line",
       with: "dave",
       at: "home",
@@ -324,6 +327,7 @@ export const BATHED_IN_RED: Story = {
     },
     {
       id: "teeth.learn",
+      aim: "Two Thee shows you how to reset the teeth.",
       what: "work out with Two Thee how the teeth come off",
       with: "twothee",
       needs: { any: TRUSTED },

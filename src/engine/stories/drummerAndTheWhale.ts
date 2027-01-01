@@ -118,6 +118,7 @@ export const DRUMMER_AND_THE_WHALE: Story = {
     // The beach.
     {
       id: "beach.pod",
+      aim: "You find the box along the seawall.",
       what: "work along the seawall until it turns up",
       at: "wall",
       roll: { dv: 15 },
@@ -202,6 +203,7 @@ export const DRUMMER_AND_THE_WHALE: Story = {
     },
     {
       id: "log.reads",
+      aim: "You decipher the last line of the weekly signal.",
       gain: "evidence",
       what: "work out what the last line of each signal says",
       at: "cube",
@@ -294,6 +296,7 @@ export const DRUMMER_AND_THE_WHALE: Story = {
     // Under the bay.
     {
       id: "station.look",
+      aim: "You identify the figure beside the box.",
       what: "take a good look at the thing sitting by the box",
       at: "station",
       needs: { all: ["arrive"], not: ["deck.over", "station.word"] },
@@ -483,6 +486,7 @@ export const DRUMMER_AND_THE_WHALE: Story = {
     },
     {
       id: "drummer.back",
+      aim: "You get Drummer off the boat without giving him away.",
       what: "get Drummer off that boat",
       with: "drummer",
       at: "boat",

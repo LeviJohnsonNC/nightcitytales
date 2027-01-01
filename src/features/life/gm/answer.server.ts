@@ -831,7 +831,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
         past: [],
         learns: false,
         item: "",
-        win: "Get what you came for using this approach.",
+        win: retry.aim ?? `You ${retry.what}.`,
         lose: way.risk,
       },
     };
@@ -923,7 +923,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     }
     const onJob = jobStakes(ask, turn.roll);
     const stakes = {
-      win: short(win, 600),
+      win: short(inStory?.aim ?? win, 600),
       lose: short(inStory?.risk ?? lose, 600),
       cash: ask.job || ask.story ? ("none" as const) : cash,
       bet: ask.job || ask.story ? 0 : bet,

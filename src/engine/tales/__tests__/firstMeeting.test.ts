@@ -77,6 +77,7 @@ describe.each(PLOTS.map((p) => [p.id, p.truths] as const))("%s", (plot, truths) 
       );
       for (const step of story.steps.filter((s) => s.roll)) {
         expect(step.miss?.risk, story.id + " " + step.id).toBeTruthy();
+        if (step.another) expect(step.aim, step.id).toMatch(/^(?=.*\byou\b).{12,94}\.$/i);
         expect(step.miss?.says).toBeTruthy();
         const before = old.steps.find((s) => s.id === step.id)!;
         expect(step.miss?.gets).toBe(before.miss?.gets);
