@@ -67,6 +67,7 @@ import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps
 import type { LifeContext } from "../lifeContext";
 import { localForGm } from "../localWork";
 import { feeInWords, jobForGm } from "../lifeJob";
+import { housemateHere } from "@/features/campaign/homeGuests";
 import { callsBy, partnerNow, storyForGm } from "../lifeStory";
 import { closenessForGm, stateForGm } from "../friendOps";
 import { feudForGm } from "@/features/campaign/feud";
@@ -178,6 +179,7 @@ async function askFor(
   // somebody is living and not one that is only being told.
   const lived = !settled && !turn.options && !turn.resolved;
   const along = partnerNow(bundle)?.id;
+  const housemate = housemateHere(bundle.guests);
   const beside = besideNow(events, here, clock.day);
   const together = (key: string) =>
     lived &&
@@ -367,7 +369,10 @@ async function askFor(
           lately: met.tell,
         }),
         ...(bundle.guests.here.some((g) => g.key === p.key) && {
-          hereTonight: "their guest, asked in to their home" as const,
+          hereTonight:
+            housemate === p.key
+              ? ("yes" as const)
+              : ("their guest, asked in to their home" as const),
         }),
         trust: closenessForGm(bundle, p.key, together(p.key)),
         now:

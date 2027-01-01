@@ -68,12 +68,18 @@ const somebody = (): CharacterId =>
 
 /** Who else lives there. Here a day goes by with every night slept, and the stray is early. */
 const PETS = "test-home-pets";
-type Pets = { kept: KeptPets; day: number; seed: string };
+type Pets = { kept: KeptPets; day: number; seed: string; hour?: "day" | "night" };
 const pets = (): Pets => {
   try {
     const was = JSON.parse(remembered(PETS) ?? "null");
     const day = Number(was?.day);
-    if (Number.isInteger(day)) return { kept: readPets(was.kept), day, seed: String(was.seed) };
+    if (Number.isInteger(day))
+      return {
+        kept: readPets(was.kept),
+        day,
+        seed: String(was.seed),
+        hour: was.hour === "day" ? "day" : "night",
+      };
   } catch {
     /* Nobody yet. */
   }
@@ -91,22 +97,28 @@ const FRIENDS = (
     ["Bern Halloran", "landlord", 1],
     ['Boro "Two-Thumbs" Kalinić', "ripperdoc", 3],
   ] as const
-).map(([name, role, disposition]) => ({ key: name, name, role, disposition }));
-/** Evening or the middle of the day: there is no clock here, only a light switch. */
+).map(([name, role, disposition]) => ({
+  key: name,
+  name,
+  role,
+  disposition,
+  trusted: role === "friend",
+}));
+/** Evening or breakfast: there is no clock here, only a light switch. */
 const when = ({ day, seed }: Pets, hour: string) => ({
   day,
   seed,
-  minute: hour === "night" ? 19 * 60 : 13 * 60,
+  minute: hour === "night" ? 19 * 60 : 8 * 60,
   visit: 1,
 });
-const visiting = (): Visiting => {
+const visiting = (house: Pets): Visiting => {
   let kept: KeptGuests = readGuests(null);
   try {
     kept = readGuests(JSON.parse(remembered(GUESTS) ?? "null"));
   } catch {
     /* Nobody yet. */
   }
-  return { kept, friends: dressed(FRIENDS), when: when(pets(), "night"), open: true };
+  return { kept, friends: dressed(FRIENDS), when: when(house, house.hour ?? "night"), open: true };
 };
 /** Whatever was still on its way to being kept, kept now. */
 const write = (home: HomeRoom) => keep(KEPT, JSON.stringify(home));
@@ -128,12 +140,14 @@ function wire(stage: HomeStage) {
   const house = pets();
   stage.company.kept = (kept) => {
     house.kept = kept;
+    house.hour = stage.read().hour;
     keep(PETS, JSON.stringify(house));
   };
   stage.company.passed = (day) => {
     house.day = day;
+    house.hour = "day";
     keep(PETS, JSON.stringify(house));
-    stage.guests.now({ when: when(house, stage.read().hour) });
+    stage.guests.now({ when: when(house, "day") });
   };
   stage.guests.kept = (kept) => keep(GUESTS, JSON.stringify(kept));
   // A few guns that have been about, for a rack to have something on it.
@@ -167,7 +181,7 @@ export function HomeScreen() {
       if (night)
         stage.tell(slept({ mended: 0, back: night, humanity: now.current + night }).trim());
       stage.company.dayPasses();
-      return stage.read().hour === "night" ? "day" : "night";
+      return "day";
     };
     return wire(stage);
   };
@@ -190,18 +204,19 @@ export function HomeScreen() {
       key={moves}
       make={(canvas, still) => {
         const home = start();
+        const house = pets();
         return new HomeStage(
           canvas,
           home,
           model
             ? { ...model.outfits, injury: model.injury, manner: CAST[model.role].manner }
             : CAST[somebody()],
-          "night",
+          house.hour ?? "night",
           still,
           VIEWS[home.plan],
           true,
-          pets(),
-          visiting(),
+          house,
+          visiting(house),
         );
       }}
       wire={nights}
@@ -276,7 +291,9 @@ export function HomeScreen() {
             className="hm-icon"
             onClick={() => {
               stage.hour(seen.hour === "night" ? "day" : "night");
-              stage.guests.now({ when: when(pets(), stage.read().hour) });
+              const house = { ...pets(), hour: stage.read().hour };
+              keep(PETS, JSON.stringify(house));
+              stage.guests.now({ when: when(house, house.hour) });
             }}
             aria-label={seen.hour === "night" ? "Make it day" : "Make it night"}
             title={seen.hour === "night" ? "Make it day" : "Make it night"}

@@ -4,7 +4,9 @@
 import {
   guestsInWords,
   readGuests,
-  stillHere,
+  friendly,
+  withHousehold,
+  type Shared,
   warmerBy,
   type Caller,
   type Guest,
@@ -21,7 +23,7 @@ import {
   type Json,
 } from "@/lib/backend";
 import { castMemberFrom, markDealtWith } from "./castSeeding";
-import { upAndAbout } from "./friendState";
+import { hasTurned, upAndAbout } from "./friendState";
 import { acquaintanceOf, keyOf } from "./people";
 
 export const HOME_GUESTS_FLAG = "home_guests";
@@ -51,21 +53,54 @@ export const guestsNow = (
   clock: { day: number; minute: number },
   npcs: readonly CampaignNpc[],
 ): AtHomeGuests => {
-  const alive = new Set(callersOf(upAndAbout(npcs, clock.day)).map((c) => c.key));
-  return {
-    kept,
-    here: home.here
-      ? stillHere(kept, { ...clock, visit: home.visit }).here.filter((g) => alive.has(g.key))
-      : [],
-  };
+  if (!home.here) return { kept, here: [] };
+  const available = friendly(callersOf(upAndAbout(npcs, clock.day).filter((n) => !hasTurned(n))));
+  const guests = withHousehold(kept, { ...clock, visit: home.visit }, available);
+  return { kept, here: guests.here };
 };
 export const guestsIn = (flags: readonly Pick<CampaignFlag, "flag" | "value">[]) =>
   readGuests(flags.find((f) => f.flag === HOME_GUESTS_FLAG)?.value);
 export const keepGuests = (campaignId: string, kept: KeptGuests) =>
   setCampaignFlag(campaignId, HOME_GUESTS_FLAG, kept as unknown as Json);
 /** For the Game Master, while they are there. */
-export const guestsLine = ({ here }: AtHomeGuests) =>
-  here.length ? `. Visiting them there now, asked in: ${guestsInWords(here)}` : "";
+const TOGETHER: Record<Shared, string> = {
+  coffee: "shared coffee",
+  dinner: "shared a meal",
+  sit: "sat together",
+  watch: "watched TV together",
+  dance: "danced together",
+  talk: "sat down for a talk",
+};
+/** A shared gesture with someone in the story who wasn't invited.
+ * The GM reads the ordinary action summary with the rest of this turn.
+ * This grants no visit, relationship credit or access to the home. */
+export const noteSharedScene = (campaignId: string, name: string, activity: Shared) =>
+  appendCampaignEvent({
+    campaign_id: campaignId,
+    type: "life_action",
+    summary: `You and ${name} ${TOGETHER[activity]} at home.`,
+    data: {},
+  });
+export const housemateHere = ({ here, kept }: AtHomeGuests) =>
+  kept.spare?.lives ? here.find((g) => g.key === kept.spare?.key)?.key : undefined;
+export const guestsLine = ({ here, kept }: AtHomeGuests) => {
+  if (!here.length) return "";
+  const details = here.map((g) => {
+    const spare = kept.spare?.key === g.key && kept.spare;
+    const status = [
+      spare && (spare.lives ? "lives here" : "has a spare key"),
+      g.until && !(spare && spare.lives) && "invited to stay through breakfast",
+      g.shared && "they " + TOGETHER[g.shared],
+    ]
+      .filter(Boolean)
+      .join(", ");
+    return { name: status ? g.name + " (" + status + ")" : g.name };
+  });
+  const inside = housemateHere({ here, kept })
+    ? "With them at home"
+    : "Visiting them there now, asked in";
+  return `. ${inside}: ${guestsInWords(details)}`;
+};
 
 /** Somebody came in, or is having a good evening of it. Reads them as they are now: a turn may
  * have changed what they think since the page was drawn. */

@@ -336,10 +336,11 @@ export const RESTING: Record<string, Make> = {
       tip: -28,
       spin: 24,
     });
-    b.at(0.5, -0.34, 0.36, () => b.box(0, 0, 0, 0.34, 0.03, 0.3, cloth("#e2d8c4"), 0.012), {
-      spin: 4,
-    });
-    b.box(0.5, -0.02, 0.455, 0.34, 0.62, 0.02, cloth("#e2d8c4"), 0.01);
+    // Drape the throw over the arm, clear of both seats.
+    const throwCloth = cloth("#e2d8c4");
+    b.box(0.76, -0.1, 0.574, 0.214, 0.36, 0.022, throwCloth);
+    b.box(0.857, -0.1, 0.29, 0.02, 0.36, 0.298, throwCloth);
+    b.box(0.663, -0.1, 0.47, 0.02, 0.36, 0.118, throwCloth);
   },
   sectional(b, k) {
     const c = cloth(k.color);

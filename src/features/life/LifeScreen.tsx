@@ -1,5 +1,5 @@
 import { homeTurf } from "@/features/campaign/you";
-import { givenIn } from "@/engine/homeRoom";
+import { BEDTIME_SHOUT, givenIn } from "@/engine/homeRoom";
 import { LucyOffer, OfferDecisions } from "./LucyOffer";
 import { FirstReply } from "./FirstReply";
 import { firstMoment } from "./lifeModel";
@@ -10,6 +10,7 @@ import { LifeStatus } from "./LifeStatus";
 import { lifeExchange, playerWords } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
+import { canShow } from "@/features/home/homeActivity";
 import { homeScene } from "./homeScene";
 import { besideNow } from "./gm/tonight";
 import { keyOf } from "@/features/campaign/people";
@@ -24,6 +25,7 @@ import {
   FIXER_VENDOR,
   readAgentCallEventData,
   calledBy,
+  readHomeSleep,
   readSceneCombatEnd,
   shopsAt,
   travelMinutes,
@@ -872,6 +874,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const [connecting, connect] = useState<Run | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [homeOpen, setHomeOpen] = useState(false);
+  // Life outlives both views. Remember the one passage we've already shown
+  // across switches and reloads in this tab, even if the performance was interrupted.
+  const [watched, setWatched] = useState<number | null>(null);
   const switchingView = useRef(false);
   const bundle = life.bundle;
   // Theirs only while they are standing in it, and not with somebody swinging at them.
@@ -1458,6 +1463,28 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     if (inside) setHomeOpen(false);
     else void goHome();
   };
+  const roomScene =
+    myRoom && !life.fight
+      ? homeScene(bundle, locationKey, residents, life.narration?.event, faces, speaker)
+      : undefined;
+  const watchedKey = "home-watched/" + bundle.campaign.id;
+  if (roomScene?.action) {
+    let seen = watched;
+    try {
+      seen ??= Number(sessionStorage.getItem(watchedKey));
+    } catch {
+      /* Local state still works. */
+    }
+    if (
+      seen === roomScene.seq ||
+      life.held ||
+      life.checkBusy ||
+      canRoll ||
+      !myRoom ||
+      !canShow(myRoom.room, roomScene.action.activity)
+    )
+      delete roomScene.action;
+  }
   const homeSwitch = myRoom && !life.fight && (
     <div role="group" aria-label="Home view" className="life-home-switch">
       <button
@@ -1474,6 +1501,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
         aria-pressed={inside}
         ref={inside ? focusSelectedView : undefined}
         disabled={!inside && life.travelBusy}
+        title={roomScene?.action && !inside ? "Watch this turn in your apartment" : undefined}
+        data-watch={roomScene?.action && !inside ? true : undefined}
         onClick={inside ? undefined : switchView}
       >
         <House aria-hidden size={20} />
@@ -1600,14 +1629,15 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
               planning={atlas.open}
               key={myRoom.at}
               home={myRoom}
-              scene={homeScene(
-                bundle,
-                locationKey,
-                residents,
-                life.narration?.event,
-                faces,
-                speaker,
-              )}
+              scene={roomScene}
+              watched={(seq) => {
+                setWatched(seq);
+                try {
+                  sessionStorage.setItem(watchedKey, String(seq));
+                } catch {
+                  /* This visit only. */
+                }
+              }}
               talk={{
                 ...talkFrom(() => setHomeOpen(false)),
                 draft: { value: draft, change: setDraft },
@@ -1769,6 +1799,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                           <div className="life-player-line">
                             <span>You</span>
                             <p>{playerWords(exchange.player.summary)}</p>
+                            {readHomeSleep(passage?.event.data)?.shout && <p>“{BEDTIME_SHOUT}”</p>}
                           </div>
                         )}
                         {showPassage && passage ? (

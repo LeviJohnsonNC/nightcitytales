@@ -1,6 +1,12 @@
 /** People in the current Life passage, for drawing only. The saved guest
  * list still exclusively owns invitations, visits and their consequences. */
-import { readAgentCallEventData, readGmNotes, readNarrationPlace, type PersonLook } from "@/engine";
+import {
+  readAgentCallEventData,
+  readGmNotes,
+  readHomeSleep,
+  readNarrationPlace,
+  type PersonLook,
+} from "@/engine";
 import type { Caller } from "@/engine/homeRoom";
 import { hasTurned, upAndAbout } from "@/features/campaign/friendState";
 import { callersOf } from "@/features/campaign/homeGuests";
@@ -14,10 +20,15 @@ import { currentSceneNarration } from "./sceneMoment";
 import { lastSceneWhereabouts, ownInterior } from "./sceneWhereabouts";
 import { pilotKnownName, pilotPerson } from "./scenePilot";
 import { besideNow } from "./gm/tonight";
+import { lifeExchange, playerWords } from "./lifeExchange";
+import type { HomeAction } from "@/features/home/homeActivity";
+import { homeAction, spokenLine } from "./homeAction";
 
 type Person = Omit<Caller, "who"> & { look?: PersonLook | undefined };
 export type HomeScene = {
   seq: number;
+  action?: HomeAction;
+  reply?: { key: string; line: string };
   people: (Person & { by: WhereAtHome; speaking: boolean })[];
 };
 
@@ -46,14 +57,21 @@ function positions(prose: string) {
       left.push(name);
       continue;
     }
+    if (/\b(?:phone|agent|feed|screen|photo|picture|video|memory|recording)\b/i.test(sentence))
+      continue;
+    // An actual handoff or joining the player can be the only placement in a reply.
+    if (
+      /^(?:(?:takes|accepts|lifts|reaches for) (?:your |an? |the |their |her |his |one )?(?:second |other |spare )?(?:coffee|cup|mug|bowl|plate)|(?:sits down|settles|curls up) (?:beside|next to|with) you|joins you (?:at|on|in|for) (?:the )?(?:sofa|couch|table|kitchen|dinner|coffee))\b/i.test(
+        action,
+      )
+    ) {
+      placed.set(name, /\b(?:sofa|couch)\b/i.test(action) ? "seat" : "room");
+      continue;
+    }
     const spot = action.match(
       /^(?:stands|sits|waits|leans|kneels|crouches|stays(?: planted)?|remains|is (?:standing|sitting)) (?:still |right |just )?(?:in|at|on|by|beside|against|near|outside|inside|next to) ([^,;]+)/i,
     )?.[1];
-    if (
-      !spot ||
-      /\b(?:phone|agent|feed|screen|photo|picture|video|memory|recording)\b/i.test(sentence)
-    )
-      continue;
+    if (!spot) continue;
     const by = /\b(?:door(?:way)?|threshold|landing|container lane|hallway|stoop)\b/i.test(spot)
       ? "door"
       : /\btable\b/i.test(spot)
@@ -86,6 +104,31 @@ export function homeScene(
   faces: readonly SceneFace[],
   caller?: string,
 ): HomeScene | undefined {
+  if (narration?.type === "life_narration" && readNarrationPlace(narration.data) === location) {
+    const sleep = readHomeSleep(narration.data);
+    if (sleep) {
+      // Sleep deliberately crosses the day boundary. Don't carry yesterday's
+      // walk-ons forward with it, or show it at a different clock or address.
+      if (
+        sleep.day === clock.day &&
+        sleep.minute === clock.minute &&
+        !caller &&
+        !events.some(
+          (e) =>
+            e.seq > narration.seq &&
+            ["travelled", "moved_house", "life_narration", "encounter_started"].includes(e.type),
+        ) &&
+        ownInterior(lastSceneWhereabouts(events, location, true), residents)
+      ) {
+        return {
+          seq: narration.seq,
+          people: [],
+          action: { activity: "sleep", shout: sleep.shout },
+        };
+      }
+      return;
+    }
+  }
   const row = currentSceneNarration(location, events, narration);
   if (!row || readNarrationPlace(row.data) !== location) return;
   const day = (row.data as { day?: unknown } | null)?.day;
@@ -180,5 +223,39 @@ export function homeScene(
   }
   // Give the speaker the first spot in a crowded room.
   people.sort((a, b) => Number(b.speaking) - Number(a.speaking));
-  return { seq: row.seq, people: people.slice(0, 4) };
+  const scene: HomeScene = { seq: row.seq, people: people.slice(0, 4) };
+  if (
+    remote ||
+    notes?.fight ||
+    events.some(
+      (e) =>
+        e.seq > row.seq &&
+        [
+          "life_narration",
+          "action_refused",
+          "check_prompt",
+          "player_input",
+          "life_action",
+        ].includes(e.type),
+    )
+  )
+    return scene;
+  const { player } = lifeExchange(events, row);
+  if (!player?.summary) return scene;
+  const visitors = guests.here.map(({ key, name }) => ({
+    key,
+    name,
+    speaking: speaker?.kind === "contact" && speaker.id === key,
+  }));
+  const action = homeAction(playerWords(player.summary), row.summary ?? "", [
+    ...scene.people,
+    ...visitors,
+  ]);
+  if (action) scene.action = action;
+  else {
+    const speaker = [...scene.people, ...visitors].find((p) => p.speaking);
+    const line = speaker && spokenLine(row.summary ?? "");
+    if (speaker && line) scene.reply = { key: speaker.key, line };
+  }
+  return scene;
 }

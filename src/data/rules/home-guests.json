@@ -14,6 +14,12 @@
   "busy": 0.12,
   "good": 3,
   "week": 6,
+  "together": {
+    "note": "Guests stay by invitation through breakfast, until breakfastEnds minutes after midnight or a full visit after a late wake-up. One spare key is offered after trust or a good evening. Its holder can visit on later evenings. After a return visit, somebody who trusts the player can make this their home. All three are the player's choices and can be undone.",
+    "breakfastEnds": 720,
+    "keyFrom": 2,
+    "moveAfterVisits": 2
+  },
   "tastes": {
     "music": {
       "words": "something to put on",

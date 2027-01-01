@@ -5,17 +5,11 @@ import { AMBLE, ball, heel } from "@/features/skirmish/figures/stroll";
 import { pivot } from "@/features/likeness/models/stance";
 import { clothing } from "@/features/likeness/dress";
 /** Whoever lives here: walking about, using what there is, and lit by the room they are in. */
-import {
-  goodOf,
-  HOME_TALL,
-  wayTo,
-  type Doing,
-  type HomeRoom,
-  type Item,
-  type Spot,
-} from "@/engine/homeRoom";
+import { goodOf, HOME_TALL, wayTo, type HomeRoom, type Item, type Spot } from "@/engine/homeRoom";
 import { BUILT } from "@/features/play/people/figureParts";
-import { grasp, fretting, strap } from "./grasp";
+import { actFor, carrying, hands, laden, occupied } from "./guests/atTable";
+import type { Motion } from "./guests/plan";
+import { grasp, fretting, servingGrip, strap } from "./grasp";
 import { bather, spray } from "./bathing";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
 import { castBearing } from "@/features/skirmish/figures/castBearing";
@@ -23,12 +17,12 @@ import { Body, SQUARE, turnBy, wrap } from "@/features/skirmish/figures/body";
 import { HOOK, KICK, PUNCH, UPPERCUT } from "@/features/skirmish/figures/moves";
 import { Studio, type Dressed, type Rgb, type Sitter } from "@/features/skirmish/figures/studio";
 import { figureOf, type Part } from "@/features/skirmish/skirmishCast";
-import { settling, ACTS, IDLE, PROJECT, type Heard, type Puff } from "./acts";
+import { settling, IDLE, PROJECT, type Act, type Heard, type Puff } from "./acts";
 import { Builder, type Mesh } from "./build";
 import { chrome, curve, enamel, lit, matt, steel } from "./models/kit";
 import { guitarShape, sling } from "./models/having";
 import type { Live } from "./painter";
-import { unit, type V3 } from "./view";
+import { placed, unit, type V3 } from "./view";
 
 const PACE = 1.5;
 // Omit everything tucked under the quilt. Even with heavy boots or a
@@ -48,7 +42,8 @@ const ABOVE_QUILT = [
 const PICK_UP = 5;
 type Phase = "walk" | "in" | "back" | "do" | "out";
 type Busy = {
-  doing: Doing;
+  doing: Motion;
+  act: Act;
   phase: Phase;
   t: number;
   release?: number;
@@ -68,7 +63,7 @@ function graspWeight(busy: Busy) {
 }
 
 /** Things in their hands, and things in the air. */
-const PROPS: Record<string, () => Mesh> = {
+const PROPS: Record<string, (color?: string, empty?: boolean) => Mesh> = {
   book: () => {
     const b = new Builder();
     for (const s of [-1, 1])
@@ -84,7 +79,40 @@ const PROPS: Record<string, () => Mesh> = {
       );
     return b.done();
   },
-  cup: () => {
+  bowl: () => {
+    const b = new Builder();
+    b.lathe(
+      0,
+      0,
+      -0.045,
+      [
+        [0, 0],
+        [0.049, 0],
+        [0.095, 0.076],
+        [0.095, 0.089],
+        [0.082, 0.089],
+        [0.045, 0.012],
+        [0, 0.012],
+      ],
+      enamel("#d44738"),
+      20,
+    );
+    b.drum(0, 0, 0.036, 0.095, 0.009, enamel("#ffe0a8"), { sides: 20 });
+    b.ball(0, 0, 0.041, 0.078, matt("#ffdfa1"), 0.31);
+    for (let i = 0; i < 13; i++) {
+      const r = 0.013 + (0.047 * i) / 13;
+      b.ball(
+        Math.cos(i * 2.4) * r,
+        Math.sin(i * 2.4) * r,
+        0.062 - r * 0.15,
+        0.011,
+        matt(i % 3 ? "#92b354" : "#da5935"),
+        0.7,
+      );
+    }
+    return b.done();
+  },
+  cup: (color = "#e8e1d1", empty = false) => {
     const b = new Builder();
     b.lathe(
       0,
@@ -98,10 +126,10 @@ const PROPS: Record<string, () => Mesh> = {
         [0.03, 0.012],
         [0, 0.012],
       ],
-      enamel("#e8e1d1"),
+      enamel(color),
       16,
     );
-    b.drum(0, 0, 0.026, 0.033, 0.004, matt("#3a2418"), { sides: 16 });
+    if (!empty) b.drum(0, 0, 0.026, 0.033, 0.004, matt("#3a2418"), { sides: 16 });
     b.tube(
       curve(
         [
@@ -114,7 +142,7 @@ const PROPS: Record<string, () => Mesh> = {
         4,
       ),
       0.006,
-      enamel("#e8e1d1"),
+      enamel(color),
     );
     return b.done();
   },
@@ -257,6 +285,15 @@ export type Dweller = Pick<Part, "look" | "manner"> & {
   hurt?: number;
 };
 
+export function drawMug(live: Live, mug: Spot & { color: number; z: number }) {
+  const color = COLORS[mug.color];
+  live.mesh(
+    `prop/empty/${color}`,
+    () => PROPS["cup"]!(color, true),
+    placed(mug.x, mug.y, mug.z, 0.25),
+  );
+}
+
 export class Person {
   private readonly studio: Studio;
   private body: Body | null = null;
@@ -277,7 +314,7 @@ export class Person {
   hear: Heard = () => {};
   footstep: () => void = () => {};
   /** They have got to it. */
-  arrived: (doing: Doing) => void = () => {};
+  arrived: (doing: Motion) => void = () => {};
   done: () => void = () => {};
 
   constructor(
@@ -352,7 +389,7 @@ export class Person {
       : (this.body?.at ?? { x: 0, y: 0 });
   }
   /** What they are in the middle of, if it is anything. */
-  get doing(): Doing | null {
+  get doing(): Motion | null {
     return this.busy?.doing ?? null;
   }
   get using() {
@@ -379,6 +416,8 @@ export class Person {
       const feet = doing.at.z;
       return { at, feet, head: feet + (use === "sleep" ? 0.46 : 0.94), reclining: true };
     }
+    if (use === "sit" && doing!.item < 0)
+      return { at, feet: 0.03, head: 0.95 * (this.body?.size ?? 1) };
     const low = use === "sit" || use === "watch" || use === "keys" || use === "ride";
     return { at, feet: low ? 0.3 : 0.05, head: low ? 1.35 : 1.75 * (this.body?.size ?? 1) };
   }
@@ -414,20 +453,22 @@ export class Person {
     this.idle = 0;
     return true;
   }
-  use(doing: Doing) {
+  use(doing: Motion) {
     this.arrival = null;
     this.idle = 0;
     if (this.busy && this.busy.phase !== "walk") return this.leave(doing, doing.way);
     this.start(doing);
   }
-  private next: { doing: Doing | null; way: Spot[] } | null = null;
-  private start(doing: Doing) {
+  private next: { doing: Motion | null; way: Spot[] } | null = null;
+  private start(doing: Motion) {
+    const act = actFor(doing);
     this.busy = {
       doing,
+      act,
       phase: "walk",
       t: 0,
       from: { ...doing.stand, z: 0 },
-      beat: ACTS[doing.use].beat?.first ?? 0,
+      beat: act.beat?.first ?? 0,
       puff: 0,
       blow: 0,
     };
@@ -463,7 +504,7 @@ export class Person {
     if (to && Math.hypot(to.x - body.at.x, to.y - body.at.y) > 0.05 && !this.way.length)
       this.way = [to];
   }
-  private leave(doing: Doing | null, way: Spot[]) {
+  private leave(doing: Motion | null, way: Spot[]) {
     const { busy } = this;
     if (!busy) return;
     if (busy.phase === "walk") {
@@ -480,7 +521,8 @@ export class Person {
     } else if (busy.phase === "do") {
       // A sleep symbol belongs to the sleeper. Don't leave one hovering
       // over an empty bed or carry it into the next action.
-      if (busy.doing.use === "sleep") this.bits = this.bits.filter((b) => b.what !== "zed");
+      if (busy.doing.use === "sleep" || busy.doing.part?.role === "doze")
+        this.bits = this.bits.filter((b) => b.what !== "zed");
       if (this.body?.as) busy.fromPose = this.body.as;
       busy.release = busy.t;
       busy.phase = "out";
@@ -497,7 +539,9 @@ export class Person {
     this.swinging(dt);
     const { busy } = this;
     body.idleAt = null;
-    body.sleeping = busy?.phase === "do" && busy.doing.use === "sleep";
+    const part = busy?.doing.part;
+    body.carrying = busy?.phase === "walk" && part && carrying(part) ? laden(part) : null;
+    body.sleeping = busy?.phase === "do" && (busy.doing.use === "sleep" || part?.role === "doze");
     if (busy && busy.phase !== "walk") this.act(busy, dt, home);
     else {
       if (this.way.length) this.walk(dt);
@@ -527,7 +571,7 @@ export class Person {
     }
     body.update(dt * 1000);
     if (busy && busy.phase !== "walk" && body.fingers) {
-      const fingers = ACTS[busy.doing.use].fingers;
+      const fingers = busy.act.fingers;
       if (fingers) {
         const target = fingers(busy.release ?? (busy.phase === "do" ? busy.t : 0));
         const weight = graspWeight(busy);
@@ -589,7 +633,7 @@ export class Person {
   private act(busy: Busy, dt: number, home: HomeRoom) {
     const body = this.body!;
     const { doing } = busy;
-    const act = ACTS[doing.use];
+    const { act } = busy;
     // Seats are placed in room metres. The skeleton is scaled when drawn.
     const z = doing.at.z / body.size;
     const seat =
@@ -906,8 +950,29 @@ export class Person {
   private drawProp(live: Live) {
     const { busy } = this;
     const body = this.body!;
-    if (!busy || busy.phase === "walk") return;
-    const { prop } = ACTS[busy.doing.use];
+    if (!busy) return;
+    const part = busy.doing.part;
+    if (part && occupied(part) && (busy.phase !== "walk" || carrying(part))) {
+      const held = hands(part);
+      const cup = part.meal === "coffee";
+      const kind = cup ? "cup" : "bowl";
+      const clear = busy.phase === "out" && !this.next?.doing?.part ? graspWeight(busy) : 1;
+      for (const left of [false, true]) {
+        if (!(left ? held.left : held.right)) continue;
+        const grip = servingGrip(body.bones, body.size, left, cup);
+        const theirs = part.guest || left;
+        const color = cup && theirs ? COLORS[part.mug ?? 0] : undefined;
+        live.mesh(
+          `prop/${kind}/${color ?? "plain"}`,
+          () => PROPS[kind]!(color),
+          this.held(grip.o, grip.x, grip.y, grip.z),
+          { clear },
+        );
+      }
+      return;
+    }
+    if (busy.phase === "walk") return;
+    const { prop } = busy.act;
     if (!prop) return;
     // Wait for the reaching hand. On release let go before it moves away.
     const clear = Math.min(1, (graspWeight(busy) - 0.5) * 3);

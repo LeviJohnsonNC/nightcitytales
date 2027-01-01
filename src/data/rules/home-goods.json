@@ -7,6 +7,7 @@
   "tall": 2.6,
   "night": {
     "hours": 8,
+    "shoutOneIn": 5,
     "evening": 1080,
     "morning": 420,
     "dawn": 390,

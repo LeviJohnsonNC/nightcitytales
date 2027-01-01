@@ -146,6 +146,8 @@ export class Body {
   mode: Mode = "ready";
   /** Something else to do with themselves than any of those: sitting down, or asleep. */
   as: (Stand & { loose?: boolean }) | null = null;
+  /** Hands occupied while the usual gait still owns the feet. */
+  carrying: Stand | null = null;
   look: Point | null = null;
   /** Metres a second, and how far bent over, while they are running. */
   pace = 0;
@@ -857,7 +859,7 @@ export class Body {
       const wide = ((((off + 180) % 360) + 360) % 360) - 180;
       if (Math.abs(wide) < 128) row[AT.head] = Math.max(-74, Math.min(74, wide));
     }
-    return row;
+    return this.carrying ? rowOf(this.carrying, row) : row;
   }
   private softLook = false;
   /** Alive, even when nothing is happening to them. */
