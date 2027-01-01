@@ -165,6 +165,23 @@ async function askFor(
     context.people.flatMap((p) => knownIn(rows, p.key)),
     clock.day,
   );
+  // A reply to a job voicemail needs both the person and their actual
+  // question, even when the day is full. Leave the active scene intact.
+  const other = context.otherSituations.filter(live);
+  const messages =
+    !story && !job && player
+      ? [situation, ...other].flatMap((s) => {
+          if (!s?.npcKey || s.data?.["why"] !== "calls") return [];
+          const caller = rows.get(s.npcKey);
+          return caller && isNamed(player, caller.name) ? [{ s, name: caller.name }] : [];
+        })
+      : [];
+  // A shared first name isn't enough to choose between two messages.
+  const answering = (
+    messages.length === 1
+      ? messages[0]
+      : messages.find(({ name }) => player.toLowerCase().includes(name.toLowerCase()))
+  )?.s;
   // The ones this turn could be about come first, since only so many of them fit.
   const matters = ({ key, name }: LifeContext["people"][number]) =>
     [
@@ -174,8 +191,13 @@ async function askFor(
       isNamed(player, name),
       open.some((b) => b.who === key && !/^(?:in|no) /.test(b.when)),
     ].some(Boolean);
+  const relevant = context.people.filter(matters);
+  if (answering)
+    relevant.sort(
+      (a, b) => Number(b.key === answering.npcKey) - Number(a.key === answering.npcKey),
+    );
   const contacts = withinBudget(
-    [...context.people.filter(matters), ...context.people.filter((p) => !matters(p))],
+    [...relevant, ...context.people.filter((p) => !matters(p))],
     PACKET_BUDGET.people,
   );
   // Somebody newly come to trust them shows it the next time the two are together, in a scene
@@ -222,10 +244,14 @@ async function askFor(
       const seen = e.type === "life_narration" ? (e.data as Record<string, unknown> | null) : null;
       return !!seen && seen["situationKey"] === situation?.key && seen["day"] === clock.day;
     });
-  const mind = [
-    ...(situation && shown ? [situation] : []),
-    ...withinBudget(context.otherSituations.filter(live), PACKET_BUDGET.otherSituations),
-  ].map((s) => `${s.title}: ${s.summary}`);
+  const mind = some(
+    [
+      ...(situation && shown ? [situation] : []),
+      ...(answering && answering !== situation ? [answering] : []),
+      ...other.filter((s) => s !== answering),
+    ],
+    PACKET_BUDGET.otherSituations,
+  )?.map((s) => `${s.title}: ${s.summary}`);
   // The ones they are talking about first, and then the ones they were in last.
   const rooms = [
     ...(story?.rooms ?? []),
@@ -451,7 +477,7 @@ async function askFor(
         ? `${situation.title}: ${situation.summary}${situation.npcKey ? ` (${situation.npcKey})` : ""}`
         : undefined,
     coming: (player && lived && comingForGm(bundle)) || undefined,
-    onTheirMind: some(mind, PACKET_BUDGET.otherSituations),
+    onTheirMind: mind,
     behindIt: (player && troubled && arcTruthFor(troubled, bundle.campaign.id)) || undefined,
     tonightIs: context.street ?? undefined,
     record: some(

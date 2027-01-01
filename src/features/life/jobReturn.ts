@@ -25,7 +25,13 @@ export function workMessage(
     receipts.filter((e) => e.type === LEDGER_EVENTS.jobSettled).sort((a, b) => a.seq - b.seq),
   );
   for (const m of calls.reverse()) {
-    if (!m.call || !pending.some((s) => s.npcKey === m.who && s.data?.["matter"] === m.id))
+    if (
+      !m.call ||
+      day <= m.day ||
+      !pending.some(
+        (s) => s.key === `moved_${m.who}` && s.npcKey === m.who && s.data?.["matter"] === m.id,
+      )
+    )
       continue;
     if (!npcs.some((n) => n.status !== "dead" && n.npc_id === m.who && n.name === m.name)) continue;
     return {

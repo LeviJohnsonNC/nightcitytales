@@ -120,6 +120,7 @@ import {
   type Work,
 } from "./nextJob";
 import { workReferral } from "@/engine/tales/reputation";
+import { workMessage } from "./jobReturn";
 import { canStillAsk, nextTheirNight } from "./theirNight";
 import { castMemberInRole, ensureCast } from "@/features/campaign/castSeeding";
 import { readTheDead, type Dead } from "@/features/campaign/theDead";
@@ -406,7 +407,16 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     const from = situation.data?.["availableFromDay"];
     return typeof from !== "number" || clock.day >= from;
   });
-  const persisted = ageSituations(visibleSituations, clock.day);
+  // Retire an obsolete call before selecting the scene, the day's move
+  // or the GM context. Like expiry, this follows from existing rows
+  // without writing anything back to an old campaign on load.
+  const persisted = ageSituations(visibleSituations, clock.day).map((s) =>
+    s.status === "live" &&
+    s.data?.["why"] === "calls" &&
+    !workMessage([s], settledJobs, cast.npcs, clock.day)
+      ? { ...s, status: "resolved" as const }
+      : s,
+  );
   const merged = mergeSituations(persisted, derivedSituations({ ...input, places }));
   const changed = merged.filter((s) => {
     const prior = persisted.find((p) => p.key === s.key);

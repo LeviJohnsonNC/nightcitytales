@@ -575,6 +575,95 @@ describe("what the game does with its answer", () => {
 });
 
 describe("people the campaign knows", () => {
+  async function jobCaller(key: string, name: string, call: string, day: number) {
+    const { appendCampaignEvent, upsertSituation } = await import("@/lib/backend");
+    knows(key, name, "friend");
+    const person = { key, name, before: 0, after: 1 };
+    const fact = `You got ${name} through the gates.`;
+    const job = await appendCampaignEvent({
+      campaign_id: CAMPAIGN_ID,
+      type: "job_settled",
+      summary: "Past the guards",
+      data: {
+        missionId: "guard_" + key,
+        day,
+        people: [person],
+        jobAfter: { contacts: [{ key, name, fact, call }], places: [] },
+      },
+    });
+    const deliver = () =>
+      upsertSituation(CAMPAIGN_ID, {
+        situationKey: "moved_" + key,
+        npcKey: key,
+        category: "opportunity",
+        severity: 3,
+        title: name + " left a message",
+        summary: "“" + call + "”",
+        dueDay: day + 5,
+        data: { why: "calls", matter: "work_" + job.id },
+      });
+    return { person, fact, call, deliver };
+  }
+
+  it("puts the actual voicemail behind a callback even with a full day of other business", async () => {
+    const { upsertSituation } = await import("@/lib/backend");
+    const { workMessage } = await import("../../jobReturn");
+    db.campaign.day = 9;
+    const older = await jobCaller("poe", "Mara Poe", "Do you still have my number?", 6);
+    const contact = await jobCaller(
+      "mara",
+      "Mara Voss",
+      "The watchman found the other key. Which address should I give him?",
+      7,
+    );
+    for (let i = 0; i < 10; i++)
+      await upsertSituation(CAMPAIGN_ID, {
+        situationKey: "workshop_" + i,
+        category: "opportunity",
+        severity: 4,
+        title: "Shift " + i,
+        summary: "They need help in the workshop.",
+      });
+    turns = [said(), said({ call: "mara", met: ["mara"] })];
+    await say("I check my Agent.");
+    expect(JSON.stringify(packets[0])).not.toContain(contact.call);
+    await older.deliver();
+    await contact.deliver();
+    const b = await loadLife(CAMPAIGN_ID);
+    const message = workMessage(b.situations, b.mapEvents, b.npcs, b.clock.day);
+    expect(message?.words).toBe(contact.call);
+    await liveTurn(b, message!.draft);
+    expect(JSON.stringify(packets.at(-1))).toContain(contact.fact);
+    expect(JSON.stringify(packets.at(-1))).toContain(contact.call);
+    expect(db.situations.find((s) => s.situation_key === "moved_poe")?.status).toBe("live");
+    expect(db.situations.find((s) => s.situation_key === "moved_mara")?.status).toBe("resolved");
+    expect(
+      db.situations.filter((s) => s.situation_key.startsWith("workshop_") && s.status === "live"),
+    ).toHaveLength(10);
+  });
+
+  it("retires a voicemail from ordinary Life after quieter work with the same person", async () => {
+    const { appendCampaignEvent } = await import("@/lib/backend");
+    db.campaign.day = 8;
+    const contact = await jobCaller("mara", "Mara Voss", "What did the note say?", 6);
+    await contact.deliver();
+    const pending = async () =>
+      (await loadLife(CAMPAIGN_ID)).situations.some(
+        (s) => s.key === "moved_mara" && s.status === "live",
+      );
+    expect(await pending()).toBe(true);
+    await appendCampaignEvent({
+      campaign_id: CAMPAIGN_ID,
+      type: "job_settled",
+      summary: "A favor",
+      data: { missionId: "favor", day: 8, people: [contact.person] },
+    });
+    expect(await pending()).toBe(false);
+    turns = [said()];
+    await say("I check my Agent.");
+    expect(JSON.stringify(packets.at(-1))).not.toContain(contact.call);
+  });
+
   /** Their own trouble, turned up at the door. */
   function trouble(key: string) {
     const arc = arcFor("friend", `${CAMPAIGN_ID}:${key}`)!;

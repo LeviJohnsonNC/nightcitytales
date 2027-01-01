@@ -71,6 +71,8 @@ it("only a real, unanswered message from this person can offer a draft", () => {
   const reply = workMessage([msg], [job], [npc], 7);
   expect(reply).toMatchObject({ name, words: contact.call, draft: expect.stringContaining(name) });
   expect(workMessage([], [job], [npc], 7)).toBeNull();
+  expect(workMessage([msg], [job], [npc], 5)).toBeNull();
+  expect(workMessage([{ ...msg, key: "moved_another" }], [job], [npc], 7)).toBeNull();
   expect(workMessage([msg], [job], [npc], 10)).toBeNull();
   expect(workMessage([msg], [job], [{ ...npc, status: "dead" }], 7)).toBeNull();
   expect(workMessage([msg], [job], [{ ...npc, name: "Someone else" }], 7)).toBeNull();
