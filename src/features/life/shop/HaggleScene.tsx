@@ -349,7 +349,13 @@ export function HaggleScene({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[92vh] max-w-lg gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none">
+      <DialogContent
+        data-swap={shop.vendor.id === "street@k3" || undefined}
+        className={cn(
+          "max-h-[92vh] max-w-lg gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none",
+          shop.vendor.id === "street@k3" && "counter-sheet swap-haggle",
+        )}
+      >
         <div className="flex items-center gap-3 border-b border-hairline p-4 pr-12">
           <KeeperFace keeper={shop.keeper} fallback={shop.vendor.label} className="size-14" />
           <div className="min-w-0">

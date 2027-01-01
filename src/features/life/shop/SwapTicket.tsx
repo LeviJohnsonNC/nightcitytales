@@ -10,10 +10,10 @@ import {
 } from "@/engine";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
+import { eb, claimNumber } from "./shopViewModel";
 import { ItemThumb } from "./ItemThumb";
 
-export const eb = (amount: number) => amount.toLocaleString("en-US") + " eb";
-export const visitTime = (deal: ShopQuote) =>
+const visitTime = (deal: ShopQuote) =>
   deal.minutes ? "+" + formatDuration(deal.minutes) : deal.hold ? "No time spent" : "Visit paid";
 
 export function Spend({ deal, children }: { deal: ShopQuote; children: ReactNode }) {
@@ -39,12 +39,6 @@ export function Risk({ deal }: { deal: ShopQuote }) {
       {getFaction(deal.hot as FactionId).name} will hear who bought it.
     </p>
   ) : null;
-}
-
-/** The number is a visual shorthand only. Payments always use the whole ledger identity. */
-export function claimNumber(hold: Hold) {
-  const digits = hold.receiptId?.replace(/\D/g, "");
-  return (digits || String(hold.day)).slice(-3).padStart(3, "0");
 }
 
 function Parcel({ name, number }: { name: string; number: string }) {

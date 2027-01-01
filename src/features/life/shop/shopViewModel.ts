@@ -7,7 +7,17 @@
  * shelves behind, the back room — and says in a word what each thing's state
  * is. Pure, so the layout is tested without a browser.
  */
-import { gadgetTags, PIECES_FOR_BACK, readGadget } from "@/engine";
+import {
+  catalogItem,
+  type Hold,
+  getWeapon,
+  ammoPerPrice,
+  ammoForms,
+  type AmmoForm,
+  gadgetTags,
+  PIECES_FOR_BACK,
+  readGadget,
+} from "@/engine";
 import { goodOf, type Space } from "@/engine/homeRoom";
 import { PLACE_DOSSIERS } from "@/features/atlas/placeDossiers";
 import { USE } from "@/features/home/homeWords";
@@ -361,4 +371,101 @@ export function placeImage(placeKey: string): string | null {
 export function placeThumb(placeKey: string): string | null {
   const slug = PLACE_DOSSIERS[placeKey]?.image;
   return slug ? `/images/places/${slug}-640.webp` : null;
+}
+
+export function greeting(shop: ShopController, item?: StockedItem) {
+  if (shop.vendor.keeper && !shop.keeper) return "Someone else is minding the counter today.";
+  if (item?.pickup) return "Right where I put it. Still got the tag on.";
+  switch (shop.vendor.id) {
+    case "home@h3":
+      if (item?.panel)
+        return item.panel.damage
+          ? "You want the holes filled, or are we telling people?"
+          : "Kept the timetable. Figured you’d want that bit.";
+      if (shop.boughtDog) return "How’s the dog? Still chasing the lift?";
+      if (item?.itemId === "borrowed_sun") return "Go on. Tell me what time it is under there.";
+      if (item?.itemId === "cab_light") return "Kept the meter. You decide who rides.";
+      return "Pick a spot for it. I’ll take care of the stairs.";
+    case "street@k3":
+      return item?.itemId === "rabbit"
+        ? "Hold my coffee. Actually, move it."
+        : "Shake it first. Hear that? That’s the expensive bit.";
+    case "gun_shop@d3":
+      return item?.itemId === "last_stop"
+        ? "Transit cut the route. I kept the stop."
+        : "Pick a distance. The lane’s yours.";
+  }
+  return shop.vendor.line;
+}
+
+export function tag(item: StockedItem, shop: ShopController) {
+  if (item.pickup) return "Ready for pickup";
+  if (item.panel) return "From your fight";
+  if (item.forYou) return "You asked for this";
+  if (item.key === "special") return "One this week";
+  if (shop.fresh.some((i) => i.itemId === item.itemId && i.kind === item.kind))
+    return "Back in stock";
+  if (item.layer === "find") return "Off the street";
+  if (item.layer === "piece") return "On the floor";
+  if (item.key === "back_room") return "From the back";
+  return stockMark(item)?.text ?? "On the counter";
+}
+
+export function shortLine(item: StockedItem) {
+  if (item.panel)
+    return `Your panel from ${item.panel.place}, day ${item.panel.day}. The Shed welds the legs on.`;
+  if (item.pickup) return `${item.pickup.deposit}eb paid. Pick up by day ${item.pickup.until}.`;
+  switch (item.itemId) {
+    case "rabbit":
+      return "Break a pin on you or a friend in sight. One action, one use.";
+    case "last_stop":
+      return "Put up cover. Bring it home if it survives the fight.";
+    case "borrowed_sun":
+      return "A square of morning at 2 a.m. Your cat gets first dibs.";
+    case "cab_light":
+      return "Flips to HIRED when somebody takes the sofa.";
+    case "dock":
+      return "Set down his dock and he’ll meet you at the door.";
+  }
+  const gadget = findCard(item.itemId);
+  if (gadget) return gadget.contract;
+  if (item.kind === "weapon") {
+    const w = getWeapon(item.itemId);
+    return [w.damage, w.magazine && w.magazine + " rounds", w.concealable ? "Concealable" : null]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  return goodOf(item.itemId)?.line || "Check what it does and what you’ll pay.";
+}
+
+export const eb = (amount: number) => amount.toLocaleString("en-US") + " eb";
+/** The number is a visual shorthand only. Payments always use the whole ledger identity. */
+export function claimNumber(hold: Hold) {
+  const digits = hold.receiptId?.replace(/\D/g, "");
+  return (digits || String(hold.day)).slice(-3).padStart(3, "0");
+}
+
+export const packLabel = (form: AmmoForm) =>
+  form === "rounds" ? ammoPerPrice(form) + " rounds" : form === "grenade" ? "Grenade" : "Rocket";
+
+export function itemLine(item: StockedItem, shop: ShopController) {
+  if (!item.available || item.pickup || item.forYou || item.layer === "back_room")
+    return tag(item, shop);
+  const find = findCard(item.itemId);
+  if (find) return find.tags;
+  if (item.kind === "ammunition") return ammoForms(item.itemId).map(packLabel).join(" / ");
+  return stockMark(item)?.text ?? "Always carried";
+}
+
+/** What a catalog thing does, in its own printed words. */
+export function printedText(kind: string, itemId: string): string | null {
+  try {
+    const raw = catalogItem(kind as never, itemId) as {
+      description?: string | null;
+      notes?: string | null;
+    };
+    return raw.description ?? raw.notes ?? null;
+  } catch {
+    return null;
+  }
 }

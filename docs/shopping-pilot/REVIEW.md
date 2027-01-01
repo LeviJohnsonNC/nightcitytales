@@ -8,10 +8,28 @@ Run `bun run dev` and open these paths. The public review uses a sample characte
 
 | Where to start         | What to try                                                                                                                                |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/shop-review?shop=k3` | Ask Marrow about Rabbit. Select **Run it**. Then type “Fifty eddies. What if a gunner pins my friend?” in **Check stock**.                 |
+| `/shop-review?shop=k3` | Tap Rabbit’s winding key or **Try it free**. Press `/` or open search and ask “Fifty eddies. What if a gunner pins my friend?”                 |
 | `/shop-review?shop=d3` | Try **Brace it**. Search for an assault rifle, choose **Try on range** and compare it with your pistol at 6 and 30 metres. Switch cover.   |
 | `/shop-review?shop=h3` | Try **See at home** under Borrowed Sun. Turn off the light and pull back to see what the room looks like. Look for the 20eb cab light too. |
 | All three              | Add `&day=16` to go past restock. Each of the three weekly specials sits out this week. Add `&known=0` to visit as a stranger.             |
+
+## The Swap
+
+On the K3 counter, compare **Save** with **Review purchase → Hold for me**. A bookmark
+stays in this browser for this campaign. A deposit reserves one item at the agreed
+price until the day on the ticket. The preview shows the terms and leaves the sample
+campaign untouched.
+
+Open `/shop-review?shop=k3&pickup=rabbit&day=12` for Zero’s return visit. Compare the
+name and number on Rabbit’s key with the paper ticket. Check the balance, time, and
+cancellation terms. Try **Keep browsing** and reopen the parcel from **Saved**.
+In Life, the character’s name and the original receipt supply the handwriting.
+The short number is for display only. Checkout still checks the full hold.
+
+Try a refill from the counter. Compare the weapon shown with the combat loadout,
+change the pack count and check the total. Open **Sell** and back out of an offer.
+Repeat at phone width and check that the purchase button leaves the last stock
+row reachable.
 
 ## From a counter to a fight and back home
 

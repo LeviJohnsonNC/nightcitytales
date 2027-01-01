@@ -34,6 +34,7 @@
   overflow-wrap: anywhere;
 }
 .swap {
+  container: swap / inline-size;
   scroll-margin-top: var(--scene-top, 0px);
 }
 .swap :is(button, summary),
@@ -258,6 +259,13 @@
 }
 .swap-stage > img {
   z-index: -2;
+  max-height: 65cqw;
+  margin-block: auto;
+}
+@container painting (aspect-ratio < 20/13) {
+  .swap-stage > img {
+    mask-image: linear-gradient(transparent, #000 8% 82%, transparent);
+  }
 }
 .swap-stage::before {
   content: "";
@@ -269,11 +277,12 @@
 }
 .swap-location {
   position: absolute;
-  bottom: clamp(53px, 4.4cqw, 75px);
-  left: 2.45cqw;
+  bottom: clamp(54px, 6.3cqw, 81px);
+  left: 3.4cqw;
   text-shadow: 0 2px 10px black;
 }
 .swap-location .swap-title {
+  font-size: clamp(49px, 8.1cqw, 92px);
   margin: 8px 0 0 -4px;
 }
 .swap-line {
@@ -341,17 +350,17 @@
 .swap-gun img:first-child:not(:only-child) {
   display: none;
 }
-/* At a narrow aspect ratio the sides crop evenly. Anchor the hotspot to the
-   painted key in image space, independent of the width of the inspector. */
+/* The key is at 84.8%, 43.5% of the 2:1 painting. Scale those offsets
+   around its centre with object-fit: cover, capped at the image height. */
 .swap-stage {
-  container-type: size;
+  container: painting / size;
 }
 .swap-wind {
   position: absolute;
   display: grid;
   place-items: center;
-  left: calc(50% + max(34.8cqw, 69.6cqh));
-  top: calc(50% - max(3.25cqw, 6.5cqh));
+  left: calc(50% + clamp(34.8cqw, 69.6cqh, 45.24cqw));
+  top: calc(50% - clamp(3.25cqw, 6.5cqh, 4.225cqw));
   transform: translate(-50%, -50%);
   width: 46px;
   height: 46px;
@@ -403,7 +412,7 @@
   align-items: stretch;
   gap: 0;
   min-width: 0;
-  padding: 1.8cqw 2.4cqw 0 0;
+  padding: 1.1cqw 2.4cqw 0 0;
 }
 .swap-info-head,
 .swap-spend > div,
@@ -505,7 +514,7 @@
   padding: 0 2.45cqw 2.3cqw;
 }
 .swap-filter {
-  min-height: clamp(60px, 5.25cqw, 82px);
+  min-height: clamp(56px, 4.8cqw, 78px);
   gap: 2.5cqw;
 }
 .swap-filter nav {
@@ -574,7 +583,9 @@
   background: #22252c;
 }
 .swap-open {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   width: 100%;
   height: 100%;
   text-align: left;
@@ -628,7 +639,8 @@
 .swap-more {
   position: sticky;
   right: 0;
-  align-self: center;
+  align-self: flex-start;
+  margin-top: clamp(24px, 2.7cqw, 50px);
   padding: 14px 6px;
   background: #161720ed;
   border: 1px solid #53555e;
@@ -663,6 +675,7 @@
   font-size: clamp(32px, 3.8cqw, 68px);
 }
 .swap-selling li {
+  flex-wrap: wrap;
   border-color: var(--seam);
   padding-block: 15px;
 }
@@ -688,6 +701,23 @@
   font-size: 18px;
   background: #1a1510;
 }
+.swap-selling .swap-sale {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  background: #16141a;
+}
+.swap-sale p {
+  flex: 1 1 200px;
+}
+.swap-sale button {
+  padding: 8px 12px;
+  border: 1px solid;
+}
 .swap-selling li button:hover {
   background: #3b2a14;
 }
@@ -696,7 +726,7 @@
     opacity: 1;
   }
 }
-@container (max-width:1150px) {
+@container swap (max-width:1150px) {
   .swap-header {
     gap: 1.65cqw;
   }
@@ -720,19 +750,15 @@
   .swap-location .swap-title {
     font-size: clamp(49px, 5.5cqw, 64px);
   }
-  .swap-stage > img {
-    object-fit: fill;
-  }
-  .swap-wind {
-    left: 84.8%;
-    top: 43.5%;
+  .swap-wind span {
+    left: -3.9em;
   }
   .swap-ask {
     right: 2cqw;
     font-size: 17px;
   }
 }
-@container (max-width:950px) {
+@container swap (max-width:950px) {
   .swap-header .swap-clock {
     display: none;
   }
@@ -749,19 +775,19 @@
     max-width: 94%;
   }
   .swap-wind span {
-    left: -2.7em;
+    display: none;
   }
 }
-@container (max-width:820px) {
+@container swap (max-width:820px) {
   .swap-header {
-    min-height: 54px;
+    min-height: 50px;
     display: grid;
     grid-template-columns: auto auto 1fr auto;
     gap: 0 14px;
     padding: 0 16px;
   }
   .swap-header nav {
-    min-height: 54px;
+    min-height: 50px;
     gap: 20px;
   }
   .swap-quick {
@@ -801,8 +827,9 @@
   }
   .swap-stage {
     position: relative;
+    height: auto;
     width: 100%;
-    aspect-ratio: 2;
+    aspect-ratio: 2.08;
   }
   .swap-art {
     min-height: 0;
@@ -863,7 +890,7 @@
     box-shadow: 0 0 0 3px #ffde7952;
   }
   .swap .swap-info {
-    padding: 10px 16px 14px;
+    padding: 6px 16px 10px;
     display: grid;
     align-items: center;
     grid-template-columns: auto minmax(0, 1fr);
@@ -877,7 +904,7 @@
     grid-column: 1/-1;
   }
   .swap-info-head {
-    height: 27px;
+    height: 33px;
   }
   .swap-save {
     font-size: 17px;
@@ -892,6 +919,9 @@
   }
   .swap-info .swap-kind {
     font-size: 17px;
+  }
+  .swap-info:not(:has(.swap-facts)) .swap-kind {
+    grid-column: 1/-1;
   }
   .swap-facts {
     grid-column: 2;
@@ -923,7 +953,7 @@
   .swap .swap-checkout {
     grid-column: 1;
     grid-row: 4;
-    padding: 11px 16px max(env(safe-area-inset-bottom), 15px);
+    padding: 8px 16px max(env(safe-area-inset-bottom), 12px);
     position: sticky;
     bottom: 0;
     z-index: 3;
@@ -990,11 +1020,8 @@
   .swap .swap-foot {
     padding: 12px 16px;
   }
-  .swap-main {
-    min-width: 0;
-  }
 }
-@container (max-width:580px) {
+@container swap (max-width:580px) {
   .swap .counter-lookup summary span {
     display: none;
   }
@@ -1004,9 +1031,6 @@
   .swap-quick,
   .swap-quick .swap-refill {
     font-size: 17px;
-  }
-  .swap-stage {
-    aspect-ratio: 1.91;
   }
   .swap-card .swap-save {
     min-height: 38px;
@@ -1025,7 +1049,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container (max-width:360px) {
+@container swap (max-width:360px) {
   .swap-header {
     gap: 0 8px;
     padding-inline: 10px;
@@ -1332,6 +1356,24 @@
   border: 1px solid #39393e;
   box-shadow: 0 20px 110px #000c;
 }
+.counter-sheet.swap-haggle {
+  --color-accent: var(--deal);
+  --color-cool: var(--money);
+  --color-text-muted: var(--ash);
+  --color-hairline: var(--seam);
+  --color-surface: #12141a;
+}
+.swap-haggle h2 {
+  margin-block: 0.2em;
+  font:
+    italic 400 30px/1.1 Anton,
+    sans-serif;
+  text-transform: uppercase;
+}
+.swap-haggle p.text-xs {
+  font-size: 16px;
+  line-height: 1.3;
+}
 .swap-review {
   display: flex;
   flex-direction: column;
@@ -1472,7 +1514,7 @@
   min-width: 38px;
   text-align: center;
 }
-@container (max-width:1120px) {
+@container swap (max-width:1120px) {
   .swap-collection {
     padding: 32px 26px;
     gap: 14px;
@@ -1492,12 +1534,12 @@
     bottom: 2.5cqw;
   }
 }
-@container (max-width:820px) {
+@container swap (max-width:820px) {
   .swap-pickup {
     display: block;
   }
   .swap-box {
-    aspect-ratio: 1.12;
+    aspect-ratio: 1.16;
     min-height: 0;
   }
   .swap-box-caption {
@@ -1517,8 +1559,8 @@
     background: #08090cd9;
   }
   .swap-collection {
-    padding: 20px 17px;
-    gap: 13px;
+    padding: 15px 17px;
+    gap: 10px;
   }
   .swap-collection .swap-paper {
     padding: 17px;
@@ -1549,7 +1591,7 @@
     white-space: nowrap;
   }
 }
-@container (max-width:500px) {
+@container swap (max-width:500px) {
   .swap-box-caption .swap-kicker {
     font-size: 13px;
   }
@@ -1570,7 +1612,7 @@
     content: " left";
   }
   .swap-pickup .swap-paper p {
-    margin: 0.48em 0;
+    margin: 0.35em 0;
   }
   .swap-name > span {
     font-size: 11px;

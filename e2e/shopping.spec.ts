@@ -83,6 +83,7 @@ test("follow a genuine Swap lead, ask what helps a friend, play Rabbit and leave
   await expect(lookup.locator("li")).toHaveCount(1);
   expect((await state(page)).vitals.eurobucks).toBe(0);
   await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#life-intent")).toBeVisible({ timeout: 60000 });
   await browse(page);
   expect((await state(page)).inventory.filter((i) => i.item_id === "rabbit")).toHaveLength(1);
   await expect(page.locator(".counter-feature")).not.toContainText("Rabbit");
@@ -97,7 +98,8 @@ test("the Swap still trades after Marrow dies without putting him back behind th
   await expect(tip).toContainText("Rabbit");
   await expect(tip).not.toContainText("Marrow");
   await follow(page, /Visit The Swap/, /Still here · See Rabbit/);
-  await expect(page.locator(".counter-top")).not.toContainText("Marrow");
+  await expect(page.locator(".swap")).toBeVisible();
+  await expect(page.locator(".swap")).not.toContainText("Marrow");
   await expect(button(page, /Ask Marrow/)).toHaveCount(0);
   await button(page, "Run it").click();
   const bench = page.getByRole("dialog");

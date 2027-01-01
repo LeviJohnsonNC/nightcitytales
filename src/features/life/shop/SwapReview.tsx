@@ -1,16 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Check, Info, Minus, Play, Plus } from "lucide-react";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { ammoPerPrice, getWeapon, type AmmoForm, type ShopQuote } from "@/engine";
+import { getWeapon, type AmmoForm, type ShopQuote } from "@/engine";
 import { ammoFits, roundWeapons } from "@/engine/skirmish/counter";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
 import { ItemThumb } from "./ItemThumb";
-import { findCard } from "./shopViewModel";
-import { DepositSlip, eb, Risk, Spend } from "./SwapTicket";
-
-export const packLabel = (form: AmmoForm) =>
-  form === "rounds" ? ammoPerPrice(form) + " rounds" : form === "grenade" ? "Grenade" : "Rocket";
+import { findCard, eb, packLabel } from "./shopViewModel";
+import { DepositSlip, Risk, Spend } from "./SwapTicket";
 
 function Fits({ shop, id, form }: { shop: ShopController; id: string; form: AmmoForm }) {
   if (!shop.kit) return null;

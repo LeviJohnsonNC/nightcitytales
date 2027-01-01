@@ -17,11 +17,22 @@ import {
 import { districtOfPlace, formatTimeOfDay } from "@/engine";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
-import { CounterStory, greeting, shortLine, tag, type Inspect } from "./CounterTop";
+import { CounterStory, type Inspect } from "./CounterTop";
 import { ItemThumb } from "./ItemThumb";
-import { featured, findCard, type CounterSections } from "./shopViewModel";
-import { eb, Spend, SwapPickup } from "./SwapTicket";
-import { Save, SwapShelf, useSwapPins, itemLine } from "./SwapShelf";
+import {
+  featured,
+  findCard,
+  printedText,
+  greeting,
+  shortLine,
+  tag,
+  eb,
+  itemLine,
+  type CounterSections,
+} from "./shopViewModel";
+import { Spend, SwapPickup } from "./SwapTicket";
+import { useSwapPins } from "./useSwapPins";
+import { Save, SwapShelf } from "./SwapShelf";
 import "./swap.css";
 
 type Props = {
@@ -36,7 +47,7 @@ type Props = {
   search: (open: Inspect) => ReactNode;
   canTalk: boolean;
   selling: ReactNode;
-  dealings: ReactNode;
+  dealings: (open: Inspect) => ReactNode;
   receipt: ReactNode;
 };
 
@@ -158,7 +169,7 @@ function Window({
             <p className="swap-description">
               {findCard(item.itemId)
                 ? shortLine(item)
-                : "Inspect the item to check its use and price."}
+                : (printedText(item.kind, item.itemId) ?? shortLine(item))}
             </p>
           </>
         )}
@@ -167,11 +178,10 @@ function Window({
             <button
               type="button"
               className="swap-secondary swap-try"
-              aria-label="Run it"
               onClick={(e) => demo(e.currentTarget)}
             >
               <Play size={18} />
-              Try it free
+              {keeper ? "Try it free" : "Run it"}
             </button>
           )}
           {canBargain ? (
@@ -224,22 +234,30 @@ export function SwapCounter({
   receipt,
 }: Props) {
   const [tab, setTab] = useState<"Buy" | "Sell" | "Saved">("Buy");
-  const [browsing, setBrowsing] = useState(false);
-  const [showHeld, setShowHeld] = useState(false);
+  const [view, setView] = useState<{ id: string; pickup: boolean }>();
   const pins = useSwapPins(shop.shopper.campaignId);
   const root = useRef<HTMLDivElement>(null);
   const held = shop.shelf.find((i) => i.pickup);
-  const pickup = held && (showHeld || (!browsing && feature?.pickup));
+  const hold = held?.pickup;
+  const id = hold?.receiptId ?? (hold ? hold.itemId + "/" + hold.day : "");
+  const pickup = held && (view?.id === id ? view.pickup : feature?.pickup);
   const item = feature?.pickup ? featured(shop.shelf.filter((i) => !i.pickup)) : feature;
+  const closeSearch = () => {
+    const details = root.current?.querySelector<HTMLDetailsElement>(".counter-lookup");
+    if (details) details.open = false;
+  };
   const open: Inspect = (i, el, mode) => {
     if (!i.pickup) return inspect(i, el, mode);
-    setShowHeld(true);
+    closeSearch();
+    setView({ id, pickup: true });
     setTab("Buy");
-    root.current?.scrollIntoView({ block: "start" });
+    requestAnimationFrame(() => {
+      root.current?.scrollIntoView({ block: "start" });
+      root.current?.querySelector<HTMLButtonElement>(".swap-back")?.focus({ preventScroll: true });
+    });
   };
   const shopAgain = () => {
-    setBrowsing(true);
-    setShowHeld(false);
+    setView({ id, pickup: false });
     setTab("Buy");
   };
   useEffect(() => {
@@ -279,12 +297,13 @@ export function SwapCounter({
               key={name}
               aria-pressed={pickup && tab === "Buy" ? name === "Saved" : tab === name}
               onClick={() => {
+                closeSearch();
                 if (name === "Buy") shopAgain();
                 else setTab(name);
               }}
             >
               {name}
-              {name === "Saved" && held && <sup>1</sup>}
+              {name === "Saved" && held && <sup aria-label="one hold">1</sup>}
             </button>
           ))}
         </nav>
@@ -330,7 +349,7 @@ export function SwapCounter({
           {selling}
         </section>
       ) : pickup && tab === "Buy" ? (
-        <SwapPickup key={held.pickup?.receiptId} item={held} shop={shop} back={shopAgain} />
+        <SwapPickup key={id} item={held} shop={shop} back={shopAgain} />
       ) : (
         <section className={tab === "Saved" ? "swap-browse" : "swap-browse swap-showcase"}>
           {tab === "Buy" && item && (
@@ -357,7 +376,7 @@ export function SwapCounter({
         </section>
       )}
       <div className="swap-foot">
-        {dealings}
+        {dealings(open)}
         {canTalk && (
           <button
             type="button"

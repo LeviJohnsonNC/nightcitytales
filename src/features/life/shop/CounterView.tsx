@@ -25,7 +25,6 @@ import {
   SHOP_INTEREST_IDS,
   ammoForms,
   ammoPerPrice,
-  catalogItem,
   getArmor,
   getGear,
   getWeapon,
@@ -67,6 +66,7 @@ import {
   findCard,
   restockLine,
   stockMark,
+  printedText,
   shelfAnswer,
   shelfMatches,
   type StockMark,
@@ -155,19 +155,6 @@ function summarize(kind: string, itemId: string): string {
 const ammoWord = (form: AmmoForm) =>
   form === "rounds" ? "Rounds" : form === "grenade" ? "Grenade" : "Rocket";
 
-/** What a catalog thing does, in its own printed words. */
-function printedText(kind: string, itemId: string): string | null {
-  try {
-    const raw = catalogItem(kind as never, itemId) as {
-      description?: string | null;
-      notes?: string | null;
-    };
-    return raw.description ?? raw.notes ?? null;
-  } catch {
-    return null;
-  }
-}
-
 function CheckStock({
   shelf,
   onOpen,
@@ -247,8 +234,9 @@ function CheckStock({
 // Your dealings: the hold, what you asked for, and the word from people who know you.
 // ---------------------------------------------------------------------------
 
-function YourDealings({ shop }: { shop: ShopController }) {
+function YourDealings({ shop, showHeld }: { shop: ShopController; showHeld?: Inspect }) {
   const { hold, word, interests } = shop;
+  const heldItem = showHeld ? shop.shelf.find((i) => i.pickup) : undefined;
   const [open, setOpen] = useState(false);
   const toggle = (id: string) => {
     const next = interests.includes(id)
@@ -305,9 +293,13 @@ function YourDealings({ shop }: { shop: ShopController }) {
                 type="button"
                 className="ml-auto font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-danger"
                 disabled={shop.busy}
-                onClick={() => shop.callOffHold(hold)}
+                onClick={(e) =>
+                  heldItem && showHeld
+                    ? showHeld(heldItem, e.currentTarget)
+                    : shop.callOffHold(hold)
+                }
               >
-                call it off · they keep the deposit
+                {heldItem ? "Review hold" : "call it off · they keep the deposit"}
               </button>
             </div>
           )}
@@ -581,7 +573,8 @@ function BackRoom({
 // Across the counter: selling.
 // ---------------------------------------------------------------------------
 
-function SellCounter({ shop }: { shop: ShopController }) {
+function SellCounter({ shop, review = false }: { shop: ShopController; review?: boolean }) {
+  const [checking, setChecking] = useState<string>();
   if (!shop.offers.length) {
     return (
       <p className="py-4 text-sm text-text-muted">
@@ -626,10 +619,31 @@ function SellCounter({ shop }: { shop: ShopController }) {
               variant="outline"
               className="num shrink-0"
               disabled={shop.busy}
-              onClick={() => shop.sell(offer.row.id)}
+              onClick={() => (review ? setChecking(offer.row.id) : shop.sell(offer.row.id))}
             >
               Sell · {offer.price}eb
             </Button>
+            {checking === offer.row.id && (
+              <div role="group" aria-label="Review sale" className="swap-sale">
+                <p>
+                  Sell one {offer.name} for {offer.price} eb?
+                  {offer.row.equipped && offer.row.quantity === 1 && " You have it equipped."}
+                </p>
+                <button type="button" onClick={() => setChecking(undefined)}>
+                  Keep it
+                </button>
+                <button
+                  type="button"
+                  disabled={shop.busy}
+                  onClick={() => {
+                    setChecking(undefined);
+                    shop.sell(offer.row.id);
+                  }}
+                >
+                  Confirm sale
+                </button>
+              </div>
+            )}
           </li>
         );
       })}
@@ -1295,8 +1309,8 @@ export function CounterView({
               search={(openItem) => (
                 <CheckStock swap key={shop.day} shelf={shop.shelf} onOpen={openItem} />
               )}
-              selling={<SellCounter shop={shop} />}
-              dealings={<YourDealings shop={shop} />}
+              selling={<SellCounter shop={shop} review />}
+              dealings={(showHeld) => <YourDealings shop={shop} showHeld={showHeld} />}
               canTalk={!!talk}
               receipt={receipt}
             />
