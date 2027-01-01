@@ -207,9 +207,10 @@ export function storyStakes(
 } | null {
   if (!story || stops(story)) return null;
   const said = roll.step.trim();
-  if (!said || !player.trim() || roll.item.trim() || unrelatedObject(player)) return null;
-  const names = story.people.map((p) => p.name);
   const step = story.rolls.find((s) => s.id === said);
+  if (!said || !player.trim() || roll.item.trim() || unrelatedObject(player, step?.what))
+    return null;
+  const names = story.people.map((p) => p.name);
   if (step) {
     const who = story.people.find((p) => p.id === (step.who ?? step.against));
     // A person isn't a shortcut to a particular request. A named target
@@ -225,7 +226,11 @@ export function storyStakes(
       )
     )
       return null;
-    if (step.final && !choosesEnding(player, step.what, names, who?.name)) return null;
+    if (
+      step.final &&
+      !choosesEnding(player, step.what, names, who?.name, [...story.simply, ...story.rolls])
+    )
+      return null;
     const used = usingMethod(player, step.ways ?? []);
     if (step.retry && !used) return null;
     const risk = used?.risk ?? step.risk;
@@ -386,7 +391,11 @@ export function storyDone(
           return false;
         if (isMeetingChoice(s.id))
           return !ask.arrived && !story.happens && meetingDecision(ask.player, s.what);
-        if (s.final && !choosesEnding(ask.player, s.what, names, who)) return false;
+        if (
+          s.final &&
+          !choosesEnding(ask.player, s.what, names, who, [...story.simply, ...story.rolls])
+        )
+          return false;
         if (!s.costs && !s.final && unrelatedObject(ask.player)) return false;
         return true;
       })

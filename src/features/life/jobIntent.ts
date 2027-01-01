@@ -182,8 +182,39 @@ const common = new Set(
 );
 const objectWords = (s: string) => words(s).filter((w) => w.length > 2 && !common.has(w));
 
-/** A different object stays an ordinary interaction even at the exact address. */
-export function unrelatedObject(s: string) {
+// Only the complete, affirmative instruction printed for this scene. Never
+// strip a question mark, a qualification, a quote or a second instruction.
+function instruction(s: string) {
+  return plain(s)
+    .toLowerCase()
+    .replace(/^i(?:'ll| will)? /, "")
+    .replace(/[.!]$/, "")
+    .replace(/, and /g, " and ");
+}
+
+/** A different object stays an ordinary interaction even at the exact address.
+ * In two investigations the apparent errand IS the subject of the check.
+ * Require the person and purpose as well, and only for that open step. */
+export function unrelatedObject(s: string, what?: string) {
+  if (what) {
+    const move = instruction(s);
+    const subject = instruction(what);
+    if (
+      subject === "get magnus haggard to open the bathroom door" &&
+      /^(?:ask|get|persuade|convince|talk) (?:magnus )?haggard (?:to open|into opening) the bathroom door$/.test(
+        move,
+      )
+    )
+      return false;
+    if (
+      subject.startsWith("buy a record from ") &&
+      move.replace(
+        / and (?:ask|talk) about (?:(?:his|her|their) )?family$/,
+        " and talk about family",
+      ) === subject
+    )
+      return false;
+  }
   return /\b(?:borrow|lend|rent|order (?:a|some|another)|buy (?:a|some|another)|trade|pick up my|find my|lost my|where(?:'s| is) my|look(?:ing)? for my|search(?:ing)? (?:\w+ ){0,3}for my|check my (?:phone|agent)|bathroom|restroom)\b/i.test(
     s,
   );
@@ -330,7 +361,20 @@ export function transfersCargo(
 
 /** When the story could end in more than one way, a vague "go ahead"
  * never chooses a person or an outcome for the player. */
-export function choosesEnding(input: string, what: string, names: string[], who?: string) {
+export function choosesEnding(
+  input: string,
+  what: string,
+  names: string[],
+  who?: string,
+  available: readonly { what: string }[] = [],
+) {
+  // A complete printed choice can itself include "say", "never" or
+  // "instead". A competing ending with a shared noun can't claim it.
+  const command = instruction(input);
+  if (command && !command.includes("?")) {
+    if (command === instruction(what)) return true;
+    if (available.some((s) => command === instruction(s.what))) return false;
+  }
   // Interpret the command, not a dependent clause ("I tell her that she
   // isn't alone"). Nicknames in the middle of a person's name aren't speech.
   const said = plain(input).replace(/(\p{L}) ["“](\p{L}+)["”] (?=\p{L})/gu, "$1 $2 ");
