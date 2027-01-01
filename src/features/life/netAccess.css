@@ -1,0 +1,60 @@
+.life-net {
+  margin-block: 0.75rem;
+  border: 1px solid #3e716f;
+  border-inline-start: 3px solid #64e7da;
+  background: linear-gradient(118deg, #0d2228, #0b1119 88%);
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  color: #dae9eb;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.life-net-label,
+.life-net button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  color: #8df5e8;
+  font: 600 0.8rem/1.25 var(--font-mono);
+}
+.life-net-label {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.life-net-label span,
+.life-net button span {
+  margin-inline-start: auto;
+  letter-spacing: 0;
+  font-weight: 400;
+  font-size: 0.75rem;
+}
+.life-net h3 {
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.life-net small {
+  color: #b8c7cd;
+  font: 0.8rem/1.45 var(--font-mono);
+}
+.life-net button {
+  margin-top: 0.25rem;
+  min-height: 44px;
+  background: #8df5e8;
+  color: #061618;
+  padding: 0.65rem 0.8rem;
+  cursor: pointer;
+}
+.life-net button:hover {
+  background: #c2fff8;
+}
+.life-net button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.life-net-alert {
+  color: #ffb481;
+}

@@ -58,6 +58,7 @@ import type { JobPart, JobThing } from "@/engine/jobMoves";
 import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
 import { isMeetingChoice } from "@/engine/tales/firstMeeting";
 import { droppedIt, saidYes, saidNo } from "../hookOffer";
+import { inventedNet } from "../netIntent";
 import {
   meetingDecision,
   holdingOffOnTravel,
@@ -374,6 +375,7 @@ function tripFrom(ask: GmAsk, go: GmTurn["go"]): LifeProposedAction | null {
 }
 
 function choreFrom({ what, with: thing, much }: GmTurn["does"][number]): LifeProposedAction | null {
+  if (what === "reader") return null;
   const item = short(thing, 80);
   if (what === "sleep") return { kind: "rest", hours: clamp(much || 8, 1, 24) };
   if (what === "shop") return { kind: "browse", ...(item && { seller: item }) };
@@ -982,11 +984,15 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   const decision = repeated
     ? "That approach is closed for today. What would you do differently?"
     : decisionQuestion(ask, turn, moved, story, offer);
-  const clarification = decision ?? (!pushing && heldTrip(ask, turn.go));
-  if (!settled && !fight && (!check || repeated) && clarification)
+  const reader = turn.does.some((a) => a.what === "reader") || inventedNet(turn);
+  const clarification = reader
+    ? (ask.network ?? "No reachable NET access point here.")
+    : (decision ?? (!pushing && heldTrip(ask, turn.go)));
+  if (clarification && (reader || (!settled && !fight && (!check || repeated))))
     return {
       ...justTheScene(ask, provenance, clarification),
-      offer: !decision && (offer === "yes" || offer === "no") ? offer : "none",
+      ...(reader && decisionWords(ask.player) && { reader: true as const }),
+      offer: !reader && !decision && (offer === "yes" || offer === "no") ? offer : "none",
     };
   const costs: GmAnswer["costs"] = [];
   if (story?.costs) costs.push({ what: "handed over", amount: story.costs });

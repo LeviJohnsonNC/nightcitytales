@@ -174,11 +174,17 @@ once it has actually been run.
   (d8006e4f). The hosted retest saved all three office tactics and recovered
   both previous checkpoints. See [the results](../../docs/think-like-a-gm-ii.md#published-results).
 
-## Pending
+- `20261231010000_net_action.sql` — applied as [Drizzle 0042](../../drizzle/migrations/0042_net_action.sql)
+  in `b8fdbc1b`. Verified the hosted `save_net_action(jsonb)` body against this
+  migration and confirmed authenticated execution and anonymous denial on 2027-01-01.
 
-- `20261231010000_net_action.sql` — pending deployment. Install before releasing
-  the live reader. [Local replay checks](../replay/net-action.test.sql) cover
-  owner access, stale writers, rollback and duplicate saves. No remote execution.
+- `20270101030000_life_net_action.sql` — applied through Lovable on 2027-01-01
+  as [Drizzle 0045](../../drizzle/migrations/0045_life_net_action.sql) in `525fefa1`.
+  Verified identical SQL and live function body. Authenticated players can
+  execute as invoker. Anonymous and PUBLIC execute are revoked. Anonymous REST
+  returned 401. [Signed-in checks](../../docs/netrun.md#release-and-verification).
+
+## Pending
 
 - `20261220010000_evening_recovery.sql` — pending. Apply after Life
   evenings and before the matching server and client. Serializes interrupted

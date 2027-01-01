@@ -79,6 +79,9 @@ import { buildContext } from "./lifeContextOps";
 import { applyResponse, dayBegan } from "./lifeApplyOps";
 import { takeLocalTurn, saveIncomeRoll } from "./lifeIncomeOps";
 import { simpleAgreement } from "./jobIntent";
+import { online } from "@/engine/netrun/afterHours";
+import { netIntent } from "./netIntent";
+import { atStadium, netTurn, netReader, type NetResponse } from "./netReader";
 import { jobCard } from "./lifeJob";
 import { storyCard, firstCall } from "./lifeStory";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
@@ -104,12 +107,61 @@ export async function endAgentCall(campaignId: string, contactKey: string): Prom
   });
 }
 
+function pendingLifeChecks(fresh: LifeBundle) {
+  return pendingChecksFrom(
+    fresh.events,
+    fresh.character,
+    fresh.vitals.wound_state as WoundStateCode,
+    {
+      vitals: fresh.vitals,
+      inventory: fresh.inventory,
+      cyberware: fresh.cyberware,
+      districtKey:
+        resolvePosition(fresh.campaign.location_key ?? DEFAULT_START)?.districtKey ?? null,
+      reputation: fresh.climb.reputation.level,
+    },
+  );
+}
+
+export function currentLifeCheck(bundle: LifeBundle) {
+  return (
+    pendingLifeChecks(bundle).find((pending) => {
+      const negotiation = askTagFrom(bundle.events.find((event) => event.id === pending.eventId));
+      return !negotiation || negotiation.situationKey === bundle.hook?.situationKey;
+    }) ?? null
+  );
+}
+
 /** One Life turn: the player says something, the world answers. */
 export async function liveTurn(
   bundle: LifeBundle,
   input: string,
   turn: TurnOptions = {},
-): Promise<void> {
+): Promise<void | NetResponse> {
+  // A direct NET command belongs to the deck. No ordinary turn, oracle,
+  // charge for a suggestion or narrator call can get ahead of the save.
+  const directInput =
+    input.trim() &&
+    !turn.options &&
+    !turn.fixedResult &&
+    !turn.continuation &&
+    !turn.resolved &&
+    !turn.settled &&
+    !turn.replyTo;
+  if (directInput) {
+    if (bundle.localNet || bundle.job?.net?.trace) {
+      const reader = netReader(bundle);
+      if (reader && online(reader.run))
+        return { notice: "Finish this run in the deck before acting in Life." };
+    }
+    const gate = atStadium(bundle) && bundle.character.character.role === "netrunner";
+    const command = netIntent(input.trim(), gate);
+    if (command) {
+      if (currentLifeCheck(bundle))
+        return { notice: "Resolve the pending check before using the reader." };
+      return netTurn(bundle, command, turn.requestId ?? crypto.randomUUID());
+    }
+  }
   if ((bundle.job || bundle.story) && !turn.options && !turn.fixedResult && !turn.continuation) {
     const unavailable = jobIncomeLimit(input);
     if (unavailable) throw new Error(unavailable);
@@ -200,6 +252,9 @@ export async function liveTurn(
   // old narrator's proposals were: that one is left with the list of options, which is
   // not something anybody lived.
   const gm = gmTakes(turn) ? await gmTurn(bundle, context, input, asked) : null;
+  // Indirect phrasing recognized by the GM can show a reader, never
+  // consume a connection or grant a roll, even if the model proposed both.
+  if (directInput && gm?.answer.reader) return netTurn(bundle, "scan", requestId!);
   if (
     gm &&
     local &&
@@ -553,19 +608,7 @@ async function rollWhatIsSmall(before: LifeBundle, turn: TurnOptions): Promise<v
   if (turn.options || turn.fixedResult || turn.autoRolled) return;
   const posted = new Set(before.events.map((e) => e.id));
   const fresh = await loadLife(before.campaign.id);
-  const pending = pendingChecksFrom(
-    fresh.events,
-    fresh.character,
-    fresh.vitals.wound_state as WoundStateCode,
-    {
-      vitals: fresh.vitals,
-      inventory: fresh.inventory,
-      cyberware: fresh.cyberware,
-      districtKey:
-        resolvePosition(fresh.campaign.location_key ?? DEFAULT_START)?.districtKey ?? null,
-      reputation: fresh.climb.reputation.level,
-    },
-  );
+  const pending = pendingLifeChecks(fresh);
   // Exactly one new check: rolling one of two would reorder what was asked.
   const newChecks = pending.filter((p) => !posted.has(p.eventId));
   if (newChecks.length !== 1) return;

@@ -2,7 +2,8 @@ import { jobNow, type JobFile } from "../openJob";
 import { placeScene, roomNames } from "../placeLayout";
 import type { JobMove } from "../jobMoves";
 import { seedFromJobId } from "../missions/generator";
-import { newRun, options, rules, type Run } from "./afterHours";
+import { hashed } from "../stories/partner";
+import { jobAt, newRun, options, rules, type Run } from "./afterHours";
 import { perform } from "./turn";
 
 /** A local reader can be approached from the accessible side of a real door.
@@ -67,12 +68,12 @@ export function approach(
   if (seed === null || hp < 1) throw new Error("Unavailable reader");
   return newRun(
     { seed: seed % (rules.lastSeed + 1), rank, pressure: true },
-    { file, moves, day, hp, programs },
+    { kind: "job", file, moves, day, hp, programs },
   );
 }
 
 export function traceOf(run: Run): Trace {
-  if (!run.live) throw new Error("Practice run");
+  if (run.live?.kind !== "job") throw new Error("No retrieval");
   const { file, day, hp, programs, moves } = run.live;
   return {
     version: 1,
@@ -87,9 +88,67 @@ export function traceOf(run: Run): Trace {
   };
 }
 
+/** A different event from job progress. One shift at this gate lasts one game day. */
+export type LifeNetTrace = Omit<Trace, "missionId" | "prefix" | "version"> & {
+  version: 2;
+  place: string;
+  device: string;
+  crossed: boolean;
+};
+
+export function stadiumRun(
+  campaignId: string,
+  day: number,
+  rank: number,
+  hp: number,
+  programs: string[],
+) {
+  const file = rules.stadium;
+  const seed =
+    hashed([campaignId, file.placeKey, file.device, day].join("/")) % (rules.lastSeed + 1);
+  return newRun({ seed, rank, pressure: true }, { kind: "stadium", file, day, hp, programs });
+}
+
+export function stadiumTrace(run: Run, crossed = false): LifeNetTrace {
+  if (run.live?.kind !== "stadium") throw new Error("No stadium reader");
+  if (crossed && (!run.exit || !jobAt(run).door)) throw new Error("Gate unavailable");
+  const { file, day, hp, programs } = run.live;
+  return {
+    version: 2,
+    place: file.placeKey,
+    device: file.device,
+    day,
+    hp,
+    programs,
+    rank: run.setup.rank,
+    actions: run.history.map((e) => e.action),
+    ended: !!run.exit,
+    crossed,
+  };
+}
+
+export function resumeStadium(campaignId: string, trace: LifeNetTrace) {
+  if (trace.place !== rules.stadium.placeKey || trace.device !== rules.stadium.device) return null;
+  const run = replay(
+    stadiumRun(campaignId, trace.day, trace.rank, trace.hp, trace.programs),
+    trace,
+  );
+  if (!run || (trace.crossed && (!run.exit || !jobAt(run).door))) return null;
+  return run;
+}
+
+function replay(run: Run, trace: Trace | LifeNetTrace) {
+  for (const input of trace.actions) {
+    const action = options(run).find((a) => a === input);
+    if (!action) return null;
+    run = perform(run, action);
+  }
+  return !!run.exit === trace.ended ? run : null;
+}
+
 export function resumeRun(file: JobFile, moves: JobMove[], trace: Trace) {
   if (trace.missionId !== file.missionId || trace.prefix > moves.length) return null;
-  let run = approach(
+  const start = approach(
     file,
     moves.slice(0, trace.prefix),
     trace.day,
@@ -97,10 +156,6 @@ export function resumeRun(file: JobFile, moves: JobMove[], trace: Trace) {
     trace.hp,
     trace.programs,
   );
-  for (const input of trace.actions) {
-    const action = options(run).find((a) => a === input);
-    if (!action) return null;
-    run = perform(run, action);
-  }
-  return !!run.exit === trace.ended && run.moves.length === moves.length ? run : null;
+  const run = replay(start, trace);
+  return run?.moves.length === moves.length ? run : null;
 }

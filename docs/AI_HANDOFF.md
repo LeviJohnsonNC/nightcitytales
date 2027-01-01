@@ -1,3 +1,5 @@
+**Life NET ready for review · 2027-01-01 05:30 UTC** · Night City Tales /workspace/nightcitytales, `codex/life-stadium-net`, [#654 and latest CI](https://github.com/LeviJohnsonNC/nightcitytales/pull/654/checks). Integrated main `1481d04b` in `0f6ec3f9` (Life turn, GM, ledger, job fixtures), then Lovable main `525fefa1` in `b9dde30e`. [Drizzle 0045](../drizzle/migrations/0045_life_net_action.sql) is live. Do not reapply. Identical SQL and live body, invoker, anonymous 401. Deployment record in `c5dc07fb`. Same app code since `0f6ec3f9`. Build, types, touched formatting, 1,356 focused tests, 12 Chromium fixture checks and CI migration replay passed. [Signed-in validation and captures](netrun.md#signed-in-release-check-2027-01-01) and ROADMAP in this docs checkpoint. Compiled local client, hosted auth and saves, desktop and emulated phone, 12 Life receipts over two days and six retrieval receipts. Verified HP retry, crossing, stale tabs and no skill checks. Test campaigns and temporary account removed. Logs in /workspace/scratch/stadium/deploy. Next verify final CI, then owner review, merge and publish. Physical phone and published GM check remain.
+
 **Jobs that follow you home · 2027-01-01 04:47 UTC** · Night City Tales `codex/jobs-that-follow-you-home` from `ab6bede7`. [Progress and remaining work](jobs-in-life/CONSEQUENCES.md). [PR #653](https://github.com/LeviJohnsonNC/nightcitytales/pull/653) integrates main 00e0c098. Implementation d5a2b327 pushed, 8,451 tests, build and CI passed. [Browser and save checks](jobs-in-life/CONSEQUENCES.md#review-and-limits). No new migration or deployment. Next check the PR and compare the owner’s uncoached phone and desktop play with the scripted runs. Owner decides the merge.
 
 **A Home Together, Part 2** · [#652](https://github.com/LeviJohnsonNC/nightcitytales/pull/652) merged as `00e0c098`. [Housemate routines](home.md#a-home-together-part-2), [walkthrough](home-together/your-usual.mp4) and [check record](https://github.com/LeviJohnsonNC/nightcitytales/blob/e56146cd/docs/AI_HANDOFF.md).
@@ -116,12 +118,4 @@
 - The original checkout contains the owner's untracked `public/models/night-city/night-city-complete.glb`. Leave it alone. The optimized scene and importer are in the repository. The atlas determines actual addresses.
 - Earlier browser review limitations, including unrelated combat-acting cases reproduced on the #583 base, are recorded in the guide.
 
-**Night City After Dark** · [#578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578) · [Review](after-dark.md). Seven homes and combat rooms. No hosted campaign, audio check or physical phone.
-
-# Faces of Night City · 27 December 2026
-
-- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 28 Dec · 01:33 UTC · [Wave 2 review](faces-of-night-city/wave-two/README.md) · [#596](https://github.com/LeviJohnsonNC/nightcitytales/pull/596). Tested f37b3e13, 8,515 tests, build and all 140 release browser cases passed. Check the PR for final CI. Owner reviews and merges.
-
-**Player motion and style** · [#577](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) · [Review](player-style.md). Next check a character at the mirror and in a fight on a physical phone.
-
-[Earlier checkpoints and verification](https://github.com/LeviJohnsonNC/nightcitytales/blob/4d5aedd0/docs/AI_HANDOFF.md#what-a-live-run-of-a-big-job-found--28-december-2026) · The owner plays the big jobs unspoiled. No further paid runs approved.
+[Older handoffs and validation](https://github.com/LeviJohnsonNC/nightcitytales/blob/e640d91f/docs/AI_HANDOFF.md#faces-of-night-city--27-december-2026). The owner plays the big jobs unspoiled. No further paid runs approved.
