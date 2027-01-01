@@ -187,7 +187,7 @@ export class Guests {
     return [...this.round.values(), ...this.scene.values()];
   }
   get inConversation() {
-    return this.scene.size > 0;
+    return this.scene.size > 0 || !!this.routine?.invite;
   }
   resumeAt(home: HomeRoom) {
     const { scene, kept } = this.house;

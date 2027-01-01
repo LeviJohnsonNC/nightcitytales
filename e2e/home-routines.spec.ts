@@ -239,7 +239,16 @@ test("type the answer in the apartment, then return to Life with the same memory
   const errors = await start(page, "morning&once");
   await openRoom(page);
   await expect(page.locator(".hm-bubble[data-guest]")).toBeVisible({ timeout: 45000 });
-  await page.locator(".hm-foot textarea").fill("I join Yuri on the couch.");
+  const draft = page.locator(".hm-foot textarea");
+  await draft.fill("I join Yuri on the couch.");
+  // An arrival must not speak for the player or cover the invitation.
+  await page.waitForFunction(() => window.homeStage.read().stray !== null, null, {
+    timeout: 65_000,
+  });
+  await expect(button(page, "A cat at your door")).toBeVisible();
+  expect(await page.evaluate(() => window.homeStage.read().bubble)).toBeNull();
+  await expect(page.locator(".hm-said")).toHaveCount(0);
+  await expect(draft).toHaveValue("I join Yuri on the couch.");
   await button(page, "Say").click();
   await pose(page, "take");
   await pose(page, "share");
@@ -250,6 +259,21 @@ test("type the answer in the apartment, then return to Life with the same memory
   await button(page, "Yuri").click();
   await button(page, "Life together").click();
   await expect(page.locator(".hm-ours")).toContainText("Coffee for two");
+  if (page.viewportSize()!.width >= 1000) {
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const s = window.homeStage;
+          const box = document.querySelector(".hm-card")!.getBoundingClientRect();
+          return [s.person!.aboveHead, s.guests.top("yuri_pastrana")!].every((head) => {
+            const { x } = s.onPage(head);
+            return x < box.left - 20 || x > box.right + 20;
+          });
+        }),
+      )
+      .toBe(true);
+  }
+  await capture(page, "our-coffee");
   await button(page, "Scene").click();
   await expect(page.locator(".life-passage")).toContainText("I saved you the good one.");
   await expect(page.locator(".life-housemate")).toHaveCount(0);

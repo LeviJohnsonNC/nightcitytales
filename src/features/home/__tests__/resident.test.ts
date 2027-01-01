@@ -107,6 +107,7 @@ describe("the resident's side of an invitation", () => {
   it("lets a housemate finish alone once, pauses while the player answers, and reopens on the next period", async () => {
     const { seen, guests, all, host, player } = await start();
     expect(guests.routine?.invite).toBe("coffee");
+    expect(guests.inConversation).toBe(true);
     guests.live(1);
     expect(seen.guests[0]?.said).toBe(routineWords(guests.routine!).line);
     seen.guest = "y";
@@ -123,6 +124,7 @@ describe("the resident's side of an invitation", () => {
     expect(guests.routine?.invite).toBe("coffee");
     guests.live(45);
     expect(guests.routine).toBeUndefined();
+    expect(guests.inConversation).toBe(false);
     expect(all).toHaveLength(1);
     const saved = all[0]!;
     expect(saved.people).toEqual(resident.people);

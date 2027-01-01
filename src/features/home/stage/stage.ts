@@ -2060,8 +2060,19 @@ export class HomeStage {
         const [first, last] = [this.inset.top + 4, height - this.inset.bottom - h - 4];
         const up = p.y - h - 16;
         // Over it, or under it where there is no room over it.
-        const y = up >= first ? up : Math.max(first, Math.min(last, p.y + (pet ? 44 : 190)));
-        const x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
+        const down = p.y + (pet ? 44 : 190);
+        const y = up >= first ? up : Math.max(first, Math.min(last, down));
+        let x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
+        // A tall guest card can cover both people on the sofa. When it
+        // fits beside the pair, keep their faces in view while reading.
+        if (guest && this.person && up < first && down > last) {
+          const player = onScreen(this.view, this.camera, this.size, this.person.aboveHead);
+          const gap = Math.max(48, this.camera.zoom * 0.44);
+          const right = Math.max(p.x, player.x) + gap;
+          const left = Math.min(p.x, player.x) - gap - w;
+          if (right >= this.inset.left + 8 && right + w <= width - 8) x = right;
+          else if (left >= this.inset.left + 8 && left + w <= width - 8) x = left;
+        }
         this.card.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
       }
       return this.speak(width);
