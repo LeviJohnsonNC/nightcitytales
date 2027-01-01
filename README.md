@@ -123,7 +123,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   your own words and revise before rolling. A deposit reserves one item at the agreed price.
   At The Swap, **Talk to Marrow** offers quick questions for free. Sending your own
   words takes a Life turn. **Saved** holds bookmarks. **Orders** shows recent receipts,
-  your paid hold and the way into your inventory.
+  your paid hold and the way into your inventory. Furniture showrooms show available stock,
+  rare finds and the seller’s collection. Compare a piece with the current room before paying.
+  After delivery, its box and item card remember where and when you bought it.
 - **Aftermath** opens on what happened, who it affected and the money that
   changed hands. Head back to the street, or open the details for advancement,
   downtime and the full receipt. Unspent advancement is still available in Life.

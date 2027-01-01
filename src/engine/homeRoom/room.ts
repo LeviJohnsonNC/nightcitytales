@@ -29,6 +29,12 @@ export type Mark = {
   /** Which of its shapes: how many of something, or how far a Role has got. */
   kind?: number;
 };
+export type PurchaseOrigin = {
+  vendorId: string;
+  seller: string;
+  day: number;
+  price: number;
+};
 export type Item = {
   id: number;
   good: string;
@@ -49,9 +55,13 @@ export type Item = {
   /** Whose it was. The house's stays with the house, and nobody pays for either. */
   of?: "house" | "you";
   mark?: Mark;
+  origin?: PurchaseOrigin;
 };
 /** Something of theirs that has not been unpacked. It keeps its number. */
-export type Boxed = Pick<Item, "id" | "good" | "color" | "second" | "glow" | "of" | "mark">;
+export type Boxed = Pick<
+  Item,
+  "id" | "good" | "color" | "second" | "glow" | "of" | "mark" | "origin"
+>;
 export type Mess = { id: number; x: number; y: number; kind: number };
 export type HomeRoom = {
   wardrobe?: Wardrobe;
@@ -213,7 +223,7 @@ export function moveIn(id = "container", now: Arrival = {}): HomeRoom {
     next: rest + plan.mess.length,
   };
 }
-const boxed = ({ id, good, color, second, glow, of, mark }: Item | Boxed): Boxed => ({
+const boxed = ({ id, good, color, second, glow, of, mark, origin }: Item | Boxed): Boxed => ({
   id,
   good,
   color,
@@ -221,6 +231,7 @@ const boxed = ({ id, good, color, second, glow, of, mark }: Item | Boxed): Boxed
   glow,
   ...(of ? { of } : {}),
   ...(mark ? { mark } : {}),
+  ...(origin ? { origin } : {}),
 });
 /** The same things somewhere else: all of theirs in boxes, and nothing on the walls of theirs. */
 export function rehouse(home: HomeRoom, id: string, address: string): HomeRoom {
@@ -413,17 +424,34 @@ export function turnHere(home: HomeRoom, at: Spot, turn: Turn, near = 0.9): Turn
   return metres <= near ? TURN_FOR[side] : turn;
 }
 
-/** A home somebody kept, if it is still one that could be lived in. What nobody sells any
- * more is left out of it, so that a change to the catalogue never costs anybody the rest. */
-/** A plate as it was kept, or none where it cannot be read. */
-function readMark({ mark, ...rest }: Item): Item;
-function readMark({ mark, ...rest }: Boxed): Boxed;
-function readMark({ mark, ...rest }: Item | Boxed): Item | Boxed {
-  if (!mark || typeof mark.says !== "string") return rest;
+/** Only keep purchase details we can still read. Older rooms have none. */
+function readOrigin(origin: PurchaseOrigin | undefined): PurchaseOrigin | null {
+  if (
+    !origin ||
+    typeof origin.vendorId !== "string" ||
+    !origin.vendorId ||
+    typeof origin.seller !== "string" ||
+    !origin.seller.trim() ||
+    !Number.isSafeInteger(origin.day) ||
+    origin.day < 1 ||
+    !Number.isSafeInteger(origin.price) ||
+    origin.price < 0
+  )
+    return null;
+  return { vendorId: origin.vendorId, seller: origin.seller, day: origin.day, price: origin.price };
+}
+
+/** Read the marks and purchase history stored with a particular object. */
+function readItemHistory(item: Item): Item;
+function readItemHistory(item: Boxed): Boxed;
+function readItemHistory({ mark, origin, ...rest }: Item | Boxed): Item | Boxed {
+  const saved = readOrigin(origin);
+  const item = saved ? { ...rest, origin: saved } : rest;
+  if (!mark || typeof mark.says !== "string") return item;
   const { says, words, kind } = mark;
   const panel = readPanel(mark.panel);
   return {
-    ...rest,
+    ...item,
     mark: {
       says,
       ...(panel && { panel }),
@@ -432,6 +460,7 @@ function readMark({ mark, ...rest }: Item | Boxed): Item | Boxed {
     },
   };
 }
+/** A saved room, with removed catalogue pieces left out. */
 export function readHome(raw: unknown): HomeRoom | null {
   const home = raw as HomeRoom | null;
   if (!home || typeof home !== "object" || home.v !== 1) return null;
@@ -474,13 +503,13 @@ export function readHome(raw: unknown): HomeRoom | null {
     ...(wardrobe && { wardrobe }),
     ...(album && { album }),
     look,
-    boxes: boxes.map((b) => readMark(b)),
+    boxes: boxes.map((b) => readItemHistory(b)),
     floors,
     walls: Object.fromEntries(walls) as Record<Side, string[]>,
     // Nothing stands on what is not there.
     items: items
       .filter((it) => it.under === undefined || seen.has(it.under))
-      .map((it) => readMark(it)),
+      .map((it) => readItemHistory(it)),
     mess: home.mess.filter((m) => m && [m.id, m.x, m.y, m.kind].every(number)),
   };
 }

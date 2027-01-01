@@ -28,6 +28,7 @@ export function RoomTrial({
   const [status, show] = useState<"loading" | "ready" | "failed">("loading");
   const [hour, when] = useState<"night" | "day">("night");
   const [on, power] = useState(true);
+  const [withPiece, compare] = useState(true);
   const [again, replay] = useState(0);
   const holder = useRef<HTMLDivElement>(null);
   const owner = useRef<HomeStage | null>(null);
@@ -85,7 +86,7 @@ export function RoomTrial({
           className="counter-canvas"
           ref={holder}
           role="img"
-          aria-label={`${item.name} in your room · ${hour}`}
+          aria-label={`${withPiece ? item.name + " in your room" : "Current room"} · ${hour}`}
         >
           {status === "loading" && (
             <p className="absolute inset-4 text-sm" role="status">
@@ -100,6 +101,18 @@ export function RoomTrial({
         <div className="counter-adjust">
           <button
             type="button"
+            aria-pressed={withPiece}
+            onClick={() => {
+              owner.current?.replace(withPiece ? room : trial.home);
+              if (!withPiece && !on) owner.current?.flipIt(room.next);
+              compare(!withPiece);
+            }}
+          >
+            {withPiece ? "Show without piece" : "Show with piece"}
+          </button>
+          <button
+            type="button"
+            disabled={!withPiece}
             onClick={() => {
               owner.current?.displayPiece(!detail);
               close(!detail);
@@ -108,7 +121,7 @@ export function RoomTrial({
             {detail ? "Whole room" : "Close up"}
           </button>
           {good.on !== "wall" && (
-            <button type="button" onClick={() => owner.current?.look(1)}>
+            <button type="button" disabled={!withPiece} onClick={() => owner.current?.look(1)}>
               <RotateCw aria-hidden size={15} />
               Turn view
             </button>
@@ -126,6 +139,7 @@ export function RoomTrial({
           {good.light && !dog && (
             <button
               type="button"
+              disabled={!withPiece}
               onClick={() => {
                 owner.current?.flipIt(room.next);
                 power(!on);
@@ -140,6 +154,7 @@ export function RoomTrial({
               onClick={() => {
                 show("loading");
                 close(true);
+                compare(true);
                 when("night");
                 replay((n) => n + 1);
               }}
@@ -155,7 +170,7 @@ export function RoomTrial({
       <p className="text-sm text-text-muted">
         {piece.size} ·{" "}
         {trial
-          ? "Fits. Delivered in a box. You’ll choose the spot at home."
+          ? "Preview only. Delivered in a box. You’ll choose the spot at home."
           : SPACE[spaceFor(room, item.itemId)]}
       </p>
     </section>

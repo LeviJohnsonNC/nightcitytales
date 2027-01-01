@@ -1,3 +1,4 @@
+import type { PurchaseOrigin } from "@/engine/homeRoom";
 /** Everything that can be bought for the place, and everything it can be painted. */
 import { Fragment, useEffect, useRef } from "react";
 import { districtOfPlace, getPlace, PLACE_SHOPS } from "@/engine";
@@ -32,7 +33,7 @@ const SHELVES: readonly (readonly [Shelf, string])[] = [
 ];
 const ROLES = GOODS.filter((g) => g.given === "role");
 /** The places in the city that sell what cannot be ordered. */
-const TOWN = PLACE_SHOPS.filter((s) => s.vendor === "home").map((s) => ({
+const TOWN = PLACE_SHOPS.filter((s) => piecesAt(s.place).length > 0).map((s) => ({
   place: s.place,
   name: s.label,
   at: [getPlace(s.place)?.name, districtOfPlace(s.place)?.name].join(", "),
@@ -47,6 +48,14 @@ const LISTS = new Map(
 const touch = window.matchMedia("(pointer: coarse)").matches;
 const PLAIN: Tinted = { color: 0, second: 0, glow: 0 };
 
+function BoxOrigin({ origin }: { origin: PurchaseOrigin }) {
+  return (
+    <p>
+      From {origin.seller} · Day {origin.day} · {origin.price} eb
+    </p>
+  );
+}
+
 export function HomeCatalog({
   stage,
   seen,
@@ -60,6 +69,8 @@ export function HomeCatalog({
 }) {
   const { tool, home } = seen;
   const held = tool.kind === "place" ? goodOf(tool.good) : undefined;
+  const origin =
+    tool.kind === "place" ? home.boxes.find((box) => box.id === tool.box)?.origin : undefined;
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => void list.current?.scrollTo({ left: 0 }), [shelf]);
   // A wheel over a row that goes sideways goes sideways.
@@ -119,7 +130,7 @@ export function HomeCatalog({
                 >
                   <Portrait stage={stage} good={g} colors={b} />
                   <span>{g.name}</span>
-                  <b>Yours</b>
+                  <b>{b.origin?.seller ?? "Yours"}</b>
                 </button>
               </div>
             );
@@ -164,6 +175,7 @@ export function HomeCatalog({
             <p>
               {held.line} {tool.mark?.says}
             </p>
+            {origin && <BoxOrigin origin={origin} />}
             {tool.box === undefined && (
               <Colors good={held} now={tool} onPick={(c) => stage.tint(c)} />
             )}

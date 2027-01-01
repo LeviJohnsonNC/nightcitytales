@@ -225,6 +225,8 @@ test("The Swap · inspect the mug, preview it for home and buy it once", async (
   expect(after.money).toBe(80);
   expect(after.purchases).toHaveLength(before.purchases.length + 1);
   const boxes = (after.room as { room: { boxes: { good: string }[] } }).room.boxes;
-  expect(boxes.filter((box) => box.good === "marrows_mug")).toHaveLength(1);
+  expect(boxes.filter((box) => box.good === "marrows_mug")).toMatchObject([
+    { origin: { vendorId: "street@k3", seller: "The Swap", day: before.day, price: 20 } },
+  ]);
   await done();
 });

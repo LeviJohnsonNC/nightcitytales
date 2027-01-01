@@ -1,0 +1,271 @@
+.home-showcase,
+.home-showroom {
+  --showroom-gold: #ffc976;
+  --showroom-ink: #0d1015;
+  --showroom-seam: #ffffff29;
+  --showroom-paper: #f6eee0;
+  color: var(--showroom-paper);
+  font-family: "Barlow Condensed", sans-serif;
+}
+.home-showcase {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--showroom-ink);
+  border: 1px solid var(--showroom-seam);
+}
+.home-showcase-art,
+.home-showcase::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.home-showcase-art {
+  z-index: -2;
+  object-fit: cover;
+  object-position: center 54%;
+}
+.home-showcase::before {
+  content: "";
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #0b0d13e8, #10121924 65%),
+    linear-gradient(0deg, #0b0d13e8, transparent 70%);
+}
+.home-showcase-bar,
+.home-showcase-body,
+.home-showcase-actions,
+.home-showroom-header,
+.home-showroom-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.home-showcase-bar {
+  min-height: 53px;
+  padding-inline: clamp(14px, 3vw, 38px);
+  border-bottom: 1px solid var(--showroom-seam);
+  background: #0d1015df;
+  font-size: 20px;
+  font-weight: 700;
+}
+.home-showcase-bar button,
+.home-showcase-bar span,
+.home-showcase-actions button,
+.home-showroom-header p,
+.home-showroom-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-showcase-bar span,
+.home-showcase-feature strong,
+.home-showroom-facts {
+  color: #a8ede6;
+}
+.home-showcase-body {
+  min-height: clamp(330px, 37vw, 530px);
+  padding: clamp(16px, 3vw, 38px);
+  align-items: end;
+}
+.home-showcase-brand {
+  min-width: 0;
+}
+.home-showcase-brand h2,
+.home-showroom h2 {
+  font:
+    italic 400 clamp(38px, 6vw, 82px)/1.06 Anton,
+    sans-serif;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+.home-showcase-brand p {
+  margin-top: 12px;
+  font-size: clamp(19px, 2vw, 28px);
+  max-width: 29ch;
+}
+.home-showcase-brand small,
+.home-stock-label {
+  color: var(--showroom-gold);
+  font-weight: 700;
+  font-size: 17px;
+}
+.home-showcase-product {
+  background: #0f1117ec;
+  border: 1px solid var(--showroom-seam);
+  border-top: 2px solid var(--showroom-gold);
+  padding: 14px;
+  width: clamp(280px, 36vw, 422px);
+  flex: none;
+}
+.home-showcase .home-showcase-feature {
+  grid-template-columns: minmax(75px, 120px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.home-feature-photo {
+  aspect-ratio: 1;
+}
+.home-showcase-feature :is(b, small, strong) {
+  display: block;
+}
+.home-showcase-feature b {
+  font-size: clamp(23px, 2.25vw, 34px);
+  line-height: 1.1;
+}
+.home-showcase-feature small {
+  font-size: 16px;
+  margin-top: 5px;
+}
+.home-showcase-feature strong {
+  font-size: 23px;
+}
+.home-showcase .home-showcase-actions {
+  margin-top: 12px;
+}
+.home-showcase button,
+.home-showroom button {
+  min-height: 44px;
+}
+.home-showcase .home-showcase-actions button,
+.home-showroom-actions button {
+  border: 1px solid var(--showroom-seam);
+  font-size: 18px;
+  font-weight: 650;
+  padding: 6px 11px;
+  white-space: normal;
+  text-align: left;
+}
+.home-showcase .home-showcase-actions button:last-child,
+.home-showroom-actions button:last-child {
+  background: var(--showroom-gold);
+  color: #18110d;
+  border-color: var(--showroom-gold);
+}
+.home-showroom {
+  padding: clamp(14px, 2.6vw, 36px);
+  background: radial-gradient(ellipse at 85% 6%, #332418, transparent 65%), var(--showroom-ink);
+  border: 1px solid var(--showroom-seam);
+  container: showroom / inline-size;
+}
+.home-showroom-header {
+  margin-bottom: 14px;
+}
+.home-showroom h2 {
+  font-size: clamp(29px, 4vw, 56px);
+  margin: 6px 0 8px;
+}
+.home-showroom p,
+.home-showroom small {
+  font-size: 18px;
+  line-height: 1.28;
+}
+.home-showroom-facts {
+  display: grid;
+  gap: 6px;
+  flex: none;
+}
+.home-showroom-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 8px 0 17px;
+  border-bottom: 1px solid var(--showroom-seam);
+}
+.home-showroom-filters button {
+  text-align: left;
+  font-size: 20px;
+  font-weight: 650;
+}
+.home-showroom-filters button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--showroom-gold);
+  color: var(--showroom-gold);
+}
+.home-showroom-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+}
+.home-showroom-card {
+  min-width: 0;
+  background: #16181e;
+  border: 1px solid var(--showroom-seam);
+  display: flex;
+  flex-direction: column;
+}
+.home-showroom-thumb {
+  aspect-ratio: 1.64;
+  background: radial-gradient(ellipse at 45% 72%, #43342b, #15141b 73%);
+  border-bottom: 1px solid var(--showroom-seam);
+}
+.home-showroom-copy {
+  padding: 13px;
+  flex: 1;
+}
+.home-showroom-copy h3 {
+  margin: 3px 0 7px;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.home-showroom-copy small {
+  display: block;
+  color: #c6c1c6;
+  margin-top: 8px;
+}
+.home-showroom-copy .home-fit {
+  margin-top: 8px;
+  color: var(--showroom-gold);
+}
+.home-showroom-copy .home-fit[data-fit="fits"] {
+  color: #a8ede6;
+}
+.home-showroom-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding: 0 13px 13px;
+}
+.home-showcase button:focus-visible,
+.home-showroom button:focus-visible {
+  outline: 2px solid #a8ede6;
+  outline-offset: 2px;
+}
+@container showroom (max-width: 500px) {
+  .home-showroom-header {
+    flex-direction: column;
+    align-items: start;
+  }
+  .home-showroom-facts {
+    flex: auto;
+  }
+}
+@media (max-width: 650px) {
+  .home-showcase-body {
+    display: grid;
+    gap: 13px;
+    min-height: 0;
+    padding-top: 56px;
+  }
+  .home-showcase-product {
+    width: 100%;
+  }
+  .home-showcase .home-showcase-feature {
+    grid-template-columns: minmax(75px, 90px) minmax(0, 1fr) auto;
+  }
+  .home-showcase .home-showcase-actions {
+    flex-wrap: wrap;
+  }
+  .home-showcase-brand p {
+    margin-top: 5px;
+  }
+  .home-showcase-art {
+    object-position: 60% center;
+  }
+}
+.home-showcase-brand .home-showcase-keeper {
+  border-left: 2px solid var(--showroom-gold);
+  padding-left: 10px;
+  font-size: 18px;
+}

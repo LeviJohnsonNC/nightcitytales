@@ -354,7 +354,7 @@ export function SwapCounter({
   const item =
     subject ??
     (feature?.pickup
-      ? featured(shop.shelf.filter((i) => !i.pickup && i.itemId !== "marrows_mug"))
+      ? featured(shop.shelf.filter((i) => !i.pickup && i.kind !== "home"))
       : feature);
   const closeSearch = () => {
     const details = root.current?.querySelector<HTMLDetailsElement>(".counter-lookup");

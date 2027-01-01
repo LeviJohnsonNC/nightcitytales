@@ -642,6 +642,10 @@ cost time, find a held item on a return visit and verify what arrived after payi
 Make It Personal adds an illustrated Rabbit demonstration, workbench details, a home delivery
 for Marrow’s Mug, recommendations based on stock and a larger bargaining layout. Check whether
 players can find the mug by looking around and can explain the stakes before rolling.
+Bring It Home gives furniture counters and The Swap’s home shelf a showroom with available
+pieces, rare stock and the seller’s collection. Signal Glass uses the existing weekly find
+schedule. The room preview compares the piece with the current apartment, and purchases keep
+the seller, day and paid price through boxing, placement and moving.
 
 Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
 a physical phone and the five-player comparison in the review. Four should repeat the

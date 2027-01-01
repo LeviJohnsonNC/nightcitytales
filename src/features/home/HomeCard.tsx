@@ -37,7 +37,17 @@ export function HomeCard({ stage, seen, does }: CardProps) {
   );
   // Something given has a plate on it, and a rack has what is on the rack.
   const says = it.mark?.says ?? good.grows?.[0];
-  const about = good.shows ? <Guns stage={stage} /> : says && <p className="hm-plate">{says}</p>;
+  const about = (good.shows || says || it.origin) && (
+    <>
+      {good.shows && <Guns stage={stage} />}
+      {says && <p className="hm-plate">{says}</p>}
+      {it.origin && (
+        <p className="hm-plate">
+          From {it.origin.seller} · Day {it.origin.day} · {it.origin.price} eb
+        </p>
+      )}
+    </>
+  );
   if (seen.mode === "live")
     return (
       <div

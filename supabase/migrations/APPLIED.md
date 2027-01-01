@@ -302,3 +302,7 @@ these tables must tolerate their absence until the line moves up to Applied.
   `20261231020000_job_action.sql` and before publishing Jobs. Verify
   authenticated access to `save_job_offer(payload)` and anonymous denial.
   Run `supabase/replay/job-offer.test.sql` on a disposable database only.
+
+- `20270102010000_campaign_feedback.sql` — pending deployment. Apply before
+  publishing Journal Feedback. Use `supabase/replay/campaign-feedback.test.sql`
+  to verify access and data handling on a disposable database.

@@ -46,6 +46,21 @@ describe("one private lead in Life", () => {
     expect(shopLead(atSwap)).toBeNull();
   });
 
+  it("only sends a character to The Swap for furniture after a stock request", () => {
+    const context: ShopContext = {
+      ...away,
+      flags: [
+        { id: "regular", campaign_id: swap.campaignId, flag: REGULARS_FLAG, value: ["street@k3"] },
+      ],
+      events: [...away.events, { type: "shop_interests", data: { needs: ["home"] } }],
+    };
+    const lead = shopLead({ ...swap, context })!;
+    expect(lead.item.kind).toBe("home");
+    expect(checkLead({ ...atSwap, context }, lead)).toEqual(lead.item);
+    expect(checkLead({ ...atSwap, context, hasRoom: false }, lead)).toBeUndefined();
+    expect(shopLead({ ...swap, context, hasRoom: false })).toBeNull();
+  });
+
   it("uses a real vehicle and will not send you to an expired shelf", () => {
     const vehicle = { label: "roadbike", kmh: 75, readyMinutes: 0, spanMinutes: 1 };
     const start = { ...swap.start, ride: "vehicle" as const, vehicle };

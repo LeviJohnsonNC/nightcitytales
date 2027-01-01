@@ -61,6 +61,7 @@ export function checkLead(input: LeadInput, lead: Lead) {
       !i.pickup &&
       i.itemId === item.itemId &&
       i.kind === item.kind &&
+      (i.kind !== "home" || input.hasRoom) &&
       i.panel?.encounterId === item.panel?.encounterId &&
       i.panel?.id === item.panel?.id,
   );
@@ -88,6 +89,9 @@ export function shopLead(input: LeadInput): Lead | null {
         i.available &&
         i.affordable &&
         !i.pickup &&
+        // Mixed counters advertise furniture when the character asked for it.
+        // Dedicated furniture sellers can still put a rare piece on the wire.
+        (i.kind !== "home" || (input.hasRoom && (vendor.deals.includes("home") || i.forYou))) &&
         (i.panel || (shop.firstLookThisWeek && (i.forYou || i.key === "special"))),
     );
     if (!options.length) continue;

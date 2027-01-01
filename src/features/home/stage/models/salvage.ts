@@ -18,6 +18,30 @@ const hazard = enamel("#ffb436");
 const ceramic = enamel("#ecdfc6");
 
 export const SALVAGE: Record<string, Make> = {
+  signal_glass(b, k) {
+    b.box(0, 0, 0.025, 0.36, 0.24, 0.05, steel("#252629"), 0.02);
+    b.box(0, 0.008, 0.085, 0.065, 0.06, 0.12, dark);
+    const lens = k.on ? lit(k, 1.8) : enamel("#806037");
+    b.tube(
+      [
+        [0, 0.055, 0.205],
+        [0, -0.055, 0.205],
+      ],
+      0.135,
+      enamel(k.color),
+    );
+    b.tube(
+      [
+        [0, -0.056, 0.205],
+        [0, -0.071, 0.205],
+      ],
+      0.105,
+      lens,
+    );
+    for (const x of [-0.125, 0.125]) {
+      b.drum(x, -0.075, 0.052, 0.009, 0.003, { ...chrome, color: "#a4733b" }, { sides: 8 });
+    }
+  },
   marrows_mug(b, k) {
     const glaze = enamel(k.color);
     const rim = enamel(k.second);
