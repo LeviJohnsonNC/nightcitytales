@@ -53,7 +53,7 @@ export function mugsOn(home: HomeRoom, people: KeptGuests["people"]) {
 
 export type Serving = "coffee" | "dinner";
 export type Part = {
-  role: "act" | "routine" | "wait" | "brew" | "pass" | "take" | "share" | "doze";
+  role: "act" | "routine" | "read" | "wait" | "brew" | "pass" | "take" | "share" | "doze";
   meal?: Serving;
   /** The second mug belongs to the visitor, whichever hand it is in. */
   mug?: number;
@@ -218,9 +218,19 @@ export function planAtHome(
     if (!seats) return [];
     const { you, guest: other } = seats;
     const sharing: Part = { role: "share", ...(meal && { meal, mug }) };
+    const settled =
+      hosted &&
+      !meal &&
+      inProgress?.part?.role === "share" &&
+      !inProgress.part.meal &&
+      other &&
+      inProgress.item === other.item &&
+      Math.hypot(inProgress.at.x - other.at.x, inProgress.at.y - other.at.y) < 0.05;
     steps.push({
       you: act(you, { ...sharing, ...(other && { towards: other.at }) }),
-      ...(other && { guest: act(other, { ...sharing, guest: true, towards: you.at }) }),
+      ...(other && {
+        guest: settled ? inProgress : act(other, { ...sharing, guest: true, towards: you.at }),
+      }),
       seconds: 12,
       title:
         (meal === "coffee"

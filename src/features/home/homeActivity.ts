@@ -2,6 +2,7 @@ import {
   coffeePlaces,
   goodOf,
   type HomeRoom,
+  type Routine,
   type Seating,
   type Shared,
   type Use,
@@ -21,6 +22,16 @@ export type HomeAction = {
   reply?: string;
   shout?: boolean;
 };
+
+/** The regular action parser also stages solo turns. A private routine
+ * keeps the same boundaries in both the written and interactive views. */
+export function unavailableDuring(routine: Routine | undefined, action: HomeAction) {
+  return (
+    !!routine &&
+    ((routine.kind === "shower" && action.activity === "shower") ||
+      (action.with === routine.key && (routine.kind === "shower" || routine.kind === "doze")))
+  );
+}
 
 /** Don't advertise an action whose prop isn't in this room. The final
  * positions and paths are chosen by the stage, after the actors load. */

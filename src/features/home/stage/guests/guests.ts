@@ -69,7 +69,7 @@ import {
   TOGETHER,
   TROPHY,
 } from "../../guestWords";
-import type { HomeAction } from "../../homeActivity";
+import { unavailableDuring, type HomeAction } from "../../homeActivity";
 import { handedOver, routineWords } from "../../routineWords";
 import { onTheirOwn, type SoloRoutine } from "./routine";
 import { Performance } from "./perform";
@@ -758,12 +758,11 @@ export class Guests {
   }
   usingTogether(id: number, use: Use) {
     const own = this.own;
-    if (!own || own.move.item !== id || !own.moment.invite) return false;
-    return (
-      (use === "sit" || use === "dance" || use === "watch") &&
-      use === own.move.use &&
-      this.joinRoutine(own.moment.key)
-    );
+    if (!own?.moment.invite) return false;
+    const selected =
+      (use === "watch" && own.moment.kind === "watch" && own.moment.item === id) ||
+      ((use === "sit" || use === "dance") && own.move.item === id && own.move.use === use);
+    return selected && this.joinRoutine(own.moment.key);
   }
   private performance: Performance | null = null;
   private played: number | undefined;
@@ -815,11 +814,7 @@ export class Guests {
     const scene = key ? this.scene.get(key) : undefined;
     const actor = guest ?? scene;
     const current = this.own;
-    if (
-      current?.moment.kind === "shower" &&
-      (current.moment.key === key || action.activity === "shower")
-    )
-      return false;
+    if (unavailableDuring(current?.moment, action)) return false;
     if (key && (!actor?.ready || guest?.phase === "out" || scene?.by === "door")) return false;
     const taken = this.everyone
       .filter((r) => r !== actor && r.ready)
@@ -968,7 +963,7 @@ export class Guests {
       go(lookAt(home, from, item.id, this.taken(r)), { words, ...(what && { what }) });
     if (!told.has("seat") && this.settleIn(r)) return;
     // What they like best comes first, and then they would like to sit down.
-    if (!told.has("place")) {
+    if (!told.has("place") && !(this.spare?.lives && this.spare.key === r.friend.key)) {
       told.add("place");
       const { rank } = standingOf(home);
       const words =
@@ -1368,8 +1363,19 @@ export class Guests {
   // --- where they are ------------------------------------------------------------------------
   /** The room is not what it was. */
   changed(home: HomeRoom) {
-    const id = this.own?.move.item;
-    if (id !== undefined && id >= 0 && !home.items.some((it) => it.id === id)) this.stopRoutine();
+    if (
+      this.own?.fixtures.some((old) => {
+        const current = home.items.find((it) => it.id === old.id);
+        return (
+          !current ||
+          current.x !== old.x ||
+          current.y !== old.y ||
+          current.turn !== old.turn ||
+          current.z !== old.z
+        );
+      })
+    )
+      this.stopRoutine();
     for (const { person } of this.everyone) {
       person.check(home);
       person.shove(home);

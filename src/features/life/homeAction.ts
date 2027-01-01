@@ -1,5 +1,5 @@
-/** A reading for the picture only. No call, invitation, payment, preparation
- * or time passes here. The GM has already answered these words. */
+/** Read the player's words after the GM answers. homeAction is for the
+ * picture alone. householdAnswer also identifies a shared moment at home. */
 import { SHARED, type Routine, type Shared, type Seating } from "@/engine/homeRoom";
 import type { HomeAction } from "@/features/home/homeActivity";
 import { shortName } from "@/features/home/guestWords";
@@ -205,17 +205,22 @@ export function householdAnswer(
   if (!words || said.includes("?") || (target && !names.includes(target))) return;
   const invite = routine?.key === resident.key ? routine.invite : undefined;
   const other = present.filter((p) => p.key !== resident.key);
-  const mentionsOther = other.some((p) =>
-    [p.name, shortName(p.name)].some((n) => mentions(words, n)),
+  // Full names can disambiguate two guests who share a first name.
+  const rest = (" " + words + " ").replaceAll(" " + names[0] + " ", " ");
+  const mentionsOther = other.some(
+    (p) => mentions(words, p.name) || mentions(rest, shortName(p.name)),
   );
   if (mentionsOther) return;
   const named = names.some((name) => mentions(words, name));
   const clear = !other.length || named || !!target;
+  // A name at the end can make a short spoken answer unambiguous.
+  const name = names.find((n) => n && words.endsWith(" " + n));
+  const reply = name ? words.slice(0, -name.length - 1) : words;
   if (
     invite &&
     clear &&
-    /^(?:no thank(?:s| you)|not (?:now|tonight)|maybe later|i'll pass|i pass|no thanks maybe later|i politely decline|i decline(?: the offer)?)$/.test(
-      words,
+    /^(?:no thank(?:s| you)|not (?:now|tonight)|maybe later|i'll pass|i pass|no thanks maybe later|i politely decline|i decline(?: the offer)?)(?: thanks)?$/.test(
+      reply,
     )
   )
     return { activity: "pass", hosted: false };
@@ -248,15 +253,23 @@ export function householdAnswer(
             ? invite !== "dance"
             : /\bchat\b/.test(tail) && invite !== "talk";
     const accept =
-      /^(?:yes please|sure thing|i'd love (?:some|to)|count me in|sounds good|i'm in|i accept (?:the offer|the invitation))$/.test(
-        words,
+      /^(?:yes please|sure thing|(?:sure |yes )?i'd love (?:some|to|that)|count me in|sounds good|i'm in|i accept (?:the offer|the invitation))$/.test(
+        reply,
       );
+    const take = verb.replace(
+      / (?:and |then |and then )sit(?: down)?(?: on the (?:sofa|couch|floor|rug))?$/,
+      "",
+    );
+    const giver = [...names, "him", "her", "them", "you"]
+      .map((n) => " from " + n)
+      .find((suffix) => take.endsWith(suffix));
+    const offered = giver ? take.slice(0, -giver.length) : take;
     const takes =
-      /^(?:take|accept|grab|reach for) (?:the |a |my |that |the offered |the other )?(?:cup|mug|coffee)(?: of coffee| from (?:him|her|them|you))?$/.test(
-        verb,
+      /^(?:take|accept|grab|reach for) (?:the |a |my |that |the offered |the other )?(?:cup|mug|coffee)(?: of coffee)?$/.test(
+        offered,
       );
     const eats = /^(?:take|accept|grab) (?:the |a |my |the offered )?(?:bowl|plate|food)$/.test(
-      verb,
+      offered,
     );
     const sits =
       /^(?:sit(?: down)?|take a seat|settle in) (?:beside|next to|with) (?:her|him|them|you)(?: on the (?:couch|sofa|floor|rug))?$/.test(

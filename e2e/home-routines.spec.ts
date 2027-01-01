@@ -34,6 +34,8 @@ test("type a reply in Life and watch Yuri pass the mug, once, across a change of
   await expect(moment).toContainText("Yuri is making coffee.");
   const words = await moment.locator("q").innerText();
   const input = page.locator(".life-entry textarea");
+  await expect(button(page, "Take a mug")).toBeVisible();
+  await capture(page, "before-reply");
   await button(page, "Take a mug").click();
   await expect(input).toHaveValue("I join Yuri Pastrana.");
   expect((await read(page)).calls).toHaveLength(0);
@@ -70,7 +72,10 @@ test("type a reply in Life and watch Yuri pass the mug, once, across a change of
   expect(await read(page)).toEqual(replied);
   await button(page, "Scene").click();
   await expect(button(page, "Your place")).not.toHaveAttribute("data-watch", "true");
+  await expect(page.locator(".life-housemate")).toContainText("is reading a paperback");
   await openRoom(page);
+  await expect.poll(() => page.evaluate(() => window.homeStage.guests.routine?.kind)).toBe("read");
+  await capture(page, "paperback");
   expect(await page.evaluate(() => window.homeStage.read().playing)).toBeNull();
   expect(await read(page)).toEqual(replied);
   expect(errors).toEqual([]);
@@ -181,5 +186,73 @@ test("typing a polite pass in the room leaves the invitation closed and the trad
   await openRoom(page);
   expect(await page.evaluate(() => window.homeStage.guests.routine)).toBeUndefined();
   expect(await read(page)).toEqual(answer);
+  expect(errors).toEqual([]);
+});
+
+test("join the show in progress using the TV, without switching the saved set on", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = await start(page, "tv");
+  await expect(page.locator(".life-housemate")).toContainText("Yuri has the TV on.");
+  await openRoom(page);
+  const set = await page.evaluate(() => {
+    const s = window.homeStage,
+      screen = s.home.items.find((it) => it.good === "wallscreen")!;
+    return {
+      id: screen.id,
+      on: screen.on,
+      power: s.guests.power,
+      where: s.guests.top("yuri_pastrana"),
+    };
+  });
+  expect(set.power).toBe(set.id);
+  expect(set.on).toBe(false);
+  await capture(page, "movie");
+  await page.evaluate((id) => window.homeStage.pick(id), set.id);
+  await page
+    .locator(".hm-card")
+    .getByRole("button", { name: /^Watch/ })
+    .click({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => window.homeStage.read().playing?.power)).toBe(set.id);
+  await expect
+    .poll(async () => (await read(page)).guest?.memories?.watch, { timeout: 80_000 })
+    .toEqual({ first: 8, last: 8 });
+  const joined = await page.evaluate((id) => {
+    const s = window.homeStage;
+    return {
+      on: s.home.items.find((it) => it.id === id)?.on,
+      where: s.guests.top("yuri_pastrana"),
+    };
+  }, set.id);
+  expect(joined.on).toBe(false);
+  expect(joined.where?.slice(0, 2)).toEqual(set.where?.slice(0, 2));
+  await capture(page, "movie-together");
+  expect((await read(page)).writes).toEqual(["setCampaignFlag/home_guests"]);
+  expect(errors).toEqual([]);
+});
+
+test("type the answer in the apartment, then return to Life with the same memory", async ({
+  page,
+}) => {
+  test.setTimeout(310_000);
+  const errors = await start(page, "morning&once");
+  await openRoom(page);
+  await expect(page.locator(".hm-bubble[data-guest]")).toBeVisible({ timeout: 45000 });
+  await page.locator(".hm-foot textarea").fill("I join Yuri on the couch.");
+  await button(page, "Say").click();
+  await pose(page, "take");
+  await pose(page, "share");
+  const after = await read(page);
+  expect(after.calls).toHaveLength(1);
+  expect(after.writes).toEqual(["setCampaignFlag/home_guests"]);
+  expect(after.guest?.memories?.coffee).toEqual({ first: 6, last: 8 });
+  await button(page, "Yuri").click();
+  await button(page, "Life together").click();
+  await expect(page.locator(".hm-ours")).toContainText("Coffee for two");
+  await button(page, "Scene").click();
+  await expect(page.locator(".life-passage")).toContainText("I saved you the good one.");
+  await expect(page.locator(".life-housemate")).toHaveCount(0);
+  expect(await read(page)).toEqual(after);
   expect(errors).toEqual([]);
 });

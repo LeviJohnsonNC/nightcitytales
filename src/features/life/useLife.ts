@@ -122,7 +122,9 @@ export function useLife(campaignId: string) {
       // Home flushes pending changes before sending. React can still have
       // the earlier guest list or room in this callback on that same tick.
       const latest =
-        bundle.homeRoom && queryClient.getQueryData<typeof bundle>(["life", campaignId]);
+        bundle.homeRoom &&
+        homeOf(bundle).here &&
+        queryClient.getQueryData<typeof bundle>(["life", campaignId]);
       return liveTurn(latest || bundle, input, rest);
     },
     onMutate: () => hangUp.reset(),

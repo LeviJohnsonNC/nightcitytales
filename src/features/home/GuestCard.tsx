@@ -220,6 +220,9 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
         aria-label={friend.name}
         ref={hang(stage)}
       >
+        <button type="button" className="hm-with" onClick={() => setHouse(false)}>
+          <ArrowLeft aria-hidden /> Back
+        </button>
         <Who friend={friend} />
         {offers.includes("stay") && (
           <div className="hm-plan">
@@ -284,9 +287,6 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
           </div>
         )}
         {spare && <KeyBack stage={stage} disabled={seen.locked} />}
-        <button type="button" className="hm-text" onClick={() => setHouse(false)}>
-          Back
-        </button>
       </div>
     );
   const so = Math.min(GOOD_EVENING, here?.enjoyed.length ?? 0);
@@ -412,6 +412,11 @@ export function GuestRow({
             type="button"
             data-new={
               (stage.guests.routine?.key === g.key && !!stage.guests.routine.invite) || undefined
+            }
+            title={
+              stage.guests.routine?.key === g.key
+                ? `${g.short} ${routineWords(stage.guests.routine).doing}.`
+                : undefined
             }
             aria-expanded={seen.guest === g.key}
             onClick={() => pick(g.key)}

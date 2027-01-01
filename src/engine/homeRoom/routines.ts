@@ -70,11 +70,19 @@ export function routineAt(home: HomeRoom, kept: KeptGuests, when: When): Routine
     guestChance(`${seed}/${key}/${day}/${from}/${kind}`) + (habits.some((h) => h === kind) ? 1 : 0);
   const choices = ROUTINES.filter((kind) => usual.includes(kind)).sort((a, b) => pick(b) - pick(a));
   for (const kind of [...choices, ...other]) {
-    if (!ROUTINES.some((r) => kind === r)) continue;
-    const activity = kind as RoutineKind;
+    const activity = ROUTINES.find((r) => kind === r);
+    if (!activity) continue;
     const item = furniture(home, activity);
     // Even an empty room has space to split takeout or sit on the floor.
-    if (!item && (activity === "coffee" || (uses[activity] && activity !== "dinner"))) continue;
+    // A paperback brought from home is enough to curl up with, even
+    // in a container with no room for a bookcase.
+    const personalBook = activity === "read" && !item && belongings(kept, day).includes("books");
+    if (
+      !item &&
+      !personalBook &&
+      (activity === "coffee" || (uses[activity] && activity !== "dinner"))
+    )
+      continue;
     const invite = SHARED.find((h) => h === activity);
     return {
       key,

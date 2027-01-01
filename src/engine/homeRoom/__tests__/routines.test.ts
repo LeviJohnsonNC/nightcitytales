@@ -95,6 +95,13 @@ describe("a housemate's day", () => {
     expect(alone.people).toEqual(lives.people);
     expect(alone.here).toEqual(lives.here);
   });
+  it("moves on from breakfast and can read their own books in a bare container", () => {
+    const after = reopen(sharedWith(lives, "y", "coffee", undefined, at(595)));
+    expect(routineAt(home, after, at(605))?.kind).not.toBe("coffee");
+    expect(routineAt(home, after, at(605, 3))).toMatchObject({ kind: "read" });
+    expect(routineAt(home, after, at(605, 3))?.item).toBeUndefined();
+    expect(routineAt(home, after, at(605, 3))?.invite).toBeUndefined();
+  });
   it("grows a tradition from different days, not repeats or reloads", () => {
     const coffee = (k: KeptGuests, day: number) => sharedWith(k, "y", "coffee", 5, at(480, day));
     const first = reopen(coffee(lives, 2));

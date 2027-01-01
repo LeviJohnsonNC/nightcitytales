@@ -33,8 +33,12 @@ export class Performance {
     this.waiting = this.elapsed = 0;
     this.reached = false;
     this.host.person!.use(step.you);
-    if (step.guest && this.partner?.using !== step.guest) this.partner!.use(step.guest);
-    this.host.set({ playing: { title: step.title, power: null } });
+    // Joining someone already seated should not make them stand up or
+    // turn off the show while the player walks over.
+    const ongoing = step.guest && this.partner?.using === step.guest;
+    if (step.guest && !ongoing) this.partner!.use(step.guest);
+    if (ongoing && step.guest?.part?.role === "share") step.guest.part.towards = step.you.at;
+    this.host.set({ playing: { title: step.title, power: ongoing ? (step.power ?? null) : null } });
   }
   /** False ends this performance. Don't start the next step until both people are there. */
   live(dt: number): boolean {

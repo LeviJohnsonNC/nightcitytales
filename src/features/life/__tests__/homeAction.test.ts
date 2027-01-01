@@ -91,6 +91,9 @@ describe("answering the person who lives here", () => {
     "Join Yuri Pastrana.",
     "I'll join them for coffee.",
     "I take the mug.",
+    "I take the mug from Yuri and sit down on the couch.",
+    "Sure, I'd love some, Yuri.",
+    "Yes please, Yuri Pastrana.",
     "I sit down beside him.",
     "Yes please!",
     "I accept the invitation.",
@@ -100,6 +103,8 @@ describe("answering the person who lives here", () => {
   });
   it.each([
     "I join Sal.",
+    "I take the mug from Sal.",
+    "I take the mug from a stranger.",
     "No, I won't.",
     "I join him for a movie.",
     "I join his gang.",
@@ -112,6 +117,19 @@ describe("answering the person who lives here", () => {
     "I'll join him if the job pays.",
     "I join him outside.",
   ])("doesn't accept on %s", (text) => expect(take(text)).toBeUndefined());
+  it("lets a full name disambiguate two Yuris", () => {
+    const here = [yuri, { key: "bell", name: "Yuri Bell" }];
+    const join = (name: string) => householdAnswer("I join " + name, "OK.", yuri, here, coffee);
+    expect(join("Yuri")).toBeUndefined();
+    expect(join("Yuri Bell")).toBeUndefined();
+    expect(join("Yuri Pastrana")?.activity).toBe("coffee");
+  });
+  it("directs a polite pass to the person named, even with company", () => {
+    expect(householdAnswer("No thanks, Yuri.", "Fine.", yuri, [yuri, sal], coffee)?.activity).toBe(
+      "pass",
+    );
+    expect(householdAnswer("No thanks, Sal.", "Fine.", yuri, [yuri, sal], coffee)).toBeUndefined();
+  });
   it("distinguishes the host and seat from the person accepting", () => {
     expect(take("I sit with Yuri on the sofa.")).toEqual({
       activity: "coffee",

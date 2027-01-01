@@ -613,6 +613,7 @@
   color: var(--hm-text);
 }
 .hm-ours strong {
+  display: block;
   color: var(--hm-text);
 }
 .hm-ours h3 {

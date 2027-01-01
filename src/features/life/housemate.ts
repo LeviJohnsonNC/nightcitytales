@@ -48,7 +48,7 @@ export function householdNow(bundle: LifeBundle) {
 }
 
 export function householdLine(bundle: LifeBundle) {
-  const visitors = guestsLine(bundle.guests);
+  const visitors = guestsLine(bundle.guests, bundle.clock.day);
   const home = householdNow(bundle);
   if (!home) return visitors;
   const { routine, resident, kept, when } = home;

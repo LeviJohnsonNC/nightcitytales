@@ -5,6 +5,7 @@ import {
   mugOf,
   sitTogether,
   type HomeRoom,
+  type Item,
   type Routine,
   type Spot,
   type Use,
@@ -15,6 +16,7 @@ export type SoloRoutine = {
   moment: Routine;
   move: Motion;
   power?: number;
+  fixtures: Item[];
   elapsed: number;
   offered: boolean;
 };
@@ -61,6 +63,7 @@ export function onTheirOwn(
         : { role: "routine", guest: true };
     return {
       ...alone,
+      fixtures: home.items.filter((it) => it.id === item || it.id === d.item),
       move: { ...d, part },
       ...((kind === "watch" || kind === "dance" || kind === "dinner") && { power: item }),
     };
@@ -71,13 +74,17 @@ export function onTheirOwn(
   })?.you;
   if (!seat) return;
   const part: Part =
-    kind === "doze"
-      ? { role: "doze", guest: true }
+    kind === "doze" || kind === "read"
+      ? { role: kind, guest: true }
       : {
           role: "share",
           guest: true,
           towards: player,
           ...((kind === "coffee" || kind === "dinner") && { meal: kind, mug }),
         };
-  return { ...alone, move: { ...seat, part } };
+  return {
+    ...alone,
+    fixtures: home.items.filter((it) => it.id === seat.item),
+    move: { ...seat, part },
+  };
 }

@@ -125,7 +125,10 @@ if (resident) {
             ? 595
             : 480;
   if (resident === "shower") place("shower", 7.25, 4.5);
-  if (resident === "tv") place("wallscreen", 4.5, 5);
+  if (resident === "tv") {
+    place("wallscreen", 3.5, 5);
+    room.items.find((it) => it.good === "wallscreen")!.on = false;
+  }
 }
 const kept = params.has("keep") && sessionStorage.getItem("test-broadcast-room");
 void local.setCampaignFlag(

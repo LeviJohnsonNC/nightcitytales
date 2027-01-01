@@ -83,14 +83,17 @@ export const noteSharedScene = (campaignId: string, name: string, activity: Shar
   });
 export const housemateHere = ({ here, kept }: AtHomeGuests) =>
   kept.spare?.lives ? here.find((g) => g.key === kept.spare?.key)?.key : undefined;
-export const guestsLine = ({ here, kept }: AtHomeGuests) => {
+export const guestsLine = ({ here, kept }: AtHomeGuests, day?: number) => {
   if (!here.length) return "";
   const details = here.map((g) => {
     const spare = kept.spare?.key === g.key && kept.spare;
     const status = [
       spare && (spare.lives ? "lives here" : "has a spare key"),
       g.until && !(spare && spare.lives) && "invited to stay through breakfast",
-      g.shared && "they " + TOGETHER[g.shared],
+      // A resident may have been here since an earlier morning.
+      g.shared &&
+        (day === undefined || (kept.people[g.key]?.memories?.[g.shared]?.last ?? day) === day) &&
+        "they " + TOGETHER[g.shared],
     ]
       .filter(Boolean)
       .join(", ");

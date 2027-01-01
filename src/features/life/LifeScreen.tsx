@@ -13,7 +13,7 @@ import { LifeMast } from "./LifeStatus";
 import { jobReceiptTurn, lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
-import { canShow } from "@/features/home/homeActivity";
+import { canShow, unavailableDuring } from "@/features/home/homeActivity";
 import { homeScene } from "./homeScene";
 import { householdNow } from "./housemate";
 import { HouseholdMoment } from "./HouseholdMoment";
@@ -1359,6 +1359,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     if (inside) setHomeOpen(false);
     else void goHome();
   };
+  const currentRoutine = myRoom && !life.fight ? householdNow(bundle)?.routine : undefined;
   const roomScene =
     myRoom && !life.fight
       ? homeScene(bundle, locationKey, residents, life.narration?.event, faces, speaker)
@@ -1377,14 +1378,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       life.checkBusy ||
       canRoll ||
       !myRoom ||
+      (!roomScene.answered && unavailableDuring(currentRoutine, roomScene.action)) ||
       !canShow(myRoom.room, roomScene.action.activity)
     )
       delete roomScene.action;
   }
   const housemate =
-    myRoom && !inside && !life.fight && !life.held && !canRoll && !roomScene?.action
-      ? householdNow(bundle)?.routine
-      : undefined;
+    !inside && !life.held && !canRoll && !roomScene?.action ? currentRoutine : undefined;
   const homeSwitch = myRoom && !life.fight && (
     <div role="group" aria-label="Home view" className="life-home-switch">
       <button

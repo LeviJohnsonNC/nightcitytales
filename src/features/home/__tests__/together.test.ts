@@ -21,7 +21,7 @@ import { Body } from "@/features/skirmish/figures/body";
 import type { Host } from "../stage/pets/company";
 import type { Person } from "../stage/person";
 import { Performance } from "../stage/guests/perform";
-import { canShow } from "../homeActivity";
+import { canShow, unavailableDuring } from "../homeActivity";
 import { servingGrip } from "../stage/grasp";
 import { actFor, hands, TRANSFER } from "../stage/guests/atTable";
 import { mugsOn, planAtHome, type Motion } from "../stage/guests/plan";
@@ -62,6 +62,71 @@ describe("a housemate has started without the player", () => {
     };
     return onTheirOwn(moment, home, guest, here, [here], undefined)!;
   };
+  it("lets the housemate stay on their cushion while the player sits beside them", () => {
+    const home = kitchen();
+    const moment: Routine = {
+      kind: "sit",
+      key: "y",
+      name: "Yuri",
+      regular: false,
+      day: 1,
+      from: 1380,
+      variant: 0,
+      invite: "sit",
+    };
+    const { move } = onTheirOwn(moment, home, guest, here, [here], undefined)!;
+    const [join] = planAtHome(
+      home,
+      { activity: "sit", with: "y", hosted: true },
+      here,
+      move.stand,
+      [],
+      undefined,
+      spacing,
+      move,
+    );
+    expect(join?.guest).toBe(move);
+    expect(join?.you.at).not.toEqual(move.at);
+  });
+  it("lets the resident read their own paperback at a seat or on the floor", () => {
+    const book: Routine = {
+      kind: "read",
+      key: "y",
+      name: "Yuri",
+      regular: false,
+      day: 3,
+      from: 600,
+      variant: 0,
+    };
+    for (const home of [kitchen(), moveIn()]) {
+      const { move } = onTheirOwn(book, home, guest, here, [here], undefined)!;
+      const act = actFor(move);
+      expect(act.prop).toBe("book");
+      for (const size of [0.92, 1.08]) {
+        const pose = act.pose(2, move.at.z, undefined, size);
+        expect(pose.left![2]).toBeGreaterThan(pose.hip![2] + 0.25);
+        expect(pose.right![2]).toBeLessThan(pose.hip![2] + 0.42);
+      }
+    }
+  });
+  it("keeps private routines out of both forms of playback", () => {
+    const shower: Routine = {
+      kind: "shower",
+      key: "y",
+      name: "Yuri",
+      regular: false,
+      day: 3,
+      from: 300,
+      variant: 0,
+    };
+    expect(unavailableDuring(shower, { activity: "shower" })).toBe(true);
+    expect(unavailableDuring(shower, { activity: "sit", with: "y" })).toBe(true);
+    expect(unavailableDuring({ ...shower, kind: "doze" }, { activity: "talk", with: "y" })).toBe(
+      true,
+    );
+    expect(unavailableDuring(shower, { activity: "sit", with: "s" })).toBe(false);
+    expect(unavailableDuring(shower, { activity: "read" })).toBe(false);
+  });
   it.each([
     ["coffee", "coffee_maker"],
     ["dinner", "cooker"],
