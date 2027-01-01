@@ -118,7 +118,11 @@ test("use the room controls for cards, photograph the three players, frame it an
   // Even if we open the menu before the last person sits down, a
   // photo must wait for the hand to begin.
   await button(page, "Take a photo").click({ timeout: 120_000 });
-  expect((await state(page)).left).toMatchObject({ cards: true });
+  // The table changes when everyone sits. The shared campaign flag
+  // coalesces writes, so it can still show just the bowls at this point.
+  const left = { bowls: 3, cards: true };
+  expect(await page.evaluate(() => window.homeStage.guests.leftOut)).toMatchObject(left);
+  await expect.poll(async () => (await state(page)).left).toMatchObject(left);
   await expect(button(page, "Photo album")).toBeVisible({ timeout: 100_000 });
   await button(page, "Photo album").click();
   const album = page.getByRole("region", { name: "Photo album" });
@@ -225,11 +229,12 @@ test("invite two friends to join Yuri, raise a glass together and type a four-pe
     undefined,
     { timeout: 145_000 },
   );
+  expect(await page.evaluate(() => window.homeStage.guests.leftOut?.cups)).toBe(4);
   await capture(page, "toast");
+  await expect.poll(async () => (await state(page)).left?.cups).toBe(4);
   const after = await state(page);
   expect(after.calls).toBe(1);
   expect(after.people.length).toBe(2);
-  expect(after.left?.cups).toBe(4);
   expect(await page.evaluate(() => window.homeStage.guests.companyInView.length)).toBe(3);
   const input = page.locator(".hm-foot textarea");
   await input.fill("I take a photo of the four of us.");

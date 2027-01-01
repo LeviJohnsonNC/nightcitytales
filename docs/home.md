@@ -363,9 +363,10 @@ the bottom of the apartment or use **Together** to pick who's joining in.
 - **Keep a photograph.** Try “I take a photo of us.” Open **Your place** for
   the shutter to catch the people in the room. **Photo album** holds six
   pictures. Choose walnut, brass or graphite and hang one where there's room
-  on either wall. See it in the Life picture too. A returning friend can spot
-  themselves in the frame. **Take down** keeps the photo. Download a copy
-  before removing it from the album. The camera stays off during a bath or shower.
+  on either wall. In [this Life picture after a reload](home-together/on-the-wall.jpg),
+  look above the netrunner chair for a brass frame. A returning friend can spot
+  themselves in a picture. **Take down** keeps the photo. Download a copy
+  before removing it from the album. The album camera stays off during a bath or shower.
 
 ### What makes the picture move
 
