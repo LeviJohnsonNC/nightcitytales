@@ -8,7 +8,6 @@ import {
   defaultRng,
   describePosition,
   getPlace,
-  hasCyberware,
   looseChrome,
   planCyberwareInstall,
   type CyberwareInstallPlan,
@@ -28,16 +27,7 @@ import {
   type Json,
 } from "@/lib/backend";
 
-/** The quote, preview and transaction must see the very same rows. A legacy
- * printed label cannot be used as a catalog id. */
-export const campaignImplants = (rows: CampaignCyberware[]) =>
-  rows
-    .filter((row) => hasCyberware(row.item_id))
-    .map((row) => ({
-      id: row.id,
-      itemId: row.item_id,
-      foundationId: row.foundational_for,
-    }));
+import { campaignImplants } from "./implants";
 
 export type RipperdocInstallInput = {
   campaign: Campaign;

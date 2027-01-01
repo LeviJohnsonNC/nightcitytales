@@ -52,9 +52,10 @@ async function clinic(page: Page, params = "") {
       body: 'export {SceneReview} from "/e2e/fixtures/clinicScene.tsx";',
     }),
   );
-  await page.addInitScript(() =>
-    localStorage.setItem("nct.clinic.user-1.char-1", JSON.stringify({ itemId: "virtuality" })),
-  );
+  if (params !== "retry")
+    await page.addInitScript(() =>
+      localStorage.setItem("nct.clinic.user-1.char-1", JSON.stringify({ itemId: "virtuality" })),
+    );
   await page.goto("/scene-review?clinic&" + params, { waitUntil: "domcontentloaded" });
   const enter = button(page, "Ripperdoc");
   await expect(enter)
@@ -62,6 +63,23 @@ async function clinic(page: Page, params = "") {
     .catch((e) => {
       throw errors.length ? new Error(errors.join(" / ")) : e;
     });
+  if (params === "retry") {
+    await button(page, "Character sheet").click();
+    await page.getByRole("tab", { name: "Cyberware" }).click();
+    await button(page, "Preview cyberware").click();
+    await button(page, "All chrome").click();
+    await page.getByRole("searchbox").fill("Virtuality");
+    await page.locator(".cw-catalog .cw-line").click();
+    await button(page, "Pin for clinic").click();
+    await expect(page.locator(".cw-estimate")).toContainText("300 eb");
+    expect((await ledger(page)).calls).toHaveLength(0);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".cw-estimate")).toHaveCount(0);
+    await expect(page.locator(".cs-in-play")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".cs-in-play")).toHaveCount(0);
+  }
+  page.setDefaultTimeout(18_000);
   await enter.click();
   await expect(page.getByRole("heading", { name: "Virtuality", exact: true })).toBeVisible();
   return errors;
@@ -130,6 +148,12 @@ test("Life rechecks a pin, fits one missing eye first and rolls only on confirma
   expect(new Set(optics.map((i) => i.foundational_for))).toEqual(
     new Set(["installed-4", first.calls[0]!.implants[0]!.id]),
   );
+  await button(page, "Back to Life").click();
+  await button(page, "Character sheet").click();
+  await page.getByRole("tab", { name: "Cyberware" }).click();
+  await expect(button(page, "Preview cyberware")).toBeVisible();
+  await button(page, /Installed cyberware/).click();
+  await expect(page.getByRole("menuitem", { name: /Virtuality/ })).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 

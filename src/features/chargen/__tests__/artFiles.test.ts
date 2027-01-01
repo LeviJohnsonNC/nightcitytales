@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { CYBERWARE } from "@/engine/catalog";
 import manifest from "@/data/art/manifest.json";
 import { NPC_DIRECTORY, npcArtwork, npcImage } from "@/features/cast/npcDirectory";
 import { itemArt, roleArt } from "../art";
@@ -65,6 +66,13 @@ describe("the pictures the app names", () => {
       for (const url of art.srcSet!.split(",").map((p) => p.trim().split(/\s+/)[0]!)) {
         expect(existsSync(join(PUBLIC, url)), `${key} srcSet names ${url}`).toBe(true);
       }
+    }
+  });
+
+  it("gives every implant its own picture in the fitting view", () => {
+    for (const item of CYBERWARE) {
+      const art = itemArt(`cyberware.${item.id}`, item.name);
+      expect(art.src, item.id).toBe(`/images/cyberware/${item.id}.webp`);
     }
   });
 

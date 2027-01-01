@@ -341,12 +341,12 @@ export function Projection(props: ProjectionProps) {
   );
   return (
     <div className="cw-plate" data-region={region}>
-      {file && (
-        <div
-          className="cw-film"
-          style={{ backgroundImage: `url(${imagePath(file)})`, backgroundPosition: pos }}
-        />
-      )}
+      <div
+        className="cw-film"
+        style={
+          file ? { backgroundImage: `url(${imagePath(file)})`, backgroundPosition: pos } : undefined
+        }
+      />
       {region === "eyes" ? (
         <Optics {...props} />
       ) : (

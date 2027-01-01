@@ -2,21 +2,17 @@ import { homeTurf } from "@/features/campaign/you";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  afterProcedure,
-  appointmentDelayDays,
   atPractice,
-  getCyberware,
   looseChrome,
-  procedureFor,
-  planCyberwarePlacement,
+  quoteInstallation,
   type CyberwareInstallPlan,
   type GameClock,
 } from "@/engine";
 import { castMemberInRole } from "@/features/campaign/castSeeding";
 import { injuryName, MENDING, mendInjury, mendingRefusal } from "@/features/campaign/injury";
 import { standingAt } from "@/features/campaign/favours";
+import { campaignImplants } from "@/features/campaign/implants";
 import {
-  campaignImplants,
   commitRipperdocInstall,
   prepareRipperdocInstall,
   type PreparedRipperdocInstall,
@@ -62,42 +58,34 @@ export function quoteCyberware(
   itemId: string,
   preferredFoundationIds: string[] = [],
 ): RipperdocQuote {
-  const item = getCyberware(itemId);
   const ripperdoc = doctorFor(bundle.npcs);
-  const wait = ripperdoc ? appointmentDelayDays(ripperdoc.disposition) : null;
   const waiting = waitsFor(bundle, ripperdoc);
-  const appointmentDays = wait && waiting ? 0 : wait;
-  const procedure = procedureFor(itemId, looseChrome(bundle.inventory, itemId)?.quantity, waiting);
-  const { cost, quantity, brought, procedureMinutes, recoveryDays, installLevel } = procedure;
-  const placement = planCyberwarePlacement(
-    campaignImplants(bundle.cyberware),
-    itemId,
-    quantity,
-    preferredFoundationIds,
-  );
   const { day, minute } = bundle.campaign;
-  let reason: string | null = null;
+  const quote = quoteInstallation({
+    installed: campaignImplants(bundle.cyberware),
+    itemId,
+    preferredFoundationIds,
+    phase: bundle.phase,
+    eurobucks: bundle.vitals.eurobucks,
+    clock: { day, minute },
+    brought: looseChrome(bundle.inventory, itemId)?.quantity ?? 0,
+    disposition: ripperdoc?.disposition ?? null,
+    waiting,
+  });
+  let reason: string | null = quote.reason;
   if (!ripperdoc) reason = "No ripperdoc is in your standing cast.";
-  else if (appointmentDays === null) reason = `${ripperdoc.name} will not put you on the table.`;
-  else if (bundle.phase !== "life" && bundle.phase !== "hook")
-    reason = "Not while a job is active.";
+  else if (quote.appointmentDays === null)
+    reason = `${ripperdoc.name} will not put you on the table.`;
   else if (!atPractice(practiceOf(bundle), standingAt(bundle.campaign)))
     reason = `${ripperdoc.name} does not work from here.`;
-  else if (!installLevel) reason = `${item.name} is a chip, not a surgical install.`;
-  else if (!placement.ok) reason = placement.reason;
-  else if (cost > bundle.vitals.eurobucks)
-    reason = `${cost}eb, with only ${bundle.vitals.eurobucks}eb on hand.`;
   return {
-    cost,
-    brought: brought > 0,
-    quantity,
-    appointmentDays,
-    procedureMinutes,
-    recoveryDays,
-    clockAfter:
-      appointmentDays === null || !installLevel
-        ? null
-        : afterProcedure({ day, minute }, appointmentDays, procedure),
+    cost: quote.cost,
+    brought: quote.brought > 0,
+    quantity: quote.quantity,
+    appointmentDays: quote.appointmentDays,
+    procedureMinutes: quote.procedureMinutes,
+    recoveryDays: quote.recoveryDays,
+    clockAfter: quote.clockAfter,
     waiting,
     steady: bundle.left.steady?.from ?? null,
     available: reason === null,

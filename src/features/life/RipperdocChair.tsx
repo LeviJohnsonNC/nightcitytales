@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Clock3, MapPin, Stethoscope } from "lucide-react";
 import { DEFAULT_START, formatTimeOfDay, getPlace, placeKeyOf, practicePlaces } from "@/engine";
 import { savedLikeness } from "@/engine/likeness";
-import { campaignImplants } from "@/features/campaign/cyberware";
+import { campaignImplants } from "@/features/campaign/implants";
 import { standingAt } from "@/features/campaign/favours";
 import { MENDING } from "@/features/campaign/injury";
-import { inInstallationOrder } from "@/features/likeness/chrome";
 import { INJURY } from "@/features/skirmish/skirmishGear";
 import { Frame } from "@/features/cyberware/Frame";
 import { Overlay } from "@/features/cyberware/Overlay";
@@ -91,7 +90,7 @@ export default function RipperdocChair({
           pin={{ ...pin, current: pin.current ? bookedPart(pin.current, cyberware) : null }}
           leave={close}
           room={{
-            installed: campaignImplants(inInstallationOrder(cyberware)),
+            installed: campaignImplants(cyberware),
             cash: vitals.eurobucks,
             humanity: vitals.humanity_current,
             inventory: bundle.inventory,

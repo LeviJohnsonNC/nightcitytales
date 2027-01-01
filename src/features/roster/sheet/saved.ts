@@ -5,13 +5,10 @@ import {
   ammoName,
   catalogItem,
   foundations,
-  getCyberware,
   getDistrict,
   getPlace,
-  hasCyberware,
   IMPROVEMENT_POINTS,
   lineCost,
-  resolvePackageCyberware,
   resolvePackageItem,
   roundsInBoxes,
   SKILLS,
@@ -22,7 +19,8 @@ import {
 import roles from "@/data/rules/roles.json";
 import { roomPicture } from "@/features/campaign/homeArt";
 import { buildFromState } from "@/features/chargen/sheetModel";
-import { inInstallationOrder, installedParts } from "@/features/likeness/chrome";
+import { catalogImplants } from "@/features/campaign/implants";
+import { installedParts } from "@/features/likeness/chrome";
 import { editorModel } from "@/features/likeness/profile";
 import type { CharacterCyberware, FullCharacter } from "@/lib/backend";
 import { stateFromCharacter } from "../characterState";
@@ -39,30 +37,15 @@ export function pinnedSkills(skills: SheetSkillLine[], pinned: string[] | undefi
     .slice(0, PIN_LIMIT);
 }
 
-/** Older role packages stored printed names and no parent keys. Show the
- * saved rows exactly once, and only infer an attachment if it's unambiguous. */
 export function installedChrome(input: CharacterCyberware[]) {
-  const unmatched: string[] = [];
-  const rows = input.flatMap((row) => {
-    const id = hasCyberware(row.item_id) ? row.item_id : resolvePackageCyberware(row.item_id);
-    if (!id) {
-      unmatched.push(row.item_id);
-      return [];
-    }
-    return [{ ...row, item_id: id, item: getCyberware(id) }];
-  });
-  const installed = inInstallationOrder(rows).map((row) => {
-    const bases = rows.filter(
-      (other) => other.item_id === row.item.requires && other.item.foundational,
-    );
-    const parent = row.foundational_for ?? (bases.length === 1 ? bases[0]!.id : null);
-    return {
+  const { installed, unmatched } = catalogImplants(input);
+  return {
+    installed: installed.map((row) => ({
       ...row,
-      foundational_for: parent,
       loss: row.humanity_loss_rolled ?? row.item.humanityLoss,
-    };
-  });
-  return { installed, unmatched };
+    })),
+    unmatched,
+  };
 }
 
 export function scanItems(

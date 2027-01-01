@@ -246,7 +246,7 @@ export function procedureFor(itemId: string, owned = 0, waiting = false) {
   };
 }
 
-export function afterProcedure(
+function afterProcedure(
   clock: GameClock,
   delay: number,
   procedure: { procedureMinutes: number; recoveryDays: number },
@@ -294,29 +294,52 @@ export type PlanCyberwareInstallInput = {
   rng: RNG;
 };
 
-export function planCyberwareInstall(input: PlanCyberwareInstallInput): CyberwareInstallPlan {
-  if (input.phase !== "life" && input.phase !== "hook") {
-    throw new Error("Cyberware installation is only available between jobs.");
-  }
+/** A visit and its confirmation share everything up to the first roll. */
+export function quoteInstallation(
+  input: Omit<PlanCyberwareInstallInput, "rng" | "humanityCurrent" | "steady" | "disposition"> & {
+    disposition: number | null;
+  },
+) {
   const item = getCyberware(input.itemId);
   const procedure = procedureFor(item.id, input.brought, input.waiting);
-  const { quantity, brought, cost, installLevel, procedureMinutes, recoveryDays } = procedure;
+  const { quantity, cost, installLevel } = procedure;
   const placement = planCyberwarePlacement(
     input.installed,
     item.id,
     quantity,
     input.preferredFoundationIds,
   );
-  if (!placement.ok) throw new Error(placement.reason);
-  if (cost > input.eurobucks) {
-    throw new Error(`${item.name} costs ${cost}eb and you have ${input.eurobucks}eb.`);
-  }
-  const wait = appointmentDelayDays(input.disposition);
-  const delay = wait && input.waiting ? 0 : wait;
-  if (delay === null) throw new Error("Your ripperdoc will not put you on the table.");
-  if (!installLevel) {
-    throw new Error(`${item.name} has an unsupported installation level: ${item.install}.`);
-  }
+  const wait = input.disposition === null ? null : appointmentDelayDays(input.disposition);
+  const appointmentDays = wait && input.waiting ? 0 : wait;
+  const clockAfter =
+    appointmentDays === null || !installLevel
+      ? null
+      : afterProcedure(input.clock, appointmentDays, procedure);
+  const quote = { ...procedure, appointmentDays, clockAfter, passesHook: input.phase === "hook" };
+  const refused = (reason: string) => ({ ...quote, reason, ok: false as const });
+  if (input.phase !== "life" && input.phase !== "hook")
+    return refused("Cyberware installation is only available between jobs.");
+  if (!placement.ok) return refused(placement.reason);
+  if (cost > input.eurobucks)
+    return refused(`${item.name} costs ${cost}eb and you have ${input.eurobucks}eb.`);
+  if (appointmentDays === null) return refused("Your ripperdoc will not put you on the table.");
+  if (!installLevel || !clockAfter) return refused(`${item.name} has no surgical procedure.`);
+  return {
+    ...quote,
+    ok: true as const,
+    reason: null,
+    placements: placement.placements,
+    installLevel,
+    appointmentDays,
+    clockAfter,
+  };
+}
+
+export function planCyberwareInstall(input: PlanCyberwareInstallInput): CyberwareInstallPlan {
+  const quote = quoteInstallation(input);
+  if (!quote.ok) throw new Error(quote.reason);
+  const item = getCyberware(input.itemId);
+  const { quantity, brought, cost, installLevel, procedureMinutes, recoveryDays } = quote;
   const humanityRolls = Array.from({ length: quantity }, () =>
     (input.steady ? steadyHumanityLoss : rollHumanityLoss)(item.humanityLossDice, input.rng),
   );
@@ -331,15 +354,15 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
     quantity,
     brought,
     cost,
-    placements: placement.placements,
+    placements: quote.placements,
     humanityRolls,
     humanity,
-    appointmentDays: delay,
+    appointmentDays: quote.appointmentDays,
     procedureMinutes,
     recoveryDays,
     clockBefore: input.clock,
-    clockAfter: afterProcedure(input.clock, delay, procedure),
-    passesHook: input.phase === "hook",
+    clockAfter: quote.clockAfter,
+    passesHook: quote.passesHook,
   };
 }
 
