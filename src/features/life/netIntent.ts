@@ -3,13 +3,30 @@ import { decisionWords } from "./jobIntent";
 export type NetIntent = "jack" | "scan" | "cross" | "offline";
 
 const jack =
-  /^(?:jack[ -]?in(?:to)?(?! the box)|(?:connect|link) (?:my |the )?(?:cyber)?deck|plug (?:(?:my |the )?(?:cyber)?deck in(?:to)?|in (?:my |the )?(?:cyber)?deck)|start (?:a |the )?netrun|enter (?:the )?net (?:architecture|via|through))\b/i;
+  /^(?:jack[ -]?in(?:to)?(?! the box)|start (?:a |the )?netrun|enter (?:the )?net (?:architecture|via|through))\b/i;
+const plug =
+  /^(?:(?:connect|link) (?:my |the )?(?:cyber)?deck|plug (?:(?:my |the )?(?:cyber)?deck in(?:to)?|in (?:my |the )?(?:cyber)?deck))\b/i;
+// A deck also plugs into ordinary equipment. Commit a bare command or one
+// aimed at a reader. Leave other targets for Life to interpret.
+function connectsDeck(action: string) {
+  const start = plug.exec(action);
+  if (!start) return false;
+  const target = action.slice(start[0].length).trim();
+  return (
+    /^(?:[.!]*|now[.!]*)$/i.test(target) ||
+    /^(?:(?:to|at|into) )?(?:the |this |that |a |an )?(?:[\w-]+ ){0,4}(?:reader|access point|data port|terminal|net|network|gate)\b/i.test(
+      target,
+    )
+  );
+}
+const deferred =
+  /\b(?:when|whenever|later|tomorrow|eventually|until|after|before|once (?=\w)|as soon as|in (?:a|\d+) (?:minute|hour|day)s?)\b/i;
 const scan =
-  /^(?:scan|search|check for|look for|probe|find|locate|detect|approach|walk up to|use (?:my )?scanner)\b.{0,64}\b(?:access points?|net (?:access|architecture|reader)|networks?|(?:gate|door|card) reader|reader with my (?:cyber)?deck)\b/i;
+  /^(?:scan|search|check for|look for|probe|find|locate|detect|approach|walk up to|use (?:(?:my|a|the) )?scanner)\b.{0,64}\b(?:access points?|net (?:access|architecture|reader)|networks?|(?:gate|door|card) reader|reader with my (?:cyber)?deck)\b/i;
 const command =
   /\b(?:pathfinder|eye-dee|net actions?|net architecture|backdoor (?:the |a )?password|jack out)\b/i;
 const cross =
-  /^(?:cross|(?:go|walk|head|slip|step|sneak|pass|move|follow) (?:through|past)|take|use) (?:the |that |this )?(?:open |unlocked )?(?:south )?(?:service )?gate\b(?! (?:reader|panel|lock|controls?|camera)\b)/i;
+  /^(?:cross|(?:go|walk|head|slip|step|sneak|pass|move|follow) (?:through|past)) (?:the |that |this )?(?:open |unlocked )?(?:south )?(?:service )?gate\b(?! (?:reader|panel|lock|controls?|camera)\b)/i;
 
 /** Only a direct commitment can spend the connection. Conversation, a quoted
  * instruction, a hypothetical and examining the physical lock are ordinary Life. */
@@ -18,9 +35,11 @@ export function netIntent(input: string, stadium: boolean): NetIntent | null {
   const direct =
     /^(?:(?:ok(?:ay)?|please)[ ,]+)?(?:i (?:want to |try to |will )?|i'll |let me )?(?:now |quickly )?/i;
   const action = words.replace(direct, "");
+  if (deferred.test(action)) return null;
   if (stadium && cross.test(action)) return "cross";
   if (
     jack.test(action) ||
+    connectsDeck(action) ||
     (/^i\b/i.test(words) &&
       /\b(?:deck|plugs?|goggles|reader|access point)\b/i.test(words) &&
       /\b(?:and|then) (?:i )?jack[ -]?in(?:to)?\b/i.test(words) &&
@@ -28,7 +47,8 @@ export function netIntent(input: string, stadium: boolean): NetIntent | null {
   )
     return "jack";
   if (
-    scan.test(action) ||
+    (scan.test(action) &&
+      !/\b(?:damage|wires?|wiring|tampering|fingerprints?|scratches|repairs?)\b/i.test(action)) ||
     /^(?:scan for (?:access|an? ap|aps?)|scanner|use (?:my )?scanner|approach (?:the )?reader)[.!]?$/i.test(
       action,
     )

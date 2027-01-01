@@ -24,7 +24,7 @@ DECLARE
   cid uuid := '00000000-0000-0000-0000-000000000003';
   first_payload jsonb := '{
     "campaign":"00000000-0000-0000-0000-000000000003","request":"00000000-0000-0000-0000-000000000004",
-    "phase":"life","place":"x3","minute":1080,"before":40,"after":40,"summary":"Connected","seq":0,
+    "phase":"life","place":"x3","minute":1080,"before":40,"after":40,"summary":"Connected","seq":0,"seen":0,
     "data":{"net":{"version":2,"place":"x3","device":"south_gate","day":2,"rank":4,"hp":40,"programs":[],"actions":["jack"],"ended":false,"crossed":false}}}';
   p jsonb := first_payload;
   prior bigint;
@@ -49,6 +49,15 @@ BEGIN
      public.save_life_net_action(p || '{"minute":1081}') <> 0 OR
      public.save_life_net_action(p || '{"after":41}') <> 0
     THEN RAISE EXCEPTION 'stale campaign accepted'; END IF;
+  -- A new Life check can leave the place, clock, HP and NET sequence unchanged.
+  INSERT INTO public.campaign_events(campaign_id,type,summary,data)
+    VALUES (cid,'check_prompt','Pending check','{}');
+  IF public.save_life_net_action(p)<>0 THEN RAISE EXCEPTION 'entered behind a pending check'; END IF;
+  INSERT INTO public.campaign_events(campaign_id,type,summary,data)
+    VALUES (cid,'check_retracted','Withdrawn','{}') RETURNING seq INTO prior;
+  first_payload:=first_payload || jsonb_build_object('seen',prior);
+  p:=first_payload;
+  IF public.save_life_net_action(p-'seen')<>0 THEN RAISE EXCEPTION 'missing scene version'; END IF;
   saved:=public.save_life_net_action(p);
   IF saved<=0 OR public.save_life_net_action(p)<>saved THEN RAISE EXCEPTION 'retry failed'; END IF;
   IF public.save_life_net_action(p || jsonb_build_object('request',gen_random_uuid())) <> 0
@@ -88,8 +97,8 @@ BEGIN
   IF public.save_life_net_action(p)<>0 THEN RAISE EXCEPTION 'second connection today'; END IF;
   UPDATE public.campaigns SET day=3 WHERE id=cid;
   IF public.save_life_net_action(jsonb_set(p,'{data,net,day}','3'))<=saved THEN RAISE EXCEPTION 'new day'; END IF;
-  IF EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND type<>'life_net_action') OR
-    (SELECT count(*) FROM public.campaign_events WHERE campaign_id=cid) <> 8
+  IF EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND type NOT IN ('life_net_action','check_prompt','check_retracted')) OR
+    (SELECT count(*) FROM public.campaign_events WHERE campaign_id=cid AND type='life_net_action') <> 8
     THEN RAISE EXCEPTION 'wrong receipts'; END IF;
 END $$;
 ROLLBACK;

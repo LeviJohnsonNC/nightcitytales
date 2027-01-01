@@ -174,11 +174,11 @@ once it has actually been run.
   (d8006e4f). The hosted retest saved all three office tactics and recovered
   both previous checkpoints. See [the results](../../docs/think-like-a-gm-ii.md#published-results).
 
-## Pending
+- `20261231010000_net_action.sql` — applied as [Drizzle 0042](../../drizzle/migrations/0042_net_action.sql)
+  in `b8fdbc1b`. Verified the hosted `save_net_action(jsonb)` body against this
+  migration and confirmed authenticated execution and anonymous denial on 2027-01-01.
 
-- `20261231010000_net_action.sql` — pending deployment. Install before releasing
-  the live reader. [Local replay checks](../replay/net-action.test.sql) cover
-  owner access, stale writers, rollback and duplicate saves. No remote execution.
+## Pending
 
 - `20261220010000_evening_recovery.sql` — pending. Apply after Life
   evenings and before the matching server and client. Serializes interrupted

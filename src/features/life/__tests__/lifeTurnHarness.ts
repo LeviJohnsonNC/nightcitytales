@@ -216,6 +216,7 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
       after: number;
       data: Json;
       seq: number;
+      seen?: number;
       moves?: Json[];
       summary: string;
     };
@@ -230,6 +231,24 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
       );
     if (
       (latest?.seq ?? 0) !== p.seq ||
+      (type === "life_net_action" &&
+        (p.seen == null ||
+          events.some(
+            (e) =>
+              e.seq > p.seen! &&
+              [
+                "player_input",
+                "life_narration",
+                "check_prompt",
+                "skill_check",
+                "check_retracted",
+                "travelled",
+                "encounter_started",
+                "encounter_ended",
+                "life_fight_settled",
+                "phase_changed",
+              ].includes(e.type),
+          ))) ||
       campaign.location_key !== p.place ||
       vitals.hp_current !== p.before
     )

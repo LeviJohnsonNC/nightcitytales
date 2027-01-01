@@ -122,14 +122,20 @@ HP. There is no job progress or payout here.
 ### Release and verification
 
 Apply [the Life NET migration](../supabase/migrations/20270101030000_life_net_action.sql)
-before publishing. Verify that only the owner can use `save_life_net_action`
-for their campaign. Retrievals keep their existing `save_net_action` and v1
+through the project's Lovable migration workflow **before publishing the client**.
+Check the deployed body against the migration. Confirm that authenticated players
+can call `save_life_net_action(jsonb)` for their own campaigns and anonymous
+callers cannot execute it. Record the deployment in [APPLIED.md](../supabase/migrations/APPLIED.md).
+Leave [the existing retrieval migration](../drizzle/migrations/0042_net_action.sql)
+in place. Retrievals keep their existing `save_net_action` and v1
 receipts. A separate v2 `life_net_action` receipt holds the day, place, device,
 initial HP, Rank, programs, commands, exit and crossing. The campaign, day and
 device at this location determine the dice. Replaying commands recovers the
 state. The last receipt is read even if it has left the recent conversation.
-The transaction locks the campaign, rejects stale saves, and commits the
-receipt with HP. Retrying the same request returns its original sequence.
+The transaction locks the campaign and commits the receipt with HP. It checks
+both the latest NET command and the Life events the player had seen. A new
+check in another tab invalidates the old view even if no time has passed.
+Retrying the same saved request returns its original sequence.
 
 Run `supabase/replay/replay.sh` against a **disposable** database. Run
 `bun run test:browser e2e/jobs-in-life.spec.ts --grep 'stadium NET|retrieval NET'`
@@ -138,6 +144,9 @@ signed-in disposable campaign. Verify the location and equipment refusal
 messages, reload during a roll, inspect the saved HP and try a second link.
 Check an indirect command with the live GM and confirm a physical inspection
 of the reader can still get a normal Life check.
+
+If the release must be rolled back, restore the previous client and leave the
+additive function and saved events in place. A later release can resume them.
 
 ## Boundary of this trial
 

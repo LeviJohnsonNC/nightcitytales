@@ -7,6 +7,8 @@ it.each([
   "I jack into the access point.",
   "I’ll jack in",
   "I plug my deck into the gate reader",
+  "Connect my deck to the access point",
+  "I plug my deck in and jack in",
   "Plug in my cyberdeck",
   "I take out my deck and jack in.",
   "I jack in. What now?",
@@ -29,6 +31,17 @@ it.each([
   "I use the gate reader to swipe my card",
   "I repair the access point.",
   "I pick up a jack in the box",
+  "Jack in later",
+  "I jack in once the guard leaves",
+  "I jack in when they're gone",
+  "I'll jack in tomorrow",
+  "I plug my deck into its charger",
+  "I connect my deck to my Agent",
+  "I plug my cyberdeck in to charge",
+  "I scan the gate reader for damage",
+  "I use the gate as cover",
+  "I take the gate apart",
+  "I cross the service gate when the guards look away",
 ])("leaves conversation and physical actions in Life for %s", (words) => {
   expect(netIntent(words, true)).toBeNull();
 });
@@ -41,6 +54,7 @@ it.each([
   "I look for a nearby access point",
   "Where is the nearest access point?",
   "Approach the reader",
+  "I use a scanner to locate access points",
 ])("previews without connecting for %s", (words) => {
   expect(netIntent(words, true)).toBe("scan");
 });

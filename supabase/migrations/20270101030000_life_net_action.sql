@@ -13,6 +13,7 @@ DECLARE
   old jsonb;
   hp integer;
   remaining integer := (payload->>'after')::integer;
+  seen bigint := (payload->>'seen')::bigint;
   saved bigint;
 BEGIN
   SELECT * INTO c FROM public.campaigns WHERE id=cid AND user_id=auth.uid() FOR UPDATE;
@@ -30,6 +31,11 @@ BEGIN
     OR c.location_key IS DISTINCT FROM n->>'place' OR n->>'device' IS DISTINCT FROM 'south_gate'
     OR c.day IS DISTINCT FROM (n->>'day')::integer OR c.minute IS DISTINCT FROM (payload->>'minute')::integer
     OR hp IS DISTINCT FROM (payload->>'before')::integer OR remaining IS NULL OR remaining NOT BETWEEN 1 AND hp
+    -- Other Life turns can post checks or start a fight without advancing the
+    -- clock. The deck's own receipts are checked independently below.
+    OR seen IS NULL OR EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND seq>seen
+      AND type IN ('player_input','life_narration','check_prompt','skill_check','check_retracted',
+                   'travelled','encounter_started','encounter_ended','life_fight_settled','phase_changed'))
     OR EXISTS (SELECT FROM public.encounters WHERE campaign_id=cid AND status='active')
     OR NOT EXISTS (SELECT FROM public.characters WHERE id=c.character_id AND role='netrunner')
   THEN RETURN 0; END IF;

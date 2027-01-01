@@ -225,9 +225,31 @@ describe("Interface in Life", () => {
     expect(types()).not.toContain("check_prompt");
     expect(types()).not.toContain("life_net_action");
   });
+  it("keeps a future intention out of the deck and a physical action outside the gate", async () => {
+    turns.push(said());
+    await say("I'll jack in when the guards leave.");
+    expect(types()).not.toContain("life_net_action");
+    expect(packets).toHaveLength(1);
+    await say("Jack in.");
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const save = netWriter(bundle);
+    let run = netReader(bundle)!.run;
+    for (const action of ["backdoor", "control", "open", "out"] as const) {
+      const next = perform(run, action);
+      await save(run, next, crypto.randomUUID());
+      run = next;
+    }
+    turns.push(said());
+    await say("I use the gate as cover");
+    expect(netReader(await loadLife(CAMPAIGN_ID))!.crossed).toBe(false);
+    expect(packets).toHaveLength(2);
+  });
   it("respects a pending Life check before connecting", async () => {
+    const otherTab = await loadLife(CAMPAIGN_ID);
+    const run = netReader(otherTab)!.run;
     turns.push(said({ roll: lift() }));
     await say("I lift the wallet.");
+    expect(await netWriter(otherTab)(run, perform(run, "jack"), crypto.randomUUID())).toBe(false);
     expect(await say("jack in")).toMatchObject({
       notice: expect.stringContaining("pending check"),
     });

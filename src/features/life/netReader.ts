@@ -107,6 +107,7 @@ export function netWriter(
   const { campaign, job } = bundle;
   const stadium = atStadium(bundle);
   let seq = stadium ? (bundle.localNet?.seq ?? 0) : job!.net!.seq;
+  const seen = stadium ? bundle.events.reduce((last, e) => Math.max(last, e.seq), seq) : 0;
   return async (before: Run, next: Run, request: string, cross = false) => {
     const nextSeq = await persist({
       campaign: campaign.id,
@@ -119,6 +120,7 @@ export function netWriter(
       ...(stadium
         ? {
             phase: campaign.phase,
+            seen,
             data: netActionEventData(stadiumTrace(next, cross)),
           }
         : {
