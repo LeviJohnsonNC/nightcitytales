@@ -96,6 +96,7 @@ import type { LifeWireOffer } from "./lifeContext";
 import type { LifeActionCard } from "./lifeResponse";
 import type { GmAsk } from "./gm/schema";
 import { isOpenRun, openJobFrom, type LifeJob } from "./lifeJob";
+import { rules as netRules } from "@/engine/netrun/afterHours";
 import { openStoryFrom, type LifeStory } from "./lifeStory";
 import {
   hookFromSituation,
@@ -180,6 +181,8 @@ export type LifeBundle = {
   cyberware: CampaignCyberware[];
   npcs: CampaignNpc[];
   events: CampaignEvent[];
+  /** Independent of job history and of the short window used for conversation. */
+  localNet?: CampaignEvent | null;
   /** All of today's eligible receipts and any open paid prompt. Null before deployment. */
   income?: import("@/engine").IncomeDay | null;
   barredToday?: string[];
@@ -313,6 +316,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     wantRows,
     closerRows,
     jobRows,
+    localNet,
     incomeRows,
     cards,
     known,
@@ -341,6 +345,10 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     listCampaignEventsOfTypes(campaignId, [...CLOSER_EVENTS]),
     // The job they are on: its newest rows, however long the campaign has run.
     isOpenRun(full) ? jobHistory(campaignId) : [],
+    character.character.role === "netrunner" &&
+    full.campaign.location_key === netRules.stadium.placeKey
+      ? lastCampaignEventOfType(campaignId, LEDGER_EVENTS.lifeNetAction)
+      : null,
     lifeIncomeDay(campaignId, full.campaign.day),
     cardsOf(campaignId),
     knownIn(campaignId, character.roleAbility?.rank ?? 0),
@@ -652,6 +660,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     stillHere: inScene,
     hook,
     job: openJobFrom(full, jobRows),
+    localNet,
     story: openStoryFrom(full, jobRows),
     // Nobody rings with work for somebody who is on a job.
     wire: hook || full.campaign.phase === "job" ? null : wire,

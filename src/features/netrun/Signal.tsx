@@ -36,6 +36,7 @@ function Camera({ open, run }: { open: boolean; run: Run }) {
 
 export function Feed({ run }: { run: Run }) {
   const job = jobAt(run);
+  const device = run.live?.kind === "stadium" ? "Gate" : "Door";
   const [zoom, setZoom] = useState(false);
   return (
     <>
@@ -43,13 +44,14 @@ export function Feed({ run }: { run: Run }) {
         className="nr-feed"
         onClick={() => setZoom(true)}
         aria-label={
-          (run.live ? "Expand site feed. Door " : "Expand shop feed. Door ") +
+          (run.live ? "Expand site feed. " + device + " " : "Expand shop feed. Door ") +
           (job.door ? "open" : "locked")
         }
       >
         <Camera run={run} open={job.door} />
         <span className={job.door ? "nr-good" : ""}>
-          {job.door ? <DoorOpen /> : <DoorClosed />}Door {job.door ? "open" : "locked"}
+          {job.door ? <DoorOpen /> : <DoorClosed />}
+          {device} {job.door ? "open" : "locked"}
           <Expand />
         </span>
         <span className={job.alarm ? "nr-danger" : ""}>
@@ -62,8 +64,8 @@ export function Feed({ run }: { run: Run }) {
           <Camera run={run} open={job.door} />
           <p>
             {job.door
-              ? "The door is open. The guards still have a line of sight."
-              : "The door is locked. Reach the control node to open it."}{" "}
+              ? device + " open. The guards still have a line of sight."
+              : device + " locked. Reach the control node to open it."}{" "}
             {job.mood}
           </p>
         </PanelWindow>

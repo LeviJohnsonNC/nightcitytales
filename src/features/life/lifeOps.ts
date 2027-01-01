@@ -39,6 +39,7 @@ export {
 export { sinceWords } from "./lifeContextOps";
 export {
   commitLifeCheck,
+  currentLifeCheck,
   retryJobReply,
   declineHook,
   endAgentCall,

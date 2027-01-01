@@ -33,7 +33,7 @@ import {
   type Floor,
 } from "@/engine/netrun/afterHours";
 import { Hunter } from "./Hunter";
-import { command, floorName, guidance, hint, objective } from "./commands";
+import { commandFor, floorName, guidance, hint, objective } from "./commands";
 
 type Play = { run: Run; act: (a: Action) => void };
 const icons = [LockKeyhole, Box, Skull, FileLock2];
@@ -133,7 +133,7 @@ function Commands({ run, act }: Play) {
   return (
     <div className="nr-commands">
       {moves.map((a) => {
-        const [Icon, label] = command[a];
+        const [Icon, label] = commandFor(run, a);
         const chance = odds(run, a);
         const exit = a === "out";
         const spent = a === "sword" && run.sword;

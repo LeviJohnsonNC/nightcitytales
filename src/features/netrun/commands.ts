@@ -52,6 +52,12 @@ export const command: Record<Action, [LucideIcon, string]> = {
   slip: [Footprints, "Slip past guards"],
 };
 
+export function commandFor(run: Run, action: Action): [LucideIcon, string] {
+  return action === "open" && run.live?.kind === "stadium"
+    ? [DoorOpen, "Open gate"]
+    : command[action];
+}
+
 export function hint(run: Run, action: Action): string {
   if (run.fault === action) return "Retry · sure pass";
   switch (action) {
@@ -92,7 +98,13 @@ export function objective(run: Run) {
     case "vault":
       return "Break the seal";
     case "node":
-      return jobAt(run).door ? "Stay or go?" : run.controlled ? "Open the door" : "Take control";
+      return jobAt(run).door
+        ? "Stay or go?"
+        : run.controlled
+          ? run.live?.kind === "stadium"
+            ? "Open the gate"
+            : "Open the door"
+          : "Take control";
     case "aisle":
       return "The Hunter";
     case "archive":
@@ -111,6 +123,13 @@ export function guidance(run: Run) {
         return "Crack the seal with Backdoor. Pathfinder can prevent an ambush.";
       return "Crack the seal with Backdoor. Load Armor early to soften a surprise bite.";
     case "node":
+      if (run.live?.kind === "stadium") {
+        if (job.door)
+          return "Jack out to cross in sight, or brave the Hunter for a gap in the patrol.";
+        return run.controlled
+          ? "Throw the bolt on the south service gate."
+          : "Take control of the gate relay.";
+      }
       return job.door
         ? "Jack out with the door open, or risk " +
             (run.mapped ? "the Hunter" : "a " + brainRange(run) + " HP ambush") +

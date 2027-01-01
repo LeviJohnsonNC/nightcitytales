@@ -46,6 +46,7 @@ import {
   type Json,
 } from "@/lib/backend";
 import { listSceneItems } from "@/lib/backend/chatInventory";
+import { netReader, readerStatus } from "../netReader";
 import { lastWorkTogether } from "@/features/campaign/previously";
 import { arcSituationKey, arcTruthFor } from "@/features/campaign/arcs";
 import { receiveItem } from "@/features/campaign/chatInventory";
@@ -137,6 +138,7 @@ async function askFor(
   // A job on the table is shown whole, as `offered`.
   const live = (s: LifeSituation) => s.key !== bundle.hook?.situationKey;
   const job = jobForGm(bundle);
+  const reader = netReader(bundle);
   const situation = context.situation && live(context.situation) ? context.situation : null;
   const met = place?.whoIsHere;
   const { settled } = turn;
@@ -269,6 +271,7 @@ async function askFor(
 
   return only({
     location: here,
+    network: reader ? readerStatus(reader).slice(0, 1000) : undefined,
     place: only({
       name: getPlace(here)?.name ?? place?.where ?? here,
       district: place ? `${place.district}, ${place.area}` : "Night City",

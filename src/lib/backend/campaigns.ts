@@ -857,6 +857,10 @@ export async function saveNetAction(payload: Json): Promise<number> {
   return unwrap(await backendClient.rpc("save_net_action", { payload }));
 }
 
+export async function saveLifeNetAction(payload: Json): Promise<number> {
+  return unwrap(await backendClient.rpc("save_life_net_action", { payload }));
+}
+
 /** The last job move guards the mission. "seen" also catches a reply racing a
  * correction or a fight that changed the scene without moving the mission. */
 export type JobActionSave = {

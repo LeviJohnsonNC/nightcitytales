@@ -207,6 +207,7 @@ type Live = {
 };
 export function AfterHours({ live }: { live?: Live } = {}) {
   const [run, setRun] = useState(() => live?.initial ?? newRun());
+  const stadium = run.live?.kind === "stadium";
   const writer = useRef(live?.save);
   const lock = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -363,7 +364,7 @@ export function AfterHours({ live }: { live?: Live } = {}) {
             alt=""
           />
           <span className="nr-mono">
-            {run.exit ? "Saved to campaign" : "Live connection"} / {run.live.file.room}
+            {run.exit ? "Saved to campaign" : "Reader in range"} / {run.live.file.room}
           </span>
           <h1>{run.exit ? "Disconnected" : "Tap the reader"}</h1>
           <p>
@@ -376,7 +377,8 @@ export function AfterHours({ live }: { live?: Live } = {}) {
             <>
               <p>{last?.message}</p>
               <p>
-                {jobAt(run).door ? "Door unlocked." : "Door still locked."} {jobAt(run).mood}
+                {stadium ? "Service gate" : "Door"} {jobAt(run).door ? "open." : "still locked."}{" "}
+                {jobAt(run).mood}
               </p>
               {jobAt(run).lead && <p>{jobAt(run).lead}</p>}
               <button className="nr-cta" onClick={() => window.location.reload()}>
@@ -386,9 +388,10 @@ export function AfterHours({ live }: { live?: Live } = {}) {
           ) : (
             <>
               <p>
-                One connection. {rules.cutoff} turns. Unlock the door, then jack out or push on for
-                intel. Hunter damage comes straight off your HP. The deck cuts out at 1 HP. A forced
-                exit alerts the guards.
+                {stadium ? "One connection today." : "One connection."} {rules.cutoff} turns. Unlock
+                the {stadium ? "gate" : "door"}, then jack out or push on for intel. Hunter damage
+                comes straight off your HP. The deck cuts out at 1 HP. A forced exit alerts the
+                guards.
               </p>
               <button className="nr-cta" onClick={() => act("jack")}>
                 Jack in · 1 action

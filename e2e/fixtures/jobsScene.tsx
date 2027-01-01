@@ -9,7 +9,7 @@ import { loadLife } from "@/features/life/lifeBundleOps";
 import { LifeScreen } from "@/features/life/LifeScreen";
 import { PlayScreen } from "@/features/play/PlayScreen";
 import { campaignScreen } from "@/features/play/campaignScreen";
-import { CAMPAIGN_ID as id } from "@/features/life/__tests__/lifeTurnHarness";
+import { CAMPAIGN_ID as id, equipNetrunner } from "@/features/life/__tests__/lifeTurnHarness";
 import { chooseOpening, loadOpeningBundle } from "@/features/opening/openingOps";
 import { postHookOffer } from "@/features/life/postHookOffer";
 import { db, api } from "./jobsCampaign";
@@ -46,6 +46,17 @@ Object.assign(window, {
 async function seed() {
   if (db.events.length) return;
   const pilot = new URL(location.href).searchParams.get("pilot");
+  if (pilot === "stadium") {
+    equipNetrunner(db);
+    db.campaign.location_key = "x3";
+    await api.appendCampaignEvent({
+      campaign_id: id,
+      type: "life_narration",
+      summary: "The floodlights catch the south turnstiles. A cable hangs beside the gate.",
+      data: { at: "x3", day: db.campaign.day, title: "Eagle Rock", actions: [] },
+    });
+    return;
+  }
   if (pilot === "hotel" || pilot === "studio") {
     const studio = pilot === "studio";
     if (studio) {
@@ -101,7 +112,11 @@ async function seed() {
     );
     return;
   }
-  if (pilot === "quick" || pilot === "counter") {
+  if (pilot === "quick" || pilot === "counter" || pilot === "retrieval") {
+    if (pilot === "retrieval") {
+      equipNetrunner(db);
+      db.campaign.location_key = "c3";
+    }
     if (pilot === "counter") db.campaign.location_key = "c2";
     await api.appendCampaignEvent({
       campaign_id: id,
@@ -112,7 +127,7 @@ async function seed() {
           : "The kettle whistles just as your Agent rings.",
       data: { at: db.campaign.location_key, day: db.campaign.day, title: "Incoming", actions: [] },
     });
-    await postHookOffer(id, "life", generateJob(0x110));
+    await postHookOffer(id, "life", generateJob(pilot === "retrieval" ? 51 : 0x110));
   } else {
     await chooseOpening(await loadOpeningBundle(id), "take_work", {
       title: "Incoming",
