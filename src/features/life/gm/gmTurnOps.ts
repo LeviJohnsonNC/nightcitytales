@@ -70,6 +70,7 @@ import type { LifeContext } from "../lifeContext";
 import { localForGm } from "../localWork";
 import { feeInWords, jobForGm } from "../lifeJob";
 import { housemateHere } from "@/features/campaign/homeGuests";
+import { usableForJob } from "@/engine/inventorySlot";
 import { callsBy, partnerNow, storyForGm } from "../lifeStory";
 import { closenessForGm, stateForGm } from "../friendOps";
 import { feudForGm } from "@/features/campaign/feud";
@@ -193,10 +194,12 @@ async function askFor(
       bundle.guests.here.some((g) => g.key === key));
   const inTouch = contacts.flatMap((p) => knownIn(rows, p.key));
   const familiar = place?.familiarity;
+  const carried =
+    bundle.campaign.phase === "job" ? bundle.inventory.filter(usableForJob) : bundle.inventory;
   const kit = buildCapabilitySnapshot({
     character,
     vitals,
-    inventory: bundle.inventory,
+    inventory: carried,
     cyberware: bundle.cyberware,
     roleState: bundle.campaign.role_state,
   });
@@ -320,7 +323,7 @@ async function askFor(
       cash: vitals.eurobucks,
       skills: Object.fromEntries(actor.skills.map((s) => [s.skillId, s.level])),
       carrying: withinBudget(
-        bundle.inventory
+        carried
           .filter((row) => row.quantity > 0 && row.kind !== "cyberware")
           .map(
             (row) =>

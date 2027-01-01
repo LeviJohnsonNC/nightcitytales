@@ -38,6 +38,7 @@ import {
   type StoryPerson,
   type TravelModeRule,
 } from "@/engine";
+import { usableForJob } from "@/engine/inventorySlot";
 import { availableMethods, secondTries, type Means } from "@/engine/stories/storyWays";
 import type { Ready } from "@/engine/homeRoom/ready";
 import { readStoryMoved } from "@/engine/ledger";
@@ -126,7 +127,12 @@ type Knows = {
   npcs?: readonly CampaignNpc[];
   cards?: readonly CardId[];
   character?: { character: { role: string } };
-  inventory?: readonly { item_id: string; quantity: number; equipped: boolean }[];
+  inventory?: readonly {
+    item_id: string;
+    quantity: number;
+    equipped: boolean;
+    condition?: string;
+  }[];
   cyberware?: readonly { item_id: string }[];
   home?: { ready?: Ready | null };
 };
@@ -137,7 +143,7 @@ export function storyMeans(input: AtStory & Knows): Means {
   const partner = partnerNow(input);
   return {
     ...(input.character && { role: input.character.character.role }),
-    carried: input.inventory?.filter((i) => i.quantity > 0).map((i) => i.item_id) ?? [],
+    carried: input.inventory?.filter(usableForJob).map((i) => i.item_id) ?? [],
     installed: input.cyberware?.map((i) => i.item_id) ?? [],
     ...(partner && { companion: partner.name }),
     ...(partner?.as === "wirehead" && { wirehead: partner.name }),

@@ -924,6 +924,38 @@ describe("A Night at the Opera from the opening", () => {
     expect((await card()).ways).toHaveLength(0);
   });
 
+  it("keeps broken gear in the bag without offering it to the player or narrator as a working tool", async () => {
+    await stage();
+    const { buildContext } = await import("../../lifeContextOps");
+    db.inventory.push({
+      id: "scanner",
+      campaign_id: CAMPAIGN_ID,
+      item_id: "techscanner",
+      kind: "gear",
+      quantity: 1,
+      condition: "broken",
+      equipped: false,
+      slot: "gear",
+      ammo_loaded: null,
+      current_sp: null,
+      notes: null,
+    });
+    const available = async () => {
+      const bundle = await loadLife(CAMPAIGN_ID);
+      const hints = buildContext(bundle, { options: true }).capabilities?.join(" ");
+      await say("I look at the label on my bag.", said());
+      const asked = (packets.at(-1)!["you"] as { carrying: string[] }).carrying.join(" ");
+      return { hints, asked };
+    };
+    const before = await available();
+    expect(before.hints).not.toMatch(/tech ?scanner/i);
+    expect(before.asked).not.toMatch(/tech ?scanner/i);
+    db.inventory.find((i) => i.id === "scanner")!.condition = "good";
+    const after = await available();
+    expect(after.hints).toMatch(/tech ?scanner/i);
+    expect(after.asked).toMatch(/tech ?scanner/i);
+  });
+
   it("validates the particular tool, implant or partner at resolution", async () => {
     await stage();
     const b = await loadLife(CAMPAIGN_ID);
@@ -943,6 +975,11 @@ describe("A Night at the Opera from the opening", () => {
     const failed = (via: string) => planStoryRoll(b, { step: "office.jars", via }, false);
     expect(ways()).toEqual([]);
     b.inventory.push({ item_id: "lock_picking_set", quantity: 1, equipped: false } as never);
+    expect(ways()).toEqual(["picks"]);
+    b.inventory.at(-1)!.condition = "broken";
+    expect(ways()).toEqual([]);
+    expect(() => failed("picks")).toThrow("no longer available");
+    b.inventory.at(-1)!.condition = "good";
     expect(ways()).toEqual(["picks"]);
     b.inventory.at(-1)!.quantity = 0;
     expect(() => failed("picks")).toThrow("no longer available");
