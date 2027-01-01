@@ -1,5 +1,5 @@
-**A City Worth Shopping In · 2027-01-01 23:26 UTC** · Night City Tales /workspace/nightcitytales on `codex/merchant-selling` from `f1f77a6c` ([#663](https://github.com/LeviJohnsonNC/nightcitytales/pull/663) merged with passing CI). The Swap and Dragon’s Tooth Pawn get distinct offers, explicit review with equipment and item history, receipts, and deterministic shelf return for finds. Reuses checkout recovery with a forward SQL sale transaction. Edited engine, campaign, Life shop, backend adapter/types, preview and fixtures, migration replay, roadmap and [playtest guide](shopping-pilot/SELLING-PLAYTEST.md). Edits local, no hosted migration. Existing attachments/ and generated_images/ excluded.
-Checks running. Next verify migration replay, sales on desktop and emulated phone, then checkpoint the implementation. Logs /workspace/scratch/merchant-selling.
+**A City Worth Shopping In · 2027-01-01 23:40 UTC** · Night City Tales /workspace/nightcitytales on `codex/merchant-selling` from `f1f77a6c` ([#663](https://github.com/LeviJohnsonNC/nightcitytales/pull/663) merged with passing CI). The Swap and Dragon’s Tooth Pawn get distinct offers, explicit review with equipment and item history, receipts, and deterministic shelf return for finds. Reuses checkout recovery with a forward SQL sale transaction. Edited engine, campaign, Life shop, backend adapter/types, preview and fixtures, migration replay, roadmap and [playtest guide](shopping-pilot/SELLING-PLAYTEST.md). Implementation committed locally in `1de4f741`. The follow-up records verification and waits for Life to hydrate in the existing purchase-retry browser test. No hosted migration. Existing attachments/ and generated_images/ excluded.
+Production build on `1de4f741`, changed-file lint and formatting, 95 focused tests, and a 13-test resale rerun passed. PostgreSQL replay applied 53 migrations and passed the sale ownership, stale-state, retry and rollback checks. Both merchant sale journeys passed in desktop and emulated phone Chromium across isolated runs. The refill, offline purchase retry and quiet-week browse/haggle regressions passed. Screenshots /workspace/output/merchant-selling. Logs /workspace/scratch/merchant-selling. Next apply the sale migration to a test database and run the signed-in checklist on a physical phone.
 
 **Bring It Home** · [#663](https://github.com/LeviJohnsonNC/nightcitytales/pull/663) merged at `f1f77a6c`. [Verified checkout notes](https://github.com/LeviJohnsonNC/nightcitytales/blob/dcbdc130/docs/AI_HANDOFF.md) and [walkthrough](shopping-pilot/REVIEW.md#bring-it-home).
 
@@ -109,15 +109,7 @@ At `2681de4f` production build, typecheck, changed-file lint and formatting pass
 
 **Character cast · 2026-12-28 22:18 UTC** · [PR #603](https://github.com/LeviJohnsonNC/nightcitytales/pull/603) · codex/character-cast-fittings from the approved 487d3933 (#601), isolated checkout in /private/tmp/nct-four-integration-01a2af4d. [Milestone 6 progress, evidence and next steps](character-cast/PROGRESS.md). Integrated main 7691a08e (#604) with 76bd2cfe (both checks green). Combined typecheck, lint, build and 7,046 tests passed. [Review panels and measurements](character-cast/REVIEW.md). See #603 for the combined browser results and final CI. Owner merges.
 
-# Character creation: the owner's second list · 29 December 2026
-
-- claude/determined-bell-747kiy over main (#609 merged). [Twelve points and what was done](character-creation-plan.md#the-second-list) ·
-  [two pictures it still needs](character-creation-art.md) (set 10).
-- A reroll stands, better or worse (`asTheyStood` keeps older dice reading as they did). A STAT can be thrown on its own, so
-  `numbers.dice` can be partly filled. A friend starts with no promise. The bad night opens on what it is. No migration.
-- Not checked: the real image service, the changed prompts with a real model (both cost money, so ask first), the real
-  site, a real phone.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/character-creation-plan.md. Fix what the owner found making a character."
+**Character creation · the owner’s second list** · [Work and release checks](https://github.com/LeviJohnsonNC/nightcitytales/blob/f1f77a6ce04a16f0c906710a0d7a4b16d24fb66a/docs/AI_HANDOFF.md#character-creation-the-owners-second-list--29-december-2026) and [the twelve points](character-creation-plan.md#the-second-list).
 
 **Four characters · 2026-12-28 18:51:19 UTC** · [PR #601](https://github.com/LeviJohnsonNC/nightcitytales/pull/601), codex/character-likeness-pilot over main 5649f76c. [Progress](character-pilot/PROGRESS.md) · [Comparisons](character-pilot/REVIEW.md). Verified 58f3d7c5 in the isolated checkout. The head, clothing, rest poses and firing camera are limited to Null, Sterling, Diesel and Ember’s fitted structure. The offline comparison and videos are separate. Check the PR for the final run. The owner approved these four and requested milestone 6.
 

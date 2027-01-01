@@ -289,6 +289,7 @@ test("an offline ticket waits for a deliberate retry, using one request across r
   const expected = await page.evaluate(() => window.localCounter.deals[0]!.request);
   expect(await brief(page)).toEqual(before);
   await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#life-intent")).toBeVisible({ timeout: 60000 });
   await browse(page);
   await expect(retry).toBeEnabled();
   expect(await brief(page)).toEqual(before);
