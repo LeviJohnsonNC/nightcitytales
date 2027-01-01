@@ -131,8 +131,17 @@ test("Life rechecks a pin, fits one missing eye first and rolls only on confirma
   await expect(page.locator(".cw-fitted")).toContainText("Roll");
   await capture(page, "first");
   await button(page, "Preview Virtuality").click();
+  const second = button(page, /Review install · 200 eb/);
+  await expect(second).toBeVisible();
+  // Stepping away after the prerequisite must keep the original plan.
+  // Reopen from Life and check the new price without making another payment.
+  await button(page, "Close cyberware").click();
+  await button(page, "Ripperdoc").click();
+  await expect(page.getByRole("heading", { name: "Virtuality", exact: true })).toBeVisible();
+  await expect(second).toBeVisible();
+  expect(await ledger(page)).toEqual(first);
   await capture(page, "pair");
-  await button(page, /Review install · 200 eb/).click();
+  await second.click();
   await button(page, "Install · 200 eb").click();
   await expect(page.locator(".cw-review")).toHaveCount(0);
   const after = await ledger(page);
