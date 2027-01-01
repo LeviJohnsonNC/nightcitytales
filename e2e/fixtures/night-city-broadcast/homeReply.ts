@@ -6,20 +6,26 @@ export function gmLifeTurnFn({ data }: { data: GmAsk }) {
     home: data.you.home ?? "",
     then: data.tonight.flatMap((t) => t.then ?? []),
   });
+  const joining = /join/i.test(data.player);
+  const passed = /not now|no thanks/i.test(data.player);
   const coffee = /coffee/i.test(data.player);
   const sleep = /bed/i.test(data.player);
   const dinner = /dinner/i.test(data.player);
   const stillHere = /long day/i.test(data.player);
   return {
-    scene: coffee
-      ? "You make two coffees. Sal walks out. Yuri sits on the sofa. “You remembered how I take it.”"
-      : sleep
-        ? "You fall asleep and wake to the smell of rain."
-        : dinner
-          ? "You cook dinner and sit with Yuri. “Save me some of that.”"
-          : stillHere
-            ? "Yuri nods. “You can say that again.”"
-            : "The room falls quiet.",
+    scene: joining
+      ? "Yuri hands you a mug, then slides over on the couch. “I saved you the good one.”"
+      : passed
+        ? "Yuri nods. “More for me.”"
+        : coffee
+          ? "You make two coffees. Sal walks out. Yuri sits on the sofa. “You remembered how I take it.”"
+          : sleep
+            ? "You fall asleep and wake to the smell of rain."
+            : dinner
+              ? "You cook dinner and sit with Yuri. “Save me some of that.”"
+              : stillHere
+                ? "Yuri nods. “You can say that again.”"
+                : "The room falls quiet.",
     after: "",
     minutes: 10,
     costs: [],
@@ -35,7 +41,7 @@ export function gmLifeTurnFn({ data }: { data: GmAsk }) {
     story: null,
     job: null,
     notes:
-      coffee || dinner || stillHere
+      coffee || dinner || stillHere || joining || passed
         ? {
             where: "Zero’s container",
             with: ["yuri_pastrana"],

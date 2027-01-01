@@ -132,6 +132,8 @@ is not a gun. In order, each on the owner's word:
    [A Home Together](docs/home.md#a-home-together) stages answered Life turns and shared
    activities in the furnished apartment. Guests remember seats and mugs. Staying overnight,
    a spare key and moving in are separate invitations. Merged in #650, awaiting play.
+   [Part 2](docs/home.md#a-home-together-part-2) gives a housemate daily routines,
+   invitations in both views, personal belongings and shared traditions. In review in #652.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
 ## Now · One GM for all of Life

@@ -71,7 +71,7 @@ describe("a housemate has started without the player", () => {
     const { move, moment } = solo(room, activity, item.id);
     expect(move.item).toBe(item.id);
     expect(move.part?.guest).toBe(true);
-    const action = { activity, with: "yuri", hosted: true };
+    const action = { activity, with: "yuri", hosted: true } as const;
     const before = planAtHome(room, action, here, guest, [], undefined, spacing);
     expect(before.map((s) => s.guest?.part?.role)).toEqual([
       activity === "coffee" ? "brew" : "act",

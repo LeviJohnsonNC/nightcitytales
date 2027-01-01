@@ -1637,7 +1637,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     <HouseholdMoment
                       moment={housemate}
                       reply={
-                        working && !draft.trim() && !waiting
+                        showComposer && !draft.trim() && !waiting && !life.hook
                           ? (words) => {
                               setPicked(undefined);
                               setDraft(words);
