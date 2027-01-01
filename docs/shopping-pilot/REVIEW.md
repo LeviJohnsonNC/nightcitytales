@@ -87,14 +87,20 @@ at another shop. All 12 of those checks passed across desktop and phone-sized
 Chromium with the Life fixture. Typecheck, touched lint, formatting, the production
 build and 368 focused tests passed.
 
-The two additional saved-fight journeys bought Rabbit and verified it in inventory.
-Both timed out waiting 60 seconds for **Items** in Totentanz. The phone snapshot
-showed “Your turn” without the action buttons. A serial rerun with SwiftShader,
-Performance graphics and reduced motion also timed out. Combat tests separately
-verified carrying Rabbit, freeing a pinned target and spending it once. To check
-the remaining browser step on a machine with working combat rendering, run
-`bun run test:browser e2e/shopping.spec.ts --workers=1 -g '· rabbit'`. Check room
-readiness before the HUD in `SkirmishFight` if the controls are missing.
+### Saved combat in `7945e56e`
+
+The two Rabbit checks now pass on desktop and phone-sized Chromium. Each buys
+Rabbit at The Swap, takes that inventory into Totentanz, and releases Rabbit
+while pinned. The player stays on the same tile, loses the pin and spends one
+action. Reloading restores the same encounter with Rabbit spent and Items
+disabled. Talking the guard down leaves zero in inventory and returns to Life.
+
+The turn banner can appear before WebGL has drawn the room. Both shopping
+fights wait for **Items** on entry and reload. They use Performance graphics
+and reduced motion, with EGL on headless Linux. Only these two journeys
+use the new Playwright settings. Use
+`bun run test:browser e2e/shopping.spec.ts --workers=1 -g 'carry the purchase'`
+to exercise Rabbit and the Last Stop panel.
 
 ### Earlier three-shop review
 
