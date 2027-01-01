@@ -357,7 +357,9 @@ async function askFor(
             ...withinBudget(
               [
                 ...(together(p.key) || isNamed(player, p.name)
-                  ? [lastWorkTogether(bundle.mapEvents, p.key)].flatMap((memory) => memory ?? [])
+                  ? [lastWorkTogether(bundle.mapEvents, p.key, p.name)].flatMap(
+                      (memory) => memory ?? [],
+                    )
                   : []),
                 ...(p.known ?? []),
               ],

@@ -189,3 +189,27 @@ export function callsFromWork(receipts: readonly (Row & { id: string })[]): Memo
   }
   return [...waiting.values()];
 }
+
+/** A new job must not resurrect a previous relationship. Key, name, and
+ * current direction of feeling all come from the live contacts. */
+export function recentWork(events: readonly { type: string; seq: number; data: unknown }[]) {
+  const byKey = new Map<string, { name: string; memory: string }>();
+  const seen = new Set<string>();
+  for (const event of [...events].sort((a, b) => b.seq - a.seq)) {
+    if (event.type !== LEDGER_EVENTS.jobSettled) continue;
+    const d = payloadOf(event);
+    for (const { key, name, cost, fact } of readJobAfter(event.data)?.contacts ?? []) {
+      if (seen.has(key)) continue;
+      const text = cost ?? fact;
+      byKey.set(key, { name, memory: text });
+      seen.add(key);
+    }
+    if (typeof d["brokerKey"] === "string") seen.add(d["brokerKey"]);
+    if (Array.isArray(d["people"]))
+      for (const data of d["people"]) {
+        const key = payloadOf({ data })["key"];
+        if (typeof key === "string") seen.add(key);
+      }
+  }
+  return byKey;
+}

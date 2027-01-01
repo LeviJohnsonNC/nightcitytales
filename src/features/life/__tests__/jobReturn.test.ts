@@ -56,6 +56,7 @@ it("puts a real consequence at each address, with a single entry at the job's st
   expect(settlementFrom([job])?.people[0]?.cost).toBe(contact.cost);
   expect(lastWorkTogether([job], "fixie")).toBe(contact.cost);
   expect(lastWorkTogether([job], "somebody")).toBeNull();
+  expect(lastWorkTogether([job], "fixie", "Someone else")).toBeNull();
 });
 it("shows the change on returning, not from yesterday's trip or on every turn", () => {
   const trip = { type: "travelled", seq: 8, data: { to: "u6" } };

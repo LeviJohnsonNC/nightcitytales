@@ -22,7 +22,8 @@ import {
   type TaleTier,
 } from "@/engine";
 import { LEDGER_EVENTS, readJobSettledMeta } from "@/engine/ledger";
-import { recentWork, type Referral } from "@/engine/tales/reputation";
+import { recentWork } from "@/engine/jobAfter";
+import type { Referral } from "@/engine/tales/reputation";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import { callsOf, dangerOfNpc, type CallsWithWork } from "@/features/campaign/fromBefore";
 import { acquaintanceOf } from "@/features/campaign/people";
@@ -185,7 +186,7 @@ export function tiesFrom(
     const gender = met?.look?.gender ?? lookOfNpcId(findNpc(name)?.id ?? "")?.sex;
     const work = remembered.get(key);
     const tie: TaleTie = {
-      ...(work?.name === name && { memory: work.memory }),
+      ...(work?.name === name && work.memory.length <= 160 && { memory: work.memory }),
       feels,
       key,
       name,

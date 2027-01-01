@@ -20,6 +20,8 @@ import { besideNow } from "./gm/tonight";
 import { keyOf } from "@/features/campaign/people";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { askTagFrom, negotiationStakes } from "./hookOffer";
+import { FacePlate } from "@/features/cast/FacePlate";
+import { useDrawnFace } from "@/features/play/people/drawnFace";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
 import { sceneArt } from "./sceneArt";
@@ -50,7 +52,7 @@ import {
  * A job can only appear here as an offer, with terms the player can push on and
  * an Accept they have to press themselves.
  */
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -751,6 +753,24 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     }
   };
   const call = life.agentCall;
+  const unheard = useMemo(
+    () =>
+      bundle && !call && bundle.phase === "life"
+        ? workMessage(bundle.situations, bundle.mapEvents, bundle.npcs, bundle.clock.day)
+        : null,
+    [bundle, call],
+  );
+  const caller = life.people.find(
+    (p) => p.key === (call?.contactKey ?? unheard?.key) && p.name === (call?.name ?? unheard?.name),
+  );
+  const knownPortrait = caller && faceOnFile(caller)?.src;
+  const drawnPortrait = useDrawnFace(
+    caller?.key ?? "",
+    caller?.name ?? "",
+    caller?.look ?? {},
+    !!caller?.look && !knownPortrait,
+  );
+  const portrait = knownPortrait ?? drawnPortrait ?? caller?.face;
   const hangUp = async (keyboard: boolean) => {
     if (!call || sending.current || life.busy) return;
     sending.current = true;
@@ -1033,7 +1053,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // Who is in the scene, as faces: the people this passage names (when the
   // engine has them here) and the walk-ons it tagged. A place's usual roles
   // that the passage never brings in are not shown.
-  const sharedJob = call && !working ? lastWorkTogether(bundle.mapEvents, call.contactKey) : null;
+  const sharedJob =
+    call && !working ? lastWorkTogether(bundle.mapEvents, call.contactKey, call.name) : null;
   const speaker = call?.name ?? readAgentCallEventData(life.narration?.event.data)?.name;
   const localPerson = castHere(bundle);
   const site = onTheJob(bundle);
@@ -1450,12 +1471,12 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     !inside &&
     !life.atNeighborhoodScene &&
     !life.held;
-  const message = ordinary
-    ? workMessage(life.situations, bundle.mapEvents, bundle.npcs, bundle.clock.day)
-    : null;
+  const message = ordinary ? unheard : null;
   const sight =
     ordinary && standing ? backAtWorkplace(bundle.events, bundle.mapEvents, standing) : null;
   const shopLead = life.phase === "life" &&
+    !message &&
+    !sight &&
     !first &&
     !life.fight &&
     !life.atNeighborhoodScene &&
@@ -1680,9 +1701,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                           <AgentCallStrip
                             player={bundle.character.character}
                             call={call}
-                            contactFace={
-                              life.people.find((person) => person.key === call.contactKey)?.face
-                            }
+                            contactFace={portrait}
                           />
                         )}
                         {sharedJob && <p className="text-sm text-muted-foreground">{sharedJob}</p>}
@@ -1770,9 +1789,18 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                           {!deciding && <ReceiptBar receipts={receipts} />}
                           {message && (
                             <div className="life-voicemail">
-                              <p>
-                                <strong>{message.name}</strong> · Voice message
-                              </p>
+                              <div className="flex items-center gap-3">
+                                {portrait && (
+                                  <FacePlate
+                                    name={message.name}
+                                    src={portrait}
+                                    className="size-12 shrink-0"
+                                  />
+                                )}
+                                <p>
+                                  <strong>{message.name}</strong> · Voice message
+                                </p>
+                              </div>
                               {!passage?.text.includes(message.words) && <p>“{message.words}”</p>}
                               {!draft && (
                                 <button

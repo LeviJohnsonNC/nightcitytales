@@ -725,6 +725,21 @@ test("a studio delay survives a recovery, the payday and other people’s storie
   await expect(intent).toBeEditable({ timeout: 65000 });
   await expect(message).toContainText("overtime sheets");
   await expect(message).toContainText("Fanta Senait");
+  const photo = message.locator("img");
+  await expect(photo).toHaveAttribute("src", /^\/images\/people\/stories\//);
+  const src = await photo.getAttribute("src");
+  if (test.info().project.name === "desktop") {
+    await page.getByRole("button", { name: "Contacts", exact: true }).click();
+    const person = page
+      .getByRole("dialog", { name: "Contacts and standing" })
+      .getByRole("listitem")
+      .filter({ hasText: "Fanta Senait" })
+      .filter({ hasText: cost });
+    await expect(person).toBeVisible();
+    await expect(person.locator("img").first()).toHaveAttribute("src", src!);
+    await page.keyboard.press("Escape");
+    await expect(person).toBeHidden();
+  }
   await capture(page, "studio-tomorrow");
   await clean();
   const before = await ledger(page);
@@ -734,6 +749,7 @@ test("a studio delay survives a recovery, the payday and other people’s storie
   expect(await ledger(page)).toEqual(before);
   await page.locator(".life-act").click();
   await expect(page.locator(".life-agent-call")).toContainText("Fanta Senait");
+  await expect(page.locator(".life-agent-contact img")).toHaveAttribute("src", src!);
   await expect(page.getByText(cost, { exact: true })).toBeVisible();
   await expect(message).toHaveCount(0);
   await capture(page, "studio-callback");
@@ -777,6 +793,8 @@ test("the hotel guest list is a choice and the engineer remembers after a reload
   await expect(terms).toContainText("guest list");
   const before = await ledger(page);
   await terms.press("Enter");
+  await expect(page.locator(".life-faces img").first()).toBeVisible({ timeout: 30000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await capture(page, "hotel-terms");
   await clean();
   await page.getByRole("button", { name: /cut the names off/ }).click();
