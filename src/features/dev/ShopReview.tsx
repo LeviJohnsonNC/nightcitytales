@@ -8,6 +8,7 @@
  * `&known=0` for a stranger, `&away=1` for somewhere that sells nothing.
  */
 import { lastRefill, type CounterKit } from "@/engine/skirmish/counter";
+import { carriedKit } from "@/features/play/carriedKit";
 import { keeperImage } from "@/features/life/shop/keeperArt";
 import { useMemo, useState } from "react";
 import {
@@ -59,10 +60,19 @@ const KIT: CampaignInventoryItem[] = [
     item_id: "heavy_pistol",
     kind: "weapon",
     slot: "weapon",
+    ammo_loaded: null,
     quantity: 1,
     equipped: true,
   },
-  { id: "r2", item_id: "kevlar", kind: "armor", slot: "body", quantity: 1, equipped: true },
+  {
+    id: "r2",
+    item_id: "kevlar",
+    kind: "armor",
+    slot: "body",
+    current_sp: null,
+    quantity: 1,
+    equipped: true,
+  },
   {
     id: "r3",
     item_id: gadgetId("hush_wrap", "quiet", "none", 4),
@@ -84,6 +94,7 @@ export function ShopReview() {
     [away, placeKey],
   );
   const [vendorId, setVendorId] = useState(vendors[0]!.id);
+  const [reply, setReply] = useState<string | null>(null);
   const [message, setMessage] = useState<ShopMessage | null>(null);
   const [interests, setInterests] = useState<string[]>(known ? ["quiet"] : []);
   const [fixerChosen, setFixerChosen] = useState(false);
@@ -268,6 +279,8 @@ export function ShopReview() {
     knowsYou: known,
     interests,
     setInterests,
+    orders: [],
+    bag: carriedKit(KIT),
     payment: {
       charged: false,
       retry: null,
@@ -276,8 +289,14 @@ export function ShopReview() {
       end: () => {},
       quote: (item: StockedItem, options: QuoteOptions = {}) =>
         shopQuote(vendor, item, { day, cash: eurobucks, charged: false, inventory: KIT }, options),
-      submit: async (quote: ShopQuote) => {
-        say(quote.hold ? `They will hold ${quote.what}.` : `Bought ${quote.what}.`);
+      submit: async (quote: ShopQuote, refill = false) => {
+        setMessage({
+          tone: "bought",
+          text:
+            (quote.hold ? `They will hold ${quote.what}.` : `Bought ${quote.what}.`) +
+            " (review only: nothing was saved)",
+          receipt: { deal: quote, refill, preview: true },
+        });
         return true;
       },
     },
@@ -333,11 +352,16 @@ export function ShopReview() {
         onTalk={() => say("Back to the scene.")}
         talk={{
           onSay: async (text) => {
-            say(`You said: ${text}`);
+            if (vendor.id === "street@k3")
+              setReply("Preview only. In Life the shopkeeper will respond to your words.");
+            else say(`You said: ${text}`);
             return true;
           },
           busy: false,
-          last: "The vendor flicks ash into an empty bean tin and nods at the case. 'Looking to scrap, build, or just browsing the bench?'",
+          last:
+            vendor.id === "street@k3"
+              ? reply
+              : "The vendor flicks ash into an empty bean tin and nods at the case. 'Looking to scrap, build, or just browsing the bench?'",
           waitingOnRoll: false,
           onScene: () => say("Back to the scene."),
         }}

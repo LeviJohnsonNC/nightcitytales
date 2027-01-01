@@ -631,7 +631,10 @@ their own room. Three sellers can get an extra find. A wind-up decoy breaks a pi
 lights up a rented room. Cover that survives a fight can come home as a table.
 The Swap now has its own stall with a free demo on the winding key, bookmarks,
 a refill matched to the combat loadout and a claim ticket that matches the tag
-on Rabbit. Include a return visit for a paid hold in the player check.
+on Rabbit. Across the Counter begins here. The keeper answers quick questions beside
+the painting, and players can reply in their own words through Life. Paid holds and
+recent receipts live in Orders. Check whether a player can tell which conversations
+cost time, find a held item on a return visit and verify what arrived after paying.
 
 Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
 a physical phone and the five-player comparison in the review. Four should repeat the

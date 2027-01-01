@@ -59,7 +59,9 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
     Kit: kit,
     "Back room": backRoom,
   };
-  const items = saved ? shop.shelf.filter((i) => i.pickup || pins.has(i)) : (groups[filter] ?? all);
+  const items = saved
+    ? shop.shelf.filter((i) => !i.pickup && pins.has(i))
+    : (groups[filter] ?? all);
   const closed = !saved && filter === "Back room" && shop.backRoomClosed;
   const restock = restockLine(shop.restockIn);
   const compact = !saved && filter === "All stock" && !expanded;
@@ -70,7 +72,7 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
           <h2 className="swap-title">Saved</h2>
           <p>
             Bookmarks stay {pins.localOnly ? "until you leave this counter" : "in this browser"}.
-            Only a paid hold reserves an item.
+            Paid holds are in Orders.
           </p>
         </>
       ) : (

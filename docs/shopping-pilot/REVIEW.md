@@ -15,16 +15,25 @@ Run `bun run dev` and open these paths. The public review uses a sample characte
 
 ## The Swap
 
-On the K3 counter, compare **Save** with **Review purchase → Hold for me**. A bookmark
+At K3, try **Talk to Marrow**. Explore an alternative, ask him to watch for stock
+and look around the shop. Start typing, check **Orders** and come back to your draft.
+Try **Ask Marrow about this** from an item review. Quick questions are free.
+In Life, sending your own words takes one turn. The static preview uses a sample reply.
+
+Compare **Save** with **Review purchase → Hold for me**. A bookmark
 stays in this browser for this campaign. A deposit reserves one item at the agreed
 price until the day on the ticket. The preview shows the terms and leaves the sample
 campaign untouched.
 
 Open `/shop-review?shop=k3&pickup=rabbit&day=12` for Zero’s return visit. Compare the
 name and number on Rabbit’s key with the paper ticket. Check the balance, time, and
-cancellation terms. Try **Keep browsing** and reopen the parcel from **Saved**.
+cancellation terms. Try **Keep browsing** and reopen the parcel from **Orders → Review hold**.
 In Life, the character’s name and the original receipt supply the handwriting.
 The short number is for display only. Checkout still checks the full hold.
+
+In Life, check the receipt after a purchase and open **View inventory**. Return to
+**Orders** to check the seller’s recent receipts. A repeat refill gets a smaller
+confirmation so you can keep browsing. The static preview stamps its slips **Sample**.
 
 Try a refill from the counter. Compare the weapon shown with the combat loadout,
 change the pack count and check the total. Open **Sell** and back out of an offer.
@@ -45,7 +54,7 @@ row reachable.
 
 This run left the paint intact. Only actual damage leaves scars. [Tests](../../src/engine/__tests__/counterFinds.test.ts) also check a damaged table, packing and moving house.
 
-## The Swap
+## The Swap in the original pilot
 
 | ![Marrow offers Rabbit for 50eb](the-swap.webp) | ![Other choices on this shelf](ask-marrow.webp) | ![Rabbit runs into Marrow’s coffee](rabbit.webp) |
 | ----------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
