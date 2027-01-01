@@ -23,7 +23,11 @@ const verbs = /^(?:(?:i|we(?: all)?|please|then|let's|now|i'll|i will) )+/;
 const uncertain =
   /\b(?:don't|not|never|won't|can't|unless|if|later|tomorrow|might|could have|should|wish|would have|want to|plan to|instead|pretend|remember|used to|text|phone|call|message|maybe|imagine|think about|refuse to)\b/;
 const unwilling =
-  /\b(?:refuses?|declines?|pulls? away|pulls? back|back(?:s|ed)? (?:off|away)|steps? (?:back|away)|shrugs? (?:you|it) off|recoils?|flinches?|shakes? (?:his|her|their) head|turns? away|stays? outside|keeps? (?:his|her|their) distance|doesn't (?:move|want|let|join)|don't touch|hands off|leave me alone|no thanks|no thank you|not now|not tonight|rather not|no way|i'll pass)\b/;
+  /\b(?:refuses?|declines?|pulls? away|pulls? back|back(?:s|ed)? (?:off|away)|steps? (?:back|away)|shrugs? (?:you|it) off|recoils?|flinches?|shakes? (?:his|her|their) head|turns? away|stays? outside|keeps? (?:his|her|their) distance|(?:doesn't|does not|won't|will not|can't|cannot|never) (?:move|want|let|join|step|come|cross|follow|touch|hug|lean|shake|take|return|accept|go|cook|make|brew|agree)|don't touch|hands off|leave me alone|no thanks|no thank you|not now|not tonight|rather not|no way|i'll pass)\b/;
+const comesInside =
+  /\b(?:(?:steps?|comes?|walks?|heads?|slips?) (?:inside|in(?! front)|through|into (?:the |your )?(?:home|place|room|container|apartment|kitchen))|crosses? (?:the )?threshold|let\b.*\bin|waves?\b.*\bin|joins? (?:you|them)|takes? a seat|is inside)\b/;
+const takesOver =
+  /\b(?:agrees?|nods?|gets? (?:up|out)|heads? (?:to|for)|turns? to|cooks?|splits?|divides?|stirs?|pours?|serves?|plates?|brews?|reaches? for|starts? to|puts? (?:the )?(?:kettle|pot) on|(?:fills?|makes?|gets?|grabs?|serves?|sets? out|heats? up)\b.*\b(?:cups?|mugs?|bowls?|supper|dinner|noodles|coffee|food|meal))\b/;
 const returned =
   /\b(?:hugs? (?:you|back)|holds? you|returns? (?:it|the (?:hug|gesture|embrace))|embraces? you|opens? (?:both |his |her |their )?arms|leans? (?:in|into|against)|wraps? (?:his|her|their) arms|nods? (?:yes|and leans)|moves? closer|squeezes? (?:you|back)|bumps? (?:your|fists)|meets? your (?:fist|hand)|shakes? your hand)\b/;
 const refusedAction = (s: string) =>
@@ -60,7 +64,13 @@ function namesIn(words: string, people: CompanyMember[]) {
 
 /** An offer to one person cannot be accepted by someone else. The
  * subject is sometimes implicit when there's only one person there. */
-function accepts(prose: string, who: CompanyMember, pool: CompanyMember[], evidence: RegExp) {
+function accepts(
+  prose: string,
+  who: CompanyMember,
+  pool: CompanyMember[],
+  evidence: RegExp,
+  implicit = pool.length === 1,
+) {
   return outsideSpeech(prose)
     .split(/[.!?;\n]+/)
     .some((sentence) => {
@@ -71,7 +81,7 @@ function accepts(prose: string, who: CompanyMember, pool: CompanyMember[], evide
       if (!named) return false;
       const before = namesIn(line.slice(0, found.index).trim(), pool);
       if (before?.length) return before.at(-1)?.key === who.key;
-      return named.length ? named.some((p) => p.key === who.key) : pool.length === 1;
+      return named.length ? named.some((p) => p.key === who.key) : implicit;
     });
 }
 
@@ -198,7 +208,6 @@ export function sequenceFor(
   visit: number,
 ): HomeSequence | undefined {
   if (refusedAction(narration) || !input.trim()) return;
-  const prose = normalized(outsideSpeech(narration));
   const addressed = input.match(/^\(To ([^)]+)\)\s*/i)?.[1];
   const people = context.people.map((p) => ({ ...p }));
   const focus = addressed ? namesIn(normalized(addressed), people) : undefined;
@@ -285,19 +294,17 @@ export function sequenceFor(
       else if (!all) continue;
     }
     if (["light", "stand", "pause", "resume"].includes(kind)) selected = [];
+    // Check against everyone in the room. Another person's arrival or
+    // work at the stove cannot fulfil a request addressed to this one.
     if (
       entering &&
-      !/\b(?:steps? (?:inside|in|through)|comes? (?:inside|in|through)|walks? (?:inside|in|through)|heads? (?:inside|in)|crosses? (?:the )?threshold|slips? (?:in|inside)|let\b.*\bin|waves?\b.*\bin|joins? (?:you|them)|takes? a seat|is inside)\b/.test(
-        prose,
-      )
+      selected.some((p) => !accepts(narration, p, people, comesInside, pool.length === 1))
     )
       continue;
     if (
       asked &&
       !entering &&
-      !/\b(?:agrees?|nods?|gets? (?:up|out)|cups?|mugs?|bowls?|supper|dinner|noodles|kitchen|stove|pot|cooks?|splits?|stirs?|pours?|serves?|plates?|reaches? for|starts? to)\b/.test(
-        prose,
-      )
+      (!first || !accepts(narration, first, people, takesOver, pool.length === 1))
     )
       continue;
     if (

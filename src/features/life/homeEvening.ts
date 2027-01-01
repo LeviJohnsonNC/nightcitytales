@@ -147,9 +147,9 @@ export function atTableLine(table: Table) {
   const what = table.paused ? "TV paused" : activityName[table.kind];
   return what + " with " + table.people.map((p) => shortName(p.name)).join(" and ");
 }
-function eveningLine(bundle: LifeBundle, brief = false) {
+function eveningFacts(bundle: LifeBundle, brief = false) {
   const evening = bundle.guests.kept.evening;
-  if (!bundle.homeRoom || !atHome(bundle)) return "";
+  if (!bundle.homeRoom || !atHome(bundle)) return [];
   const { last, left } = evening?.address === bundle.homeRoom.at ? evening : {};
   const active = seatedNow(
     bundle.guests.kept,
@@ -196,7 +196,7 @@ function eveningLine(bundle: LifeBundle, brief = false) {
     left?.cards && "an unfinished card game",
   ].filter(Boolean);
   if (out.length) details.push("Still out: " + out.join(", "));
-  return details.length ? ". " + details.join(". ") : "";
+  return details.map((fact) => ". " + fact);
 }
 
 /** Only while they are standing in it. If a picture or a tableful of
@@ -207,7 +207,7 @@ export function homeInLife(bundle: LifeBundle) {
   if (!bundle.homeRoom || !homeOf(bundle).here) return address;
   const { room } = bundle.homeRoom;
   const { homeThings: count, homeChars: limit } = PACKET_BUDGET;
-  const evening = eveningLine(bundle);
+  const evening = eveningFacts(bundle).join("");
   const household = householdLine(bundle);
   const pets = petsLine(bundle.pets);
   const full =
@@ -217,7 +217,7 @@ export function homeInLife(bundle: LifeBundle) {
     ". Inside it, and there is nothing else: " +
     roomInWords(room, count) +
     pets;
-  if (!evening || full.length <= limit) return full;
+  if (full.length <= limit) return full;
 
   const things = furnishings(room, count);
   const fit = (facts: string, n: number) =>
@@ -238,10 +238,17 @@ export function homeInLife(bundle: LifeBundle) {
   const shorter = address + company + evening;
   const brief = fit(shorter, count);
   if (brief.length <= limit) return brief;
-  const essentials = address + company + eveningLine(bundle, true);
+  const details = eveningFacts(bundle, true);
+  const essentials = address + company + details.join("");
   for (let n = Math.min(count, things.length); n > 0; n--) {
     const line = fit(essentials, n);
     if (line.length <= limit) return line;
   }
-  return essentials;
+  if (essentials.length <= limit) return essentials;
+  // A picture can carry three unusually long names. Skip a whole
+  // description before the server has to cut off a different fact.
+  return [company, ...details].reduce(
+    (line, fact) => (line.length + fact.length <= limit ? line + fact : line),
+    fit(address, 1),
+  );
 }

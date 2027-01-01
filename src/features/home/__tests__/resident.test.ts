@@ -308,6 +308,24 @@ describe("an evening for the whole room", () => {
     expect(player.doing).toBeNull();
     expect(all.at(-1)?.evening?.left?.cups).toBe(2);
   });
+  it.each(["soak", "shower"] as const)(
+    "keeps the album shutter closed during a %s",
+    async (use) => {
+      const { guests, player, all } = await start(visiting);
+      const photo = vi.fn();
+      guests.picture = photo;
+      expect(guests.together({ kind: "cards", keys: ["y"] })).toBe(true);
+      guests.live(1);
+      guests.live(20);
+      player.use({ ...player.using!, use });
+      const before = [...all];
+      expect(guests.privateMoment).toBe(true);
+      expect(guests.together({ kind: "photo", keys: ["y"] })).toBe(false);
+      expect(player.doing?.use).toBe(use);
+      expect(photo).not.toHaveBeenCalled();
+      expect(all).toEqual(before);
+    },
+  );
   it("lets story company keep their seat without making them a visitor", async () => {
     const { guests, all, player } = await start(NO_GUESTS, {
       scene: { people, seq: 1, watched: vi.fn() },

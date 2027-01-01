@@ -84,18 +84,31 @@ export function help(p: Part, t: number): Stand {
   };
 }
 export function sitClose(base: Stand, p: Part, side: number, size: number): Stand {
-  const z = base.hip![2];
-  const lift = hold(p.elapsed ?? 0, 0, 100000, 0.65);
-  const near = {
+  // Leave the reserved seats and the paths to them alone. Shift the
+  // weight along each cushion, bringing the knees and hands with it.
+  const t = p.elapsed ?? 0;
+  const gap = p.distance ?? 0.64;
+  const slide = Math.max(0, gap - 0.55) / 2;
+  const move = (side * slide * hold(t, 0, 100000, 0.68)) / size;
+  const shift = ([x, y, z]: V, fraction = 1): V => [x + move * fraction, y, z];
+  const lift = hold(t, 0.22, 100000, 0.65);
+  const near: Stand = {
     ...base,
-    head: [side * 13, 5] as [number, number],
-    roll: -side * lift * (p.guest ? 9 : 5),
+    hip: shift(base.hip!),
+    rightFoot: shift(base.rightFoot!, 0.75),
+    leftFoot: shift(base.leftFoot!, 0.75),
+    left: shift(base.left!),
+    right: shift(base.right!),
+    yaw: -side * (p.guest ? 4 : 9),
+    head: [-side * 13, 5],
+    roll: side * lift * (p.guest ? 9 : 5),
   };
   if (p.guest || p.touch !== "comfort") return near;
-  const hand: V = [side * ((p.distance ?? 0.64) / size + 0.06), -0.027, z + 0.477];
+  // Reach behind the shoulders once both people have moved in.
+  const hand: V = [side * ((gap - slide) / size + 0.06), -0.065, base.hip![2] + 0.477];
   return side > 0
-    ? { ...near, right: mix(base.right!, hand, lift), rightElbow: [0.41, -1, 0.6] }
-    : { ...near, left: mix(base.left!, hand, lift), leftElbow: [-0.41, -1, 0.6] };
+    ? { ...near, right: mix(near.right!, hand, lift), rightElbow: [0.41, -1, 0.6] }
+    : { ...near, left: mix(near.left!, hand, lift), leftElbow: [-0.41, -1, 0.6] };
 }
 
 export type Reaction = "talk" | "listen" | "laugh" | "shrug" | "nod" | "smile" | "disagree";

@@ -523,6 +523,29 @@ describe("somebody who has come round", () => {
     expect(withPets).toContain("Cards with");
     expect(withPets).toContain("photo on the left wall");
     expect(withPets).toMatch(/(mattress|bed|sink)/i);
+    // Even a saved photo with three long, single-word names can't
+    // crowd out the people now playing cards or cut a fact in half.
+    const here = bundle.homeRoom!;
+    const long = homeInLife({
+      ...bundle,
+      homeRoom: {
+        ...here,
+        room: {
+          ...here.room,
+          album: [
+            {
+              ...here.room.album![0]!,
+              people: ["A", "B", "C"].map((key) => ({ key, name: key.repeat(145) })),
+            },
+          ],
+        },
+      },
+    });
+    expect(long.length).toBeLessThanOrEqual(PACKET_BUDGET.homeChars);
+    expect(long).not.toMatch(/AAAA|BBBB|CCCC/);
+    expect(long).toContain("Cards with");
+    expect(long).toContain("unfinished card game");
+    expect(long).toMatch(/(mattress|bed|sink)/i);
   });
   it("saves the whole evening on one narration and keeps the table for the next question", async () => {
     const visiting = await home(["friend", "fixer"]);

@@ -600,6 +600,7 @@ describe("sharing the work and getting close", () => {
           right: world(at(b.bones.handR, [0, 0.065, 0])),
           left: world(at(b.bones.handL, [0, 0.065, 0])),
           head: world(b.bones.head.o),
+          hips: world(b.bones.pelvis.o),
           at: d.at,
         };
       });
@@ -609,6 +610,15 @@ describe("sharing the work and getting close", () => {
         b = arms[1]!;
       if (kind === "handshake" || kind === "bump") expect(gap(a.right, b.right)).toBeLessThan(0.24);
       if (kind === "hug") expect(Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y)).toBeCloseTo(0.39);
+      if (kind === "comfort" || kind === "close") {
+        // Scoot in on the cushion and lean towards each other. Even the
+        // tallest and shortest figures should keep their heads apart.
+        const apart = (p: typeof a.head, q: typeof a.head) => Math.hypot(p.x - q.x, p.y - q.y);
+        const seats = apart(a.hips, b.hips);
+        expect(seats).toBeGreaterThan(0.48);
+        expect(seats).toBeLessThan(0.61);
+        expect(apart(a.head, b.head)).toBeLessThan(seats - 0.06);
+      }
       if (kind === "comfort")
         expect(Math.min(gap(a.left, b.head), gap(a.right, b.head))).toBeLessThan(0.46);
       expect(gap(a.head, b.head)).toBeGreaterThan(0.18);

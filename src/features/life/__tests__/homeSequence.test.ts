@@ -42,6 +42,46 @@ describe("a whole request, with whoever actually said yes", () => {
     expect(act(invitation, "Sal stays outside. Yuri shakes his head.", doorway)).toBeUndefined();
     expect(what("Sal, come inside.", doorway)).toBeUndefined();
   });
+  it("keeps a named request attached to the person who acted", () => {
+    const bothOutside: Pick<AtHome, "people"> = {
+      people: [
+        { ...sal, door: true },
+        { ...fern, door: true },
+      ],
+    };
+    expect(act("Sal, come inside.", "Fern steps inside.", bothOutside)).toBeUndefined();
+    expect(act("Sal, come inside.", "Sal doesn't step inside.", doorway)).toBeUndefined();
+    expect(act("I let Sal in.", "Yuri steps inside. Sal waits.", doorway)).toBeUndefined();
+    expect(act("I let Sal in.", "Sal walks into the container.", doorway)?.steps[0]?.keys).toEqual([
+      "s",
+    ]);
+    expect(act("Sal, come inside.", "Fern waits. Sal steps in.", bothOutside)?.steps).toEqual([
+      { kind: "welcome", keys: ["s"] },
+    ]);
+    expect(act("I let Sal in.", "You let Sal in.", doorway)?.steps[0]?.keys).toEqual(["s"]);
+    expect(act("Sal, come inside.", "He slips in.", doorway)?.steps[0]?.keys).toEqual(["s"]);
+    const request = "Yuri, can you stretch dinner to three?";
+    expect(act(request, "Sal divides the noodles. Yuri watches.")).toBeUndefined();
+    expect(act(request, "Yuri watches while Sal fills three bowls.")).toBeUndefined();
+    expect(act(request, "Yuri turns to the stove and starts cooking.")?.steps[0]).toEqual({
+      kind: "dinner",
+      keys: ["y", "s"],
+      host: true,
+    });
+    expect(act("Yuri, can you make coffee?", "Yuri brews coffee.")?.steps[0]).toEqual({
+      kind: "coffee",
+      keys: ["y"],
+      host: true,
+    });
+  });
+  it("keeps an independent light switch when somebody else answers the dinner request", () => {
+    expect(
+      act(invitation, "Sal steps inside. Sal fills the bowls. The sign dims.", doorway)?.steps,
+    ).toEqual([
+      { kind: "welcome", keys: ["s"] },
+      { kind: "light", keys: [], lamp: { id: 1, on: false, was: true } },
+    ]);
+  });
   it("keeps a named pair together and fills a four-person table only when asked", () => {
     expect(act("I make coffee for Yuri and Sal.")?.steps[0]?.keys).toEqual(["y", "s"]);
     const people = [yuri, sal, fern];
@@ -103,6 +143,7 @@ describe("a whole request, with whoever actually said yes", () => {
       "Yuri refuses.",
       "“No, thanks.”",
       "Yuri pulls away.",
+      "Yuri doesn't hug you back.",
       "“Not tonight.”",
       "Yuri flinches.",
     ])
