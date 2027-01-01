@@ -9,12 +9,24 @@ export type CounterKit = Omit<Sheet, "tile"> & { hasRocketTube?: boolean };
 const kinds = SKIRMISH.kit.rounds as Record<string, RoundId | undefined>;
 export const roundKindOf = (itemId: string): RoundId => kinds[itemId] ?? "basic";
 
+/** Match the selected combat slots back to their inventory rows, in loadout order. */
+export function roundWeapons(sheet: CounterKit, itemId: string) {
+  if (!ammoForms(itemId).includes("rounds")) return [];
+  const { self, guns } = enlist({ ...sheet, tile: { col: 0, row: 0 } });
+  const kind = roundKindOf(itemId);
+  return guns.flatMap((row, index) => {
+    const gun = self.guns[index];
+    if (!gun || !takesOf(gun.id).includes(kind)) return [];
+    const carried = sheet.guns.find((g) => g.id === row.id);
+    return carried ? [carried.itemId] : [];
+  });
+}
+
 export function ammoFits(sheet: CounterKit, itemId: string, form: AmmoForm) {
   if (!ammoForms(itemId).includes(form)) return false;
   if (form === "grenade") return itemId in SKIRMISH.kit.grenades;
   if (form === "rocket") return !!sheet.hasRocketTube;
-  const { self } = enlist({ ...sheet, tile: { col: 0, row: 0 } });
-  return self.guns.some((g) => takesOf(g.id).includes(roundKindOf(itemId)));
+  return roundWeapons(sheet, itemId).length > 0;
 }
 
 /** Repeat the last compatible buy, in its original form and pack count,

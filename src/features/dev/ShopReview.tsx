@@ -7,6 +7,7 @@
  * shop: buying here changes nothing but a message. `?shop=d3|k3|t2`,
  * `&known=0` for a stranger, `&away=1` for somewhere that sells nothing.
  */
+import { lastRefill, type CounterKit } from "@/engine/skirmish/counter";
 import { keeperImage } from "@/features/life/shop/keeperArt";
 import { useMemo, useState } from "react";
 import {
@@ -88,7 +89,24 @@ export function ShopReview() {
   const [fixerChosen, setFixerChosen] = useState(false);
   const [haggleDone, setHaggleDone] = useState<HaggleScene | null>(null);
   const vendor = vendors.find((v) => v.id === vendorId) ?? vendors[0]!;
-  const eurobucks = 1840;
+  const kit: CounterKit = {
+    role: "solo",
+    name: "On the lane",
+    hp: 40,
+    hpMax: 40,
+    sp: 0,
+    body: 6,
+    move: 6,
+    brawl: 9,
+    blades: [],
+    chrome: [],
+    spare: {},
+    grenades: {},
+    injury: null,
+    guns: [{ id: "r1", itemId: "heavy_pistol", loaded: 7, total: 12 }],
+  };
+  const pickup = known && q.get("pickup") === "rabbit" && vendor.id === "street@k3";
+  const eurobucks = pickup ? 1830 : 1840;
 
   const seed =
     q.get("seed") ??
@@ -98,19 +116,45 @@ export function ShopReview() {
         ? "shopping-review-7"
         : SEED);
   const day = Math.max(1, Math.trunc(Number(q.get("day")) || DAY));
+  // A separate return visit. Recreate the original offer from the review shelf.
+  const parcel = useMemo(() => {
+    if (!pickup) return null;
+    const rabbit = shopStock({ vendor, seed, day: DAY, regular: known, backRoomOpen: known }).find(
+      (i) => i.itemId === "rabbit",
+    );
+    if (!rabbit) return null;
+    const { hold } = shopQuote(
+      vendor,
+      priceStock(rabbit, eurobucks),
+      { day: DAY, cash: eurobucks, charged: false, inventory: KIT },
+      { hold: true },
+    );
+    return hold && day >= hold.day && day <= hold.until
+      ? { ...hold, receiptId: "sample-041" }
+      : null;
+  }, [vendor, seed, known, pickup, eurobucks, day]);
   const shelf = useMemo<StockedItem[]>(() => {
-    const stock = shopStock({ vendor, seed, day, regular: known, backRoomOpen: known });
+    const stock = shopStock({
+      vendor,
+      seed,
+      day,
+      regular: known,
+      backRoomOpen: known,
+      held: parcel,
+    });
     return stock.map((i) =>
       priceStock(
         i,
         eurobucks,
         haggleDone?.vendorId === vendor.id && haggleDone.won ? haggleDone.percent : 0,
+        parcel,
       ),
     );
-  }, [vendor, known, seed, day, haggleDone]);
+  }, [vendor, known, seed, day, haggleDone, parcel, eurobucks]);
 
   const hold: Hold | null =
-    known && q.get("hold") === "1"
+    parcel ??
+    (known && q.get("hold") === "1"
       ? {
           vendorId: "gun_shop@l5",
           vendorLabel: "The Quartermaster",
@@ -122,7 +166,7 @@ export function ShopReview() {
           day: Math.max(1, day - 2),
           until: day + 5,
         }
-      : null;
+      : null);
 
   const say = (text: string) =>
     setMessage({ tone: "bought", text: `${text} (review only: nothing was saved)` });
@@ -139,22 +183,29 @@ export function ShopReview() {
     haggleSpent: haggleDone?.vendorId === vendor.id,
     haggleDiscount: haggleDone?.won && haggleDone.vendorId === vendor.id ? haggleDone.percent : 0,
     room: moveIn(),
-    kit: {
-      role: "solo",
-      name: "On the lane",
-      hp: 40,
-      hpMax: 40,
-      sp: 0,
-      body: 6,
-      move: 6,
-      brawl: 9,
-      blades: [],
-      chrome: [],
-      spare: {},
-      grenades: {},
-      injury: null,
-      guns: [{ id: "r1", itemId: "heavy_pistol", loaded: 7, total: 12 }],
-    },
+    kit,
+    shopper: { name: "Zero", campaignId: "shop-review", minute: 1274 },
+    refill:
+      vendor.id === "street@k3" && known
+        ? lastRefill(
+            [
+              {
+                type: "purchase",
+                data: {
+                  vendorId: vendor.id,
+                  kind: "ammunition",
+                  itemId: "basic_ammo",
+                  day: 2,
+                  quantity: 2,
+                  cost: 20,
+                  form: "rounds",
+                },
+              },
+            ],
+            shelf,
+            kit,
+          )
+        : null,
     attackWith: (id: string) => ({
       skillLabel: weaponProfile(id).skillName,
       statLabel: "REF",
@@ -262,7 +313,13 @@ export function ShopReview() {
   } as unknown as ShopController;
 
   return (
-    <main className="mx-auto max-w-[74rem] px-3 py-4 sm:px-6">
+    <main
+      className={
+        vendor.id === "street@k3"
+          ? "mx-auto max-w-[100rem]"
+          : "mx-auto max-w-[74rem] px-3 py-4 sm:px-6"
+      }
+    >
       <p className="mb-2 text-xs text-text-muted">
         Counter preview · Day {day} · Sample character · No saves
       </p>

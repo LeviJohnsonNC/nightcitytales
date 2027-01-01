@@ -1,3 +1,5 @@
+**The Swap · 2027-01-01 16:35 UTC** · Night City Tales /workspace/nightcitytales, `codex/the-swap` from verified origin/main `b2abd255`. Local work in progress, no push or PR. Swap storefront, search, review, personalized hold and collection in src/features/life/shop, useShop, dev/ShopReview, engine/skirmish/counter and public/images/swap. Uses the existing shop transactions. Next finish responsive styling and check /shop-review?shop=k3 and the shopping fixtures for real Life checkout, recovery, a successor and two visits. No validation yet. Logs in /workspace/scratch/swap.
+
 **[Campaign log · #657](https://github.com/LeviJohnsonNC/nightcitytales/pull/657) · 2027-01-01 15:18 UTC** · /workspace/nightcitytales, `codex/campaign-log` from `0150abc5` (origin/main). Pushed implementation `103101bf` and handoff `07f697a2` for review. This follow-up changes only docs/AI_HANDOFF.md. [Journal and CLI guide](../evals/README.md#reading-one-campaign). Changes in package.json, evals, src/{engine/ledger,features/{atlas,campaign,life},lib/backend}, e2e/campaign-log.spec.ts, README and ROADMAP. No migration, hosted reads, paid calls or deployment.
 
 - Build passed with size, splitting and deprecation warnings. Typecheck, touched lint and formatting passed. 2,188 focused tests passed in 140 files. Final paging and ledger-source checks passed 13 tests. Offline CLI exercised scopes, ranges, formats and overwrite refusal. Chromium desktop and emulated phone each downloaded all three ranges over a local campaign. Phone uses full status. Checked ledger activity separately from delayed apartment saves. Logs in /workspace/scratch/campaign-log.
@@ -113,10 +115,4 @@
 
 [Map and cinematography checkpoints](https://github.com/LeviJohnsonNC/nightcitytales/blob/0ee3ead5/docs/AI_HANDOFF.md#L101-L116)
 
-# Earlier map work · milestones 1–3 merged in #583
-
-- [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) merged at 849cd1a4. Its 3D map, directory and trip planner are in `src/features/atlas`. See [controls, testing and screenshots](city-map.md).
-- The original checkout contains the owner's untracked `public/models/night-city/night-city-complete.glb`. Leave it alone. The optimized scene and importer are in the repository. The atlas determines actual addresses.
-- Earlier browser review limitations, including unrelated combat-acting cases reproduced on the #583 base, are recorded in the guide.
-
-[Older handoffs and validation](https://github.com/LeviJohnsonNC/nightcitytales/blob/e640d91f/docs/AI_HANDOFF.md#faces-of-night-city--27-december-2026). The owner plays the big jobs unspoiled. No further paid runs approved.
+[Earlier map work and validation](https://github.com/LeviJohnsonNC/nightcitytales/blob/b2abd255/docs/AI_HANDOFF.md#earlier-map-work--milestones-13-merged-in-583). The owner plays big jobs unspoiled. No paid runs approved.

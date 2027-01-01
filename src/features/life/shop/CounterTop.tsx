@@ -12,7 +12,7 @@ import "./counter.css";
 export type DetailMode = "review" | "demo" | "refill";
 export type Inspect = (item: StockedItem, trigger: HTMLElement, mode?: DetailMode) => void;
 
-function greeting(shop: ShopController, item?: StockedItem) {
+export function greeting(shop: ShopController, item?: StockedItem) {
   if (shop.vendor.keeper && !shop.keeper) return "Someone else is minding the counter today.";
   if (item?.pickup) return "Right where I put it. Still got the tag on.";
   switch (shop.vendor.id) {
@@ -37,7 +37,7 @@ function greeting(shop: ShopController, item?: StockedItem) {
   return shop.vendor.line;
 }
 
-function tag(item: StockedItem, shop: ShopController) {
+export function tag(item: StockedItem, shop: ShopController) {
   if (item.pickup) return "Ready for pickup";
   if (item.panel) return "From your fight";
   if (item.forYou) return "You asked for this";
@@ -50,7 +50,7 @@ function tag(item: StockedItem, shop: ShopController) {
   return stockMark(item)?.text ?? "On the counter";
 }
 
-function shortLine(item: StockedItem) {
+export function shortLine(item: StockedItem) {
   if (item.panel)
     return `Your panel from ${item.panel.place}, day ${item.panel.day}. The Shed welds the legs on.`;
   if (item.pickup) return `${item.pickup.deposit}eb paid. Pick up by day ${item.pickup.until}.`;
