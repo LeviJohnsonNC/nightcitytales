@@ -89,8 +89,10 @@
   margin-bottom: 0.25rem;
   color: #e8f4ef;
 }
-.job-ways > .job-go .underline {
-  white-space: nowrap;
+.job-strip .job-go .underline {
+  display: inline-block;
+  max-inline-size: 100%;
+  text-wrap: balance;
   font-weight: 600;
 }
 .job-ways > .job-go + p {
@@ -446,6 +448,12 @@ body:has(.job-file[open]) {
 }
 .on-job .life-check button {
   overflow-wrap: anywhere;
+}
+
+/* Let a district and a clock share the caption without stranding AM or
+   PM on a line of its own. Keep both lines flexible under type zoom. */
+.life-spread.on-job .life-location p:last-child {
+  text-wrap: balance;
 }
 
 /* On small phones trade some sky for the reply, while allowing long place

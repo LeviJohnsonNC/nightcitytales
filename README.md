@@ -51,8 +51,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   picking up the item. The broker gives you a meeting place for the handoff.
   Nine [written stories](docs/one-gm.md#the-big-jobs) include _A Night at the Opera_.
   Others grow out of [twelve plots](docs/one-gm.md#the-ones-the-game-puts-together)
-  and people you know. A friend can also call for help.
-  [Review the new flow and save requirements](docs/jobs-in-life/REVIEW.md).
+  and people you know. A friend can also call for help. If a check goes
+  wrong, a tool you brought or a person beside you might give you another
+  way in. The people you meet can remember the trouble you caused even if
+  you got paid in full. [How a job follows you home](docs/jobs-in-life/REVIEW.md#back-in-life).
 - Every fight is on [one board](docs/skirmish.md): two actions a turn, the chance shown before the shot,
   moving figures, and one injury that lasts until a ripperdoc sees to it. What is standing about can be shot,
   set alight or pushed over on people, by either side. Luck can go on a shot, somebody quiet can slip out of
