@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   Camera,
+  Images,
   Check,
   Eye,
   Focus,
@@ -35,6 +36,7 @@ import { HomeCard } from "./HomeCard";
 import { HomeCatalog, type Shelf } from "./HomeCatalog";
 import { HomeReady, HumanityLine, type HomeDoes } from "./HomeReady";
 import { PetCard, PetRow } from "./PetCard";
+import { PhotoAlbum } from "./PhotoAlbum";
 import { Together } from "./Together";
 import { GuestBook, GuestCard, GuestRow } from "./GuestCard";
 import { HomeSound } from "./sound/homeSound";
@@ -178,7 +180,7 @@ function Over({
   };
   const [getting, setGetting] = useState(false);
   const got = useCallback(() => setGetting(false), []);
-  const [asking, setAsking] = useState<false | "book" | "together" | "party">(false);
+  const [asking, setAsking] = useState<false | "book" | "together" | "party" | "album">(false);
   const asked = useCallback(() => setAsking(false), []);
   const [shelf, setShelf] = useState<Shelf>("sleep");
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
@@ -338,6 +340,23 @@ function Over({
           {beside(stage)}
         </Purse>
         <div className="hm-tools">
+          {!!seen.home.album?.length && (
+            <button
+              type="button"
+              className="hm-icon"
+              title="Photo album"
+              aria-label="Photo album"
+              aria-expanded={asking === "album"}
+              onClick={() => {
+                stage.mode("live");
+                setGetting(false);
+                stage.set({ guest: null, pet: null, picked: null });
+                setAsking(asking === "album" ? false : "album");
+              }}
+            >
+              <Images aria-hidden />
+            </button>
+          )}
           <RoomBackdrop.Provider value={stage}>{tools(stage, seen)}</RoomBackdrop.Provider>
           {seen.home.items.some(
             (it) =>
@@ -433,6 +452,9 @@ function Over({
       <div className="hm-bottom" ref={bottom}>
         {good && getting && !decorating && (
           <HomeReady stage={stage} seen={seen} does={good} onShop={shop} onClose={got} />
+        )}
+        {asking === "album" && !decorating && (
+          <PhotoAlbum stage={stage} seen={seen} onClose={asked} />
         )}
         {asking === "book" && !decorating && (
           <GuestBook stage={stage} onClose={asked} celebrate={() => setAsking("party")} />

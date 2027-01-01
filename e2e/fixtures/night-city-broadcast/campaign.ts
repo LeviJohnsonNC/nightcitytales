@@ -95,6 +95,10 @@ if (doorstep) {
     });
   }
 }
+if (params.has("evening")) {
+  void local.setNpcDisposition("npc-yuri_pastrana", 3);
+  room.items.find((it) => it.good === "sign_cat")!.on = true;
+}
 if (resident) {
   const yuri = {
     key: "yuri_pastrana",
@@ -248,6 +252,8 @@ export const fixture = {
   writes,
   asked,
   clock: () => [db.campaign.day, db.campaign.minute],
+  apartment: () =>
+    (db.flags.find((f) => f.flag === "home_room")!.value as unknown as { room: typeof room }).room,
   guests: () => readGuests(db.flags.find((f) => f.flag === "home_guests")?.value),
   publish: () => {
     if (doorstep)

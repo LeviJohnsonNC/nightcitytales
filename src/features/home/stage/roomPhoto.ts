@@ -24,6 +24,8 @@ export async function photographRoom(
   try {
     painter = new Painter(canvas, room, materials, outside);
     if (view) painter.setView(view);
+    if (room.album?.length) await painter.onWall();
+    if (signal.aborted) return null;
     painter.setHour(hour);
     painter.setArms(arms);
     const { width, depth } = planOf(room.plan);

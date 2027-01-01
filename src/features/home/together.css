@@ -113,3 +113,70 @@
   width: 17px;
   height: 17px;
 }
+.hm-ready.hm-album {
+  max-height: min(79vh, 730px);
+}
+.hm-album [data-finish="walnut"] {
+  --rim: #965739;
+}
+.hm-album [data-finish="brass"] {
+  --rim: #d2a15b;
+}
+.hm-album [data-finish="graphite"] {
+  --rim: #454557;
+}
+.hm-print {
+  position: relative;
+  background: #f6f0da;
+  padding: 7px;
+  border: 10px solid var(--rim);
+  box-shadow:
+    inset 0 1px 4px #24130e66,
+    0 4px 12px #08040688;
+}
+.hm-print img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.5;
+}
+.hm-print button {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #13111aca;
+  border-radius: 0 8px 8px 0;
+}
+.hm-print button:last-child {
+  left: auto;
+  right: 0;
+  border-radius: 8px 0 0 8px;
+}
+.hm-album svg {
+  width: 17px;
+  height: 17px;
+}
+.hm-album i {
+  width: 13px;
+  height: 13px;
+  display: inline-block;
+  background: var(--rim);
+  border-radius: 50%;
+  border: 1px solid #fff4;
+}
+.hm-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hm-caption p {
+  font-size: 12px;
+  color: var(--hm-soft);
+}
+.hm-caption a {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  width: 40px;
+  color: var(--hm-lamp);
+}

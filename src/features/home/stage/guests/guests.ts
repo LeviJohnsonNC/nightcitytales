@@ -847,7 +847,20 @@ export class Guests {
         }),
     };
   }
-  picture: (people: Companion[], occasion?: Occasion) => void = () => {};
+  picture: (
+    people: Companion[],
+    day: number,
+    minute: number,
+    occasion?: Occasion,
+    source?: number,
+  ) => void = () => {};
+  get privateMoment() {
+    const busy = [this.host.person, ...this.everyone.map((r) => r.person)];
+    return (
+      this.routine?.kind === "shower" ||
+      busy.some((p) => p?.doing?.use === "shower" || p?.doing?.use === "soak")
+    );
+  }
   get groupShot() {
     return this.group?.current;
   }
@@ -921,7 +934,8 @@ export class Guests {
   }
   together(cue: Cue) {
     const context = this.company;
-    if (cue.keys.length > GUESTS_MOST || !available(cue, context)) return false;
+    if (cue.keys.length > GUESTS_MOST || !available(cue, context) || this.privateMoment)
+      return false;
     const cast = context.people
       .filter((p) => cue.keys.includes(p.key))
       .map(({ key, name, visitor }) => ({ key, name, ...(visitor && { visitor }) }));
@@ -934,6 +948,7 @@ export class Guests {
       seen.locked ||
       seen.dark ||
       seen.mode !== "live" ||
+      (this.privateMoment && sequence.steps.some((s) => s.kind === "photo")) ||
       (!seen.playing && person.doing?.use === "sleep")
     )
       return false;
@@ -1007,7 +1022,10 @@ export class Guests {
             seats.set(a.key, a.person.using.item);
         this.keep(rememberEvening(this.house.kept, sequence, this.house.when, this.address, seats));
       },
-      picture: () => this.picture(cast, this.table?.occasion),
+      picture: () => {
+        const { day, minute } = this.house.when;
+        this.picture(cast, day, minute, this.table?.occasion, manual ? undefined : this.played);
+      },
     };
     this.group = new Ensemble(this.host, actors, sequence, hooks, table, quiet);
     if (!this.group.active) {

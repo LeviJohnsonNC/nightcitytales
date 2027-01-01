@@ -16,6 +16,7 @@ import {
 } from "@/engine/homeRoom";
 
 import { mugsOn } from "./plan";
+import { frameLocations } from "../frames";
 
 export function possessions(home: HomeRoom, kept: KeptGuests, day: number) {
   const mugs = mugsOn(home, kept.people);
@@ -94,6 +95,7 @@ export function thingsOn(home: HomeRoom, things: readonly Decoration[], mugs: re
   // clip-on ledge on a clear wall, never the walking surface or a window.
   const plan = planOf(home.plan);
   const openings = [plan.door, ...plan.windows];
+  const frames = frameLocations(home);
   const shelf = (kind: Decoration): PersonalSpot | undefined => {
     for (const side of ["back", "left"] as const) {
       const back = side === "back";
@@ -102,6 +104,12 @@ export function thingsOn(home: HomeRoom, things: readonly Decoration[], mugs: re
         for (let along = 0.75; along < length - 0.3; along += 0.55) {
           const from = along - 0.26,
             to = along + 0.26;
+          if (
+            frames.some(
+              (f) => f.side === side && Math.abs(f.along - along) < 0.8 && Math.abs(f.z - z) < 0.73,
+            )
+          )
+            continue;
           if (openings.some((o) => o.side === side && from < o.at + o.wide && to > o.at)) continue;
           const area = back
             ? { x: from, y: plan.depth - 0.42, w: 0.52, d: 0.42 }

@@ -11,6 +11,7 @@ import {
   type KeptGuests,
   type Table,
 } from "@/engine/homeRoom";
+import { frameLocations } from "@/features/home/stage/frames";
 import { type GmNotes } from "@/engine/ledger";
 import { homeOf } from "@/features/campaign/home";
 import { keyOf } from "@/features/campaign/people";
@@ -144,15 +145,35 @@ export function atTableLine(table: Table) {
 }
 export function eveningLine(bundle: LifeBundle) {
   const evening = bundle.guests.kept.evening;
-  if (!evening || !bundle.homeRoom || evening.address !== bundle.homeRoom.at || !atHome(bundle))
-    return "";
-  const { last, left } = evening;
+  if (!bundle.homeRoom || !atHome(bundle)) return "";
+  const { last, left } = evening?.address === bundle.homeRoom.at ? evening : {};
   const active = seatedNow(
     bundle.guests.kept,
     { ...bundle.clock, visit: bundle.homeVisit },
-    evening.address,
+    bundle.homeRoom.at,
   );
   const details: string[] = [];
+  const room = bundle.homeRoom.room;
+  const walls = frameLocations(room);
+  const present = new Set([...bundle.guests.here, ...(active?.people ?? [])].map((p) => p.key));
+  const shot =
+    room.album?.find((p) => p.people.some((g) => present.has(g.key))) ??
+    walls[0]?.photo ??
+    room.album?.[0];
+  if (shot) {
+    const place = walls.find((w) => w.photo.id === shot.id);
+    const where = place ? "on the " + place.side + " wall" : "in the album";
+    const who = shot.people.map((p) => shortName(p.name)).join(" and ");
+    details.push(
+      "A photo " +
+        where +
+        " of you" +
+        (who ? " with " + who : "") +
+        " on day " +
+        shot.day +
+        (shot.occasion ? " celebrating " + occasionName[shot.occasion].toLowerCase() : ""),
+    );
+  }
   if (active) details.push(atTableLine(active));
   if (last && (!active || active.kind !== last.kind || last.occasion))
     details.push(

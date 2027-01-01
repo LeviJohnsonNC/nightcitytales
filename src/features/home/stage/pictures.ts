@@ -865,7 +865,15 @@ export class Pictures {
     this.ctx = this.canvas.getContext("2d")!;
   }
   /** Where `name` is on the sheet, painted `w` by `h` pixels. */
-  of(name: string, color: Hex, w: number, h: number, words = "", kind = 0): Rect {
+  of(
+    name: string,
+    color: Hex,
+    w: number,
+    h: number,
+    words = "",
+    kind = 0,
+    print?: CanvasImageSource,
+  ): Rect {
     const key = `${name}${color}/${kind}/${words}`;
     const known = this.spots.get(key);
     if (known) return known;
@@ -879,7 +887,8 @@ export class Pictures {
     this.ctx.rect(0, 0, w, h);
     this.ctx.clip();
     this.ctx.clearRect(0, 0, w, h);
-    if (PAPERS[name]) PAPERS[name](this.ctx, w, h, color, words, kind);
+    if (print) this.ctx.drawImage(print, 0, 0, w, h);
+    else if (PAPERS[name]) PAPERS[name](this.ctx, w, h, color, words, kind);
     else LIST[name]!(this.ctx, w, h, color);
     this.ctx.restore();
     this.x += w + 4;

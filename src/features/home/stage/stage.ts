@@ -1,6 +1,9 @@
 /** The home on the page: what the camera is looking at, what the hand is doing, and who is in
  * it. It asks the engine what may be done and draws what comes back; React only reads it. */
 import {
+  ALBUM_SIZE,
+  keepPhoto,
+  type Photo,
   type Wardrobe,
   BEDTIME_SHOUT,
   bedtimeShout,
@@ -70,6 +73,7 @@ import { inMirror } from "../../likeness/style";
 import { Person, type Dweller } from "./person";
 import type { PetNoise } from "./pets/animal";
 import { Company, WHO, whoIs, type Household, type Who } from "./pets/company";
+import { groupCamera, printOf } from "./cameraRoll";
 import { Guests, isGuest, NOBODY, type AtHand, type Visiting } from "./guests/guests";
 import { onWall } from "./shell";
 import { ABOUT, LINES } from "../homeWords";
@@ -255,6 +259,29 @@ export class HomeStage {
   ) {
     this.company = new Company(this, house, still);
     this.guests = new Guests(this, visiting, still);
+    this.guests.picture = (people, day, minute, occasion, source) => {
+      if (
+        this.closed ||
+        this.guests.privateMoment ||
+        this.print ||
+        this.city ||
+        this.inMirror ||
+        this.preview !== undefined
+      )
+        return;
+      if (source !== undefined && this.home.album?.some((p) => p.source === source)) return;
+      if ((this.home.album?.length ?? 0) >= ALBUM_SIZE)
+        return this.tell("Your album is full. Make room before taking another photo.", true);
+      this.snapshot = {
+        id: crypto.randomUUID(),
+        frame: "walnut",
+        day,
+        minute,
+        people: people.map(({ name, key }) => ({ name, key })),
+        ...(occasion && { occasion }),
+        ...(source !== undefined && { source }),
+      };
+    };
     this.seen = {
       ready: false,
       failed: null,
@@ -987,6 +1014,27 @@ export class HomeStage {
   // Grab the next complete back buffer before WebGL discards it. No
   // second stage, permanent readback or change to the Life thumbnail.
   private print: BlobCallback | null = null;
+  private snapshot: Omit<Photo, "jpeg"> | null = null;
+  private develop() {
+    const shot = this.snapshot;
+    this.snapshot = null;
+    if (!shot || this.closed || this.guests.privateMoment || this.seen.mode !== "live") return;
+    try {
+      const jpeg = printOf(this.canvas);
+      if (jpeg) {
+        const room = keepPhoto(this.home, { ...shot, jpeg });
+        if (room !== this.home) {
+          this.become(room);
+          this.noise("switch");
+          this.tell("Added to your photo album.");
+          return;
+        }
+      }
+    } catch {
+      /* Keep playing if this browser can't read the frame. */
+    }
+    this.tell("Couldn’t take the photo. Try again.", true);
+  }
   photo(done: BlobCallback) {
     if (this.closed || !this.seen.ready || this.seen.failed || this.print || this.inMirror)
       return done(null);
@@ -1647,12 +1695,15 @@ export class HomeStage {
     const sleeper = !before && person.using?.use === "sleep" ? person.using.item : undefined;
     painter.setHome(before ? shown : this.asLit(shown), before ? undefined : hidden, sleeper);
     const over = before || tool.kind !== "hand" || this.over < BOXES ? 0 : this.over;
-    const clean = this.seen.clear || !!this.print || !!this.city;
+    const clean = this.seen.clear || !!this.print || !!this.city || !!this.snapshot;
+    const group = this.snapshot
+      ? groupCamera(this.view, this.size, [person.tall, ...this.guests.companyInView])
+      : null;
     const { at } = person.tall;
     const right = this.view.right;
     painter.frame(
       now,
-      this.city ? this.projectionCamera() : this.camera,
+      this.city ? this.projectionCamera() : (group ?? this.camera),
       (live) => {
         if (before) return;
         if (!this.city) this.paintedOver(live, now);
@@ -1685,15 +1736,16 @@ export class HomeStage {
         over: clean ? 0 : over,
         still: this.still,
         // A requested photograph gets the full soft shadows even on a slow screen.
-        lean: lean && !this.print,
+        lean: lean && !this.print && !this.snapshot,
         quick,
-        capture: !!this.print,
+        capture: !!this.print || !!this.snapshot,
       },
     );
     if (this.city) {
       this.city = "held";
       return;
     }
+    if (this.snapshot) this.develop();
     if (this.print) {
       const done = this.print;
       this.print = null;

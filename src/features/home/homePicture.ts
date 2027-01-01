@@ -37,6 +37,7 @@ export function pictureKey(at: string, { room, outside, hour, arms, decor }: Roo
     hour,
     arms,
     decor,
+    (room.album ?? []).filter((p) => p.wall).map(({ id, frame, wall }) => [id, frame, wall]),
   ]);
   // Only the image and an invalidation key belong in browser storage.
   // Keep the contents of boxes and lettering on trophies out of the key.

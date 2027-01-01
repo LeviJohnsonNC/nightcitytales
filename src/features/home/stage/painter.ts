@@ -27,6 +27,7 @@ import { boxesOf, litterOf, parcels } from "./litter";
 import { lookKey, modelOf, type Look, type Model } from "./models";
 import { ON_THE_RACK } from "./models/guns";
 import { Pictures } from "./pictures";
+import { frameLocations, printMesh } from "./frames";
 import * as S from "./shaders";
 import { innerShadesOf, panesOf, shadesOf, shellOf } from "./shell";
 import { drawTogether, dropTogether, together, type Placed, type Together } from "./still";
@@ -203,6 +204,32 @@ export class Painter {
   private readonly card: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer };
   private readonly pictures = new Pictures();
   private pictured = 0;
+  private readonly prints = new Map<string, Promise<void>>();
+  private readonly mounted = new Map<string, ReturnType<Pictures["of"]>>();
+  /** A damaged print can never prevent the room from loading. The
+   * thumbnail waits for these before asking for its one rendered frame. */
+  async onWall() {
+    await Promise.all(this.prints.values());
+  }
+  private develop() {
+    for (const photo of this.home.album ?? []) {
+      if (!photo.wall || this.prints.has(photo.id)) continue;
+      const image = new Image();
+      image.src = photo.jpeg;
+      const job = image
+        .decode()
+        .then(() => {
+          if (this.closed || this.gl.isContextLost() || !image.naturalWidth) return;
+          const ink = this.pictures.of("home-print-" + photo.id, "#ffffff", 210, 140, "", 0, image);
+          this.mounted.set(photo.id, ink);
+          this.furnish();
+        })
+        .catch(() => {
+          /* Leave the damaged photograph in the album. */
+        });
+      this.prints.set(photo.id, job);
+    }
+  }
   private readonly sheet: WebGLTexture;
   private skyline?: WebGLTexture;
   setView(image: HTMLImageElement) {
@@ -404,7 +431,8 @@ export class Painter {
     const sides = wallsSeen(viewFrom(yaw));
     if (sides.size === this.sides.size && [...sides].every((s) => this.sides.has(s))) return;
     this.sides = sides;
-    if (this.home.items.some((it) => goodOf(it.good)!.on === "wall")) this.furnish();
+    if (this.home.album?.length || this.home.items.some((it) => goodOf(it.good)!.on === "wall"))
+      this.furnish();
   }
   private sides: ReadonlySet<Side> = wallsSeen(viewFrom(0));
   /** On a wall that is cut down to look over: it still shines, but there is nothing to see. */
@@ -417,7 +445,13 @@ export class Painter {
     const { gl, home } = this;
     for (const what of this.surfaces.update(home))
       this.paint.set(what, G.painted(gl, this.surfaces.sheets[what], this.paint.get(what)));
+    this.develop();
     const things: Placed[] = [];
+    for (const { photo, x, y, z, quarter, side } of frameLocations(home)) {
+      const ink = this.mounted.get(photo.id);
+      if (!ink || !this.sides.has(side)) continue;
+      things.push({ mesh: printMesh(photo.frame, ink), x, y, z, quarter, tag: 0, lamp: 0 });
+    }
     this.whose = [0];
     for (const it of home.items) {
       if (this.hidden.has(it.id) || this.gone(it)) continue;

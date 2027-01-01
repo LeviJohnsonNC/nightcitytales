@@ -1,4 +1,5 @@
 import { readPanel, type Salvage } from "../panelSalvage";
+import { readAlbum, putAway, type Photo } from "./album";
 import { readWardrobe, type Wardrobe } from "./wardrobe";
 /** A home as it stands: what is in it, what it is painted, and what is still on the floor.
  *
@@ -54,6 +55,7 @@ export type Boxed = Pick<Item, "id" | "good" | "color" | "second" | "glow" | "of
 export type Mess = { id: number; x: number; y: number; kind: number };
 export type HomeRoom = {
   wardrobe?: Wardrobe;
+  album?: Photo[];
   v: 1;
   plan: string;
   eurobucks: number;
@@ -224,7 +226,11 @@ const boxed = ({ id, good, color, second, glow, of, mark }: Item | Boxed): Boxed
 export function rehouse(home: HomeRoom, id: string, address: string): HomeRoom {
   const boxes = [...home.boxes, ...home.items.filter((it) => it.of !== "house").map(boxed)];
   const next = moveIn(id, { address, boxes, eurobucks: home.eurobucks });
-  return home.wardrobe ? { ...next, wardrobe: home.wardrobe } : next;
+  return {
+    ...next,
+    ...(home.wardrobe && { wardrobe: home.wardrobe }),
+    ...(home.album && { album: putAway(home.album) }),
+  };
 }
 /** The first home of a game, with what they came with. */
 export function firstHome(id: string, address: string, keepsakes: readonly string[]): HomeRoom {
@@ -460,11 +466,13 @@ export function readHome(raw: unknown): HomeRoom | null {
     seen.add(b.id);
     return true;
   });
-  const { wardrobe: choice, ...room } = home;
+  const { wardrobe: choice, album: prints, ...room } = home;
+  const album = readAlbum(prints);
   const wardrobe = readWardrobe(choice);
   return {
     ...room,
     ...(wardrobe && { wardrobe }),
+    ...(album && { album }),
     look,
     boxes: boxes.map((b) => readMark(b)),
     floors,
