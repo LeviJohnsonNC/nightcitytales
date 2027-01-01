@@ -25,7 +25,6 @@ import {
   SHOP_INTEREST_IDS,
   ammoForms,
   ammoPerPrice,
-  catalogItem,
   getArmor,
   getGear,
   getWeapon,
@@ -52,6 +51,8 @@ import {
   type DetailMode,
   type Inspect,
 } from "./CounterTop";
+import { SwapCounter } from "./SwapCounter";
+import { SwapReview } from "./SwapReview";
 import { HaggleScene } from "./HaggleScene";
 import {
   backRoomAsk,
@@ -65,6 +66,7 @@ import {
   findCard,
   restockLine,
   stockMark,
+  printedText,
   shelfAnswer,
   shelfMatches,
   type StockMark,
@@ -153,29 +155,46 @@ function summarize(kind: string, itemId: string): string {
 const ammoWord = (form: AmmoForm) =>
   form === "rounds" ? "Rounds" : form === "grenade" ? "Grenade" : "Rocket";
 
-/** What a catalog thing does, in its own printed words. */
-function printedText(kind: string, itemId: string): string | null {
-  try {
-    const raw = catalogItem(kind as never, itemId) as {
-      description?: string | null;
-      notes?: string | null;
-    };
-    return raw.description ?? raw.notes ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function CheckStock({ shelf, onOpen }: { shelf: StockedItem[]; onOpen: Inspect }) {
+function CheckStock({
+  shelf,
+  onOpen,
+  swap = false,
+}: {
+  shelf: StockedItem[];
+  onOpen: Inspect;
+  swap?: boolean;
+}) {
   const [item, setItem] = useState("");
   const query = item.trim();
   const matches = useMemo(() => (query ? shelfMatches(shelf, query) : []), [shelf, query]);
   return (
-    <details className="counter-lookup">
-      <summary>
+    <details
+      className="counter-lookup"
+      onToggle={(e) => {
+        if (swap && e.currentTarget.open)
+          e.currentTarget.querySelector("input")?.focus({ preventScroll: true });
+      }}
+      onKeyDown={(e) => {
+        if (swap && e.key === "Escape" && e.currentTarget.open) {
+          e.preventDefault();
+          e.currentTarget.open = false;
+          e.currentTarget.querySelector("summary")?.focus();
+        }
+      }}
+    >
+      <summary aria-label={swap ? "Search stock" : undefined}>
         <Search aria-hidden size={17} />
-        Check stock · Free
-        <ChevronDown aria-hidden size={15} />
+        {swap ? (
+          <>
+            <span>Search stock or describe a need</span>
+            <kbd>/</kbd>
+          </>
+        ) : (
+          <>
+            Check stock · Free
+            <ChevronDown aria-hidden size={15} />
+          </>
+        )}
       </summary>
       <div>
         <label>
@@ -215,8 +234,9 @@ function CheckStock({ shelf, onOpen }: { shelf: StockedItem[]; onOpen: Inspect }
 // Your dealings: the hold, what you asked for, and the word from people who know you.
 // ---------------------------------------------------------------------------
 
-function YourDealings({ shop }: { shop: ShopController }) {
+function YourDealings({ shop, showHeld }: { shop: ShopController; showHeld?: Inspect }) {
   const { hold, word, interests } = shop;
+  const heldItem = showHeld ? shop.shelf.find((i) => i.pickup) : undefined;
   const [open, setOpen] = useState(false);
   const toggle = (id: string) => {
     const next = interests.includes(id)
@@ -273,9 +293,13 @@ function YourDealings({ shop }: { shop: ShopController }) {
                 type="button"
                 className="ml-auto font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-danger"
                 disabled={shop.busy}
-                onClick={() => shop.callOffHold(hold)}
+                onClick={(e) =>
+                  heldItem && showHeld
+                    ? showHeld(heldItem, e.currentTarget)
+                    : shop.callOffHold(hold)
+                }
               >
-                call it off · they keep the deposit
+                {heldItem ? "Review hold" : "call it off · they keep the deposit"}
               </button>
             </div>
           )}
@@ -549,7 +573,8 @@ function BackRoom({
 // Across the counter: selling.
 // ---------------------------------------------------------------------------
 
-function SellCounter({ shop }: { shop: ShopController }) {
+function SellCounter({ shop, review = false }: { shop: ShopController; review?: boolean }) {
+  const [checking, setChecking] = useState<string>();
   if (!shop.offers.length) {
     return (
       <p className="py-4 text-sm text-text-muted">
@@ -594,10 +619,31 @@ function SellCounter({ shop }: { shop: ShopController }) {
               variant="outline"
               className="num shrink-0"
               disabled={shop.busy}
-              onClick={() => shop.sell(offer.row.id)}
+              onClick={() => (review ? setChecking(offer.row.id) : shop.sell(offer.row.id))}
             >
               Sell · {offer.price}eb
             </Button>
+            {checking === offer.row.id && (
+              <div role="group" aria-label="Review sale" className="swap-sale">
+                <p>
+                  Sell one {offer.name} for {offer.price} eb?
+                  {offer.row.equipped && offer.row.quantity === 1 && " You have it equipped."}
+                </p>
+                <button type="button" onClick={() => setChecking(undefined)}>
+                  Keep it
+                </button>
+                <button
+                  type="button"
+                  disabled={shop.busy}
+                  onClick={() => {
+                    setChecking(undefined);
+                    shop.sell(offer.row.id);
+                  }}
+                >
+                  Confirm sale
+                </button>
+              </div>
+            )}
           </li>
         );
       })}
@@ -699,7 +745,8 @@ function ItemDetail({
   const pay = async (deal: typeof quote) => {
     if (await shop.payment.submit(deal)) onBack();
   };
-  if (repeat)
+  const swap = shop.vendor.id === "street@k3";
+  if (repeat && !swap)
     return (
       <section className="grid gap-4 p-5 sm:grid-cols-[130px_1fr]">
         <ItemThumb kind={item.kind} itemId={item.itemId} className="h-24 w-32" />
@@ -765,6 +812,27 @@ function ItemDetail({
         </div>
       </section>
     );
+  if (swap && item.available && (item.kind === "gear" || item.kind === "ammunition")) {
+    return (
+      <SwapReview
+        shop={shop}
+        item={item}
+        quote={quote}
+        reserve={canHold && !repeat ? reserve : null}
+        repeat={!!repeat}
+        choices={choices}
+        setForm={setForm}
+        most={stackable ? most : 1}
+        setQuantity={setQuantity}
+        pay={pay}
+        demo={demo ? () => setTrying(true) : null}
+        description={printed ?? summarize(item.kind, item.itemId)}
+        effect={fights ?? null}
+      >
+        <ReceiptCheck shop={shop} onPaid={onBack} />
+      </SwapReview>
+    );
+  }
   return (
     <section>
       <div className="grid gap-4 p-4 pr-10 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:p-5 sm:pr-12">
@@ -1166,8 +1234,39 @@ export function CounterView({
   const away =
     !shop.atShop && !shop.vendor.place && shop.vendor.id === "fixer" && !shop.fixerChosen;
 
+  const swap = shop.vendor.id === "street@k3";
+  const receipt = shop.message && (
+    <div
+      className={cn(
+        "counter-receipt",
+        shop.message.tone === "bought" ? "border-success" : "border-danger text-danger",
+      )}
+    >
+      <p role="status" className="flex-1">
+        {shop.message.text}
+      </p>
+      {shop.message.delivery && delivery && (
+        <button
+          type="button"
+          disabled={travelBusy || shop.busy}
+          onClick={delivery.go}
+          className="min-h-11 text-success underline underline-offset-4"
+        >
+          {delivery.minutes ? "Go home · " + formatDuration(delivery.minutes) : "Your place"}
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label="Dismiss receipt"
+        onClick={shop.clearMessage}
+        className="grid size-11 place-items-center"
+      >
+        <X size={15} aria-hidden />
+      </button>
+    </div>
+  );
   return (
-    <div className="counter-screen flex flex-col gap-3">
+    <div className="counter-screen flex flex-col gap-3" data-swap={swap || undefined}>
       <ReceiptCheck shop={shop} />
       {away ? (
         <>
@@ -1192,179 +1291,173 @@ export function CounterView({
         </>
       ) : (
         <>
-          <CounterTop
-            shop={shop}
-            key={shop.vendor.id + feature?.itemId}
-            item={feature}
-            image={image}
-            onClose={onClose}
-            onOpen={inspect}
-          />
-          {shop.refill && tab === "buy" && (
-            <Refill
-              quote={shop.payment.quote(shop.refill.item, {
-                form: shop.refill.form,
-                quantity: shop.refill.quantity,
-              })}
-              onClick={(e) => inspect(shop.refill!.item, e.currentTarget, "refill")}
+          {swap ? (
+            <SwapCounter
+              key={shop.shopper.campaignId}
+              shop={shop}
+              sections={sections}
+              image={image}
+              feature={feature}
+              inspect={inspect}
+              close={onClose}
+              switchVendor={(id) => {
+                shop.setVendor(id);
+                setTab("buy");
+                setOpen(null);
+              }}
+              haggle={() => setHaggling(true)}
+              search={(openItem) => (
+                <CheckStock swap key={shop.day} shelf={shop.shelf} onOpen={openItem} />
+              )}
+              selling={<SellCounter shop={shop} review />}
+              dealings={(showHeld) => <YourDealings shop={shop} showHeld={showHeld} />}
+              canTalk={!!talk}
+              receipt={receipt}
             />
-          )}
-          <div className="counter-controls">
-            <CheckStock
-              key={"stock/" + shop.vendor.id + "/" + shop.day}
-              shelf={shop.shelf}
-              onOpen={inspect}
-            />
-            <nav className="flex flex-wrap items-center gap-2" aria-label="Who you deal with">
-              {shop.vendors
-                .filter((v) => v.id !== shop.vendor.id)
-                .map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    disabled={shop.busy}
-                    onClick={() => {
-                      shop.setVendor(v.id);
-                      setTab("buy");
-                      setOpen(null);
-                    }}
-                    className="flex min-h-10 items-center gap-2 border border-hairline px-3 text-sm hover:border-accent"
-                  >
-                    {v.place ? (
-                      v.label
-                    ) : (
-                      <>
-                        <Phone size={14} aria-hidden />
-                        Call your fixer
-                      </>
-                    )}
-                  </button>
-                ))}
-              {talk && (
-                <button
-                  type="button"
-                  className="min-h-10 px-2 text-sm underline underline-offset-4"
-                  onClick={() =>
-                    document.getElementById("counter-talk")?.querySelector("textarea")?.focus()
-                  }
-                >
-                  Talk
-                </button>
-              )}
-              {onTalk && (
-                <button
-                  type="button"
-                  onClick={onTalk}
-                  className="ml-auto flex min-h-10 items-center gap-1 text-sm text-text-muted"
-                >
-                  <ArrowLeft size={16} aria-hidden /> Back to scene
-                </button>
-              )}
-            </nav>
-          </div>
-          {shop.message && (
-            <div
-              className={cn(
-                "counter-receipt",
-                shop.message.tone === "bought" ? "border-success" : "border-danger text-danger",
-              )}
-            >
-              <p role="status" className="flex-1">
-                {shop.message.text}
-              </p>
-              {shop.message.delivery && delivery && (
-                <button
-                  type="button"
-                  disabled={travelBusy || shop.busy}
-                  onClick={delivery.go}
-                  className="min-h-11 text-success underline underline-offset-4"
-                >
-                  {delivery.minutes
-                    ? "Go home · " + formatDuration(delivery.minutes)
-                    : "Your place"}
-                </button>
-              )}
-              <button
-                type="button"
-                aria-label="Dismiss receipt"
-                onClick={shop.clearMessage}
-                className="grid size-11 place-items-center"
-              >
-                <X size={15} aria-hidden />
-              </button>
-            </div>
-          )}
-
-          <div className="counter-dealings">
-            <YourDealings shop={shop} />
-            <div className="flex flex-wrap items-center gap-3 border-b border-hairline">
-              {(shop.furniture ? (["buy"] as const) : (["buy", "sell"] as const)).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setTab(t);
-                    setOpen(null);
-                  }}
-                  className={cn(
-                    "-mb-px border-b-2 px-1 pb-1.5 font-display text-lg font-bold",
-                    tab === t
-                      ? "border-accent text-foreground"
-                      : "border-transparent text-text-muted hover:text-foreground",
-                  )}
-                >
-                  {t === "buy" ? "Buy" : "Sell"}
-                </button>
-              ))}
-              <span className="ml-auto flex items-center gap-2 pb-1">
-                {shop.haggleSpent ? (
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
-                    {shop.haggleDiscount > 0
-                      ? `${shop.haggleDiscount}% off eligible purchases today`
-                      : "price argued"}
-                  </span>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="min-h-10 px-2 text-sm"
-                    disabled={shop.busy}
-                    onClick={() => setHaggling(true)}
-                  >
-                    Talk the price down · {shop.hagglePercent}%
-                  </Button>
-                )}
-              </span>
-            </div>
-          </div>
-          {shop.loading ? (
-            <p className="py-6 text-sm text-text-muted">Looking over the shelves…</p>
-          ) : tab === "sell" && !shop.furniture ? (
-            <SellCounter shop={shop} />
           ) : (
             <>
-              {(sections.counter.some((i) => i !== feature) || !feature) && (
-                <Counter
-                  items={sections.counter.filter((i) => i !== feature)}
-                  furniture={shop.furniture}
-                  onOpen={inspect}
+              <CounterTop
+                shop={shop}
+                key={shop.vendor.id + feature?.itemId}
+                item={feature}
+                image={image}
+                onClose={onClose}
+                onOpen={inspect}
+              />
+              {shop.refill && tab === "buy" && (
+                <Refill
+                  quote={shop.payment.quote(shop.refill.item, {
+                    form: shop.refill.form,
+                    quantity: shop.refill.quantity,
+                  })}
+                  onClick={(e) => inspect(shop.refill!.item, e.currentTarget, "refill")}
                 />
               )}
-              {sections.line.length > 0 && (
-                <section>
-                  <Label>Their line · always carried</Label>
-                  <ul className="mt-1">
-                    {sections.line.map((item) => (
-                      <ShelfRow key={itemKey(item)} item={item} onOpen={inspect} />
+              <div className="counter-controls">
+                <CheckStock
+                  key={"stock/" + shop.vendor.id + "/" + shop.day}
+                  shelf={shop.shelf}
+                  onOpen={inspect}
+                />
+                <nav className="flex flex-wrap items-center gap-2" aria-label="Who you deal with">
+                  {shop.vendors
+                    .filter((v) => v.id !== shop.vendor.id)
+                    .map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        disabled={shop.busy}
+                        onClick={() => {
+                          shop.setVendor(v.id);
+                          setTab("buy");
+                          setOpen(null);
+                        }}
+                        className="flex min-h-10 items-center gap-2 border border-hairline px-3 text-sm hover:border-accent"
+                      >
+                        {v.place ? (
+                          v.label
+                        ) : (
+                          <>
+                            <Phone size={14} aria-hidden />
+                            Call your fixer
+                          </>
+                        )}
+                      </button>
                     ))}
-                  </ul>
-                </section>
+                  {talk && (
+                    <button
+                      type="button"
+                      className="min-h-10 px-2 text-sm underline underline-offset-4"
+                      onClick={() =>
+                        document.getElementById("counter-talk")?.querySelector("textarea")?.focus()
+                      }
+                    >
+                      Talk
+                    </button>
+                  )}
+                  {onTalk && (
+                    <button
+                      type="button"
+                      onClick={onTalk}
+                      className="ml-auto flex min-h-10 items-center gap-1 text-sm text-text-muted"
+                    >
+                      <ArrowLeft size={16} aria-hidden /> Back to scene
+                    </button>
+                  )}
+                </nav>
+              </div>
+              {receipt}
+              <div className="counter-dealings">
+                <YourDealings shop={shop} />
+                <div className="flex flex-wrap items-center gap-3 border-b border-hairline">
+                  {(shop.furniture ? (["buy"] as const) : (["buy", "sell"] as const)).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        setTab(t);
+                        setOpen(null);
+                      }}
+                      className={cn(
+                        "-mb-px border-b-2 px-1 pb-1.5 font-display text-lg font-bold",
+                        tab === t
+                          ? "border-accent text-foreground"
+                          : "border-transparent text-text-muted hover:text-foreground",
+                      )}
+                    >
+                      {t === "buy" ? "Buy" : "Sell"}
+                    </button>
+                  ))}
+                  <span className="ml-auto flex items-center gap-2 pb-1">
+                    {shop.haggleSpent ? (
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
+                        {shop.haggleDiscount > 0
+                          ? `${shop.haggleDiscount}% off eligible purchases today`
+                          : "price argued"}
+                      </span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="min-h-10 px-2 text-sm"
+                        disabled={shop.busy}
+                        onClick={() => setHaggling(true)}
+                      >
+                        Talk the price down · {shop.hagglePercent}%
+                      </Button>
+                    )}
+                  </span>
+                </div>
+              </div>
+              {shop.loading ? (
+                <p className="py-6 text-sm text-text-muted">Looking over the shelves…</p>
+              ) : tab === "sell" && !shop.furniture ? (
+                <SellCounter shop={shop} />
+              ) : (
+                <>
+                  {(sections.counter.some((i) => i !== feature) || !feature) && (
+                    <Counter
+                      items={sections.counter.filter((i) => i !== feature)}
+                      furniture={shop.furniture}
+                      onOpen={inspect}
+                    />
+                  )}
+                  {sections.line.length > 0 && (
+                    <section>
+                      <Label>Their line · always carried</Label>
+                      <ul className="mt-1">
+                        {sections.line.map((item) => (
+                          <ShelfRow key={itemKey(item)} item={item} onOpen={inspect} />
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  <BackRoom shop={shop} items={sections.backRoom} onOpen={inspect} />
+                  <Shelves sections={sections.shelves} onOpen={inspect} />
+                </>
               )}
-              <BackRoom shop={shop} items={sections.backRoom} onOpen={inspect} />
-              <Shelves sections={sections.shelves} onOpen={inspect} />
             </>
           )}
-
           <ShopScene shop={shop} />
           <div id="counter-talk">
             {talk && (
@@ -1403,6 +1496,7 @@ export function CounterView({
                 window.scrollTo({ top: back.scroll, behavior: "instant" });
                 returnTo.current = null;
               }}
+              data-swap={swap || undefined}
               className="counter-sheet max-h-[92dvh] max-w-3xl gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none"
             >
               {opened && (

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getVendor, priceStock, shopStock } from "@/engine";
-import { ammoFits, lastRefill } from "../counter";
+import { ammoFits, lastRefill, roundWeapons } from "../counter";
 import { compareLoadout, LANE, MAX_CARRIED_GUNS, sightPicture } from "../lane";
 import { CHARACTERS } from "../rules";
 import { SHEET } from "./anywhere";
@@ -69,6 +69,18 @@ describe("repeating an ammunition purchase", () => {
     type: "purchase",
     data: { kind: "ammunition", vendorId: "street@k3", itemId, quantity: 2, form },
   });
+  it("names just the compatible guns that made the combat loadout, in slot order", () => {
+    expect(roundWeapons(SHEET, "basic_ammo")).toEqual(["assault_rifle", "heavy_pistol"]);
+    expect(roundWeapons(SHEET, "smoke_ammo")).toEqual([]);
+    const guns = Array.from({ length: MAX_CARRIED_GUNS }, (_, n) => ({
+      ...SHEET.guns[1]!,
+      id: "rifle_" + n,
+    }));
+    expect(roundWeapons({ ...SHEET, guns: [SHEET.guns[0]!, ...guns] }, "basic_ammo")).toEqual(
+      guns.map((g) => g.itemId),
+    );
+  });
+
   it("requires compatible kit, a throwable or the right launcher", () => {
     expect(ammoFits(SHEET, "basic_ammo", "rounds")).toBe(true);
     expect(ammoFits({ ...SHEET, guns: [] }, "basic_ammo", "rounds")).toBe(false);

@@ -470,6 +470,11 @@ export function useShop(
 
   return {
     day,
+    shopper: {
+      name: bundle?.character.character.name ?? "",
+      campaignId: bundle?.campaign.id ?? "",
+      minute: bundle?.clock.minute,
+    },
     vendor,
     vendors,
     keeper,

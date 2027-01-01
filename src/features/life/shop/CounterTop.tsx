@@ -1,81 +1,16 @@
 import { useState, type MouseEventHandler } from "react";
 import { ArrowUpRight, ChevronDown, RotateCcw, X } from "lucide-react";
-import { districtOfPlace, getWeapon, shopGreeting, type ShopQuote } from "@/engine";
+import { districtOfPlace, shopGreeting, type ShopQuote } from "@/engine";
 import { goodOf } from "@/engine/homeRoom";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
 import { KeeperFace } from "./KeeperFace";
 import { ItemThumb } from "./ItemThumb";
-import { demoName, findCard, restockLine, stockMark } from "./shopViewModel";
+import { demoName, findCard, restockLine, greeting, tag, shortLine } from "./shopViewModel";
 import "./counter.css";
 
 export type DetailMode = "review" | "demo" | "refill";
 export type Inspect = (item: StockedItem, trigger: HTMLElement, mode?: DetailMode) => void;
-
-function greeting(shop: ShopController, item?: StockedItem) {
-  if (shop.vendor.keeper && !shop.keeper) return "Someone else is minding the counter today.";
-  if (item?.pickup) return "Right where I put it. Still got the tag on.";
-  switch (shop.vendor.id) {
-    case "home@h3":
-      if (item?.panel)
-        return item.panel.damage
-          ? "You want the holes filled, or are we telling people?"
-          : "Kept the timetable. Figured you’d want that bit.";
-      if (shop.boughtDog) return "How’s the dog? Still chasing the lift?";
-      if (item?.itemId === "borrowed_sun") return "Go on. Tell me what time it is under there.";
-      if (item?.itemId === "cab_light") return "Kept the meter. You decide who rides.";
-      return "Pick a spot for it. I’ll take care of the stairs.";
-    case "street@k3":
-      return item?.itemId === "rabbit"
-        ? "Hold my coffee. Actually, move it."
-        : "Shake it first. Hear that? That’s the expensive bit.";
-    case "gun_shop@d3":
-      return item?.itemId === "last_stop"
-        ? "Transit cut the route. I kept the stop."
-        : "Pick a distance. The lane’s yours.";
-  }
-  return shop.vendor.line;
-}
-
-function tag(item: StockedItem, shop: ShopController) {
-  if (item.pickup) return "Ready for pickup";
-  if (item.panel) return "From your fight";
-  if (item.forYou) return "You asked for this";
-  if (item.key === "special") return "One this week";
-  if (shop.fresh.some((i) => i.itemId === item.itemId && i.kind === item.kind))
-    return "Back in stock";
-  if (item.layer === "find") return "Off the street";
-  if (item.layer === "piece") return "On the floor";
-  if (item.key === "back_room") return "From the back";
-  return stockMark(item)?.text ?? "On the counter";
-}
-
-function shortLine(item: StockedItem) {
-  if (item.panel)
-    return `Your panel from ${item.panel.place}, day ${item.panel.day}. The Shed welds the legs on.`;
-  if (item.pickup) return `${item.pickup.deposit}eb paid. Pick up by day ${item.pickup.until}.`;
-  switch (item.itemId) {
-    case "rabbit":
-      return "Break a pin on you or a friend in sight. One action, one use.";
-    case "last_stop":
-      return "Put up cover. Bring it home if it survives the fight.";
-    case "borrowed_sun":
-      return "A square of morning at 2 a.m. Your cat gets first dibs.";
-    case "cab_light":
-      return "Flips to HIRED when somebody takes the sofa.";
-    case "dock":
-      return "Set down his dock and he’ll meet you at the door.";
-  }
-  const gadget = findCard(item.itemId);
-  if (gadget) return gadget.contract;
-  if (item.kind === "weapon") {
-    const w = getWeapon(item.itemId);
-    return [w.damage, w.magazine && w.magazine + " rounds", w.concealable ? "Concealable" : null]
-      .filter(Boolean)
-      .join(" · ");
-  }
-  return goodOf(item.itemId)?.line || "Check what it does and what you’ll pay.";
-}
 
 /** A free, authored exchange. Anything linked comes off the same live shelf. */
 export function CounterStory({

@@ -83,6 +83,7 @@ test("follow a genuine Swap lead, ask what helps a friend, play Rabbit and leave
   await expect(lookup.locator("li")).toHaveCount(1);
   expect((await state(page)).vitals.eurobucks).toBe(0);
   await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#life-intent")).toBeVisible({ timeout: 60000 });
   await browse(page);
   expect((await state(page)).inventory.filter((i) => i.item_id === "rabbit")).toHaveLength(1);
   await expect(page.locator(".counter-feature")).not.toContainText("Rabbit");
@@ -97,7 +98,8 @@ test("the Swap still trades after Marrow dies without putting him back behind th
   await expect(tip).toContainText("Rabbit");
   await expect(tip).not.toContainText("Marrow");
   await follow(page, /Visit The Swap/, /Still here · See Rabbit/);
-  await expect(page.locator(".counter-top")).not.toContainText("Marrow");
+  await expect(page.locator(".swap")).toBeVisible();
+  await expect(page.locator(".swap")).not.toContainText("Marrow");
   await expect(button(page, /Ask Marrow/)).toHaveCount(0);
   await button(page, "Run it").click();
   const bench = page.getByRole("dialog");
@@ -287,14 +289,35 @@ test("an offline ticket waits for a deliberate retry, using one request across r
   await done();
 });
 
+// The fight needs two full WebGL starts. On headless Linux use Mesa through
+// EGL so Chromium can draw steady frames between clicks. Keep this launch
+// policy local to the two journeys that actually enter a fight.
+const headlessLinux =
+  process.platform === "linux" && !process.env["DISPLAY"] && !process.env["WAYLAND_DISPLAY"];
+const fight = test.extend({
+  launchOptions: {
+    args: [
+      "--disable-accelerated-2d-canvas",
+      "--enable-unsafe-swiftshader",
+      ...(headlessLinux ? ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl-egl"] : []),
+    ],
+  },
+  trace: { mode: "retain-on-failure", screenshots: false },
+});
+
 for (const item of ["panel", "rabbit"] as const)
-  test("carry the purchase into a saved fight and spend it once · " + item, async ({ page }) => {
+  fight("carry the purchase into a saved fight and spend it once · " + item, async ({ page }) => {
     const panel = item === "panel";
-    const phone = page.viewportSize()!.width < 650;
+    const screen = page.viewportSize()!;
+    const phone = screen.width < 650;
     if (phone) await page.setViewportSize({ width: 390, height: 844 });
     const query = panel ? "place=d3&week=5" : "place=k3&week=8";
-    await page.addInitScript(() => localStorage.setItem("combat-muted", "true"));
+    await page.addInitScript(() => {
+      localStorage.setItem("combat-muted", "true");
+      localStorage.setItem("scene-graphics", "performance");
+    });
     const done = await openLife(page, query);
+    fight.slow();
     await browse(page);
     await buyFromSearch(page, panel ? "last stop" : "rabbit");
     const modal = page.getByRole("dialog");
@@ -305,9 +328,15 @@ for (const item of ["panel", "rabbit"] as const)
     expect(owned.items.find((r) => r.item_id === id)?.quantity).toBe(1);
     // Only entry into the Totentanz encounter is staged. The player starts
     // with the very same inventory and gets the jump on a single hurt guard.
-    await page.goto("/scene-review?" + query + "&fight", { waitUntil: "domcontentloaded" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    if (!phone) await page.setViewportSize({ width: 700, height: 460 });
+    // The turn banner appears before the renderer is ready. Wait for the
+    // controls after each load, keeping the normal deadline for each click.
     const items = button(page, /^Items/);
-    await items.click({ timeout: 60000 });
+    const waitForFight = () => expect(items).toBeVisible({ timeout: 180_000 });
+    await page.goto("/scene-review?" + query + "&fight", { waitUntil: "domcontentloaded" });
+    await waitForFight();
+    await items.click();
     const snapshot = () =>
       page.evaluate(() => {
         const rows = JSON.parse(
@@ -364,7 +393,7 @@ for (const item of ["panel", "rabbit"] as const)
     });
     expect(used.built).toHaveLength(panel ? 1 : 0);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(items).toBeVisible({ timeout: 60000 });
+    await waitForFight();
     expect(await snapshot()).toEqual(used);
     await expect(items).toBeDisabled();
     // Use actual Luck so the same peaceful win is possible on every roll.
@@ -386,6 +415,7 @@ for (const item of ["panel", "rabbit"] as const)
     if (panel) expect((await snapshot()).salvage).toEqual([mark]);
     else await expect(recover).toHaveCount(0);
     await leave.click();
+    if (!phone) await page.setViewportSize(screen);
     await expect(page.locator("#life-intent")).toBeVisible({ timeout: 40000 });
     const receipts = (await state(page)).events.filter((e) => e.type === "panel_recovered");
     expect(receipts).toHaveLength(panel ? 1 : 0);
@@ -402,6 +432,7 @@ for (const item of ["panel", "rabbit"] as const)
       await button(modal, "Buy · 50eb").click();
       await expect(modal).toBeHidden();
       await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(page.locator("#life-intent")).toBeVisible({ timeout: 60000 });
       await browse(page);
       await expect(page.locator(".counter-feature")).not.toContainText("Last Stop");
       const after = await brief(page);

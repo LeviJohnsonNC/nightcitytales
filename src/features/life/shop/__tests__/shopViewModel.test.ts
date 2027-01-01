@@ -13,6 +13,7 @@ import { GOODS } from "@/engine/homeRoom";
 import { stockedShelf } from "@/features/campaign/shopping";
 import { ITEM_ART_SLUGS, itemArtSlug, itemArtUrl, itemPictures } from "../itemArt";
 import {
+  claimNumber,
   featured,
   shelfMatches,
   counterSections,
@@ -230,6 +231,8 @@ describe("one counter from the window to search", () => {
         day: 1,
       },
     };
+    expect(claimNumber(pickup.pickup)).toBe("001");
+    expect(claimNumber({ ...pickup.pickup, receiptId: "4ad7f8-04acc1" })).toBe("041");
     expect(featured([sign, pickup, sun])).toBe(pickup);
     expect(featured([sign, pickup, sun], sun.itemId)).toBe(sun);
     expect(featured([sign, pickup, { ...sun, available: false }], sun.itemId)).toBe(pickup);

@@ -1,3 +1,7 @@
+**The Swap · 2027-01-01 17:43 UTC** · Night City Tales /workspace/nightcitytales, `codex/the-swap` from verified origin/main `b2abd255`. [The Swap · #658](https://github.com/LeviJohnsonNC/nightcitytales/pull/658) targets main. Pushed through `7945e56e`. K3 and ShopReview, shop UI, useShop, skirmish/counter, public/images/swap, tests and ROADMAP in `34833a65` and `25fab552`. [Verification](shopping-pilot/REVIEW.md#verification-and-limits). Browser fix in e2e/shopping.spec.ts `7945e56e`. Final Last Stop reload guard `3a8abe68`. No migration, deployment or hosted saves. Keep attachments/ and generated_images/ untracked.
+
+- [CI for `7945e56e`](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/53173772302) passed. Production build with chunk and deprecation warnings, 368 focused tests, 12 shopping journeys and both saved Rabbit fights passed. Chromium on desktop and phone verified a single use, pin release, reload and settlement. Local logs in /workspace/scratch/swap and captures in /workspace/output/swap. The follow-up to `7945e56e` changes only the Last Stop test and these notes. Scoped lint and formatting passed. See [PR checks](https://github.com/LeviJohnsonNC/nightcitytales/pull/658/checks) for the final push and the PR description for the two additional Last Stop journeys. Next review the claim tag in `/shop-review?shop=k3&day=12&pickup=rabbit`. Owner reviews and merges.
+
 **[Campaign log · #657](https://github.com/LeviJohnsonNC/nightcitytales/pull/657) · 2027-01-01 15:18 UTC** · /workspace/nightcitytales, `codex/campaign-log` from `0150abc5` (origin/main). Pushed implementation `103101bf` and handoff `07f697a2` for review. This follow-up changes only docs/AI_HANDOFF.md. [Journal and CLI guide](../evals/README.md#reading-one-campaign). Changes in package.json, evals, src/{engine/ledger,features/{atlas,campaign,life},lib/backend}, e2e/campaign-log.spec.ts, README and ROADMAP. No migration, hosted reads, paid calls or deployment.
 
 - Build passed with size, splitting and deprecation warnings. Typecheck, touched lint and formatting passed. 2,188 focused tests passed in 140 files. Final paging and ledger-source checks passed 13 tests. Offline CLI exercised scopes, ranges, formats and overwrite refusal. Chromium desktop and emulated phone each downloaded all three ranges over a local campaign. Phone uses full status. Checked ledger activity separately from delayed apartment saves. Logs in /workspace/scratch/campaign-log.
@@ -113,10 +117,4 @@
 
 [Map and cinematography checkpoints](https://github.com/LeviJohnsonNC/nightcitytales/blob/0ee3ead5/docs/AI_HANDOFF.md#L101-L116)
 
-# Earlier map work · milestones 1–3 merged in #583
-
-- [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) merged at 849cd1a4. Its 3D map, directory and trip planner are in `src/features/atlas`. See [controls, testing and screenshots](city-map.md).
-- The original checkout contains the owner's untracked `public/models/night-city/night-city-complete.glb`. Leave it alone. The optimized scene and importer are in the repository. The atlas determines actual addresses.
-- Earlier browser review limitations, including unrelated combat-acting cases reproduced on the #583 base, are recorded in the guide.
-
-[Older handoffs and validation](https://github.com/LeviJohnsonNC/nightcitytales/blob/e640d91f/docs/AI_HANDOFF.md#faces-of-night-city--27-december-2026). The owner plays the big jobs unspoiled. No further paid runs approved.
+[Earlier map work and validation](https://github.com/LeviJohnsonNC/nightcitytales/blob/b2abd255/docs/AI_HANDOFF.md#earlier-map-work--milestones-13-merged-in-583). The owner plays big jobs unspoiled. No paid runs approved.
