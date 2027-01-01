@@ -54,6 +54,7 @@ import {
 } from "./CounterTop";
 import { SwapCounter } from "./SwapCounter";
 import { SwapReview } from "./SwapReview";
+import { SaleDesk, SaleReceipt } from "./SaleDesk";
 import { HomeShowroom, ShowroomHero } from "./HomeShowroom";
 import { HaggleScene } from "./HaggleScene";
 import {
@@ -578,84 +579,6 @@ function BackRoom({
 // Across the counter: selling.
 // ---------------------------------------------------------------------------
 
-function SellCounter({ shop, review = false }: { shop: ShopController; review?: boolean }) {
-  const [checking, setChecking] = useState<string>();
-  if (!shop.offers.length) {
-    return (
-      <p className="py-4 text-sm text-text-muted">
-        Nothing you are carrying is anything they would buy.
-      </p>
-    );
-  }
-  return (
-    <ul>
-      {shop.offers.map((offer) => {
-        const record = shop.recordOf(offer.row, offer.name);
-        return (
-          <li
-            key={offer.row.id}
-            className="flex items-center gap-3 border-b border-hairline/60 py-2"
-          >
-            <ItemThumb
-              kind={offer.row.kind}
-              itemId={offer.row.item_id}
-              className="size-11 shrink-0"
-            />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm">
-                {offer.name}
-                {offer.row.quantity > 1 && (
-                  <span className="text-text-muted"> ×{offer.row.quantity}</span>
-                )}
-                {offer.row.equipped && (
-                  <span className="ml-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-text-muted">
-                    worn
-                  </span>
-                )}
-              </span>
-              {record && (
-                <span className="block truncate font-mono text-[10px] text-text-muted">
-                  {record}
-                </span>
-              )}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="num shrink-0"
-              disabled={shop.busy}
-              onClick={() => (review ? setChecking(offer.row.id) : shop.sell(offer.row.id))}
-            >
-              Sell · {offer.price}eb
-            </Button>
-            {checking === offer.row.id && (
-              <div role="group" aria-label="Review sale" className="swap-sale">
-                <p>
-                  Sell one {offer.name} for {offer.price} eb?
-                  {offer.row.equipped && offer.row.quantity === 1 && " You have it equipped."}
-                </p>
-                <button type="button" onClick={() => setChecking(undefined)}>
-                  Keep it
-                </button>
-                <button
-                  type="button"
-                  disabled={shop.busy}
-                  onClick={() => {
-                    setChecking(undefined);
-                    shop.sell(offer.row.id);
-                  }}
-                >
-                  Confirm sale
-                </button>
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // One thing, opened in place.
 // ---------------------------------------------------------------------------
@@ -695,19 +618,21 @@ function RangeChart({ bands }: { bands: RangeBand[] }) {
 
 function ReceiptCheck({ shop, onPaid }: { shop: ShopController; onPaid?: () => void }) {
   const { pending, retry, saving } = shop.payment;
-  return retry && pending ? (
+  if (!pending || !retry) return null;
+  const sale = "row" in pending;
+  return (
     <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-amber">
-      {pending.what} · {pending.cost}eb unconfirmed.
+      {sale ? pending.name : pending.what} · {sale ? pending.price : pending.cost}eb unconfirmed.
       <Button
         disabled={saving}
         onClick={async () => {
           if (await retry()) onPaid?.();
         }}
       >
-        Check and retry same payment
+        {sale ? "Check and retry same sale" : "Check and retry same payment"}
       </Button>
     </div>
-  ) : null;
+  );
 }
 
 function ItemDetail({
@@ -1256,7 +1181,7 @@ export function CounterView({
   const away =
     !shop.atShop && !shop.vendor.place && shop.vendor.id === "fixer" && !shop.fixerChosen;
 
-  const receipt = shop.message && (
+  const receipt = shop.message && !shop.message.saleReceipt && (
     <div
       className={cn(
         "counter-receipt",
@@ -1289,6 +1214,7 @@ export function CounterView({
   return (
     <div className="counter-screen flex flex-col gap-3" data-swap={swap || undefined}>
       <ReceiptCheck shop={shop} />
+      <SaleReceipt shop={shop} />
       {away ? (
         <>
           <header className="flex items-center justify-between border-b border-hairline pb-2">
@@ -1331,7 +1257,7 @@ export function CounterView({
               search={(openItem) => (
                 <CheckStock swap key={shop.day} shelf={shop.shelf} onOpen={openItem} />
               )}
-              selling={<SellCounter shop={shop} review />}
+              selling={<SaleDesk shop={shop} key={shop.vendor.id} />}
               tips={<StockTips shop={shop} />}
               talk={talk}
               topic={topic}
@@ -1477,7 +1403,7 @@ export function CounterView({
                   )}
                 </>
               ) : tab === "sell" ? (
-                <SellCounter shop={shop} />
+                <SaleDesk shop={shop} key={shop.vendor.id} />
               ) : (
                 <>
                   {(sections.counter.some((i) => i !== feature) || !feature) && (

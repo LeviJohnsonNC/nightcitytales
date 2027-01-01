@@ -92,6 +92,7 @@ export * from "./oracle";
 export * from "./vendors";
 export * from "./shopStock";
 export * from "./shopQuote";
+export * from "./saleQuote";
 export * from "./panelSalvage";
 export * from "./gadgets";
 export * from "./shopSupply";

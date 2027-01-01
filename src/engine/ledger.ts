@@ -1714,6 +1714,7 @@ export type SoldEventData = {
   vendorId: string;
   kind: string;
   itemId: string;
+  inventoryId?: string;
   quantity: number;
   paid: number;
   day: number | null;
@@ -1723,6 +1724,7 @@ export function soldEventData(input: {
   vendorId: string;
   kind: string;
   itemId: string;
+  inventoryId?: string;
   quantity: number;
   paid: number;
   day?: number | undefined;
@@ -1732,6 +1734,7 @@ export function soldEventData(input: {
     vendorId: input.vendorId,
     kind: input.kind,
     itemId: input.itemId,
+    ...(input.inventoryId && { inventoryId: input.inventoryId }),
     quantity: whole(input.quantity),
     paid: whole(input.paid),
     day: input.day === undefined ? null : whole(input.day),
@@ -1744,11 +1747,13 @@ export function readSoldEventData(raw: unknown): SoldEventData | null {
   const vendorId = str(d["vendorId"]);
   const kind = str(d["kind"]);
   const itemId = str(d["itemId"]);
+  const inventoryId = str(d["inventoryId"]);
   if (vendorId === null || kind === null || itemId === null) return null;
   return {
     vendorId,
     kind,
     itemId,
+    ...(inventoryId && { inventoryId }),
     quantity: Math.max(0, Math.trunc(num(d["quantity"]) ?? 0)),
     paid: Math.max(0, Math.trunc(num(d["paid"]) ?? 0)),
     day: num(d["day"]),

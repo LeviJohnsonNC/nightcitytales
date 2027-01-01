@@ -6,6 +6,7 @@
 import type { ClockUpsert, FactionUpsert } from "./life";
 import {
   type ShopQuote,
+  type SaleQuote,
   type LifeIncome,
   sameStack,
   slotFor,
@@ -808,6 +809,21 @@ export async function commitShopDeal(plan: ShopDeal): Promise<"saved" | "changed
   return unwrap(res) ? "saved" : "changed";
 }
 
+export type ShopSale = {
+  campaign: string;
+  request: string;
+  place: string | null;
+  before: Pick<Campaign, "location_key" | "day" | "minute" | "phase"> & { cash: number };
+  quote: SaleQuote;
+  receipt: { data: Json; summary: string };
+};
+
+export async function commitShopSale(plan: ShopSale): Promise<"saved" | "changed" | "unavailable"> {
+  const res = await backendClient.rpc("apply_shop_sale", { payload: plan as unknown as Json });
+  if (res.error?.code === "PGRST202") return "unavailable";
+  return unwrap(res) ? "saved" : "changed";
+}
+
 /** Sparse, durable shop facts outside the usual read window. Omit ordinary
  * shelf visits and combat history, even for a very long campaign. */
 export async function olderShopRecords(campaignId: string, before: number) {
@@ -852,7 +868,7 @@ export async function shopReceipt(campaignId: string, requestId: string) {
     .select("type,summary,data")
     .eq("campaign_id", campaignId)
     .eq("id", requestId)
-    .in("type", ["purchase", "hold_placed"])
+    .in("type", ["purchase", "hold_placed", "sold"])
     .maybeSingle();
   if (res.error) throw new Error(res.error.message);
   return res.data;

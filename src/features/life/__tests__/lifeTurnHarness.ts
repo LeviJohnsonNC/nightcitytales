@@ -44,6 +44,7 @@ import type {
   MoveHousePayload,
   SettleJobPayload,
   ShopDeal,
+  ShopSale,
   SituationUpsert,
 } from "@/lib/backend";
 import type { LifeWireResponse } from "../lifeResponse";
@@ -471,8 +472,9 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
     // migration tests exercise the locks, checks and rollback against Postgres.
     shopReceipt: async (_id: string, request: string) =>
       clone(
-        db().events.find((e) => e.id === request && ["purchase", "hold_placed"].includes(e.type)) ??
-          null,
+        db().events.find(
+          (e) => e.id === request && ["purchase", "hold_placed", "sold"].includes(e.type),
+        ) ?? null,
       ),
     commitShopDeal: async (plan: ShopDeal) => {
       const { request, quote: q, before, stack } = plan;
@@ -512,6 +514,35 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
       vitals.eurobucks = q.after;
       event({ id: request, campaign_id: campaign.id, ...plan.receipt });
       for (const extra of plan.events) event({ campaign_id: campaign.id, ...extra });
+      return "saved";
+    },
+    commitShopSale: async (plan: ShopSale) => {
+      const { request, quote, before, receipt } = plan;
+      const { events, inventory, campaign, vitals } = db();
+      const prior = events.find((e) => e.id === request);
+      if (prior)
+        return prior.type === "sold" && JSON.stringify(prior.data) === JSON.stringify(receipt.data)
+          ? "saved"
+          : "changed";
+      const row = inventory.find((i) => i.id === quote.row.id);
+      if (
+        before.cash !== vitals.eurobucks ||
+        before.location_key !== campaign.location_key ||
+        before.day !== campaign.day ||
+        before.minute !== campaign.minute ||
+        before.phase !== campaign.phase ||
+        !row ||
+        row.item_id !== quote.itemId ||
+        row.quantity !== quote.row.quantity ||
+        row.equipped !== quote.row.equipped ||
+        row.ammo_loaded !== quote.row.ammo_loaded ||
+        row.current_sp !== quote.row.current_sp
+      )
+        return "changed";
+      row.quantity--;
+      if (!row.quantity) row.equipped = false;
+      vitals.eurobucks = quote.after;
+      event({ id: request, campaign_id: campaign.id, type: "sold", ...receipt });
       return "saved";
     },
     // --- people -----------------------------------------------------------

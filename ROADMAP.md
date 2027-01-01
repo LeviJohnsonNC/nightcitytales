@@ -646,6 +646,10 @@ Bring It Home gives furniture counters and The Swap’s home shelf a showroom wi
 pieces, rare stock and the seller’s collection. Signal Glass uses the existing weekly find
 schedule. The room preview compares the piece with the current apartment, and purchases keep
 the seller, day and paid price through boxing, placement and moving.
+A City Worth Shopping In starts with sales at The Swap and Dragon’s Tooth Pawn.
+The two counters appraise different gear, review equipped items before a sale, and
+record inventory, payment, and the receipt in one transaction. See the
+[selling playtest](docs/shopping-pilot/SELLING-PLAYTEST.md).
 
 Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
 a physical phone and the five-player comparison in the review. Four should repeat the

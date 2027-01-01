@@ -6,6 +6,7 @@ import type { fakeBackend } from "@/features/life/__tests__/lifeTurnHarness";
 const methods = {
   getCampaign: true,
   commitShopDeal: true,
+  commitShopSale: true,
   shopReceipt: true,
   getCharacter: true,
   fileStartingNpcs: true,

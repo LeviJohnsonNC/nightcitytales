@@ -53,10 +53,11 @@ import {
   waitingAtSteve,
   SHOP_INTERESTS_EVENT,
   type Hold,
-  sellPrice,
+  saleOffer,
+  saleQuote,
+  type SaleQuote,
   soldEventData,
   districtOfPlace,
-  itemName,
   supplyFrom,
   RESALE_WEEKS,
   STOCK_PERIOD_DAYS,
@@ -87,6 +88,7 @@ import { readLoads, rowsToLoad, setLoads, type GunLoads } from "./gunLoads";
 import {
   appendCampaignEvent,
   commitShopDeal,
+  commitShopSale,
   type ShopDeal,
   getCampaign,
   getCharacter,
@@ -94,9 +96,7 @@ import {
   olderShopRecords,
   listLatestCampaignEventsOfTypes,
   setInventoryAmmo,
-  setInventoryEquipped,
   setInventoryQuantity,
-  updateCampaignVitals,
   type CampaignEvent,
   type CampaignFlag,
   type CampaignInventoryItem,
@@ -792,77 +792,76 @@ async function checkout(
 // Selling.
 // ---------------------------------------------------------------------------
 
-export type SellOffer = {
-  row: CampaignInventoryItem;
-  name: string;
-  /** What this seller pays for one. */
-  price: number;
-};
-
 /** What in the kit this seller would buy, and for how much. Chrome and ammunition never. */
-export function sellOffers(vendor: Vendor, inventory: CampaignInventoryItem[]): SellOffer[] {
-  const out: SellOffer[] = [];
-  for (const row of inventory) {
-    if (row.quantity <= 0) continue;
-    const kind = (row.slot === "weapon" ? "weapon" : row.kind) as ItemKind;
-    const price = sellPrice(vendor, kind, row.item_id);
-    if (price === null) continue;
-    let name = row.item_id;
-    try {
-      name = itemName(kind, row.item_id);
-    } catch {
-      // priced, so the catalog knows it; keep the id if a name is somehow missing
-    }
-    out.push({ row, name, price });
-  }
-  return out.sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
+export function sellOffers(vendor: Vendor, inventory: CampaignInventoryItem[]) {
+  return inventory
+    .flatMap((row) => {
+      const offer = saleOffer(vendor, row);
+      return offer ? [{ row, ...offer }] : [];
+    })
+    .sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
 }
 
 export type SellOutcome = { ok: true; name: string; paid: number } | { ok: false; reason: string };
 
-/**
- * Sell one of something to the seller the character is standing at.
- *
- * Read live, like a purchase: the row and the money are what the database says
- * now, so a double press cannot sell the same thing twice. Armor comes off when
- * the last of it goes. A find sold here stays on this shelf for a while
- * (`resoldAt`); anything else vanishes into the stock.
- */
+/** Reprice the named row, then transfer it and file the receipt in one write. */
 export async function sell(input: {
   campaignId: string;
-  vendorId: string;
-  inventoryId: string;
+  requestId: string;
+  expected: SaleQuote;
 }): Promise<SellOutcome> {
-  const vendor = getVendor(input.vendorId);
-  const full = await getCampaign(input.campaignId);
+  const { campaignId, requestId, expected } = input;
+  const vendor = getVendor(expected.vendorId);
+  const place = vendor.place ?? null;
+  const [full, events, places] = await Promise.all([
+    getCampaign(campaignId),
+    loadShopEvents(campaignId),
+    loadPlaceStates(campaignId),
+  ]);
   if (!full?.vitals) return { ok: false, reason: "Campaign not found." };
-  if (vendor.place && standingAt(full.campaign) !== vendor.place) {
+  if (place && standingAt(full.campaign) !== place) {
     return { ok: false, reason: `You are not at ${vendor.label}.` };
   }
-  const row = full.inventory.find((r) => r.id === input.inventoryId);
-  if (!row || row.quantity <= 0) return { ok: false, reason: "You are not carrying that." };
-  const offer = sellOffers(vendor, [row])[0];
-  if (!offer) return { ok: false, reason: `${vendor.label} will not buy that.` };
-
-  const left = row.quantity - 1;
-  await setInventoryQuantity(row.id, left);
-  if (left <= 0 && row.equipped) await setInventoryEquipped(row.id, false);
-  await updateCampaignVitals(input.campaignId, { eurobucks: full.vitals.eurobucks + offer.price });
-  const kind = (row.slot === "weapon" ? "weapon" : row.kind) as ItemKind;
-  await appendCampaignEvent({
-    campaign_id: input.campaignId,
-    type: SOLD_EVENT,
-    summary: `Sold ${offer.name} to ${vendor.label.toLowerCase()} for ${offer.price}eb.`,
-    data: soldEventData({
-      vendorId: vendor.id,
-      kind,
-      itemId: row.item_id,
-      quantity: 1,
-      paid: offer.price,
-      day: full.campaign.day ?? 1,
-    }) as unknown as Json,
+  const { day, minute, phase, location_key } = full.campaign;
+  if (
+    place &&
+    (hasFlag(places[place] ?? startingState(place), "shut") || shopBarred(events, place, day))
+  ) {
+    return { ok: false, reason: `${vendor.label} isn't serving you today.` };
+  }
+  const cash = full.vitals.eurobucks;
+  const row = full.inventory.find((r) => r.id === expected.row.id);
+  const quote = row && saleQuote(vendor, row, day, cash);
+  const changed = {
+    ok: false,
+    reason: "The offer changed. Review the current terms before selling.",
+  } as const;
+  if (!quote || JSON.stringify(quote) !== JSON.stringify(expected)) return changed;
+  const result = await commitShopSale({
+    campaign: campaignId,
+    request: requestId,
+    place,
+    before: { day, minute, phase, location_key, cash },
+    quote,
+    receipt: {
+      summary: `Sold ${quote.name} to ${vendor.label} for ${quote.price}eb.`,
+      data: soldEventData({
+        vendorId: vendor.id,
+        kind: quote.kind,
+        itemId: quote.itemId,
+        inventoryId: quote.row.id,
+        quantity: 1,
+        paid: quote.price,
+        day,
+      }) as unknown as Json,
+    },
   });
-  return { ok: true, name: offer.name, paid: offer.price };
+  if (result === "unavailable")
+    return {
+      ok: false,
+      reason: "This counter is awaiting the sale update. Your inventory is safe.",
+    };
+  return result === "saved" ? { ok: true, name: quote.name, paid: quote.price } : changed;
 }
 
 /** The ledger type a haggle is written under. */

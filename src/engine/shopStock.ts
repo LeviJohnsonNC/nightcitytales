@@ -340,8 +340,8 @@ export function shopStock(input: ShopStockInput): ShelfStock[] {
       });
   const resold = (input.resold ?? [])
     .map((id) => readGadget(id))
-    .filter((g): g is Gadget => g !== null && !finds.some((f) => f.id === g.id));
-  for (const gadget of [...finds, ...resold]) {
+    .filter((g): g is Gadget => g !== null);
+  for (const gadget of [...finds.filter((f) => !resold.some((g) => g.id === f.id)), ...resold]) {
     const item: ShelfItem = {
       kind: "gear",
       itemId: gadget.id,

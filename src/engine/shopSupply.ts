@@ -110,25 +110,31 @@ export function supplyProvenance(reaching: readonly SupplyEvent[]): string[] {
 
 /** How many stock weeks a find you sold stays on that seller's shelf. */
 export const RESALE_WEEKS: number = supply.resaleWeeks;
-const SELL = supply.sell as { fraction: number; kinds: string[] };
+const SELL: {
+  fraction: number;
+  kinds: string[];
+  buyers: Record<string, Partial<Record<ItemKind | "find", number>>>;
+} = supply.sell;
 
 /**
  * What this seller would pay for one of `itemId`, or null when they will not
- * buy it. Half the printed price, less their markup's cut; only the kinds they
- * deal in, plus any find at a shop that leans in for finds. Ammunition and
- * chrome are not bought back at all.
+ * buy it. Normally half the printed price, less their markup's cut. Named
+ * buyers can have their own rate or accept an additional kind. Shops that
+ * lean in for finds can buy them. Ammo and chrome are excluded.
  */
 export function sellPrice(vendor: Vendor, kind: ItemKind, itemId: string): number | null {
   if (!SELL.kinds.includes(kind) || isLoose(itemId)) return null;
   const find = kind === "gear" && looksLikeGadget(itemId);
   if (find && !readGadget(itemId)) return null;
-  if (!vendor.deals.includes(kind) && !(find && vendor.finds > 0)) return null;
+  const specialty = SELL.buyers[vendor.id]?.[find ? "find" : kind];
+  if (specialty === undefined && !vendor.deals.includes(kind) && !(find && vendor.finds > 0))
+    return null;
   let cost: number;
   try {
     cost = itemCost(kind, itemId);
   } catch {
     return null; // not a thing the catalog knows, so not a thing anyone prices
   }
-  const paid = Math.floor((cost * SELL.fraction) / Math.max(1, vendor.markup));
+  const paid = Math.floor((cost * (specialty ?? SELL.fraction)) / Math.max(1, vendor.markup));
   return paid > 0 ? paid : null;
 }
