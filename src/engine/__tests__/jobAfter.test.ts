@@ -92,6 +92,63 @@ describe("what a job leaves behind", () => {
         }
     }
   });
+  it("lets the outcome determine who calls if the runner didn’t earn a more personal invitation", () => {
+    const caller = (
+      id: string,
+      end: string,
+      sets: string[] = [],
+      met: string[] = [],
+      dead: string[] = [],
+    ) => {
+      const story = STORIES.find((s) => s.id === "story-" + id)!;
+      const then = storyNow(story, [{ missionId: story.id, day: 1, sets, met, dead }], 1);
+      const closing = closeStory(
+        story,
+        then,
+        story.endings.find((e) => e.id === end)!,
+        story.pays,
+      );
+      const people = closing.story.keeps.map((p) => ({ key: p.id, name: p.name }));
+      const after = jobAfter({ closing, broker: null, people });
+      const calls = callsFromWork([
+        {
+          type: "job_settled",
+          id: "one",
+          seq: 1,
+          data: { missionId: story.id, day: 1, people, jobAfter: after },
+        },
+      ]);
+      expect(calls.length).toBeLessThanOrEqual(1);
+      return calls[0]?.who;
+    };
+    const opera = "a-night-at-the-opera";
+    for (const [outcome, contact] of [
+      ["aired", "barbara"],
+      ["cured", "george"],
+      ["patrons", "carm"],
+    ] as const) {
+      expect(caller(opera, outcome, ["lucy.meet"])).toBe(contact);
+      expect(caller(opera, outcome, ["lucy.meet", "lucy.owns"])).toBe("lucy");
+    }
+    expect(caller(opera, "cured", ["lucy.owns", "george.seen"])).toBe("george");
+    expect(caller(opera, "hospital")).toBe("lucy");
+
+    // A loss can close a case before the player meets someone who would
+    // otherwise try to reach them. A person the player never met stays out.
+    expect(caller("staying-vigilant", "cold", ["nat.out"])).toBeUndefined();
+    expect(caller("staying-vigilant", "cold", ["nat.out", "bay.lockers"])).toBe("trace");
+    for (const [story, ending, contact, gone] of [
+      ["drummer-and-the-whale", "silent", "fife", ["drummer"]],
+      ["bathed-in-red", "kids", "zero", []],
+      ["bathed-in-red", "sold", "impaler", []],
+      ["bathed-in-red", "lilah", "impaler", []],
+    ] as const) {
+      expect(caller(story, ending, [], [], [...gone])).toBeUndefined();
+      expect(caller(story, ending, [], [contact], [...gone])).toBe(contact);
+      expect(caller(story, ending, [], [contact], [...gone, contact])).toBeUndefined();
+    }
+  });
+
   it("does not create new social obligations or let the entire cast ring", () => {
     const heard = matterDay({ ...input, people });
     expect(people.work).toHaveLength(1);

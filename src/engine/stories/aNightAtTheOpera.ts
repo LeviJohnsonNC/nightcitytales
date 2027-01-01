@@ -967,7 +967,10 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       },
     },
     {
+      // The personal invitation follows her confidence. If she never
+      // opened up, leave the line to the person involved in the ending.
       endings: ["aired", "cured", "patrons"],
+      when: { all: ["lucy.owns"] },
       person: {
         who: "lucy",
         call: "I’m getting the others together for a meal. Can I put you down for one?",
