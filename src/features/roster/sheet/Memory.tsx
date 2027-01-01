@@ -1,52 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
-import { getPlace } from "@/engine";
-import { readClosingFrameEventData, readJobSettledMeta, readStoryEnd } from "@/engine/ledger";
-import { settlementFrom } from "@/features/play/settlementReport";
-import type { CampaignEvent } from "@/lib/backend";
 import type { SheetFile } from "./living";
-
-function memory(row: CampaignEvent, number: number, jacket = false) {
-  const { day, placeKey } = readJobSettledMeta(row.data);
-  const frame = readClosingFrameEventData(row.data);
-  const story = readStoryEnd(row.data);
-  const receipt = settlementFrom([row]);
-  const hp = receipt?.mechanical.hp?.lost;
-  const armor = receipt?.mechanical.armor.filter((a) => a.ablated > 0) ?? [];
-  const body = armor.find((a) => a.location === "body");
-  const paid = receipt?.payment?.paid;
-  const title = story?.title ?? frame?.title;
-  const clean = receipt?.lines.some((line) => line.observation === "clean");
-  const label = title ?? frame?.peak?.headline ?? (clean ? "A clean job." : "Job settled");
-  return {
-    day,
-    number,
-    place: placeKey && getPlace(placeKey)?.name,
-    title: label,
-    headline: body && body.after > 0 ? (jacket ? "The jacket held." : "The armor held.") : label,
-    detail: [
-      hp && hp > 0 ? "−" + hp + " HP" : null,
-      ...armor.map(
-        (a) =>
-          "−" +
-          a.ablated +
-          " SP" +
-          (armor.length > 1 || a.location === "head" ? " " + a.location : ""),
-      ),
-      paid == null ? null : (paid > 0 ? "+" : "") + paid.toLocaleString("en-US") + "\u00a0eb",
-      receipt?.sold && "+" + receipt.sold.eb + " eb for the story",
-    ]
-      .filter(Boolean)
-      .join("   /   "),
-    peak: title && frame?.peak?.headline,
-    thread: frame?.thread?.text,
-    approach: receipt?.approach,
-    art:
-      armor.length || receipt?.mechanical.ammunition.some((a) => a.spent > 0)
-        ? "after-a-fight"
-        : "job-file",
-  };
-}
+import { jobMemory } from "./jobMemory";
 
 /** The key is a keepsake in the art, never an address or a piece of inventory. */
 export function Memory({ file }: { file: SheetFile }) {
@@ -66,7 +21,7 @@ export function Memory({ file }: { file: SheetFile }) {
   const jacket = file.gear.some(
     (item) => item.worn && item.location === "body" && item.id.endsWith("_armorjack"),
   );
-  const latest = last && memory(last, total, jacket);
+  const latest = last && jobMemory(last, total, jacket);
   const origin = [home.place ?? home.housing, home.location]
     .filter((s, i, a) => s && a.indexOf(s) === i)
     .join(" · ");
@@ -146,7 +101,7 @@ export function Memory({ file }: { file: SheetFile }) {
                 .slice()
                 .reverse()
                 .map((row, index) => {
-                  const job = memory(row, total - index);
+                  const job = jobMemory(row, total - index);
                   return (
                     <li key={row.id}>
                       <small>
