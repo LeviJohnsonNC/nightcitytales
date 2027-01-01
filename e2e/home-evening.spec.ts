@@ -201,3 +201,59 @@ test("pause a show in Life, comfort a friend, then resume it from the couch", as
   expect((await state(page)).calls).toBe(3);
   expect(errors).toEqual([]);
 });
+
+test("invite two friends to join Yuri, raise a glass together and type a four-person photo in the room", async ({
+  page,
+}) => {
+  test.setTimeout(540_000);
+  const errors = await apartment(page, room + "&screen-at-home&company&party");
+  await enter(page, "I watch TV with Yuri.", "watch the show");
+  await open(page);
+  await expect(button(page, "Sal")).toHaveCount(0);
+  await button(page, "Together").click();
+  await button(page, "Celebrate").click();
+  const panel = page.getByRole("region", { name: "Together" });
+  await panel.getByRole("button", { name: /Fern.*Invite/ }).click();
+  await panel.getByRole("button", { name: /Lou.*Invite/ }).click();
+  await panel.getByRole("button", { name: "Good company" }).click();
+  await capture(page, "party");
+  await button(page, "Invite and toast").click();
+  await expect(button(page, "Fern")).toBeVisible({ timeout: 125_000 });
+  await expect(button(page, "Lou")).toBeVisible({ timeout: 125_000 });
+  await page.waitForFunction(
+    () => window.homeStage.person?.using?.part?.raise && !window.homeStage.guests.gathering,
+    undefined,
+    { timeout: 145_000 },
+  );
+  await capture(page, "toast");
+  const after = await state(page);
+  expect(after.calls).toBe(1);
+  expect(after.people.length).toBe(2);
+  expect(after.left?.cups).toBe(4);
+  expect(await page.evaluate(() => window.homeStage.guests.companyInView.length)).toBe(3);
+  const input = page.locator(".hm-foot textarea");
+  await input.fill("I take a photo of the four of us.");
+  await input.press("Enter");
+  await expect(page.locator(".hm-foot")).toContainText("All four of you", { timeout: 60_000 });
+  await expect(button(page, "Photo album")).toBeVisible({ timeout: 125_000 });
+  await button(page, "Photo album").click();
+  await capture(page, "four");
+  const photo = await page.evaluate(() => {
+    const shot = window.homeStage.home.album?.[0];
+    return {
+      people: shot?.people.map((p) => p.name).sort(),
+      occasion: shot?.occasion,
+      source: shot?.source,
+    };
+  });
+  expect(photo.people).toEqual(["Fern", "Lou", "Yuri Pastrana"]);
+  expect(photo.occasion).toBe("friends");
+  expect(photo.source).toBeGreaterThan(0);
+  await button(page, "Scene").click();
+  await open(page);
+  await expect(button(page, "Photo album")).toBeVisible({ timeout: 65_000 });
+  expect(await page.evaluate(() => window.homeStage.home.album?.length)).toBe(1);
+  expect((await state(page)).people).toEqual(after.people);
+  expect((await state(page)).calls).toBe(2);
+  expect(errors).toEqual([]);
+});

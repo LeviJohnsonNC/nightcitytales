@@ -264,6 +264,24 @@ describe("an evening for the whole room", () => {
     expect(all[0]?.evening?.table).toBeUndefined();
     expect(all[0]?.evening?.left?.bowls).toBe(3);
   });
+  it("lets one guest go home without interrupting the remaining hand of cards", async () => {
+    const friends = [friend, sal];
+    const { guests, player, all } = await start(cameIn(visiting, sal, when), { friends });
+    expect(guests.together({ kind: "cards", keys: ["y", "s"] })).toBe(true);
+    guests.live(9);
+    const chair = player.using;
+    expect(chair?.part?.cards).toBe(0);
+    guests.goodnight("s");
+    guests.live(2);
+    expect(player.using).toBe(chair);
+    expect(guests.companyInView).toHaveLength(1);
+    expect(guests.table?.people.map((p) => p.key)).toEqual(["y"]);
+    expect(guests.groupShot?.keys).toEqual(["y"]);
+    expect(all.at(-1)?.evening?.left?.cards).toBe(true);
+    guests.goodnight("y");
+    expect(guests.companyInView).toHaveLength(0);
+    expect(player.using).toBeNull();
+  });
   it("keeps both seats when the handoff finishes and waits for the guest before the shutter", async () => {
     const { guests, player, all, seen } = await start(visiting);
     const photo = vi.fn();

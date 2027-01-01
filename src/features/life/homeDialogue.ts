@@ -28,18 +28,37 @@ export function atHomeLines(prose: string, people: Who[]): Line[] {
         .trim() ?? "";
     const tag =
       /\b(?:says?|asks?|repl(?:y|ies)|adds?|tells?|jokes?|answers?|mutters?|calls?|whispers?|quips?|teases?|laughs?|shrugs?|nods?|grins?)\b/i;
-    const lead = tag.test(before) ? before : tag.test(after) ? after : "";
+    // “Yuri grins. ‘First hand?’ Sal says ...” has two possible
+    // anchors. Prefer an explicit speech tag beside this quotation.
+    const previous = pieces[i]!.trim()
+      .split(/[.!?;\n]+/)
+      .filter(Boolean)
+      .at(-1)
+      ?.trim();
+    const speakerAfter =
+      /\b(?:says?|asks?|repl(?:y|ies)|adds?|answers?|mutters?|calls?|whispers?)\b/i.test(after);
+    const lead = tag.test(before)
+      ? before
+      : speakerAfter
+        ? after
+        : previous && tag.test(previous)
+          ? previous
+          : tag.test(after)
+            ? after
+            : "";
     if (
       /\byou\s+(?:say|ask|reply|add|tell|joke|answer|mutter|call|whisper|laugh|shrug|nod|grin)\b/i.test(
         lead,
       )
     )
       continue;
-    const subject = lead.split(tag)[0] ?? "";
+    const [subject = "", following = ""] = lead.split(tag);
+    // The name after “asks” can be the listener. Only use a trailing
+    // name for an inverted tag such as “says Sal”.
+    const explicit = only(names(subject.trim() ? subject : following));
     const who =
-      only(names(subject)) ??
-      (lead ? only(names(lead)) : undefined) ??
-      (line === one ? speaker : undefined);
+      explicit ??
+      ((!lead || /^(?:he|she|they)$/i.test(subject.trim())) && line === one ? speaker : undefined);
     if (!who) continue;
     const to = only(names(line + " " + lead).filter((p) => p.key !== who.key));
     const reaction = /\blaughs?\b/i.test(lead)
@@ -51,7 +70,6 @@ export function atHomeLines(prose: string, people: Who[]): Line[] {
           : undefined;
     lines.push({ key: who.key, line, ...(to && { to: to.key }), ...(reaction && { reaction }) });
   }
-  if (!lines.length && speaker && one) lines.push({ key: speaker.key, line: one });
   const outside = pieces.filter((_, i) => i % 3 === 0).join(" ");
   for (const who of people) {
     const first = shortName(who.name);

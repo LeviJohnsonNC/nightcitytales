@@ -18,6 +18,7 @@ export function gmLifeTurnFn({ data }: { data: GmAsk }) {
   const pause = /pause the show/i.test(data.player);
   const arm = /arm around/i.test(data.player);
   const picture = /take a photo/i.test(data.player);
+  const four = picture && /four/i.test(data.player);
   const evening = together
     ? "Sal steps inside. Yuri divides the noodles into three bowls. You switch off the neon cat. Yuri asks Sal, “Chili?” Sal replies, “All of it.”"
     : cards
@@ -31,7 +32,9 @@ export function gmLifeTurnFn({ data }: { data: GmAsk }) {
             : arm
               ? "Yuri leans into your arm. You wait."
               : picture
-                ? "The shutter clicks. You keep a picture of the three of you."
+                ? four
+                  ? "The shutter clicks. All four of you fit in the frame."
+                  : "The shutter clicks. You keep a picture of the three of you."
                 : undefined;
   const stillHere = /long day/i.test(data.player);
   return {
@@ -69,7 +72,7 @@ export function gmLifeTurnFn({ data }: { data: GmAsk }) {
         ? {
             where: "Zero’s container",
             with:
-              together || cards || talking || picture
+              together || cards || talking || (picture && !four)
                 ? ["yuri_pastrana", "sal_ozturk"]
                 : ["yuri_pastrana"],
             view: { at: "x3", speaker: { kind: "contact", id: "yuri_pastrana" } },

@@ -22,7 +22,7 @@ import {
 import { activityName, occasionName } from "../../eveningChoices";
 import type { Motion, Part } from "./plan";
 
-export type Beat = { cue: Cue; prepare?: true };
+export type Beat = { cue: Cue; prepare?: true; returning?: true };
 export function beatsFor(steps: readonly Cue[]) {
   const beats: Beat[] = [];
   for (let i = 0; i < steps.length; i++) {
@@ -241,7 +241,13 @@ export function blocking({ cue, prepare }: Beat, floor: Floor): Blocking | undef
               facing(you, friend ?? { x: you.x, y: you.y - 1 })
             : pet;
   if (!d) return;
-  const moves: Motion[] = [kind === "tidy" ? helper(d, "wipe") : acting(d)];
+  const moves: Motion[] = [
+    kind === "tidy"
+      ? helper(d, "wipe")
+      : kind === "wash"
+        ? acting(d, { role: "routine", work: "scrub" })
+        : acting(d),
+  ];
   const target = home.items.find((it) => it.id === d.item) ?? {
     x: d.at.x + 0.57 * d.face.x,
     y: d.at.y + 0.57 * d.face.y,
@@ -253,7 +259,7 @@ export function blocking({ cue, prepare }: Beat, floor: Floor): Blocking | undef
     const by = facing(near.stand, target, near.way);
     const work =
       kind === "cook"
-        ? "chop"
+        ? "stir"
         : kind === "water"
           ? "care"
           : kind === "wash"

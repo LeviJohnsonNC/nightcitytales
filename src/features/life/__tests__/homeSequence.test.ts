@@ -58,6 +58,8 @@ describe("a whole request, with whoever actually said yes", () => {
   });
   it.each([
     ["I give Yuri a hug.", "hug"],
+    ["I shake Yuri’s hand.", "handshake"],
+    ["I raise a toast to the job.", "toast"],
     ["I give Yuri a fist bump.", "bump"],
     ["I shake hands with Sal.", "handshake"],
     ["I sit closer to Yuri.", "close"],
@@ -105,6 +107,15 @@ describe("a whole request, with whoever actually said yes", () => {
       "Yuri flinches.",
     ])
       expect(act("I hug Yuri.", refusal)).toBeUndefined();
+  });
+  it("never substitutes the only person present for somebody else or borrows a different guest's consent", () => {
+    expect(what("I hug Sid.", { people: [yuri] })).toBeUndefined();
+    expect(what("I put my arm around Sid.", { people: [yuri] })).toBeUndefined();
+    expect(what("I take a photo of the mattress.")).toBeUndefined();
+    expect(act("I let Sid in.", "Sal steps inside.", doorway)).toBeUndefined();
+    expect(act("I hug Sal.", "Yuri hugs you back. Sal watches.")).toBeUndefined();
+    expect(act("I hug Sal.", "Sal hugs you back. Yuri watches.")?.steps[0]?.keys).toEqual(["s"]);
+    expect(act("I switch off the neon cat on the wall.")?.steps[0]?.lamp?.on).toBe(false);
   });
   it("uses only real fixtures, pets and milestones", () => {
     expect(what("We toast the job.", { occasions: ["friends"] })).toBeUndefined();

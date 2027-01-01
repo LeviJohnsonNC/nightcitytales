@@ -57,16 +57,25 @@ export function help(p: Part, t: number): Stand {
     };
   const wiping = p.work === "wipe";
   const drying = p.work === "dry";
-  const chopping = p.work === "chop";
-  const height = drying ? 1.16 : wiping ? 0.89 : 1.02;
+  if (p.work === "stir")
+    return {
+      lean: 8 + wave * 2,
+      head: [3, 23],
+      left: [-0.125, 0.34, 1.005],
+      right: [0.043 + 0.044 * wave, 0.34 + 0.044 * Math.cos(5 * t), 1.18],
+      rightElbow: [1, -0.4, -0.5],
+      leftElbow: [-1, -0.5, -0.9],
+      aim: [-0.12, 0.48, -1],
+    };
+  const height = drying ? 1.14 : wiping ? 0.89 : 1.02;
   return {
     lean: (wiping ? 22 : 11) + wave * 2,
     head: [wave * 7, 25],
     yaw: wave * (wiping ? 10 : 4),
     right: [
-      0.084 + wave * (wiping ? 0.19 : 0.045),
+      (drying ? 0.035 : 0.084) + wave * (wiping ? 0.19 : 0.045),
       0.4 + Math.cos(t * 5) * (wiping ? 0.1 : 0.04),
-      height + (chopping ? Math.abs(wave) * 0.13 : drying ? wave * 0.06 : 0.016),
+      height + (drying ? wave * 0.012 : 0.016),
     ],
     left: wiping ? [-0.22, 0.19, 0.87] : [-0.13, 0.35, height - 0.045],
     rightElbow: [0.82, -0.46, -0.76],

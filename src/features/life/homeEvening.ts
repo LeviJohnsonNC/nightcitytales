@@ -161,6 +161,7 @@ function eveningLine(bundle: LifeBundle, brief = false) {
   const walls = frameLocations(room);
   const present = new Set([...bundle.guests.here, ...(active?.people ?? [])].map((p) => p.key));
   const shot =
+    walls.find(({ photo }) => photo.people.some((g) => present.has(g.key)))?.photo ??
     room.album?.find((p) => p.people.some((g) => present.has(g.key))) ??
     walls[0]?.photo ??
     room.album?.[0];

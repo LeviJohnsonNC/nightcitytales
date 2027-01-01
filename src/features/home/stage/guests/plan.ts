@@ -68,7 +68,7 @@ export type Part = {
     | "help"
     | "reach";
   touch?: Greeting;
-  work?: "chop" | "dry" | "wipe" | "care" | "play";
+  work?: "stir" | "scrub" | "dry" | "wipe" | "care" | "play";
   cards?: number;
   raise?: boolean;
   watching?: boolean;

@@ -82,8 +82,8 @@ import { unavailableDuring, type HomeAction } from "../../homeActivity";
 import { handedOver, routineWords } from "../../routineWords";
 import { onTheirOwn, type SoloRoutine } from "./routine";
 import { available, type AtHome } from "../../eveningChoices";
-import { Ensemble } from "./ensemble";
-import { exchange } from "./exchanges";
+import { Ensemble, continuesAtTable } from "./ensemble";
+import { exchange, noticesPicture } from "./exchanges";
 import { Voices } from "./voices";
 import { Performance } from "./perform";
 import { enjoys, planAtHome, type Motion } from "./plan";
@@ -415,7 +415,7 @@ export class Guests {
       ) ?? [];
     for (const [key, r] of this.scene) {
       if (next.some((p) => p.friend.key === key)) continue;
-      if (this.engaged(r.person)) this.interrupt();
+      if (this.engaged(r.person) && !this.group?.excuse(r.person, this.table)) this.interrupt();
       r.person.clear();
       this.scene.delete(key);
       if (this.host.seen.guest === key) this.host.set({ guest: null });
@@ -625,9 +625,14 @@ export class Guests {
   private speak(r: InRoom, words: string | readonly string[] | null | undefined) {
     const line = typeof words === "string" ? words : words?.length ? one(words) : null;
     if (!line) return;
+    // An arriving guest can still have their greeting on screen when
+    // someone starts a toast. Keep a single, legible speaker.
+    for (const other of this.everyone) if (other !== r) other.saying = 0;
     r.saying = 2.4 + line.length * 0.042;
     this.host.set({
-      guests: this.host.seen.guests.map((g) => (g.key === r.friend.key ? { ...g, said: line } : g)),
+      guests: this.host.seen.guests.map((g) =>
+        g.key === r.friend.key ? { ...g, said: line } : g.said ? { ...g, said: null } : g,
+      ),
     });
   }
   private readonly spoken = new Set<string>();
@@ -963,13 +968,7 @@ export class Guests {
       return false;
     const { kept, when } = this.house;
     const table = this.table;
-    const first = sequence.steps[0]?.kind;
-    const continuing =
-      first === "pause" ||
-      first === "resume" ||
-      first === "photo" ||
-      first === "comfort" ||
-      first === "close";
+    const continuing = continuesAtTable(sequence);
     const cast = [...sequence.cast];
     if (continuing && table)
       for (const p of table.people) if (!cast.some((g) => g.key === p.key)) cast.push(p);
@@ -990,7 +989,10 @@ export class Guests {
     this.host.busyNow();
     this.changing = false;
     this.chat = null;
-    if (manual) this.voices.clear();
+    if (manual) {
+      this.voices.clear();
+      for (const r of this.everyone) if (r.saying > 0) r.saying = 0.01;
+    }
     if (!quiet) this.host.set({ guest: null, picked: null, pet: null, bubble: null });
     for (const a of actors) {
       const r = this.round.get(a.key);
@@ -1047,6 +1049,7 @@ export class Guests {
     const group = this.group;
     const playing = this.performance;
     this.group = this.performance = null;
+    if (!this.changing && !stopPlayer) this.voices.clear();
     if (!this.changing && !stopPlayer && (group || playing || this.table)) {
       this.keep(leaveTable(this.house.kept));
       this.rejoining = false;
@@ -1070,9 +1073,8 @@ export class Guests {
         scene.sequence?.cast.map((p) => p.key) ?? (scene.action?.with ? [scene.action.with] : []);
       if (keys.some((k) => !(this.scene.get(k) ?? this.round.get(k))?.ready)) return;
       if (
-        scene.sequence?.steps.some((c) =>
-          ["pause", "resume", "photo", "comfort", "close"].includes(c.kind),
-        ) &&
+        scene.sequence &&
+        continuesAtTable(scene.sequence) &&
         this.table?.people.some((p) => !(this.scene.get(p.key) ?? this.round.get(p.key))?.ready)
       )
         return;
@@ -1246,8 +1248,14 @@ export class Guests {
     if (r.phase === "in") {
       r.phase = "here";
       const { friend } = r;
-      this.speak(r, this.oneOf(HELLO[friend.who] ?? HELLO_ALL[friend.role] ?? HELLO_ALL["met"]!));
+      const picture = noticesPicture(this.host.home, friend.key);
+      this.speak(
+        r,
+        picture?.line ??
+          this.oneOf(HELLO[friend.who] ?? HELLO_ALL[friend.role] ?? HELLO_ALL["met"]!),
+      );
       this.face(r, 4.5);
+      if (picture) r.person.react(picture.at, "smile", r.saying);
       return;
     }
     if (this.chat?.with === r) return;
@@ -1660,7 +1668,7 @@ export class Guests {
   private off(r: Round, words: boolean) {
     if (r.phase === "out") return;
     if (this.routine?.key === r.friend.key) this.stopRoutine();
-    if (this.engaged(r.person)) this.interrupt();
+    if (this.engaged(r.person) && !this.group?.excuse(r.person, this.table)) this.interrupt();
     const guest = this.house.kept.here.find((g) => g.key === r.friend.key);
     const good = !!guest && isGood(guest);
     r.phase = "out";
@@ -1765,7 +1773,7 @@ export class Guests {
       when: { day },
     } = this.house;
     if (this.decor?.room !== home || this.decor.kept !== kept || this.decor.day !== day)
-      this.decor = { room: home, kept, day, ...possessions(home, kept, day) };
+      this.decor = { room: home, kept, day, ...possessions(home, kept, day, this.address) };
     const action = this.performance?.action;
     if (seen.mode === "live") {
       const meal = this.host.person?.doing?.part?.meal;

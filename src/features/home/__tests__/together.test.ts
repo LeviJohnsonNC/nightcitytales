@@ -8,6 +8,8 @@ import {
   itemBox,
   overlap,
   type Belonging,
+  type Cue,
+  facing,
   type Routine,
   moveIn,
   onTheMat,
@@ -17,7 +19,10 @@ import {
   type HomeRoom,
 } from "@/engine/homeRoom";
 import { MAX_HEIGHT, MIN_HEIGHT } from "@/engine/likeness";
-import { Body } from "@/features/skirmish/figures/body";
+import { Body, turnBy } from "@/features/skirmish/figures/body";
+import { at } from "@/features/play/people/frames";
+import { blocking, beatsFor } from "../stage/guests/blocking";
+import { helpers } from "../stage/models/chores";
 import type { Host } from "../stage/pets/company";
 import type { Person } from "../stage/person";
 import { Performance } from "../stage/guests/perform";
@@ -512,4 +517,101 @@ describe.each([MIN_HEIGHT, 180, MAX_HEIGHT])("sharing at %i cm", (height) => {
       }
     }
   });
+});
+
+describe("sharing the work and getting close", () => {
+  const kitchenFloor = {
+    home: add(kitchen(), "plant_big", 0.6, 2.1),
+    starts: [here, guest],
+    taken: [],
+    apart: spacing,
+  };
+  const act = (kind: Cue["kind"]) => blocking({ cue: { kind, keys: ["y"] } }, kitchenFloor);
+  it("does not cook twice and overlaps a host at the stove with the player's light switch", () => {
+    const supper: Cue = { kind: "dinner", keys: ["y", "s"], host: true };
+    const lamp: Cue = { kind: "light", keys: [], lamp: { id: 2, on: false, was: true } };
+    expect(beatsFor([supper, lamp])).toEqual([
+      { cue: supper, prepare: true },
+      { cue: lamp },
+      { cue: supper },
+    ]);
+    const cook: Cue = { kind: "cook", keys: ["y", "s"] };
+    expect(beatsFor([cook, supper])).toEqual([{ cue: cook }, { cue: supper }]);
+  });
+  it.each([
+    ["cook", "stir", "cook"],
+    ["wash", "dry", "wash"],
+    ["water", "care", "water"],
+    ["tidy", "wipe", "look"],
+  ] as const)(
+    "uses two reachable spots for %s and gives the helper a %s motion",
+    (kind, task, use) => {
+      const plan = act(kind)!;
+      expect(plan.moves).toHaveLength(2);
+      const [me, them] = plan.moves as Motion[];
+      expect(me!.use).toBe(use);
+      if (kind === "wash") expect(me!.part?.work).toBe("scrub");
+      expect(them!.part?.work).toBe(task);
+      const floor = groundOfHome(kitchenFloor.home);
+      for (const d of plan.moves) {
+        expect(openAt(floor, d!.stand)).toBe(true);
+        expect(actFor(d!).ends).toBeUndefined();
+        expect(actFor(d!).pose(1, d!.at.z, undefined, 1).right?.every(Number.isFinite)).toBe(true);
+      }
+      expect(Math.hypot(me!.at.x - them!.at.x, me!.at.y - them!.at.y)).toBeGreaterThan(0.45);
+    },
+  );
+  it("uses the pet's real position and cancels if it is unavailable", () => {
+    const cue: Cue = { kind: "pet", keys: ["y"], pet: "cat" };
+    expect(blocking({ cue }, kitchenFloor)).toBeUndefined();
+    const pet = vi.fn(() => facing(here, guest));
+    expect(blocking({ cue }, { ...kitchenFloor, pet })?.moves[1]?.part?.work).toBe("play");
+    expect(pet).toHaveBeenCalledExactlyOnceWith(here, "cat");
+  });
+  it("builds solid, finite hand props for the chores", () => {
+    for (const gear of Object.values(helpers))
+      for (const model of Object.values(gear)) {
+        const mesh = model!();
+        expect(mesh.index.length).toBeGreaterThan(60);
+        const v = new Float32Array(mesh.data);
+        for (let i = 0; i < v.length; i += 8)
+          if (!Number.isFinite(v[i]! + v[i + 1]! + v[i + 2]!)) throw Error(model?.name);
+      }
+  });
+  it.each(["handshake", "bump", "hug", "comfort", "close"] as const)(
+    "lets different height actors meet for %s",
+    (kind) => {
+      const plan = act(kind)!;
+      expect(plan.moves).toHaveLength(2);
+      const arms = plan.moves.map((motion, i) => {
+        const d = motion!;
+        const size = (i ? MIN_HEIGHT : MAX_HEIGHT) / 180;
+        const b = new Body({ x: 0, y: 0 }, 0, { woman: !!i, build: 1 }, "runner", null, size);
+        const seat = kitchenFloor.home.items.find((it) => it.id === d.item);
+        d.part!.elapsed = 1.12;
+        const pose = actFor(d).pose(1.12, d.at.z / size, seat?.good, size);
+        b.as = { ...pose, loose: true };
+        b.settle();
+        const world = (p: readonly [number, number, number]) => {
+          const [x, y, z] = turnBy(Math.atan2(d.face.y, d.face.x))(p);
+          return { x: d.at.x + x * size, y: d.at.y + y * size, z: z * size };
+        };
+        return {
+          right: world(at(b.bones.handR, [0, 0.065, 0])),
+          left: world(at(b.bones.handL, [0, 0.065, 0])),
+          head: world(b.bones.head.o),
+          at: d.at,
+        };
+      });
+      const gap = (a: (typeof arms)[0]["right"], b: (typeof arms)[0]["right"]) =>
+        Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      const a = arms[0]!,
+        b = arms[1]!;
+      if (kind === "handshake" || kind === "bump") expect(gap(a.right, b.right)).toBeLessThan(0.24);
+      if (kind === "hug") expect(Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y)).toBeCloseTo(0.39);
+      if (kind === "comfort")
+        expect(Math.min(gap(a.left, b.head), gap(a.right, b.head))).toBeLessThan(0.46);
+      expect(gap(a.head, b.head)).toBeGreaterThan(0.18);
+    },
+  );
 });

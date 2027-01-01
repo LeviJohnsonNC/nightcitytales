@@ -65,7 +65,7 @@ export function useHomePicture(bundle: LifeBundle | undefined | null) {
       hour,
       outside,
       arms,
-      ...(guests && day !== undefined && { decor: possessions(found.room, guests, day) }),
+      ...(guests && day !== undefined && { decor: possessions(found.room, guests, day, found.at) }),
     };
     return { input, stamp: pictureKey(found.at, input) };
   }, [found, inventory, hour, outside, events, address, name, handle, guests, day]);

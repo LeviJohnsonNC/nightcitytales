@@ -32,7 +32,7 @@ const refusedAction = (s: string) =>
   /[“"]\s*(?:no[,.!?”"]|nope\b|stop\b|don['’]t\b|please don['’]t\b)/i.test(s);
 
 function namesIn(words: string, people: CompanyMember[]) {
-  let rest = " " + words + " ";
+  let rest = " " + words.replace(/'s\b/g, "") + " ";
   const named: CompanyMember[] = [];
   for (const nameOf of [(p: CompanyMember) => p.name, (p: CompanyMember) => shortName(p.name)]) {
     const choices = people
@@ -56,6 +56,23 @@ function namesIn(words: string, people: CompanyMember[]) {
     (a, b) =>
       words.indexOf(normalized(shortName(a.name))) - words.indexOf(normalized(shortName(b.name))),
   );
+}
+
+/** An offer to one person cannot be accepted by someone else. The
+ * subject is sometimes implicit when there's only one person there. */
+function accepts(prose: string, who: CompanyMember, pool: CompanyMember[], evidence: RegExp) {
+  return outsideSpeech(prose)
+    .split(/[.!?;\n]+/)
+    .some((sentence) => {
+      const line = normalized(sentence);
+      const found = evidence.exec(line);
+      if (!found) return false;
+      const named = namesIn(line, pool);
+      if (!named) return false;
+      const before = namesIn(line.slice(0, found.index).trim(), pool);
+      if (before?.length) return before.at(-1)?.key === who.key;
+      return named.length ? named.some((p) => p.key === who.key) : pool.length === 1;
+    });
 }
 
 function intent(action: string): AtHomeAction | undefined {
@@ -119,13 +136,13 @@ function intent(action: string): AtHomeAction | undefined {
   )
     return "cards";
   if (
-    /^(?:make a toast|toast\b|raise (?:a|my|our|the) (?:glass|mug|glasses|cup)|celebrate|throw (?:a |the )?(?:party|housewarming)|cheers\b|have a housewarming)\b/.test(
+    /^(?:(?:make|raise|propose) a toast|toast\b|raise (?:a|my|our|the) (?:glass|mug|glasses|cup)|celebrate|throw (?:a |the )?(?:party|housewarming)|cheers\b|have a housewarming)\b/.test(
       action,
     )
   )
     return "toast";
   if (
-    /^(?:take|snap|shoot|get|pose for) (?:a |an |one |another |our |a group )?(?:photo|photograph|picture|selfie|snapshot)\b/.test(
+    /^(?:take|snap|shoot|get|pose for) (?:a |an |one |another |our |a group )?(?:photo|photograph|picture|selfie|snapshot|group shot)\b/.test(
       action,
     )
   )
@@ -226,7 +243,25 @@ export function sequenceFor(
         words,
       );
     const pluralPronoun = /\b(?:us|we|our|them|together)\b/.test(words);
-    const personal = /\b(?:him|her|his|hers|you|them|both)\b/.test(words);
+    const personal = /\b(?:him|her|his|hers|you|them|both|each other)\b/.test(words);
+    // Do not turn “hug Sid” or “let the neighbour in” into a gesture
+    // towards the only other person who happens to be in this room.
+    if (!named.length && !personal) {
+      if (
+        isGreeting(kind) &&
+        !/^(?:(?:shake hands|bump fists|fist[- ]?bump|hug|embrace)|(?:offer|give) (?:a |my )?(?:hug|handshake|fist[- ]?bump))$/.test(
+          does,
+        )
+      )
+        continue;
+      if (entering && !/^(?:come|step|walk|head|go) (?:in|inside)$/.test(does)) continue;
+      if (
+        kind === "photo" &&
+        /\bof\b/.test(words) &&
+        !/\bof (?:us|everyone|everybody|the group|the three of us|the four of us)\b/.test(words)
+      )
+        continue;
+    }
     const alone = /\b(?:by myself|alone|on my own|just me|just for me)\b/.test(words);
     const ordinary = SHARED.some((s) => s === kind);
     let selected = named.length ? named : (focus ?? []);
@@ -304,8 +339,9 @@ export function sequenceFor(
       });
       if (lamps.length !== 1) continue;
       const lamp = lamps[0]!;
-      if (!/\b(?:on|off|kill)\b/.test(words)) continue;
-      const on = /\bon\b/.test(words);
+      const change = /\b(on|off|kill)\b/.exec(does)?.[1];
+      if (!change) continue;
+      const on = change === "on";
       step.lamp = { id: lamp.id, on, was: lamp.on };
       room = { ...room, items: room.items.map((it) => (it === lamp ? { ...it, on } : it)) };
     }
@@ -327,7 +363,9 @@ export function sequenceFor(
       if (!occasion) continue;
       step.occasion = occasion;
     }
-    if (!available(step, { ...context, people, table, room }, returned.test(prose))) continue;
+    const willing =
+      isGreeting(kind) && selected.length === 1 && accepts(narration, selected[0]!, pool, returned);
+    if (!available(step, { ...context, people, table, room }, willing)) continue;
     if (steps.at(-1)?.kind === kind && kind !== "light") continue;
     // Taking a seat is already part of a shared meal or show.
     if (kind === "sit" && steps.some((c) => isSeated(c.kind))) {

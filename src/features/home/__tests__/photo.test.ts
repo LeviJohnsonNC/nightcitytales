@@ -15,6 +15,7 @@ import {
   type Photo,
 } from "@/engine/homeRoom";
 import { frameLocations } from "../frameLocations";
+import { noticesPicture } from "../stage/guests/exchanges";
 import { printMesh } from "../stage/frames";
 import { groupCamera } from "../stage/cameraRoll";
 import { viewFrom, onScreen } from "../stage/view";
@@ -72,6 +73,17 @@ describe("the album moves with you", () => {
       expect(spot!.along + 0.49 <= w.at || spot!.along - 0.49 >= w.at + w.wide).toBe(true);
     expect(rehouse(placed, "container", "elsewhere").album).toEqual([{ ...image, frame: "brass" }]);
     expect(printMesh("brass", { u: 0, v: 0, w: 0.1, h: 0.1 }).corners).toBeGreaterThan(0);
+  });
+  it("lets a visitor notice their own photo only if it is really on the wall", () => {
+    expect(noticesPicture(room, "y")).toBeUndefined();
+    const up = framePhoto(room, image.id, "brass", "left");
+    const frame = frameLocations(up)[0]!;
+    expect(noticesPicture(up, "y")).toMatchObject({
+      at: { x: frame.x, y: frame.y },
+      line: expect.stringContaining("us on the wall"),
+    });
+    expect(noticesPicture(up, "somebody-else")).toBeUndefined();
+    expect(noticesPicture(framePhoto(up, image.id, "brass"), "y")).toBeUndefined();
   });
   it("redraws the Life thumbnail on framing without leaking bytes into the cache key", () => {
     const key = (room: HomeRoom) =>

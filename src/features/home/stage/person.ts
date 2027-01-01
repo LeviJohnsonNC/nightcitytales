@@ -24,6 +24,7 @@ import { chrome, curve, enamel, lit, matt, steel } from "./models/kit";
 import { guitarShape, sling } from "./models/having";
 import type { Live } from "./painter";
 import { fan } from "./models/personal";
+import { helpers } from "./models/chores";
 import { COLORS, cupMesh } from "./models/cup";
 import { unit, type V3 } from "./view";
 
@@ -964,6 +965,21 @@ export class Person {
     const body = this.body!;
     if (!busy) return;
     const part = busy.doing.part;
+    if (part?.work && busy.phase !== "walk") {
+      const gear = helpers[part.work];
+      for (const left of [true, false]) {
+        const model = left ? gear.left : gear.right;
+        if (!model) continue;
+        const grip = servingGrip(body.bones, body.size, left, false);
+        live.mesh(
+          `prop/${part.work}/${left ? "left" : "right"}`,
+          model,
+          this.held(grip.o, grip.x, grip.y, grip.z),
+          { clear: graspWeight(busy) },
+        );
+      }
+      return;
+    }
     if (part?.cards !== undefined && busy.phase !== "walk") {
       const grip = servingGrip(body.bones, body.size, true, false);
       live.mesh(

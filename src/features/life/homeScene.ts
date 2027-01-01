@@ -25,7 +25,7 @@ import { besideNow } from "./gm/tonight";
 import { lifeExchange, playerWords } from "./lifeExchange";
 import type { HomeAction } from "@/features/home/homeActivity";
 import { atHomeLines } from "./homeDialogue";
-import { homeAction, spokenLine } from "./homeAction";
+import { homeAction } from "./homeAction";
 
 type Person = Omit<Caller, "who"> & { look?: PersonLook | undefined };
 export type HomeScene = {
@@ -280,12 +280,12 @@ export function homeScene(
   }));
   const lines = atHomeLines(row.summary ?? "", [...visitors, ...scene.people]);
   if (lines.length) scene.lines = lines;
+  const single = lines.length === 1 && lines[0]?.line ? lines[0] : undefined;
+  const reply = single?.line ? { key: single.key, line: single.line } : undefined;
   if (playing) {
     if (playing.cast.every(here)) {
       scene.sequence = playing;
-      const actor = [...visitors, ...scene.people].find((p) => p.speaking);
-      const line = actor && spokenLine(row.summary ?? "");
-      if (actor && line) scene.reply = { key: actor.key, line };
+      if (reply) scene.reply = reply;
     }
     return scene;
   }
@@ -295,7 +295,7 @@ export function homeScene(
     const guest = guests.here.find((g) => g.key === key && g.visit === visit);
     if (!guest || !guests.kept.spare?.lives || guests.kept.spare.key !== key) return scene;
     scene.answered = activity === "pass" ? "passed" : "shared";
-    const line = visitors.some((p) => p.key === key && p.speaking) && spokenLine(row.summary ?? "");
+    const line = reply?.key === key && reply.line;
     if (activity !== "pass")
       scene.action = {
         activity,
@@ -311,11 +311,10 @@ export function homeScene(
     ...scene.people,
     ...visitors,
   ]);
-  if (action) scene.action = action;
-  else {
-    const speaker = [...scene.people, ...visitors].find((p) => p.speaking);
-    const line = speaker && spokenLine(row.summary ?? "");
-    if (speaker && line) scene.reply = { key: speaker.key, line };
-  }
+  if (action) {
+    if (action.reply && (action.with !== reply?.key || action.reply !== reply?.line))
+      delete action.reply;
+    scene.action = action;
+  } else if (reply) scene.reply = reply;
   return scene;
 }

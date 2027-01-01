@@ -18,13 +18,16 @@ import {
 import { mugsOn } from "./plan";
 import { frameLocations } from "../../frameLocations";
 
-export function possessions(home: HomeRoom, kept: KeptGuests, day: number) {
+export function possessions(home: HomeRoom, kept: KeptGuests, day: number, address: string) {
   const mugs = mugsOn(home, kept.people);
   const things: Decoration[] = [...belongings(kept, day)];
-  const left = kept.evening?.left;
+  const evening = kept.evening?.address === address ? kept.evening : undefined;
+  const left = evening?.left;
   if (left?.cards) things.push("cards");
   for (let i = 0; i < (left?.bowls ?? 0); i++) things.push("bowl");
-  for (let i = 0; i < (left?.cups ?? 0); i++) things.push("cup");
+  // If somebody has their own mug, that is the very cup they used.
+  const familiar = mugs.filter((m) => evening?.table?.people.some((p) => m.key === p.key)).length;
+  for (let i = familiar; i < (left?.cups ?? 0); i++) things.push("cup");
   return { mugs, things: thingsOn(home, things, mugs) };
 }
 

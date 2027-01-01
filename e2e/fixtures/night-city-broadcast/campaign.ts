@@ -37,6 +37,13 @@ if (params.has("company")) {
     data: { met: { is: "a neighbour", was: { who: "neighbour", at: "p4" }, day: 2 } },
   });
   void local.setNpcDisposition("npc-guest", 5);
+  if (params.has("party")) {
+    void local.saveCampaignNpc(CAMPAIGN_ID, "party", {
+      name: "Lou",
+      data: { met: { is: "a friend", was: { who: "friend", at: "p4" }, day: 3 } },
+    });
+    void local.setNpcDisposition("npc-party", 5);
+  }
 }
 
 let room = { ...firstHome("studio", "p4", []), eurobucks: 12000 };

@@ -1,12 +1,36 @@
 /** Only local small talk. A line from Life always comes first and the
  * actor turns to whoever it was addressed to. Nothing here enters the log. */
-import type { Cue } from "@/engine/homeRoom";
+import type { Cue, HomeRoom } from "@/engine/homeRoom";
+import { frameLocations } from "../../frameLocations";
 import type { Reaction } from "./gestures";
 import { shortName } from "../../guestWords";
 import { occasionName } from "../../eveningChoices";
 
 export type Line = { key: string; line?: string; to?: string; reaction?: Reaction };
 type Who = { key: string; name: string };
+/** Only a photograph visibly hanging in the room can catch someone's
+ * eye when they come through the door. No journal or visit credit. */
+export function noticesPicture(room: HomeRoom, key: string) {
+  if (!room.album?.length) return;
+  const frame = frameLocations(room).find(({ photo }) => photo.people.some((p) => p.key === key));
+  if (!frame) return;
+  const { photo } = frame;
+  const words = {
+    housewarming: "You kept that one from the housewarming. Look at us.",
+    job: "Is that from after the job? I’d forgotten how tired we looked.",
+    survived: "You hung that one up. We really did make it home.",
+    friends: "Hey, that’s us on the wall. I like that one.",
+  };
+  return {
+    at: { x: frame.x, y: frame.y },
+    line: photo.occasion
+      ? words[photo.occasion]
+      : photo.people.length === 1
+        ? "You framed the one of us? I’ve been meaning to ask for a copy."
+        : "Look at us up there. You even got everybody in the shot.",
+  };
+}
+
 export function exchange(cue: Cue, people: Who[], variant: number): Line[] {
   const shift = people.length ? variant % people.length : 0;
   const [a, b, c] = [...people.slice(shift), ...people.slice(0, shift)];

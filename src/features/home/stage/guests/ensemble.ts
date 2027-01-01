@@ -22,6 +22,19 @@ type Hooks = {
   picture: () => void;
 };
 type Shot = { beat: Beat; plan: Blocking; moves: { person: Person; move: Motion }[] };
+/** Only these actions pick up an existing arrangement. A light at the
+ * start of a new dinner must not seat everybody before the cooking. */
+export function continuesAtTable({ steps }: HomeSequence) {
+  const first = steps[0]?.kind;
+  return (
+    first === "pause" ||
+    first === "resume" ||
+    first === "photo" ||
+    first === "comfort" ||
+    first === "close" ||
+    (first === "light" && steps.every((s) => s.kind === "light" || s.kind === "photo"))
+  );
+}
 export class Ensemble {
   private queue: Beat[];
   private shot: Shot | undefined;
@@ -51,12 +64,7 @@ export class Ensemble {
     this.lights = switchLights(host.home, sequence.steps, true);
     const first = sequence.steps[0]?.kind;
     const watching = table?.kind === "watch";
-    const continuing =
-      first === "pause" ||
-      first === "resume" ||
-      first === "photo" ||
-      first === "comfort" ||
-      first === "close";
+    const continuing = continuesAtTable(sequence);
     // Switching views while pausing an existing show starts on the couch.
     if (table && continuing && !quiet) {
       this.sitting = resumeStep(table);
@@ -90,6 +98,31 @@ export class Ensemble {
   }
   get party() {
     return this.actors.map((p) => p.person);
+  }
+  /** If the meal is already in progress, one goodbye shouldn't get
+   * everybody else up, move their chairs or restart dinner. */
+  excuse(person: Person, table: Table | undefined) {
+    const i = this.actors.findIndex((a) => a.person === person);
+    const shot = this.shot;
+    if (
+      i < 0 ||
+      !table ||
+      !this.sitting ||
+      !shot ||
+      this.gathering ||
+      (!shot.plan.stay && !this.resting)
+    )
+      return false;
+    const remaining = this.actors.filter((a) => a.person !== person);
+    if (!remaining.some((a) => table.people.some((p) => p.key === a.key))) return false;
+    const [gone] = this.actors.splice(i, 1);
+    this.moved.delete(person);
+    this.sitting = { ...this.sitting, keys: this.sitting.keys.filter((k) => k !== gone!.key) };
+    shot.moves = shot.moves.filter((m) => m.person !== person);
+    shot.beat = { cue: this.sitting };
+    this.resting = true;
+    this.host.set({ playing: null });
+    return true;
   }
   has(p: Person) {
     return this.actors.some((a) => a.person === p);
@@ -162,7 +195,10 @@ export class Ensemble {
       }
       if (kind === "pause" || kind === "resume") this.paused = kind === "pause";
       if (kind === "welcome") this.host.noise("door");
-      if (!["pause", "resume", "photo", "comfort", "close", "light"].includes(kind))
+      if (
+        !beat.returning &&
+        !["pause", "resume", "photo", "comfort", "close", "light"].includes(kind)
+      )
         this.paused = false;
       for (const { person, move } of shot.moves) {
         this.moved.add(person);
@@ -177,12 +213,15 @@ export class Ensemble {
   private arrived(shot: Shot) {
     const { beat, plan } = shot;
     this.there = true;
-    if (plan.power !== undefined || shot.moves.length) this.power = plan.power;
+    if (beat.cue.kind === "light" && this.sitting) {
+      if (!this.queue.length || this.queue[0]?.cue.kind === "photo")
+        this.queue.unshift({ cue: this.sitting, returning: true });
+    } else if (plan.power !== undefined || shot.moves.length) this.power = plan.power;
     if (plan.stay) this.sitting = beat.cue;
     else if (shot.moves.length && beat.cue.kind !== "light") this.sitting = undefined;
     if (beat.cue.kind === "pet" && this.holdingPet) this.host.company.fussedBy(this.holdingPet);
     if (!beat.prepare) {
-      this.hooks.started(beat.cue, this.quiet);
+      if (!beat.returning) this.hooks.started(beat.cue, this.quiet);
       if (!this.queue.length && beat.cue.kind !== "photo") this.hooks.arrived();
     }
     if (!this.quiet) this.host.set({ playing: { title: plan.title, power: this.power ?? null } });
@@ -209,7 +248,7 @@ export class Ensemble {
       this.flash = true;
       this.hooks.picture();
     }
-    if (!this.quiet && this.time < plan.seconds) return true;
+    if (!this.quiet && this.time < (beat.returning ? 0.6 : plan.seconds)) return true;
     if (this.queue.length) {
       this.next();
       return this.active;
