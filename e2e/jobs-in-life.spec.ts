@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import memoryRules from "../src/data/rules/people-remember.json" with { type: "json" };
 import { lifeMethods } from "./fixtures/lifeBackend";
 import type { Db } from "../src/features/life/__tests__/lifeTurnHarness";
 
@@ -10,13 +11,16 @@ test.use({
 
 async function open(
   page: Page,
-  pilot: "opera" | "quick" | "counter" | "tale" | "personal" | "together",
+  pilot: "opera" | "quick" | "counter" | "tale" | "personal" | "together" | "studio" | "hotel",
   media = false,
 ) {
   const width =
     Number(process.env["JOBS_WIDTH"]) || (test.info().project.name === "phone" ? 390 : 1366);
   await page.setViewportSize({ width, height: width === 390 ? 844 : width <= 375 ? 700 : 768 });
-  const die = media ? '(window.jobsDb.events.some(e=>e.type==="skill_check") ? 0.84 : 0.14)' : 0.8;
+  const die =
+    media || pilot === "studio" || pilot === "hotel"
+      ? '(window.jobsDb.events.some(e=>e.type==="skill_check") ? 0.84 : 0.14)'
+      : 0.8;
   // The first cold Vite load fetches the whole signed-in route in CI.
   test.setTimeout(215_000);
   const failures: string[] = [];
@@ -635,6 +639,171 @@ test("a Media can review a different approach after a miss and a reload", async 
   await expect(page.locator("#life-intent")).toBeEditable();
   await expect(draft).toHaveCount(0);
   expect(await ledger(page)).toMatchObject({ checks: 2, travel: 1, started: 1, phase: "job" });
+  await clean();
+});
+
+test("a studio delay survives a recovery, the payday and other people’s stories in Life", async ({
+  page,
+}) => {
+  const clean = await open(page, "studio");
+  const intent = page.locator("#life-intent");
+  const turn = async (words: string) => {
+    await type(page, words);
+    await expect(intent).toBeEditable();
+  };
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await expect.poll(async () => (await ledger(page)).place).toBe("x5");
+  await turn("I hear about the film from Fanta.");
+  await type(page, "I look at the light that fell.");
+  await expect(page.locator(".job-stakes")).toContainText("cost Fanta a take");
+  const roll = page.getByRole("button", { name: "Roll d10" });
+  await roll.click();
+  const draft = page.getByRole("button", { name: /Draft a reply/ });
+  await expect(draft).toBeVisible();
+  await clean();
+  await page.reload();
+  await draft.click({ timeout: 65000 });
+  await expect(intent).toHaveValue(/photograph the playback/);
+  await capture(page, "studio-another-way");
+  await page.locator(".life-act").click();
+  await expect(page.locator(".job-stakes")).toContainText("unreleased footage");
+  await roll.click();
+  await expect(intent).toBeEditable();
+  await expect(draft).toHaveCount(0);
+  await turn("I ask Lazar about the costume that somebody altered.");
+  await type(page, "I take the three wrong zombies out of the crowd before anybody rolls.");
+  await roll.click();
+  await expect(intent).toBeEditable();
+  await turn("I tell Fanta to roll, now that the crowd is only a crowd.");
+  await type(page, "I call it a wrap.");
+  await page.getByRole("button", { name: "See how it ends" }).click();
+  const back = page.getByRole("button", { name: "Back to the street" });
+  await expect(back).toBeEnabled();
+  const cost = "Fanta had to account for the time you cost the crew.";
+  await expect(page.locator(".after-lead")).toContainText(cost);
+  await page.getByText("Receipt and consequences").click();
+  await expect(
+    page.locator(".after-panel[open]").filter({ hasText: "Receipt and consequences" }),
+  ).toContainText(cost);
+  await capture(page, "studio-after");
+  await clean();
+  await back.click();
+  await expect(intent).toBeEditable();
+  await expect(page.locator(".life-voicemail")).toHaveCount(0);
+  expect(await ledger(page)).toMatchObject({
+    phase: "life",
+    cash: 1700,
+    checks: 3,
+    started: 1,
+    settled: 1,
+  });
+  await page.reload();
+  await expect(intent).toBeEditable({ timeout: 65000 });
+  const days = await page.evaluate(async (maxDays) => {
+    const { jobsDb: db, jobsTomorrow } = window as unknown as {
+      jobsDb: Db;
+      jobsTomorrow: () => Promise<{ personName: string | null }>;
+    };
+    // Another cast member's story may be due first. Let the city choose.
+    const seen: (string | null)[] = [];
+    for (let i = 0; i < maxDays; i++) {
+      const { personName } = await jobsTomorrow();
+      seen.push(personName);
+      if (
+        db.situations.some(
+          (s) => s.status === "live" && (s.data as { why?: string })?.why === "calls",
+        )
+      )
+        break;
+    }
+    return seen;
+  }, memoryRules.work.callDays);
+  expect(days, JSON.stringify(days)).toContain("Fanta Senait");
+  await page.reload();
+  const message = page.locator(".life-voicemail");
+  await expect(intent).toBeEditable({ timeout: 65000 });
+  await expect(message).toContainText("overtime sheets");
+  await expect(message).toContainText("Fanta Senait");
+  await capture(page, "studio-tomorrow");
+  await clean();
+  const before = await ledger(page);
+  await page.getByRole("button", { name: /Draft a call back/ }).press("Enter");
+  await expect(intent).toBeFocused();
+  await expect(intent).toHaveValue(/^I call Fanta Senait back/);
+  expect(await ledger(page)).toEqual(before);
+  await page.locator(".life-act").click();
+  await expect(page.locator(".life-agent-call")).toContainText("Fanta Senait");
+  await expect(page.getByText(cost, { exact: true })).toBeVisible();
+  await expect(message).toHaveCount(0);
+  await capture(page, "studio-callback");
+  await page.reload();
+  await expect(intent).toBeEditable({ timeout: 65000 });
+  await expect(message).toHaveCount(0);
+  expect(await ledger(page)).toEqual(before);
+  await page.getByRole("button", { name: "Hang up" }).click();
+  await expect(page.locator(".life-agent-call")).toHaveCount(0);
+  const sight = page.locator(".life-return-sight");
+  await expect(sight).toHaveCount(0);
+  const go = async (place: string) => {
+    await page.evaluate(
+      (to) =>
+        (window as unknown as { jobsTravel: (place: string) => Promise<void> }).jobsTravel(to),
+      place,
+    );
+    await page.reload();
+    await expect(intent).toBeEditable({ timeout: 65000 });
+  };
+  await go("o3");
+  await expect(sight).toHaveCount(0);
+  await go("x5");
+  await expect(sight).toContainText("time lost to visitors");
+  await capture(page, "studio-return");
+  await turn("I see if the film is playing.");
+  await expect(sight).toHaveCount(0);
+  expect(await ledger(page)).toMatchObject({ ...before, travel: 3 });
+  await clean();
+});
+
+test("the hotel guest list is a choice and the engineer remembers after a reload", async ({
+  page,
+}) => {
+  const clean = await open(page, "hotel");
+  const intent = page.locator("#life-intent");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  await page.locator(".job-strip > .job-go").click();
+  await type(page, "I go through Quentin’s notebook.");
+  const terms = page.locator(".job-ways summary");
+  await expect(terms).toContainText("guest list");
+  const before = await ledger(page);
+  await terms.press("Enter");
+  await capture(page, "hotel-terms");
+  await clean();
+  await page.getByRole("button", { name: /cut the names off/ }).click();
+  await expect(intent).toBeFocused();
+  await expect(intent).toHaveValue("I cut the names off the guest register.");
+  expect(await ledger(page)).toEqual(before);
+  await page.locator(".life-act").click();
+  await expect(terms).toHaveCount(0);
+  await expect(intent).toBeEditable();
+  await page.reload();
+  await expect(intent).toBeEditable({ timeout: 65000 });
+  await expect(terms).toHaveCount(0);
+  await type(page, "I go down to the basement and have a look round.");
+  const roll = page.getByRole("button", { name: "Roll d10" });
+  await expect(page.locator(".job-stakes")).toContainText("soak the basement");
+  await roll.click();
+  const engineer = page.getByRole("button", { name: /Draft a reply/ });
+  await expect(engineer).toBeVisible();
+  await capture(page, "hotel-engineer");
+  await engineer.click();
+  await expect(intent).toHaveValue(/ask the building engineer/);
+  await page.locator(".life-act").click();
+  await expect(page.locator(".job-stakes")).toContainText("old plan");
+  await roll.click();
+  await expect(intent).toBeEditable();
+  await expect(engineer).toHaveCount(0);
+  expect(await ledger(page)).toMatchObject({ phase: "job", checks: 2, started: 1, settled: 0 });
   await clean();
 });
 

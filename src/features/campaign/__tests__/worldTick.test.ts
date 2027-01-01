@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LEDGER_EVENTS } from "@/engine/ledger";
 import type { CampaignEvent, CampaignFlag, CampaignNpc, Json } from "@/lib/backend";
 
 const flags = new Map<string, Json>();
@@ -213,7 +214,6 @@ describe("running the day", () => {
 
   it("brings a receipt back through a normal day, without replaying it", async () => {
     const { peopleIn } = await import("../people");
-    const { LEDGER_EVENTS } = await import("@/engine");
     const contact = {
       key: "kiro",
       name: "Kiro Tanaka",
@@ -249,6 +249,56 @@ describe("running the day", () => {
       ]);
       expect(next.changes).toContainEqual({ day: 10, id: "work_night", how: "kept" });
       await runWorldTick(input({ day: 11, people: next }));
+      expect(situations.filter((s) => s["summary"] === "“Can I hear my part?”")).toHaveLength(1);
+    } finally {
+      rng.mockRestore();
+    }
+  });
+  it("keeps a message available when the network interrupts delivery, including the gap before its marker", async () => {
+    const { upsertSituations, appendCampaignEvent } = await import("@/lib/backend");
+    const people = {
+      memories: [],
+      changes: [],
+      warmer: [],
+      work: [
+        {
+          id: "work_night",
+          who: "kiro",
+          name: "Kiro Tanaka",
+          at: "",
+          kind: "fact",
+          day: 9,
+          call: "Can I hear my part?",
+          fact: "You kept the tape.",
+        },
+      ],
+    };
+    const rng = vi.spyOn(Math, "random").mockReturnValue(0.93);
+    try {
+      vi.mocked(upsertSituations).mockRejectedValueOnce(new Error("phone offline"));
+      await expect(runWorldTick(input({ people }))).rejects.toThrow("phone offline");
+      expect(ledger.some((e) => e.type === LEDGER_EVENTS.peopleRemember)).toBe(false);
+      expect(situations).toHaveLength(0);
+      const save = vi.mocked(appendCampaignEvent);
+      const record = save.getMockImplementation()!;
+      save.mockImplementation(async (row) => {
+        if (row.type === LEDGER_EVENTS.peopleRemember) throw new Error("interrupted marker");
+        return record(row);
+      });
+      try {
+        await expect(runWorldTick(input({ people, day: 11 }))).rejects.toThrow(
+          "interrupted marker",
+        );
+      } finally {
+        save.mockImplementation(record);
+      }
+      expect(situations[0]?.["summary"]).toContain("Can I hear my part?");
+      const pending = [...situations];
+      await runWorldTick(input({ people, day: 12, situations: pending }));
+      expect(situations).toHaveLength(1);
+      await runWorldTick(
+        input({ people, day: 13, situations: pending.map((s) => ({ ...s, status: "resolved" })) }),
+      );
       expect(situations.filter((s) => s["summary"] === "“Can I hear my part?”")).toHaveLength(1);
     } finally {
       rng.mockRestore();

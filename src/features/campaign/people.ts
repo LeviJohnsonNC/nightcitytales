@@ -343,8 +343,13 @@ export async function rememberDay(input: {
   eurobucks: number;
   day: number;
   stirring: boolean;
+  workCanCall: boolean;
   busy: boolean;
-}): Promise<{ turn: MatterTurn; news: ReturnType<typeof matterNews> } | null> {
+}): Promise<{
+  turn: MatterTurn;
+  news: ReturnType<typeof matterNews>;
+  afterDelivery?: () => Promise<unknown>;
+} | null> {
   const { campaignId, npcs, people, eurobucks, day, stirring, busy } = input;
   const alive = npcs.filter((n) => n.status !== "dead");
   const { changes, warmer, turn } = matterDay({
@@ -352,11 +357,26 @@ export async function rememberDay(input: {
     known: alive.map((n) => ({ ...knownAs(n), name: n.name, disposition: n.disposition })),
     day,
     stirring,
+    workCanCall: input.workCanCall,
     busy,
     rng: Math.random,
   });
   const contact = (w: { who: string; at: string }) => alive.find((n) => isAbout(w, knownAs(n)));
-  await write(campaignId, { memories: [], changes, warmer: warmer.filter((w) => !contact(w)) }, "");
+  // A failed situation write must not use up the one chance for a caller
+  // to get in touch. Save that marker only after their message exists.
+  // write() also takes finished business off the board, so using it for
+  // the marker would resolve a message nobody has heard yet.
+  const delivered =
+    turn?.why === "calls" ? changes.find((c) => c.id === turn.memory.id) : undefined;
+  await write(
+    campaignId,
+    {
+      memories: [],
+      changes: changes.filter((c) => c !== delivered),
+      warmer: warmer.filter((w) => !contact(w)),
+    },
+    "",
+  );
   const repaid = await sayPaidBack(campaignId, people, changes);
   if (repaid) await updateCampaignVitals(campaignId, { eurobucks: eurobucks + repaid });
   const colder = new Map<string, number>();
@@ -369,7 +389,23 @@ export async function rememberDay(input: {
   if (!turn) return null;
   const now = npcs.find((n) => keyOf(n) === turn.who.key);
   const disposition = (now && colder.get(now.id)) ?? turn.who.disposition;
-  return { turn, news: matterNews({ ...turn, who: { ...turn.who, disposition } }, day) };
+  return {
+    turn,
+    news: matterNews({ ...turn, who: { ...turn.who, disposition } }, day),
+    ...(delivered && {
+      afterDelivery: () =>
+        appendCampaignEvent({
+          campaign_id: campaignId,
+          type: LEDGER_EVENTS.peopleRemember,
+          summary: "",
+          data: peopleRememberEventData({
+            memories: [],
+            changes: [delivered],
+            warmer: [],
+          }) as unknown as Json,
+        }),
+    }),
+  };
 }
 
 /** A first fixer finding out about a second one, once however many times it is written. */

@@ -366,6 +366,8 @@ export function matterDay(input: {
   known: readonly MatterTurn["who"][];
   day: number;
   stirring: boolean;
+  /** An urgent visit takes precedence. A flexible story may wait for a message. */
+  workCanCall?: boolean;
   busy: boolean;
   rng: RNG;
 }): MatterDay {
@@ -415,7 +417,7 @@ export function matterDay(input: {
     if (who && who.disposition > 0) turns.push({ why: "returns", who, memory: m });
   }
   if (busy) return out;
-  if (stirring)
+  if (input.workCanCall ?? stirring)
     for (const m of people.work ?? []) {
       if (
         !m.call ||

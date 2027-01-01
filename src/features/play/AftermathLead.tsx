@@ -75,6 +75,7 @@ export function AftermathLead({
   const person = view?.people.find(
     (p) => p.key === view.brokerKey && p.before !== null && p.before !== p.after,
   );
+  const cost = view?.people.find((p) => p.cost)?.cost;
   const reaction =
     person && person.before !== null
       ? person.after > person.before
@@ -109,6 +110,11 @@ export function AftermathLead({
       {first && first !== says && (
         <p>
           <NpcText text={first} />
+        </p>
+      )}
+      {cost && (
+        <p className="after-person">
+          <NpcText text={cost} />
         </p>
       )}
       {reaction && (
