@@ -61,7 +61,7 @@ import {
   surveyTracks,
   type PlayerState,
 } from "../musicDirector";
-import { PLAYLISTS, playlistDef } from "../soundtrack";
+import { AVAILABLE_PLAYLISTS, playlistDef } from "../soundtrack";
 import { TRACK_ARTIST, formatTime, trackTitle } from "../trackTitles";
 import {
   Btn,
@@ -825,7 +825,7 @@ function PlaylistWindow({ state, onClose }: { state: PlayerState; onClose: () =>
     <section className="ncamp-window ncamp-pl" aria-label="NCAmp playlist">
       <TitleBar title="NCAMP PLAYLIST" onClose={onClose} />
       <div className="ncamp-pl-tabs" role="group" aria-label="Playlist">
-        {PLAYLISTS.map((list) => (
+        {AVAILABLE_PLAYLISTS.map((list) => (
           <Btn
             key={list.id}
             label={`${list.name}: ${list.blurb}`}

@@ -36,7 +36,7 @@ import { EQ_BANDS, dbToGain, normalizeEq, type EqSettings } from "./equalizer";
 import {
   DEFAULT_PLAYLIST,
   allTracks,
-  isPlaylistId,
+  isAvailablePlaylist,
   playlistTracks,
   shuffleRound,
   type PlaylistId,
@@ -181,7 +181,7 @@ function readPrefs(): Prefs {
     const raw = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "null") as Partial<Prefs> | null;
     if (!raw) return fallback;
     return {
-      list: isPlaylistId(raw.list) ? raw.list : DEFAULT_PLAYLIST,
+      list: isAvailablePlaylist(raw.list) ? raw.list : DEFAULT_PLAYLIST,
       shuffle: raw.shuffle !== false,
       repeat: raw.repeat !== false,
       volume: clamp01(Number(raw.volume ?? DEFAULT_VOLUME)),
@@ -767,7 +767,7 @@ export function setBalance(balance: number): void {
  * resuming a song from the old one. A fight's hold is left alone.
  */
 export function setPlaylist(id: PlaylistId): void {
-  if (!isPlaylistId(id) || id === prefs.list) return;
+  if (!isAvailablePlaylist(id) || id === prefs.list) return;
   const wasPlaying = status() === "playing" && held === null;
   const outgoing = current;
   queue = [];

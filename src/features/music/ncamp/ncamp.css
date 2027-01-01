@@ -777,11 +777,12 @@
 }
 .ncamp-pl-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
   margin: 4px 10px 0;
 }
 .ncamp-pl-tab {
-  flex: 1;
+  flex: 1 0 30%;
   height: 13px;
   font-size: 6px;
   white-space: nowrap;
