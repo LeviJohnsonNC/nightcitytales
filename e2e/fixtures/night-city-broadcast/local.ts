@@ -23,7 +23,7 @@ export async function isolate(page: Page) {
   return errors;
 }
 
-export async function apartment(page: Page, query = "") {
+export async function apartment(page: Page, query = "", beforeOpen?: () => Promise<void>) {
   const errors = await isolate(page);
   if (new URLSearchParams(query).has("together")) {
     // Substitute only the server answer and external inputs. Keep the real
@@ -79,6 +79,7 @@ export async function apartment(page: Page, query = "") {
       body: 'export {SceneReview} from "/e2e/fixtures/night-city-broadcast/Scene.tsx";',
     }),
   );
+  await beforeOpen?.();
   await page.goto("/scene-review?broadcast&" + query, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Your place", exact: true }).waitFor({ timeout: 60000 });
   return errors;

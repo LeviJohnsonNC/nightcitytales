@@ -99,3 +99,6 @@ echo "ok   Life NET ownership, stale saves, gate crossing, rollback and reset"
 run "$HERE/job-action.test.sql" || exit 1
 run "$HERE/job-offer.test.sql" || exit 1
 echo "ok   job action ownership, correction, payment and rollback"
+
+run "$HERE/campaign-feedback.test.sql" || exit 1
+echo "ok   campaign feedback ownership, retry, consent fields and export grants"
