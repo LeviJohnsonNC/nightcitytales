@@ -5,7 +5,7 @@ import {
   belongings,
   finishRoutine,
   routineAt,
-  sharedWith,
+  rememberEvening,
   withHousehold,
   traditions,
   type When,
@@ -99,5 +99,17 @@ export function householdTurn(
   const moment: HomeMoment = { key, visit: when.visit, ...answer };
   if (answer.activity === "pass") return { moment, kept: finishRoutine(kept, key, when) };
   if (!canShow(room, answer.activity)) return;
-  return { moment, kept: sharedWith(kept, key, answer.activity, undefined, when) };
+  return {
+    moment,
+    kept: rememberEvening(
+      kept,
+      {
+        visit: when.visit,
+        cast: [{ key, name: resident.name, visitor: true }],
+        steps: [{ kind: answer.activity, keys: [key], ...(answer.seat && { seat: answer.seat }) }],
+      },
+      when,
+      bundle.homeRoom!.at,
+    ),
+  };
 }

@@ -5,8 +5,16 @@
  */
 
 import { flushGuests, keepGuests } from "@/features/campaign/homeGuests";
+import { saveHome } from "@/features/campaign/homeRoom";
+import { HomeKeeper } from "@/features/home/homeKeeper";
+import { eveningTurn } from "./homeEvening";
 import { householdTurn } from "./housemate";
-import { homeMomentEventData, homeSleepEventData, type GmNotes } from "@/engine/ledger";
+import {
+  homeSequenceEventData,
+  homeMomentEventData,
+  homeSleepEventData,
+  type GmNotes,
+} from "@/engine/ledger";
 import { bedtimeShout } from "@/engine/homeRoom/night";
 import {
   agentCallEventData,
@@ -357,7 +365,7 @@ export async function applyResponse(
       ? response.proposedActions.find((a) => a.kind === "rest")
       : undefined;
 
-  const shared =
+  const atTheApartment =
     inventoryReady &&
     turn.said &&
     !agentCall &&
@@ -367,15 +375,25 @@ export async function applyResponse(
     !turn.settled &&
     !turn.continuation &&
     !gm?.check &&
-    bundle.guests?.kept.spare?.lives &&
-    inventoryLocation === at
-      ? householdTurn(
-          bundle,
-          turn.said,
-          response.resolution ?? response.situation.description,
-          notes,
-        )
+    bundle.guests &&
+    bundle.homeRoom &&
+    inventoryLocation === at;
+  const saidAtHome = response.resolution ?? response.situation.description;
+  const evening = atTheApartment ? eveningTurn(bundle, turn.said!, saidAtHome, notes) : undefined;
+  const sequence = evening && "sequence" in evening ? evening.sequence : undefined;
+  const shared =
+    atTheApartment && !sequence && bundle.guests.kept.spare?.lives
+      ? householdTurn(bundle, turn.said!, saidAtHome, notes)
       : undefined;
+  const savedCompany = shared?.kept ?? evening?.kept;
+  const lights = sequence?.steps.some((s) => s.lamp);
+  const switched =
+    !lights ||
+    (await HomeKeeper.lights(bundle.homeRoom!, sequence!.steps, (w) => saveHome(campaignId, w)));
+  const picture =
+    sequence && !switched
+      ? { ...sequence, steps: sequence.steps.filter((s) => !s.lamp) }
+      : sequence;
 
   const scene: CampaignEventInsert = {
     campaign_id: campaignId,
@@ -390,6 +408,7 @@ export async function applyResponse(
       at: bundle.campaign.location_key ?? DEFAULT_START,
       day: bundle.clock.day,
       ...(shared && homeMomentEventData(shared.moment)),
+      ...(picture?.steps.length && homeSequenceEventData(picture)),
       ...(sleep &&
         homeSleepEventData({
           ...advanceClock(bundle.clock, clampActionMinutes(sleep.hours * 60)),
@@ -461,8 +480,8 @@ export async function applyResponse(
     });
   }
 
-  if (shared) {
-    keepGuests(campaignId, shared.kept);
+  if (savedCompany && savedCompany !== bundle.guests.kept) {
+    keepGuests(campaignId, savedCompany);
     await flushGuests(campaignId);
   }
 

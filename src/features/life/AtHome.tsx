@@ -166,6 +166,9 @@ export function AtHome({
       life.held,
     ],
   );
+  useEffect(() => {
+    if (stage && keeper.current?.accept(found)) stage.replace(found.room);
+  }, [stage, found]);
   useEffect(() => stage?.guests.now(visiting), [stage, visiting]);
 
   // Repairs and purchases can change what is worn without leaving the room.

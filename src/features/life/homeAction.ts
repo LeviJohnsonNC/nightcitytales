@@ -5,14 +5,14 @@ import type { HomeAction } from "@/features/home/homeActivity";
 import { shortName } from "@/features/home/guestWords";
 
 type Present = { key: string; name: string; speaking?: boolean; by?: string };
-const normalized = (s: string) =>
+export const normalized = (s: string) =>
   (
     s
       .toLowerCase()
       .replace(/’/g, "'")
       .match(/[\p{L}\p{N}'-]+/gu) ?? []
   ).join(" ");
-const outsideSpeech = (s: string) => s.replace(/“[^”]*”|"[^"]*"|‘[^’]*’/g, " ");
+export const outsideSpeech = (s: string) => s.replace(/“[^”]*”|"[^"]*"|‘[^’]*’/g, " ");
 /** A single line attributed to the speaker, never the player's own words. */
 export function spokenLine(narration: string): string | undefined {
   const quotes = [...narration.matchAll(/“([^”]+)”|"([^"]+)"/g)];
@@ -25,10 +25,10 @@ export function spokenLine(narration: string): string | undefined {
     return line;
   return undefined;
 }
-const mentions = (s: string, name: string) =>
+export const mentions = (s: string, name: string) =>
   (" " + s + " ").includes(" " + normalized(name) + " ");
 
-function wantsSeat(words: string): Seating | undefined {
+export function wantsSeat(words: string): Seating | undefined {
   if (/\b(?:on (?:the )?floor|on (?:the )?rug)\b/.test(words)) return "floor";
   if (/\b(?:couch|sofa|sectional)\b/.test(words)) return "sofa";
   if (/\b(?:chair|armchair)\b/.test(words)) return "chair";
@@ -40,7 +40,7 @@ const declines = (line: string) =>
     line,
   );
 
-function refused(narration: string) {
+export function refused(narration: string) {
   const outcome = normalized(outsideSpeech(narration));
   return /\b(?:you (?:can't|cannot|don't|do not|never|stop|decide against|fail|can't manage)|refuses?|declines?|says? no|turns? (?:you|it) down|out of (?:coffee|food|water|beans)|no (?:water|coffee|food|power|electricity|beans|leftovers)|doesn't work|is broken|before you can|there (?:isn't|aren't) any|(?:machine|maker|cupboard|pot|fridge) (?:is |sits )?(?:empty|broken|dry)|won't start|shakes? (?:her|his|their) head no)\b/.test(
     outcome,
@@ -49,7 +49,7 @@ function refused(narration: string) {
 
 /** An action has to be in the player's own voice. Start of command or
  * clause, not the name of a piece of furniture in a long conversation. */
-function acting(s: string): HomeAction["activity"] | null {
+export function acting(s: string): HomeAction["activity"] | null {
   const does = s.replace(
     /^(?:(?:i|we|let's|please|then|just|now|go ahead and|go (?:over )?to the (?:kitchen|counter|coffee maker) and|start to) )+/,
     "",

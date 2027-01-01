@@ -5,10 +5,11 @@ import {
   readGmNotes,
   readHomeSleep,
   readHomeMoment,
+  readHomeSequence,
   readNarrationPlace,
   type PersonLook,
 } from "@/engine";
-import type { Caller } from "@/engine/homeRoom";
+import { seatedNow, type Caller, type HomeSequence, type Table } from "@/engine/homeRoom";
 import { hasTurned, upAndAbout } from "@/features/campaign/friendState";
 import { callersOf } from "@/features/campaign/homeGuests";
 import { keyOf } from "@/features/campaign/people";
@@ -29,6 +30,8 @@ type Person = Omit<Caller, "who"> & { look?: PersonLook | undefined };
 export type HomeScene = {
   seq: number;
   action?: HomeAction;
+  sequence?: HomeSequence;
+  table?: Table;
   answered?: "shared" | "passed";
   reply?: { key: string; line: string };
   people: (Person & { by: WhereAtHome; speaking: boolean })[];
@@ -39,7 +42,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 /** An untagged stranger may be standing right in the doorway, and a
  * recorded contact may only be called by their first name. Only accept
  * a present-tense placement outside dialogue, never a name on its own. */
-function positions(prose: string) {
+export function positions(prose: string) {
   const placed = new Map<string, WhereAtHome>();
   const left: string[] = [];
   const sentences = prose.replace(/“[^”]*”|"[^"]*"/g, "\n").split(/[.!?\n]+/);
@@ -99,7 +102,10 @@ export function homeScene(
     clock,
     guests,
     dead,
-  }: Pick<LifeBundle, "events" | "npcs" | "clock" | "guests" | "dead">,
+    homeVisit,
+    homeRoom,
+  }: Pick<LifeBundle, "events" | "npcs" | "clock" | "guests" | "dead"> &
+    Partial<Pick<LifeBundle, "homeVisit" | "homeRoom">>,
   location: string,
   residents: readonly string[],
   narration: CampaignEvent | undefined,
@@ -223,9 +229,30 @@ export function homeScene(
     const p = matches[0] ?? extra("scene:" + name, name);
     add(p, by, speaker?.id === p.key);
   }
+  // Keep a seated listener across a run of dialogue. The original guest
+  // flag still has the last word about an invitation, even after a reload.
+  const visit = homeVisit;
+  const local = !remote && !notes?.fight && !notes?.threat && visit !== undefined && homeRoom;
+  const table = local ? seatedNow(guests.kept, { ...clock, visit }, homeRoom.at) : undefined;
+  const sequence = local ? readHomeSequence(row.data) : null;
+  const playing = sequence?.visit === visit ? sequence : null;
+  for (const p of [...(table?.people ?? []), ...(playing?.cast ?? [])]) {
+    if (p.visitor) continue;
+    const who = known.find((n) => n.key === p.key);
+    if (!who && npcs.some((n) => keyOf(n) === p.key)) continue;
+    add(who ?? extra(p.key, p.name), "room", speaker?.id === p.key);
+  }
   // Give the speaker the first spot in a crowded room.
   people.sort((a, b) => Number(b.speaking) - Number(a.speaking));
   const scene: HomeScene = { seq: row.seq, people: people.slice(0, 4) };
+  const here = (p: { key: string; visitor?: true }) =>
+    p.visitor
+      ? guests.here.some((g) => g.key === p.key && g.visit === visit)
+      : scene.people.some((a) => a.key === p.key && a.by !== "door");
+  if (table) {
+    const seated = table.people.filter(here);
+    if (seated.length) scene.table = { ...table, people: seated };
+  }
   if (
     remote ||
     notes?.fight ||
@@ -249,6 +276,15 @@ export function homeScene(
     name,
     speaking: speaker?.kind === "contact" && speaker.id === key,
   }));
+  if (playing) {
+    if (playing.cast.every(here)) {
+      scene.sequence = playing;
+      const actor = [...visitors, ...scene.people].find((p) => p.speaking);
+      const line = actor && spokenLine(row.summary ?? "");
+      if (actor && line) scene.reply = { key: actor.key, line };
+    }
+    return scene;
+  }
   const together = readHomeMoment(row.data);
   if (together) {
     const { activity, hosted, key, visit, seat } = together;

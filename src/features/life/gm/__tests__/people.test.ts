@@ -5,7 +5,7 @@
  * reading, the ledger and the real world tick, and comes back in the next packet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { everyMatter, openMatters, readHomeMoment } from "@/engine";
+import { everyMatter, openMatters, readHomeMoment, readHomeSequence } from "@/engine";
 import { acquaintanceOf, peopleRemember } from "@/features/campaign/people";
 import { buryTheDead, readTheDead } from "@/features/campaign/theDead";
 import { runWorldTick } from "@/features/campaign/worldTick";
@@ -462,6 +462,39 @@ describe("somebody who has come round", () => {
     expect((packet as unknown as { you: { home: string } }).you.home).toContain(
       `asked in: ${friend!.name} and ${fixer!.name}`,
     );
+  });
+  it("saves the whole evening on one narration and keeps the table for the next question", async () => {
+    const visiting = await home(["friend", "fixer"]);
+    const keys = visiting.map((g) => g.key);
+    const before = await load();
+    await say("I make dinner for everyone and we play cards.", {
+      scene: "Everybody pulls up a chair and gets a bowl. You deal the first hand.",
+      where: "at home",
+    });
+    const saved = await load();
+    const event = saved.events.filter((e) => e.type === "life_narration").at(-1)!;
+    const playing = readHomeSequence(event.data);
+    expect(playing?.steps).toEqual([
+      { kind: "dinner", keys },
+      { kind: "cards", keys },
+    ]);
+    expect(saved.guests.kept.evening).toMatchObject({
+      table: { kind: "cards", visit: before.homeVisit },
+      left: { bowls: 3, cards: true },
+    });
+    expect(saved.events.filter((e) => e.type === HOME_VISIT)).toHaveLength(0);
+    const question = (await say("Whose deal is it?", { where: "at home" })) as unknown as GmAsk;
+    expect(question.you.home).toContain("Cards with");
+    expect(question.you.home).toContain("dishes, an unfinished card game");
+    const next = await load();
+    expect(next.guests.kept.evening).toEqual(saved.guests.kept.evening);
+    expect(
+      readHomeSequence(next.events.filter((e) => e.type === "life_narration").at(-1)!.data),
+    ).toBeNull();
+    await say("I get up and tidy up.", { where: "at home" });
+    const clean = await load();
+    expect(clean.guests.kept.evening?.left).toBeUndefined();
+    expect(clean.guests.kept.evening?.table).toBeUndefined();
   });
   it("remembers a typed invitation before the stage opens, without extra turns, then recalls it next time", async () => {
     const [contact] = await home(["friend"]);
