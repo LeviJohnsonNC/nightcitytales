@@ -7,6 +7,7 @@ export class FlagKeeper<T> {
   constructor(
     private readonly save: (kept: T) => Promise<unknown>,
     private readonly wait = 500,
+    private readonly idle?: () => void,
   ) {}
   change(kept: T) {
     this.next = kept;
@@ -34,6 +35,7 @@ export class FlagKeeper<T> {
     );
     const done = await this.going;
     this.going = null;
+    if (done && !this.next) this.idle?.();
     return done;
   }
 }

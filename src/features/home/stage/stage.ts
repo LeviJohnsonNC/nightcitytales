@@ -680,7 +680,7 @@ export class HomeStage {
   private hired = new WeakMap<HomeRoom, HomeRoom>();
   private litForPlay: { source: HomeRoom; id: number; lit: HomeRoom } | null = null;
   private asLit(home: HomeRoom) {
-    const power = this.seen.playing?.power;
+    const power = this.seen.playing?.power ?? this.guests.power;
     if (power != null && home.items.some((it) => it.id === power && !it.on)) {
       if (this.litForPlay?.source !== home || this.litForPlay.id !== power)
         this.litForPlay = { source: home, id: power, lit: flip(home, power) };
@@ -781,10 +781,16 @@ export class HomeStage {
     const it = this.home.items.find((i) => i.id === id);
     return (it && goodOf(it.good)!.uses) ?? [];
   }
-  use(id: number, use: Use, freely = false): boolean {
+  use(id: number, use: Use, freely = false, preparing = false): boolean {
     if (!this.person) return false;
     this.pick(null);
     this.readying = null;
+    const routine = this.guests.routine;
+    if (routine?.kind === "shower" && routine.item === id) {
+      if (!freely) this.tell("Shower’s occupied. Give them a minute.");
+      return false;
+    }
+    if (!freely && !preparing && this.guests.usingTogether(id, use)) return true;
     const from = this.person.at;
     let doing = doingOf(this.home, from, id, use, this.guests.taken());
     // It is their house.
@@ -811,7 +817,7 @@ export class HomeStage {
   getReady({ ready, how, short }: ReadyChoice, current: Ready | null): boolean {
     if (!how || short || this.seen.locked || this.savingReady || current?.id === ready.id)
       return false;
-    if (!this.use(how.item, how.use)) return false;
+    if (!this.use(how.item, how.use, false, true)) return false;
     this.readying = { ready, request: { ...how, id: ready.id, replaces: current?.id ?? null } };
     return true;
   }
@@ -1733,7 +1739,13 @@ export class HomeStage {
       }
       return;
     }
-    if (person.doing || person.walking || this.still || this.guests.inConversation)
+    if (
+      person.doing ||
+      person.walking ||
+      this.still ||
+      this.guests.inConversation ||
+      this.guests.routine
+    )
       return void (this.bored = 0);
     this.bored += dt;
     if (this.bored < 11) return;
@@ -2048,8 +2060,19 @@ export class HomeStage {
         const [first, last] = [this.inset.top + 4, height - this.inset.bottom - h - 4];
         const up = p.y - h - 16;
         // Over it, or under it where there is no room over it.
-        const y = up >= first ? up : Math.max(first, Math.min(last, p.y + (pet ? 44 : 190)));
-        const x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
+        const down = p.y + (pet ? 44 : 190);
+        const y = up >= first ? up : Math.max(first, Math.min(last, down));
+        let x = Math.max(8, Math.min(width - w - 8, p.x - w / 2));
+        // A tall guest card can cover both people on the sofa. When it
+        // fits beside the pair, keep their faces in view while reading.
+        if (guest && this.person && up < first && down > last) {
+          const player = onScreen(this.view, this.camera, this.size, this.person.aboveHead);
+          const gap = Math.max(48, this.camera.zoom * 0.44);
+          const right = Math.max(p.x, player.x) + gap;
+          const left = Math.min(p.x, player.x) - gap - w;
+          if (right >= this.inset.left + 8 && right + w <= width - 8) x = right;
+          else if (left >= this.inset.left + 8 && left + w <= width - 8) x = left;
+        }
         this.card.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
       }
       return this.speak(width);

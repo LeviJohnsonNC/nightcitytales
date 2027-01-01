@@ -22,6 +22,7 @@ import {
   type CampaignNpc,
   type Json,
 } from "@/lib/backend";
+import { FlagKeeper } from "./flagKeeper";
 import { castMemberFrom, markDealtWith } from "./castSeeding";
 import { hasTurned, upAndAbout } from "./friendState";
 import { acquaintanceOf, keyOf } from "./people";
@@ -58,10 +59,33 @@ export const guestsNow = (
   const guests = withHousehold(kept, { ...clock, visit: home.visit }, available);
   return { kept, here: guests.here };
 };
-export const guestsIn = (flags: readonly Pick<CampaignFlag, "flag" | "value">[]) =>
+
+/** Both views write the same flag. In particular a retry from a room that's
+ * just closed must never put the old guest list back over a Life reply.
+ * Hold only unsaved changes, and only for their own campaign. */
+const pending = new Map<string, { kept: KeptGuests; writer: FlagKeeper<KeptGuests> }>();
+export function keepGuests(campaignId: string, kept: KeptGuests) {
+  const writer =
+    pending.get(campaignId)?.writer ??
+    new FlagKeeper<KeptGuests>(
+      (value) => setCampaignFlag(campaignId, HOME_GUESTS_FLAG, value as unknown as Json),
+      undefined,
+      () => pending.delete(campaignId),
+    );
+  pending.set(campaignId, { kept, writer });
+  writer.change(kept);
+}
+export async function flushGuests(campaignId: string) {
+  return pending.get(campaignId)?.writer.flush() ?? true;
+}
+/** A refresh while saving must not replace the player's newer choice. */
+export const guestsIn = (
+  campaignId: string,
+  flags: readonly Pick<CampaignFlag, "flag" | "value">[],
+) =>
+  pending.get(campaignId)?.kept ??
   readGuests(flags.find((f) => f.flag === HOME_GUESTS_FLAG)?.value);
-export const keepGuests = (campaignId: string, kept: KeptGuests) =>
-  setCampaignFlag(campaignId, HOME_GUESTS_FLAG, kept as unknown as Json);
+
 /** For the Game Master, while they are there. */
 const TOGETHER: Record<Shared, string> = {
   coffee: "shared coffee",
@@ -83,14 +107,17 @@ export const noteSharedScene = (campaignId: string, name: string, activity: Shar
   });
 export const housemateHere = ({ here, kept }: AtHomeGuests) =>
   kept.spare?.lives ? here.find((g) => g.key === kept.spare?.key)?.key : undefined;
-export const guestsLine = ({ here, kept }: AtHomeGuests) => {
+export const guestsLine = ({ here, kept }: AtHomeGuests, day?: number) => {
   if (!here.length) return "";
   const details = here.map((g) => {
     const spare = kept.spare?.key === g.key && kept.spare;
     const status = [
       spare && (spare.lives ? "lives here" : "has a spare key"),
       g.until && !(spare && spare.lives) && "invited to stay through breakfast",
-      g.shared && "they " + TOGETHER[g.shared],
+      // A resident may have been here since an earlier morning.
+      g.shared &&
+        (day === undefined || (kept.people[g.key]?.memories?.[g.shared]?.last ?? day) === day) &&
+        "they " + TOGETHER[g.shared],
     ]
       .filter(Boolean)
       .join(", ");

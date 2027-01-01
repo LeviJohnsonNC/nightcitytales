@@ -454,10 +454,11 @@ export class Company {
     this.animals.set("stray", is);
     this.host.set({ stray: is.pet.coat });
     this.host.noise("scratch");
+    // The scratch and the persistent door button still announce the cat.
+    // Leave the speaker's face and the player's half of the reply clear.
+    if (this.host.guests.inConversation) return;
     this.host.tell("There's a cat at your door. It has come in to look at you.");
-    // The cat can still turn up while someone is speaking. Leave the
-    // player's side of that conversation for them to write.
-    if (!this.host.guests.inConversation) this.host.say(LINES.pets.stray);
+    this.host.say(LINES.pets.stray);
   }
   takeIn(name: string) {
     const is = this.animals.get("stray");

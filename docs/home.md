@@ -298,6 +298,36 @@ The close camera gives way to manual controls and respects reduced motion.
 - In `/test-home`, invite Teo for a visit and give her the key. Sleep and switch to
   evening for the next visit. The campaign's GM and free text are only in Life.
 
+### A Home Together, Part 2
+
+[Watch Yuri offer coffee, pass the mug and save your spot on the couch](home-together/your-usual.mp4).
+This 18-second clip uses the live room, a local campaign with a coffee tradition and a
+scripted reply. The camera turns once and the game renders at a fixed frame rate.
+
+[![Yuri hands Zero a mug beside the couch](home-together/your-usual.webp)](home-together/your-usual.mp4)
+
+Once a friend has moved in, try coming home for breakfast. If Yuri is making coffee,
+type “I'll join him on the couch.” Open **Your place** after his answer. This time
+Yuri brings the mug to you. If more than one person is around, use a name, like
+“I join Yuri on the couch.” Choosing a reply beside the scene just fills an empty
+draft. You can edit it before you act.
+
+- The campaign clock and the things in your room shape a housemate's day. You might
+  catch them watering a plant, reading, making lunch, dancing, watching TV or asking
+  about your day. Takeout needs no kitchen. A shower is private.
+- In **Your place**, select their name or figure. Accept the invitation or choose
+  **Not now**. You can also join a show by selecting the TV. They can finish
+  alone. Take your time while the card is open or while you're typing.
+  An unanswered invitation carries no penalty. The next part of the day brings
+  something new.
+- Try joining them in the apartment, then ask them about it in Life. The narrator
+  knows what you did. Sharing the same activity on different days makes it one of
+  your traditions. Listen for the invitation to change the next time around.
+- Open **Life together** on their card to see what has become familiar. A jacket
+  arrives with them. Books, a photo strip and a personal favorite find room as
+  the days pass. Your purchases take priority. **Ask for space** leaves their things
+  in place. Taking the key back sends them home with their belongings.
+
 ### What makes the picture move
 
 `life/homeScene.ts` pairs the current room and its people with the input that led to
@@ -312,6 +342,19 @@ preparation or disposition.
 The existing `home_guests` flag holds household choices and shared visits. A person
 drawn from a passage alone has no invitation privileges. An activity you choose
 with them in the room leaves a short journal entry once you both arrive.
+
+For a resident, `engine/homeRoom/routines.ts` reads the same flag and the periods in
+`home-guests.json`. `life/housemate.ts` describes the moment to Life. A confirmed
+reply travels with the narration as `homeMoment`, tied to the person and visit.
+A reply just before a change of hour still plays the right activity. Using the
+controls records a shared activity only once both people reach the last step.
+The guest flag holds the first and latest days they shared it and the period
+they finished. These facts add no new relationship score.
+
+`stage/guests/routine.ts` finds a fixture or seat. The director can continue an
+activity that's already underway or stage it from the start when switching views.
+`stage/guests/things.ts` places the personal items alongside the existing mugs
+for both the interactive apartment and its unoccupied Life photograph.
 
 The character has a one-in-five chance of shouting as they get into bed. A direct
 bed command rolls on arrival. For sleep typed in Life, the narration records the

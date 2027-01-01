@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { homeMomentEventData, readHomeMoment } from "@/engine/ledger";
 import { homeSleepEventData, readHomeSleep, gmNotesEventData, type GmNotes } from "@/engine";
 import { buy, groundOfHome, moveIn, onTheMat, openAt, squareUp } from "@/engine/homeRoom";
 import { alreadyHome, sceneSpot } from "@/features/home/stage/guests/scene";
@@ -120,6 +121,47 @@ describe("watching an answered Life turn", () => {
     const stage = scene(row, { guests, events: [input, row] });
     expect(stage?.people.map((p) => p.key)).toEqual(["sal"]);
     expect(stage?.action).toEqual({ activity: "dinner", with: "yuri" });
+  });
+  it("remembers which offer was answered across a change of period, only on this visit", () => {
+    const row = passage("Yuri holds out a mug. “Careful.”", {
+      ...notes,
+      with: ["yuri"],
+      view: { at: "p4", speaker: { kind: "contact", id: "yuri" } },
+    });
+    const action = { key: "yuri", activity: "coffee" as const, hosted: true, visit: 2 };
+    row.data = { ...(row.data as object), ...homeMomentEventData(action) };
+    const guest = { key: "yuri", name: "Yuri", since: 7 * 1440 + 570, visit: 2, enjoyed: [] };
+    const kept = {
+      v: 1 as const,
+      people: {},
+      here: [guest],
+      spare: { ...guest, lives: true as const, day: 7 },
+    };
+    const events = [{ ...row, type: "player_input", seq: 1, summary: "I'll join him." }, row];
+    const bundle = { guests: { kept, here: [guest] }, events, clock: { day: 8, minute: 605 } };
+    expect(scene(row, bundle)).toMatchObject({
+      answered: "shared",
+      action: { with: "yuri", activity: "coffee", hosted: true, reply: "Careful." },
+    });
+    expect(
+      scene(row, { ...bundle, guests: { kept, here: [{ ...guest, visit: 3 }] } })?.action,
+    ).toBeUndefined();
+    expect(
+      scene(row, {
+        ...bundle,
+        guests: { kept: { ...kept, spare: { key: "yuri", name: "Yuri", day: 7 } }, here: [guest] },
+      })?.action,
+    ).toBeUndefined();
+    expect(scene(row, bundle, [], "Yuri")?.action).toBeUndefined();
+    row.data = {
+      ...(row.data as object),
+      ...homeMomentEventData({ ...action, activity: "pass", hosted: false }),
+    };
+    expect(scene(row, bundle)?.answered).toBe("passed");
+    expect(scene(row, bundle)?.action).toBeUndefined();
+    for (const invalid of [{ activity: "shower" }, { visit: -1 }, { key: "" }, { hosted: 1 }]) {
+      expect(readHomeMoment({ homeMoment: { ...action, ...invalid } })).toBeNull();
+    }
   });
   it("crosses midnight only for the recorded bedtime and reuses the same shout", () => {
     const sleep = { day: 9, minute: 370, shout: true };

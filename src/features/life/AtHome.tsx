@@ -7,6 +7,7 @@ import { MirrorButton } from "../likeness/MirrorButton";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { House } from "lucide-react";
+import { householdNow } from "./housemate";
 import { districtOfPlace, formatLifeClock, formatTimeOfDay } from "@/engine";
 import {
   askedOver,
@@ -15,7 +16,6 @@ import {
   lightAt,
   viewOver,
   wakeAt,
-  type KeptGuests,
   type KeptPets,
 } from "@/engine/homeRoom";
 import { tune } from "@/features/broadcast/feed";
@@ -24,7 +24,7 @@ import { gunsOf } from "@/features/campaign/homeGiven";
 import { couldGetReady, humanityIn } from "@/features/campaign/homeReady";
 import { FlagKeeper } from "@/features/campaign/flagKeeper";
 import { hasTurned, upAndAbout } from "@/features/campaign/friendState";
-import { callersOf } from "@/features/campaign/homeGuests";
+import { callersOf, flushGuests } from "@/features/campaign/homeGuests";
 import type { LivedIn } from "@/features/campaign/homeRoom";
 import { loadShopContext } from "@/features/campaign/shopping";
 import { dwellerOf, visibleHurt } from "@/features/home/dweller";
@@ -98,7 +98,6 @@ export function AtHome({
   });
   const keeper = useRef<HomeKeeper | null>(null);
   const pets = useRef<FlagKeeper<KeptPets> | null>(null);
-  const guests = useRef<FlagKeeper<KeptGuests> | null>(null);
   const [to, setTo] = useState<{ name: string; key: string } | null>(null);
   // The room is drawn once and outlives many renders; it asks about the game as it is by then.
   const now = useRef(life);
@@ -123,9 +122,14 @@ export function AtHome({
       ),
     [npcs, clock.day, closer],
   );
+  const routines = !life.held && (!bundle.guests.kept.spare?.lives || !!householdNow(bundle));
   const visiting = useMemo(
     () => ({
       friends,
+      routines,
+      answered: scene?.answered
+        ? { seq: scene.seq, kept: bundle.guests.kept, passed: scene.answered === "passed" }
+        : undefined,
       scene: scene && {
         seq: scene.seq,
         ...(scene.action && { action: scene.action }),
@@ -148,6 +152,8 @@ export function AtHome({
     }),
     [
       friends,
+      routines,
+      bundle.guests.kept,
       scene,
       watched,
       homeVisit,
@@ -206,11 +212,9 @@ export function AtHome({
     stage.kept = (room) => keeper.current?.change(room);
     const kept = (pets.current = new FlagKeeper((p) => now.current.home.pets(p)));
     stage.company.kept = (p) => kept.change(p);
-    const round = (guests.current = new FlagKeeper((g) => now.current.home.guests(g)));
-    stage.guests.kept = (g) => round.change(g);
+    stage.guests.kept = (g) => now.current.home.guests(g);
     stage.guests.news = (what, { key }) =>
-      void round
-        .flush()
+      void flushGuests(id)
         .then(() => now.current.home.visit(key, what))
         .catch(() => stage.tell("That wasn't written down. The visit still happened.", true));
     stage.guests.shared = (name, activity) =>
@@ -233,7 +237,7 @@ export function AtHome({
       setBench(true);
     };
     stage.night = async () => {
-      if (!(await keeper.current!.flush()) || !(await kept.flush()) || !(await round.flush()))
+      if (!(await keeper.current!.flush()) || !(await kept.flush()) || !(await flushGuests(id)))
         return null;
       // What is waiting for them, as they lie down.
       const next = nextFor(now.current.bundle!);
@@ -264,7 +268,7 @@ export function AtHome({
       if (!document.hidden) return;
       void keeper.current?.flush();
       void kept.flush();
-      void round.flush();
+      void flushGuests(id);
     };
     document.addEventListener("visibilitychange", hidden);
     setStage(stage);
@@ -273,14 +277,14 @@ export function AtHome({
       document.removeEventListener("visibilitychange", hidden);
       void keeper.current?.done();
       void kept.flush();
-      void round.flush();
+      void flushGuests(id);
       setStage(null);
     };
   };
   const saveHome = async () =>
     (await keeper.current?.flush()) === true &&
     (await pets.current?.flush()) !== false &&
-    (await guests.current?.flush()) !== false;
+    (await flushGuests(id));
   const { onSay } = talk;
   return (
     <HomeView
@@ -379,7 +383,8 @@ export function AtHome({
                     ? `(To ${visitor.name}) ${text}`
                     : text;
                 if (!kept || !(await onSay(said, visitor?.key))) return false;
-                stage?.guests.spokenTo(visitor?.key);
+                if (!life.home.answeredAfter(life.narration?.event.seq ?? -1))
+                  stage?.guests.spokenTo(visitor?.key);
                 setTo(null);
                 return true;
               },
