@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   ChevronLeft,
@@ -202,31 +202,81 @@ export function Catalog({
           Fits now
         </label>
       </div>
-      <div className="cw-list" key={query + category + String(available)}>
-        {!rows.length && <p>No matches. Try another name or category.</p>}
-        {rows.map((plan) => {
-          const { item, procedure } = plan;
-          const reason = status(plan, creation);
-          return (
-            <button key={item.id} type="button" className="cw-line" onClick={() => pick(item.id)}>
-              <Art item={item} lazy />
-              <span>
-                {countName(item, procedure.quantity)}
-                <small className={reason ? "cw-missing" : ""}>
-                  {plan.fittedCount > 0 && plan.fittedCount + " fitted · "}
-                  {reason ?? item.install + " · " + item.category}
-                </small>
-              </span>
-              <b>
-                {price(plan.reason ? procedure.cost : plan.cost)}
-                {plan.needsBase && <small>full set</small>}
-              </b>
-              <ChevronRight />
-            </button>
-          );
-        })}
-      </div>
+      <Results
+        key={query + category + String(available)}
+        rows={rows}
+        creation={creation}
+        pick={pick}
+      />
     </Overlay>
+  );
+}
+
+// The browser's lazy image margin can include this entire scroll pane.
+// Keep every button searchable and tabbable, but load the cutouts just ahead
+// of the scroll position. Scrolling should never recompute the fitting plans.
+function Results({
+  rows,
+  creation,
+  pick,
+}: Pick<Shop, "creation" | "pick"> & { rows: CyberwarePreview[] }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(() =>
+    typeof IntersectionObserver === "undefined" ? null : new Set<string>(),
+  );
+  useEffect(() => {
+    const root = list.current;
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const ids: string[] = [];
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting || !(target instanceof HTMLButtonElement)) continue;
+          observer.unobserve(target);
+          ids.push(target.value);
+        }
+        if (ids.length) setLoaded((seen) => new Set([...(seen ?? []), ...ids]));
+      },
+      { root, rootMargin: "160px 0px" },
+    );
+    root.querySelectorAll("button").forEach((button) => observer.observe(button));
+    return () => observer.disconnect();
+  }, [rows]);
+  return (
+    <div ref={list} className="cw-list">
+      {!rows.length && <p>No matches. Try another name or category.</p>}
+      {rows.map((plan) => {
+        const { item, procedure } = plan;
+        const reason = status(plan, creation);
+        return (
+          <button
+            key={item.id}
+            value={item.id}
+            type="button"
+            className="cw-line"
+            onClick={() => pick(item.id)}
+          >
+            {!loaded || loaded.has(item.id) ? (
+              <Art item={item} />
+            ) : (
+              <i aria-hidden className="cw-thumbnail" />
+            )}
+            <span>
+              {countName(item, procedure.quantity)}
+              <small className={reason ? "cw-missing" : ""}>
+                {plan.fittedCount > 0 && plan.fittedCount + " fitted · "}
+                {reason ?? item.install + " · " + item.category}
+              </small>
+            </span>
+            <b>
+              {price(plan.reason ? procedure.cost : plan.cost)}
+              {plan.needsBase && <small>full set</small>}
+            </b>
+            <ChevronRight />
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

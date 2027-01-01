@@ -239,6 +239,7 @@
   opacity: 1;
 }
 .cw-line > img,
+.cw-line > .cw-thumbnail,
 .cw-line > .cs-fallback {
   width: 2.6em;
   height: 2.6em;

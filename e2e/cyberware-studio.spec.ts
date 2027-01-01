@@ -48,6 +48,11 @@ test("Zero can try the next slot, inspect the odds and pin an estimate without a
   await button(page, "View estimate").click();
   await button(page, "Unpin").click();
   await button(page, "All chrome").click();
+  const rows = page.locator(".cw-catalog .cw-line");
+  await expect(rows.first().locator("img")).toBeVisible();
+  await expect(rows.last().locator("img")).toHaveCount(0);
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last().locator("img")).toBeVisible();
   await page.getByRole("searchbox").fill("virtuality");
   await page.locator(".cw-catalog .cw-line").click();
   await expect(studio).toContainText("300 eb");
