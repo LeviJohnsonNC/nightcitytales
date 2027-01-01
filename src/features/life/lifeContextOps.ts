@@ -44,6 +44,7 @@ import { buildCapabilitySnapshot, renderCapabilityLines } from "@/features/play/
 import { dossierForPrompt } from "@/features/atlas/placeDossiers";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
 import type { LifeContext } from "./lifeContext";
+import { usableForJob } from "@/engine/inventorySlot";
 import { onTheJob, jobInWords } from "./lifeJob";
 import { onTheStory, storyInWords } from "./lifeStory";
 import { currentAgentCall } from "./lifeAgentCall";
@@ -222,7 +223,12 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
   const capability = buildCapabilitySnapshot({
     character: bundle.character,
     vitals: bundle.vitals,
-    inventory: bundle.inventory,
+    // Weapons have a separate, explicit broken warning. Ordinary gear is
+    // a list of usable tools in the suggestions prompt.
+    inventory:
+      bundle.campaign.phase === "job"
+        ? bundle.inventory.filter((row) => row.slot === "weapon" || usableForJob(row))
+        : bundle.inventory,
     cyberware: bundle.cyberware,
     roleState: bundle.campaign.role_state,
   });

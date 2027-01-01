@@ -4,7 +4,7 @@
 first evening, then take a quick retrieval. Play both to the next morning.
 Use your own words. Leave the rest of this guide closed until you finish.
 
-[Progress and verification](PROGRESS.md) · [One GM](../one-gm.md#when-they-are-on-a-job)
+[First release](PROGRESS.md) · [Follow-up checks](CONSEQUENCES.md) · [One GM](../one-gm.md#when-they-are-on-a-job)
 · [Map](../map-layers.md) · [Sound](../life-sound.md)
 
 ## What to look for
@@ -41,6 +41,29 @@ Use your own words. Leave the rest of this guide closed until you finish.
   outcome, people affected, pay and costs. Open the receipt or go straight
   back. Rank choices remain available in Life. A relevant call can recall
   the job you shared. Quiet work can stay quiet.
+
+## Back in Life
+
+After playing, compare two runs with different choices. Check these without
+telling the next player what to expect.
+
+- Before rolling, read the risk. After a miss, look at what you actually
+  have with you. If a second approach appears, opening it should make an
+  editable draft. Change your mind or reload. A new attempt still has a risk.
+- An early offer in a new generated story can put someone else’s interests
+  at odds with yours. You can leave it alone. Check that just looking at
+  the terms or asking a question earns nothing.
+- Compare the payment with the change in trust. You can do the job and
+  still make trouble for somebody. The first recap in Life and that
+  person’s entry under **Contacts** should fit the same night.
+- Keep playing ordinary days. If a message comes in, check the face,
+  name and reason for calling. You can draft a call back, change the text
+  or leave it for later. A new day can bring more urgent business first.
+- Revisit a place involved in the job. Check the map and what you see on
+  arrival. Take another turn. The arrival detail should have passed.
+  Watch who gets in touch about later jobs and why.
+
+[How this works](../one-gm.md#what-follows-them-home) · [Test record](CONSEQUENCES.md)
 
 ## A fresh run without coaching
 
@@ -86,12 +109,14 @@ dialogue and outcomes out of public feedback.
 
 ## Release order
 
-Apply [job action](../../supabase/migrations/20261231020000_job_action.sql)
-then [job offer](../../supabase/migrations/20261231030000_job_offer.sql) before serving
-the new client. Check the [deployment record](../../supabase/migrations/APPLIED.md).
-The PR does not deploy either function. Both use authenticated caller
-permissions and check campaign ownership. Do not fall back to splitting a
-failed save into separate writes.
+The follow-up uses the existing settlement receipt. No new migration is
+needed. Main records the original production rollout at `e640d91f` in
+[0043](../../drizzle/migrations/0043_job_action.sql) and
+[0044](../../drizzle/migrations/0044_job_offer.sql). For a new environment,
+check that [job action](../../supabase/migrations/20261231020000_job_action.sql)
+and then [job offer](../../supabase/migrations/20261231030000_job_offer.sql)
+have been applied before serving Jobs. Both use authenticated caller
+permissions and check campaign ownership. Keep a failed save atomic.
 
 On a disposable database, use the [replay harness](../../supabase/replay/README.md).
 It starts at the repository's clean baseline and replays subsequent

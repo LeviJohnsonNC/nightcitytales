@@ -38,6 +38,7 @@ import {
   type StoryPerson,
   type TravelModeRule,
 } from "@/engine";
+import { usableForJob } from "@/engine/inventorySlot";
 import { availableMethods, secondTries, type Means } from "@/engine/stories/storyWays";
 import type { Ready } from "@/engine/homeRoom/ready";
 import { readStoryMoved } from "@/engine/ledger";
@@ -92,6 +93,7 @@ export function firstCall(run: LifeStory | null) {
     id: person.id,
     name: person.name,
     asks: event.call.asks,
+    ...(event.call.memory && { memory: event.call.memory }),
     look: person.look,
   };
 }
@@ -99,7 +101,9 @@ export function firstCall(run: LifeStory | null) {
 function notesOf(run: LifeStory, now: StoryNow) {
   const call = firstCall(run);
   return now.notes.map((n) =>
-    call && n.id === call.event ? `${call.name} called. “${call.asks}”` : n.note,
+    call && n.id === call.event
+      ? [call.memory, `${call.name} called. “${call.asks}”`].filter(Boolean).join(" ")
+      : n.note,
   );
 }
 
@@ -123,7 +127,12 @@ type Knows = {
   npcs?: readonly CampaignNpc[];
   cards?: readonly CardId[];
   character?: { character: { role: string } };
-  inventory?: readonly { item_id: string; quantity: number; equipped: boolean }[];
+  inventory?: readonly {
+    item_id: string;
+    quantity: number;
+    equipped: boolean;
+    condition?: string;
+  }[];
   cyberware?: readonly { item_id: string }[];
   home?: { ready?: Ready | null };
 };
@@ -134,8 +143,9 @@ export function storyMeans(input: AtStory & Knows): Means {
   const partner = partnerNow(input);
   return {
     ...(input.character && { role: input.character.character.role }),
-    carried: input.inventory?.filter((i) => i.quantity > 0).map((i) => i.item_id) ?? [],
+    carried: input.inventory?.filter(usableForJob).map((i) => i.item_id) ?? [],
     installed: input.cyberware?.map((i) => i.item_id) ?? [],
+    ...(partner && { companion: partner.name }),
     ...(partner?.as === "wirehead" && { wirehead: partner.name }),
     ready: input.home?.ready ?? null,
   };
@@ -409,12 +419,13 @@ export function storyForGm(
     rolls: rolls.map((step) => {
       const { id, what, roll, with: who, final, ends } = step;
       const retry = again.find((a) => a.step === step);
-      const ways = retry?.methods ?? availableMethods(step, means);
+      const ways = retry?.methods ?? availableMethods(step, means, now);
       return {
         ...((final || ends) && { final: true as const }),
         ...(who && { who }),
         id,
         what,
+        ...(step.aim && { aim: step.aim }),
         ...(step.miss?.risk && { risk: step.miss.risk }),
         ...(retry && { retry: true as const }),
         ...(ways.length && { ways }),
@@ -481,6 +492,13 @@ export function storyCard(
       });
   }
   const goal = firstOf(story.goal, now)!;
+  const interrupt = eventsHere(story, now, { placeKey: from }).next;
+  const offers =
+    interrupt || now.over
+      ? []
+      : stepsHere(story, now, { placeKey: from }).flatMap((s) =>
+          s.offer ? [{ ...s.offer, words: `I ${s.what}.` }] : [],
+        );
   const noticed = now.heat >= 3 ? ("a lot" as const) : now.heat ? ("some" as const) : null;
   return {
     title: mission.title,
@@ -497,9 +515,10 @@ export function storyCard(
         ? "Tonight is the last night"
         : `Due ${weekdayFor(now.due)} night · ${days === 1 ? "tomorrow" : `${days} days left`}`,
     goal: now.waiting ? story.offer.ask : goal.is,
+    ...(offers.length && { offers }),
     // Only something they have already tried can offer an alternative.
     ways:
-      now.shut.size && !eventsHere(story, now, { placeKey: from }).next
+      now.shut.size && !interrupt
         ? secondTries(story, moves, now, { placeKey: from }, storyMeans(input)).flatMap(
             (a) => a.methods,
           )

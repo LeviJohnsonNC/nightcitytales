@@ -615,6 +615,7 @@ export function docNight(d: Deal, pal: Pal<OwnDoc>, drawn: string): Night {
     endings: [
       {
         id: "lived",
+        call: "I just checked the vitals again. I can take a break now. Fancy a cup of coffee?",
         title: "Nobody Gets to Four",
         over: `${O} lived. So did ${P}.`,
         after: [
@@ -654,6 +655,7 @@ export function docNight(d: Deal, pal: Pal<OwnDoc>, drawn: string): Night {
       },
       {
         id: "died",
+        call: "I’ve been through the chart three times. Will you sit with me while I put it away?",
         title: "Under Physician",
         over: `${O} died, with ${P} trying.`,
         after: [

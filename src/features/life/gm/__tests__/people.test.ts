@@ -463,7 +463,7 @@ describe("somebody who has come round", () => {
       `asked in: ${friend!.name} and ${fixer!.name}`,
     );
   });
-  it("remembers a typed invitation before the stage opens, without extra turns, then recalls it next time", async () => {
+  async function beforeCoffee() {
     const [contact] = await home(["friend"]);
     const friend = { ...contact!, who: contact!.key, trusted: true, disposition: 2 };
     row(friend.key).disposition = 2;
@@ -477,6 +477,83 @@ describe("somebody who has come round", () => {
     flag.value = JSON.parse(JSON.stringify(moved));
     tomorrow();
     db.campaign.minute = 479;
+    return friend;
+  }
+
+  it.each(["coffee", "call"])(
+    "keeps a job message separate from a housemate’s invitation when choosing %s",
+    async (choice) => {
+      const { appendCampaignEvent, upsertSituation } = await import("@/lib/backend");
+      const { currentAgentCall } = await import("../../lifeAgentCall");
+      const { workMessage } = await import("../../jobReturn");
+      const friend = await beforeCoffee();
+      const { key, name } = callersOf((await load()).npcs).find((p) => p.role === "fixer")!;
+      const day = db.campaign.day;
+      const call = "How did they know which locker you used?";
+      const fact = "You sold the case to another buyer.";
+      const job = await appendCampaignEvent({
+        campaign_id: CAMPAIGN_ID,
+        type: "job_settled",
+        summary: "A different buyer",
+        data: {
+          missionId: "the_case",
+          day: day - 1,
+          brokerKey: key,
+          brokerName: name,
+          jobAfter: { contacts: [{ key, name, fact, call }], places: [] },
+        },
+      });
+      await upsertSituation(CAMPAIGN_ID, {
+        situationKey: "moved_" + key,
+        npcKey: key,
+        category: "opportunity",
+        severity: 3,
+        title: name + " left a message",
+        summary: "“" + call + "”",
+        dueDay: day + 3,
+        data: { why: "calls", matter: "work_" + job.id },
+      });
+      const message = async () => {
+        const b = await load();
+        return workMessage(b.situations, b.mapEvents, b.npcs, b.clock.day);
+      };
+      const pending = await message();
+      expect(pending?.words).toBe(call);
+      const packet =
+        choice === "call"
+          ? await say(pending!.draft, {
+              call: key,
+              met: [key],
+              speaker: key,
+              where: "at home",
+              scene: "A mug rattles. The fixer waits for an answer.",
+            })
+          : await say("I'll join them on the couch.", {
+              speaker: friend.key,
+              where: "at home",
+              scene: "A mug changes hands.",
+            });
+      expect((packet as unknown as GmAsk).you.home).toContain("is making coffee");
+      const saved = await load();
+      const moment = readHomeMoment(
+        saved.events.filter((e) => e.type === "life_narration").at(-1)!.data,
+      );
+      if (choice === "call") {
+        expect(JSON.stringify(packet)).toContain(call);
+        expect(currentAgentCall(saved.events)?.contactKey).toBe(key);
+        expect(moment).toBeFalsy();
+        expect(saved.guests.kept.people[friend.key]?.mug).not.toBe(true);
+        expect(await message()).toBeNull();
+      } else {
+        expect(moment).toMatchObject({ activity: "coffee", key: friend.key });
+        expect(currentAgentCall(saved.events)).toBeFalsy();
+        expect(await message()).toEqual(pending);
+      }
+    },
+  );
+
+  it("remembers a typed invitation before the stage opens, without extra turns, then recalls it next time", async () => {
+    const friend = await beforeCoffee();
     const share = async () =>
       (await say("I'll join them on the couch.", {
         scene: "A mug changes hands.",

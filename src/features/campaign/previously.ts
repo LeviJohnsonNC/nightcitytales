@@ -20,6 +20,7 @@
 import {
   LEDGER_EVENTS,
   readClosingFrameEventData,
+  readJobAfter,
   screamsheet,
   type ClosingFrame,
   type StoryEnd,
@@ -163,6 +164,7 @@ export function clippingsFor(input: {
 export function lastWorkTogether(
   events: readonly Pick<CampaignEvent, "type" | "seq" | "data">[] | undefined,
   key: string,
+  expectedName?: string,
 ): string | null {
   if (!events || !key) return null;
   let seq = -1;
@@ -176,8 +178,13 @@ export function lastWorkTogether(
       .find((p) => p["key"] === key);
     if (!person && data["brokerKey"] !== key) continue;
     seq = e.seq;
-    text = null;
-    if (!person) continue;
+    if (expectedName && (person?.["name"] ?? data["brokerName"]) !== expectedName) {
+      text = null;
+      continue;
+    }
+    const remembered = readJobAfter(e.data)?.contacts.find((p) => p.key === key);
+    text = remembered?.cost ?? remembered?.fact ?? null;
+    if (text || !person) continue;
     const before = person["before"],
       after = person["after"],
       name = person["name"];

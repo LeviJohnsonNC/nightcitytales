@@ -654,14 +654,16 @@ const COMPLICATIONS = [rival, tail, cop, offer, insider, plea, press];
 /** Somebody the player already knows. Their own number, and their own mind about them. */
 function known(tale: Tale, d: Deal, tie: TaleTie, n: number): Part {
   const { key, name } = tie;
+  const history = tie.memory ? ` ${tie.memory}` : "";
   // Whatever they are called to their face, which is not “Dr.”.
   const words = name.split(" ").filter((w) => !/[."“”]/.test(w));
   const first = words[0] ?? name;
+  const memory = tie.memory ? { memory: tie.memory } : {};
   const base = {
     id: key,
     name,
     card: tie.is,
-    is: `To the player: “${tie.is}”. The two of them have known each other since before this job`,
+    is: `To the player: “${tie.is}”. The two of them have known each other since before this job${history ? ". " + tie.memory : ""}`,
     voice: "the way they have always talked to the player",
     look: tie.gender ? { gender: tie.gender } : {},
   };
@@ -684,10 +686,10 @@ function known(tale: Tale, d: Deal, tie: TaleTie, n: number): Part {
       events: [
         {
           id: "friend.rings",
-          call: { who: key, asks: tale.gift.asks },
+          call: { who: key, asks: tale.gift.asks, ...memory },
           when: under(tale, n),
           is: `The player’s agent rings, and it is ${name}. Word gets about. They heard which job the player is on, and they have had something to do with somebody in it, years ago, and would sooner say it than not.`,
-          note: `${name} rang. They know something about somebody in this.`,
+          note: `${name} rang. They know something about somebody in this.${history}`,
         },
       ],
       steps: [
@@ -707,7 +709,14 @@ function known(tale: Tale, d: Deal, tie: TaleTie, n: number): Part {
           is: `${name} rang the next day to ask how it had gone, and then talked about the weather for ten minutes.`,
         },
       ],
-      keeps: [{ when: { all: ["friend.tells"] }, who: key, by: 1, is: "" }],
+      keeps: [
+        {
+          when: { all: ["friend.tells"] },
+          who: key,
+          by: 1,
+          is: tie.memory ? `${first} put you on the trail on “${tale.title}”.` : "",
+        },
+      ],
     };
   return {
     people: [
@@ -734,11 +743,12 @@ function known(tale: Tale, d: Deal, tie: TaleTie, n: number): Part {
         id: "grudge.rings",
         call: {
           who: key,
+          ...memory,
           asks: `I took ${tale.crew.name}’s money for this one. Give me one good reason to give it back.`,
         },
         when: under(tale, n),
         is: `The player’s agent rings and nobody speaks at first. Then ${name} does. They have taken ${tale.crew.name}’s money, they say. They asked for this one specially. They wanted the player to hear it from them.`,
-        note: `${name} is working for ${tale.crew.name} on this, and asked to. You will be seeing them.`,
+        note: `${name} is working for ${tale.crew.name} on this, and asked to. You will be seeing them.${history}`,
       },
     ],
     steps: [
@@ -763,7 +773,16 @@ function known(tale: Tale, d: Deal, tie: TaleTie, n: number): Part {
         is: `${name} is dead. It was a long time coming, and you had thought it would feel like something else.`,
       },
     ],
-    keeps: [{ when: { all: ["grudge.settled"] }, who: key, by: 2, is: "" }],
+    keeps: [
+      {
+        when: { all: ["grudge.settled"] },
+        who: key,
+        by: 2,
+        is: tie.memory
+          ? `You persuaded ${first} to walk away from ${tale.crew.name} on “${tale.title}”.`
+          : "",
+      },
+    ],
   };
 }
 

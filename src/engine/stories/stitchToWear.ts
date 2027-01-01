@@ -132,6 +132,7 @@ export const STITCH_TO_WEAR: Story = {
       says: "Red looks them up and down, ladle first. “This one’s going to DO something,” she tells the market, and it goes quiet, more or less. An egg that was already in the air lands on nobody in particular. Ms. Mynah gets down off the crate as if it had been her idea.",
       note: "You calmed the market down.",
       miss: {
+        risk: "The crowd might take up the shouting.",
         says: "“Another one with a plan!” shouts Red. It is a popular line. Somebody is handing out more eggs.",
       },
     },
@@ -168,6 +169,10 @@ export const STITCH_TO_WEAR: Story = {
       with: "fixie",
       needs: { all: ["fixie.meet"] },
       roll: { resists: true },
+      miss: {
+        risk: "Fixie could think you’re selling a story about the two of them.",
+        says: "“You’ll want the good picture, then.” She turns her Agent around. The glass shows you your own face.",
+      },
       says: "Four years, says Fixie. He had a binder. He wanted there to be uniforms. She told him that it was not a business, and he said what is it, then, and she could not find the word, and he took that for a no. He is not wicked. He is a man who hears “I love you” as “I have notes”. He could never have paid for all of those rifles, though. She has wondered about that.",
       note: "Fixie and Harry were together for four years. She does not know who is paying for his guns. He could not afford them.",
       hint: "Fixie knows Harry Depuy a good deal better than she first says.",
@@ -178,6 +183,12 @@ export const STITCH_TO_WEAR: Story = {
       with: "fixie",
       needs: { all: ["fixie.meet"] },
       roll: { resists: true },
+      miss: {
+        risk: "The lesson could put Fixie’s name on the wrong list.",
+        says: "She shows you the last knot under the table. Above it a dispatcher is taking a long, hard look at her badge.",
+        gets: true,
+        sets: ["fixie.seen"],
+      },
       says: "Her grandfather carried lunches in Mumbai, and he could not read. So: the color is not where it is going. It is how badly it is needed. Red is that somebody is waiting at the door. The knots are how many hands it goes through. You do not look for a parcel, she says. You ask yourself who is waiting, and you go and stand where they would stand.",
       note: "Fixie taught you to read the threads on the parcels. Red means that somebody is waiting for it at the door.",
       hint: "There are nine thousand parcels on that ship. Fixie is the one person who could tell somebody how to find one.",
@@ -190,6 +201,10 @@ export const STITCH_TO_WEAR: Story = {
       with: "seam",
       needs: { any: ["shears.docket", "box.open"] },
       roll: { resists: true },
+      miss: {
+        risk: "Mrs. Oduya might decide it’s time for you to go.",
+        says: "She puts the good scissors in the drawer, the biscuits back in the tin and your coat in your arms. The kettle’s still singing.",
+      },
       says: "A gentleman brought it, says Mrs. Oduya, very gray and polite. He had no name, only a number. The jacket was cut already, beautiful work, and she was only to put in the lining. The lining came made up, in a tin, and it was as heavy as a child. She was not to iron it. He said so three times, do not iron it. He paid her two thousand to slip it in with the others, and he asked how old they were, all of her grandchildren, one after another, by name.",
       note: "A man with a number for a name had Mrs. Oduya sew a ready-made lining into a twelfth suit. It is very heavy, and he told her never to iron it. It is a bomb.",
       hint: "Somebody packed that box. Mrs. Oduya, at Cube-A-Rama, did the mending.",
@@ -198,13 +213,36 @@ export const STITCH_TO_WEAR: Story = {
     // The lanes.
     {
       id: "lanes.sneak",
+      aim: "You slip past the lookouts without a shot fired.",
       what: "go over the top of the box flats without being seen",
       at: "roofs",
       needs: { not: PAST },
       roll: { dv: 15 },
+      another: [
+        {
+          via: "pair",
+          plan: {
+            label: "Watch the stairwells in turns.",
+            words: "My partner watches the stairs while I time the crossing. Then we switch.",
+          },
+          risk: "One of you could get stranded in the open.",
+          says: "A laundry line snaps taut between you. Somebody below tugs the other end. Hard.",
+        },
+        {
+          via: "tactical",
+          plan: {
+            label: "Check the gaps in their sightlines.",
+            words: "I mark the lines of fire and slip along the blind side of the box flats.",
+          },
+          risk: "The route could put you right over a sentry.",
+          says: "You clear the last roof before the man below looks up. He gets a fine look at your soles. He’s yelling as you reach the Rose.",
+          gets: true,
+        },
+      ],
       says: "They go up one iron stair and down another, and along a washing line’s worth of somebody’s roof. Below, two men in shorts are arguing over a sandwich. A window slides open on the fourth floor. A hand comes out of it, points left, and goes in again. Left is the right way.",
       note: "You got over the box flats and down to the Rose without a shot fired.",
       miss: {
+        risk: "A noise could bring every face to the windows.",
         says: "A flowerpot goes. It goes four floors. “HEY,” says somebody, and a shutter comes down very fast.",
       },
       hint: "It is a warren over there, and those people have not looked up once.",
@@ -215,6 +253,10 @@ export const STITCH_TO_WEAR: Story = {
       with: "tully",
       needs: { all: ["lanes"], not: ["lanes.over", "lanes.sneak"] },
       roll: { resists: true },
+      miss: {
+        risk: "He could turn the question back on you.",
+        says: "“What are you getting?” Everybody on the stairs wants to hear this. Tully plants his feet.",
+      },
       says: "Tully opens his mouth, and shuts it, and looks at Bungee. Bungee counts on his fingers. It was Tuesday. It was HALF, on Tuesday. “He said Friday,” says Tully, “but he said it like you’d say it to a dog.” There is a discussion. Inside ten minutes there is a van. One of them comes back, very red, and returns somebody’s bicycle.",
       note: "Harry’s hired help had not been paid since Tuesday. They have gone back to Long Beach.",
     },
@@ -241,6 +283,10 @@ export const STITCH_TO_WEAR: Story = {
       with: "doe",
       needs: { all: ["doe.meet"] },
       roll: { resists: true },
+      miss: {
+        risk: "Doe could decide it’s safer to leave you guessing.",
+        says: "He asks for a pen. He thinks better of it and gives it back. There’s a small dent in the cap.",
+      },
       says: "It has been to the menders fourteen times, that suit. He was shot in it once. The other thirteen he did with a fork. There is a person at the shop who puts their glasses up on their head when they look at a sleeve, and says “oh dear, sir,” to the sleeve. On Saturday at seven he is going to ask that person to dinner. He has got the place, he has got the table, and he has not actually told them.",
       note: "John Doe tears that sleeve himself, so as to go back to the shop. He means to ask Shears to dinner on Saturday, and has not mentioned it to anybody.",
       hint: "John Doe turns pink when anybody asks him what is happening on Saturday.",
@@ -265,13 +311,46 @@ export const STITCH_TO_WEAR: Story = {
     },
     {
       id: "box.search",
+      aim: "You pick out Shears’s box in the hold.",
       what: "hunt through the hold for Shears’s box",
       at: "rose",
       needs: { not: ["box"] },
       roll: { dv: 17 },
+      another: [
+        {
+          via: "company",
+          plan: {
+            label: "Follow the insurance paperwork.",
+            words: "I compare the freight invoices with the insured weights on the manifest.",
+          },
+          risk: "The insurer could get the box number too.",
+          says: "The weight matches. The confirmation goes to the shipper as well as to you. You’ve got the box and they know who signed for it.",
+          gets: true,
+          sets: ["box.signed"],
+        },
+        {
+          via: "reconstruct",
+          plan: {
+            label: "Start at the ramp and work back.",
+            words: "I reconstruct the loading order from the way the stacks lean.",
+          },
+          risk: "You could bring down a stack of parcels.",
+          says: "A tower of birthday presents settles in slow motion across the ramp. Something inside one starts singing.",
+        },
+        {
+          via: "market",
+          plan: {
+            label: "Find out who handles rush freight.",
+            words: "I ask my suppliers how the local couriers sort rush orders.",
+          },
+          risk: "Someone might sell the tip twice.",
+          says: "The first reply asks what you’ll pay. The second asks what you’ll pay to keep it quiet.",
+        },
+      ],
       says: "Socks. Socks. A wedding dress. Something that is warm, and that they put back. Then, by the ramp, there is a flat white box with a good label and red thread. It is a great deal heavier than a box of clothes has any right to be.",
       note: "You found Shears’s box. It is too heavy.",
       miss: {
+        risk: "Working blind could bring the sorting line to a halt.",
         says: "An hour goes by, and four hundred parcels, and every one is somebody’s birthday. “You see?” says Harry, almost happy. “You SEE?”",
       },
       hint: "The box is in that hold. There are nine thousand parcels, and somebody at the Shift Change knows how to read them.",
@@ -302,13 +381,36 @@ export const STITCH_TO_WEAR: Story = {
     },
     {
       id: "lining.reads",
+      aim: "You find out what makes the lining so heavy.",
       gain: "evidence",
       what: "unpick the lining of the gray suit",
       needs: { all: ["box.open"], not: ["safe"] },
       roll: { dv: 15 },
+      another: [
+        {
+          via: "scan",
+          plan: {
+            label: "Read the shoulder through the cloth.",
+            words: "I run a Techscanner over the shoulder without touching the seam.",
+          },
+          risk: "The lining might answer the scan.",
+          says: "The shape under the silk is unmistakable. A second signal answers from somewhere outside. You get one reading before the screen goes black.",
+          gets: true,
+        },
+        {
+          via: "record",
+          plan: {
+            label: "Look through the weave against a strong light.",
+            words: "I photograph the lining against the light and enlarge the shadows.",
+          },
+          risk: "An automatic flash could draw attention.",
+          says: "The flash catches every silver thread. In the glare the photograph might as well be a white sheet. Someone wants to know what you’re shooting.",
+        },
+      ],
       says: "Four stitches, and then another four. Behind the silk there is something like gray putty, quilted, edge to edge, in neat little diamonds, and a wire as fine as a hair that goes up into the shoulder pad. There is a receiver in there the size of a button. It would take out a room. It would take out a market. They do the four stitches up again, with their tongue between their teeth.",
       note: "The gray suit is lined with explosive, from collar to cuff, with a receiver in the shoulder. Somebody means Harry to be wearing it.",
       miss: {
+        risk: "One wrong pull could wake whatever is in the shoulder.",
         says: "The silk will not give, and something in the shoulder goes tick, once. They put the suit down as you would put down a sleeping baby.",
       },
       hint: "Nobody could make a suit that heavy out of cloth. Somebody ought to look at the lining.",
@@ -318,6 +420,10 @@ export const STITCH_TO_WEAR: Story = {
       what: "ask Sugarplum why she has packed",
       with: "plum",
       roll: { resists: true },
+      miss: {
+        risk: "Sugarplum might pack up before you get a name.",
+        says: "The last thing into the case is the photograph on the shelf. You hear the locks click before you can ask about it.",
+      },
       says: "She takes the gum out. All of the ship’s messages go through her. 512 gets paid by the same people as Harry, only he gets his separately. On Saturday at noon he has got to be forty meters from the stage, behind a pillar, and “confirm that the garment is worn”. And there’s a memo with a picture of a wreath, says Sugarplum. It says: “Following the tragedy, will anybody ever trust a courier again?” It’s got the DATE on it.",
       note: "Harry’s backers, a delivery company called Overnight, mean the suit they have made him to blow up at the market on Saturday, with him in it. The couriers will be blamed. 512 works for them.",
       hint: "One of Harry’s crew has her bag packed, and sits where she can see 512.",
@@ -346,6 +452,10 @@ export const STITCH_TO_WEAR: Story = {
       at: "market",
       needs: { all: ["doe.joins", "noon"], not: ["noon.over", "five.dead", "doe.dead"] },
       roll: { dv: 17 },
+      miss: {
+        risk: "512 might make John Doe a very public target.",
+        says: "John Doe gets halfway across the aisle. A voice calls his name through the public address system and every head turns. He has to back up.",
+      },
       says: "John Doe walks across the front of the whole market with his hands empty, and stops at a pillar. Nobody hears what is said. It takes about as long as a cigarette. 512 looks at the girl who is waiting for a letter, at the end of the row, for some time. Then he puts something the size of a lighter into John Doe’s top pocket, and pats it. “He still owes me for Lisbon,” says John Doe, coming back. “Or I owe him. It’s been a while.”",
       note: "John Doe talked 512 into handing over the trigger and walking away.",
     },
@@ -546,6 +656,82 @@ export const STITCH_TO_WEAR: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["fixie.seen"] },
+      place: {
+        spot: "canteen",
+        sight:
+          "The dispatcher has a sample of Fixie’s knot pinned to the shift board with her badge number under it.",
+      },
+      person: {
+        who: "fixie",
+        call: "They’ve asked who taught you to read a parcel. Can we get our stories straight?",
+        cost: "The dispatcher took down Fixie’s badge while she was helping you.",
+      },
+    },
+    {
+      when: { any: ["box.signed"] },
+      place: {
+        spot: "rose",
+        sight:
+          "The insurance desk has your signature under glass beside the scale. The carbon copy is gone.",
+      },
+    },
+    {
+      endings: ["back", "mend"],
+      place: {
+        spot: "shop",
+        sight:
+          "A bicycle bell hangs inside the fitting room door. A new line of red thread runs straight to the street.",
+      },
+      person: {
+        who: "shears",
+        call: "Your lunch is going cold. Come and see what we made with the offcuts.",
+      },
+    },
+    {
+      endings: ["mend"],
+      person: {
+        who: "harry",
+        call: "I’ve got the hill again. Could you show me how to tighten a brake?",
+      },
+    },
+    {
+      endings: ["plain"],
+      person: { who: "mynah", call: "I’ve got eleven delivery slips here. Where’s the other one?" },
+    },
+    {
+      endings: ["fitted", "late"],
+      place: {
+        spot: "market",
+        sight:
+          "A row of market stalls stands empty. There are scraps of good cloth tied to the shutter handles.",
+      },
+      person: {
+        who: "mynah",
+        call: "I’m trying to put the row back together. I want you to see what it looks like first.",
+      },
+    },
+    {
+      endings: ["flogged"],
+      place: {
+        spot: "shop",
+        sight: "The rail in the window is bare. Eleven price tags hang from the bar.",
+      },
+      person: {
+        who: "shears",
+        call: "A man came in to get his own suit taken up. He brought a receipt from you.",
+      },
+    },
+    {
+      endings: ["bought"],
+      person: {
+        who: "fixie",
+        call: "What did Harry pay you? I want to tell the others the right amount.",
+      },
+    },
+  ],
   endings: [
     {
       id: "back",

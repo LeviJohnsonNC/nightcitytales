@@ -1,4 +1,4 @@
-import type { PersonLook } from "@/engine/personLook";
+import { readPersonLook, type PersonLook } from "@/engine/personLook";
 import { hashed, STORIES } from "@/engine/stories";
 
 /** These are the game's own character cards, rendered by tools/scenes/job-faces.mjs.
@@ -7,10 +7,20 @@ import { hashed, STORIES } from "@/engine/stories";
 export const jobFaceKey = (id: string, name: string, look: PersonLook) =>
   JSON.stringify(["person", id, name, look]);
 
-const fixed = new Set(
-  STORIES.flatMap((s) => s.people.map((p) => jobFaceKey(p.id, p.name, p.look))),
-);
+// The art filenames were made from the original object order. The database
+// can return the same look with different key ordering. Index the decoded
+// form too, keeping every appearance field and both identity checks.
+const fixed = new Map<string, string>();
+for (const { people } of STORIES) {
+  for (const { id, name, look } of people) {
+    const original = jobFaceKey(id, name, look);
+    fixed.set(original, original);
+    const saved = readPersonLook(look);
+    if (saved) fixed.set(jobFaceKey(id, name, saved), original);
+  }
+}
 
 export function jobFace(key: string) {
-  return fixed.has(key) ? `/images/people/stories/${hashed(key).toString(36)}.webp` : null;
+  const file = fixed.get(key);
+  return file ? `/images/people/stories/${hashed(file).toString(36)}.webp` : null;
 }

@@ -521,6 +521,7 @@ export function foeNight(
       },
       {
         id: "beaten",
+        call: "I know you could have gone further. I want to know what stopped you.",
         when: { any: ["duel.won"] },
         title: "Exactly What It Looked Like",
         over: `You beat ${P}, and left it there.`,
@@ -536,6 +537,7 @@ export function foeNight(
       },
       {
         id: "peace.duel",
+        call: "I’ve been thinking about that chair. Meet me there again? Just to sit this time.",
         when: { any: ["duel.calm"] },
         title: "Nobody Moved the Chair Back",
         over: `It was going to be finished there, and it wasn’t. You and ${P} are quits.`,
@@ -564,6 +566,7 @@ export function foeNight(
       },
       {
         id: "side",
+        call: "I’m trying to work out how to ask you for a drink without making it sound like a threat.",
         title: "The Only One on It",
         over: `It’s over, and ${P} is on your side.`,
         after: [
@@ -598,6 +601,7 @@ export function foeNight(
       },
       {
         id: "peace",
+        call: "I’ve crossed your name off. I want to hear you say you did the same.",
         title: "By Different Doors",
         over: `You and ${P} are quits.`,
         after: [

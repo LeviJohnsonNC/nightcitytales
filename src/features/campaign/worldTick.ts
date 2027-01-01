@@ -71,7 +71,13 @@ function lastSeenDay(npc: CampaignNpc): number | null {
 /** True when this person is owed a reckoning that has now come due. */
 export function grudgeIsDue(
   npcKey: string,
-  situations: { situationKey?: string; key?: string; dueDay?: number | null; status?: string }[],
+  situations: {
+    situationKey?: string;
+    key?: string;
+    dueDay?: number | null;
+    status?: string;
+    data?: unknown;
+  }[],
   day: number,
 ): boolean {
   return situations.some((s) => {
@@ -265,8 +271,21 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
 
   // Nobody gets out of a hospital bed to come and see the player.
   const about = upAndAbout(input.npcs, input.day);
+  // Keep an unanswered message from being overwritten by a casual move
+  // from the same person. Urgent business still gets through.
+  const waiting = new Set<string>();
+  const delivered = new Set<string>();
+  for (const s of input.situations) {
+    const message = s.data as { why?: unknown; matter?: unknown } | undefined;
+    if (message?.why !== "calls" || typeof message.matter !== "string") continue;
+    delivered.add(message.matter);
+    const key = s.situationKey ?? s.key;
+    if (key && (!s.status || s.status === "live")) waiting.add(key);
+  }
   const decision = tickTheWorld({
-    people: peopleFor(about, input.day, input.situations),
+    people: peopleFor(about, input.day, input.situations).filter(
+      (p) => p.grudgeDue || !waiting.has(`moved_${p.key}`),
+    ),
     minute: input.minute,
   });
   await logOpenOracle(input.campaignId, decision.roll);
@@ -290,10 +309,24 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   const matter = await rememberDay({
     campaignId: input.campaignId,
     npcs: input.npcs,
-    people: input.people,
+    people: {
+      ...input.people,
+      work: (input.people.work ?? []).filter(
+        (m) =>
+          !delivered.has(m.id) &&
+          about.some((n) => (n.npc_id ?? n.name) === m.who && n.name === m.name) &&
+          !input.situations.some(
+            (s) =>
+              (s.situationKey ?? s.key) === `moved_${m.who}` && (!s.status || s.status === "live"),
+          ),
+      ),
+    },
     eurobucks: input.eurobucks,
     day: input.day,
     stirring: somebodyMoves(decision.roll) && !fired,
+    // An ordinary cast story stays due. A job call expires. In a busy
+    // campaign a fresh arc can otherwise crowd out every single message.
+    workCanCall: somebodyMoves(decision.roll) && !sure,
     busy: busy || !!foe,
   });
   if (matter) {
@@ -312,6 +345,7 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
         data: { matter: memory.id, why, movedOnDay: input.day } as unknown as Json,
       },
     ]);
+    await matter.afterDelivery?.();
     await appendCampaignEvent({
       campaign_id: input.campaignId,
       type: MOVED_EVENT,

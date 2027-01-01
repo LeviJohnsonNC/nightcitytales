@@ -13,6 +13,7 @@ import {
   LEDGER_EVENTS,
   OBSERVATION_MEANINGS,
   readJobApproach,
+  readJobAfter,
   readJobAccount,
   type JobAccount,
   eventsForThisJob,
@@ -55,7 +56,7 @@ export type SettlementView = {
     before: number;
     after: number;
   }>;
-  people: Array<{ key: string; name: string; before: number | null; after: number }>;
+  people: Array<{ key: string; name: string; before: number | null; after: number; cost?: string }>;
 };
 
 /** Older receipts used hospital wording for any injury that got through armor. */
@@ -200,6 +201,7 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
       }
     }
 
+    const contacts = readJobAfter(data)?.contacts;
     const payment = bag(data["payment"]);
     const sale = bag(data["sold"]);
     const [things, eb] = [number(sale["things"]), number(sale["eb"])];
@@ -232,7 +234,10 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
       fought: foughtInLife(eventsForThisJob(events.slice(0, i))),
       mechanical: mechanicalFrom(data["mechanical"]),
       pressure: changesFrom(data["pressure"]),
-      people: peopleFrom(data["people"]),
+      people: peopleFrom(data["people"]).map((p) => {
+        const cost = contacts?.find((c) => c.key === p.key)?.cost;
+        return cost ? { ...p, cost } : p;
+      }),
     };
   }
   return null;

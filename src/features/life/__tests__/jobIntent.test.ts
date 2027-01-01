@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { STORIES } from "@/engine/stories";
+import { PLOTS, truthIn, taleId, taleStory } from "@/engine/tales";
 import {
+  meetingDecision,
   simpleAgreement,
   holdingOffOnTravel,
   acceptsWork,
@@ -7,8 +10,135 @@ import {
   leavesWork,
   transfersCargo,
   choosesEnding,
+  unrelatedObject,
   facesProblem,
 } from "../jobIntent";
+
+describe("optional exchanges", () => {
+  const ways: Record<string, [string, string]> = {
+    nights: ["I forward the night shift roster to payroll.", "I redact the borrowed names."],
+    parcel: [
+      "I swap the shortcut for the dispatch lead.",
+      "I rip the shortcut from the route sheet.",
+    ],
+    tenants: ["I hand the reporter the rent book.", "I lock the rent book away in the cash box."],
+    chrome: [
+      "I forward the pain recording to warranty.",
+      "I remove the voice from the pain recording.",
+    ],
+    gig: ["I send the soundcheck to the bootlegger.", "I delete the bad take from the soundcheck."],
+    pit: ["I give the odds clerk the weigh-in card.", "I tear up the weigh-in card."],
+    tape: ["I hand the blackmail sample to the dealer.", "I blur the faces in the sample."],
+    sickness: ["I send the guest list to the insurer.", "I remove the names from the guest list."],
+    witness: ["I give the witness photo to the stringer.", "I delete the witness’s photo."],
+    iron: ["I send the salvage crew the lock plan.", "I obscure the locks on the plan."],
+    coffin: [
+      "I send the mourners’ addresses to the undertaker.",
+      "I seal the addresses in the guest book.",
+    ],
+    party: ["I send the seating chart to the society columnist.", "I tear up the seating chart."],
+  };
+  it.each(Object.entries(ways))(
+    "accepts an explicit rewrite on %s only for its own side",
+    (plot, answers) => {
+      const story = taleStory(taleId({ plot, tier: 1, seed: 825, edition: 2 }))!;
+      const actions = story.steps.filter((s) => s.offer);
+      expect(actions).toHaveLength(2);
+      for (const [i, s] of actions.entries()) {
+        const plain = answers[i]!;
+        expect(meetingDecision(plain, s.what), plain).toBe(true);
+        expect(meetingDecision(`I ${s.what}.`, s.what)).toBe(true);
+        for (const no of [
+          answers[1 - i]!,
+          `Should ${plain.slice(0, -1)}?`,
+          `I won't ${plain.slice(2)}`,
+          `She said “${plain}”`,
+          `${plain} Only if they pay.`,
+          `Maybe ${plain}`,
+          `I plan to ${s.what}.`,
+          `I might ${s.what}.`,
+          `I ${s.what}, then change my mind.`,
+          `What if I ${s.what}?`,
+          "Go ahead.",
+          "I send an empty file to insurance.",
+          "I’m thinking about the offer.",
+        ])
+          expect(meetingDecision(no, s.what), no).toBe(false);
+      }
+    },
+  );
+});
+
+describe("a story instruction belongs to its own scene", () => {
+  it("can be acted on verbatim, without allowing an adjacent ending or an ordinary errand", () => {
+    const generated = PLOTS.flatMap(({ id: plot, truths }) => {
+      const left = new Set(truths);
+      const stories = [];
+      for (let i = 1; left.size && i < 300; i++) {
+        const id = taleId({ plot, seed: Math.imul(i, 2654435761) >>> 0, tier: 2, edition: 2 });
+        const truth = truthIn(id);
+        if (truth && left.delete(truth)) stories.push(taleStory(id)!);
+      }
+      expect(left.size, plot).toBe(0);
+      return stories;
+    });
+    for (const story of [...STORIES, ...generated]) {
+      const names = story.people.map((p) => p.name);
+      const endings = story.steps.filter((s) => s.final && !s.offer);
+      for (const step of story.steps) {
+        const line = "I " + step.what + ".";
+        if (step.roll) expect(unrelatedObject(line, step.what), line).toBe(false);
+        if (!step.final || step.offer) continue;
+        for (const other of endings) {
+          const who = story.people.find((p) => p.id === other.with)?.name;
+          const picked = (words: string) =>
+            choosesEnding(words, other.what, names, who, story.steps);
+          expect(picked(line), line + " → " + other.id).toBe(other === step);
+          if (other === step) {
+            for (const hold of [
+              "I won't " + step.what + ".",
+              "She said “" + line + "”",
+              "I might " + step.what + ".",
+              "What if I " + step.what + "?",
+              "I plan to " + step.what + ".",
+              line + " Only if they pay.",
+            ])
+              expect(picked(hold), hold).toBe(false);
+          }
+        }
+      }
+    }
+  });
+
+  it("keeps directions, unrelated purchases and hypothetical questions separate", () => {
+    const door = "get Magnus Haggard to open the bathroom door";
+    const family = "buy a record from Birgit, and talk about family";
+    for (const [step, yes, no] of [
+      [
+        door,
+        "I ask Haggard to open the bathroom door.",
+        [
+          "Where is the bathroom?",
+          "I open the bathroom door.",
+          "Can I get Magnus Haggard to open the bathroom door?",
+        ],
+      ],
+      [
+        family,
+        "I buy a record from Birgit and ask about her family.",
+        [
+          "I buy a record from Birgit.",
+          "I buy a record from Stefan and talk about family.",
+          "Maybe I buy a record from Birgit, and talk about family.",
+        ],
+      ],
+    ] as const) {
+      expect(unrelatedObject(yes)).toBe(true);
+      expect(unrelatedObject(yes, step)).toBe(false);
+      for (const words of no) expect(unrelatedObject(words, step), words).toBe(true);
+    }
+  });
+});
 
 describe("the player makes the decision", () => {
   it.each([

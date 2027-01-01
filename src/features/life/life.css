@@ -333,6 +333,40 @@
   min-height: 44px;
   font-size: 0.91rem;
 }
+.life-return-sight,
+.life-voicemail {
+  margin-block: 0.6rem;
+  padding: 0.35rem clamp(0.9rem, 2vw, 1.5rem);
+  overflow-wrap: anywhere;
+  color: #dfd8cc;
+  line-height: 1.55;
+}
+.life-return-sight {
+  font-style: italic;
+}
+.life-voicemail {
+  border-inline-start: 2px solid #a1e0e4;
+}
+.life-voicemail > p {
+  margin-top: 0.6rem;
+}
+.life-voicemail strong {
+  color: #a1e0e4;
+}
+.life-voicemail .life-link {
+  min-block-size: 48px;
+  text-align: start;
+}
+.life-voicemail .life-link:hover {
+  color: #fff;
+}
+.life-voicemail .life-link:active {
+  color: #f2c078;
+}
+.life-voicemail .life-link:focus-visible {
+  outline: 2px solid #a1e0e4;
+  outline-offset: 3px;
+}
 .life-agent-call {
   display: grid;
   grid-template-columns: auto minmax(8rem, 1fr) auto;
@@ -349,7 +383,7 @@
   min-width: 0;
 }
 .life-agent-person strong,
-.life-agent-person span:not(.life-agent-face) {
+.life-agent-person > div > span {
   display: block;
   overflow-wrap: anywhere;
 }

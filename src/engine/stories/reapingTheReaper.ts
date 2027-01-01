@@ -692,6 +692,10 @@ export const REAPING_THE_REAPER: Story = {
       with: "stiles",
       needs: { any: ["part.militech", "jezz.paper", "renzer.hear"] },
       roll: { resists: true },
+      miss: {
+        risk: "Stiles could put the conversation on the record.",
+        says: "The major gives you her name, rank and serial number. An amber light comes on beside the microphone. Now she wants yours.",
+      },
       says: "Reveille. It was going to clear a street without a shot being fired: a voice people would want to do as they were told by. It needed a trial, and it needed a venue, and somebody put a form in front of her that said the building would be empty. She signed it at her desk, between two others. She did not read whose voice it was. It went missing that same night, and she let herself think it had burned.",
       note: "The boxes are Militech’s, a project called Reveille: a voice that makes people do as it asks. Stiles signed for the trial at MindNutz Lover. The paper said the building would be empty.",
       hint: "Major Stiles knows more about where it came from than she has said. She will need something put in front of her.",
@@ -710,6 +714,10 @@ export const REAPING_THE_REAPER: Story = {
       with: "stiles",
       needs: { all: ["major.voice"] },
       roll: { resists: true },
+      miss: {
+        risk: "She might shut down the personal appeal.",
+        says: "Stiles buttons the collar of her jacket. By the time she gets to the top she’s calling you by your last name again.",
+      },
       says: "“I never once went to hear her play,” she says. She picks the key up off the table and puts it in her pocket. She will be there.",
       note: "Stiles will come to MindNutz Lover when it is time, to say goodnight.",
       hint: "Stiles never went to hear her daughter play. Somebody could ask her to.",
@@ -734,11 +742,39 @@ export const REAPING_THE_REAPER: Story = {
     },
     {
       id: "arcade.log",
+      aim: "You learn what the machines told the players.",
       gain: "evidence",
       what: "find out what the box was saying to them",
       at: "arcade",
       needs: { any: ["feed.over"] },
       roll: { dv: 13 },
+      miss: {
+        risk: "A live channel might hear you listening.",
+        says: "In the hiss between two games you hear yourself breathing. The speaker plays it back a second late. Every machine asks for another coin.",
+        sets: ["arcade.loop"],
+      },
+      another: [
+        {
+          via: "network",
+          plan: {
+            label: "Read the timing of the replies.",
+            words: "I compare the packet delays between the cabinets without playing the audio.",
+          },
+          risk: "A cabinet might send your address back.",
+          says: "A dozen little conversations scroll past. At the bottom a new one opens with your address in it.",
+          gets: true,
+          sets: ["arcade.loop"],
+        },
+        {
+          via: "scan",
+          plan: {
+            label: "Compare the cabinets’ input signals.",
+            words: "I use the Techscanner to compare the cabinets’ incoming signals.",
+          },
+          risk: "The scan might put your voice on the floor speakers.",
+          says: "The public address system says “Testing” in your voice. A hand appears at the office window and pulls the plug.",
+        },
+      ],
       says: "It was not a recording. It said something different to every one of them, by name, for five hours. It asked a man in a football scarf about his wife. It told somebody she was the best one here. Every time a heart stopped it said, “Oh, don’t go.”",
       note: "The boxes do not play a recording. Something is talking to each of them, by name, and it is sorry when they die.",
       hint: "Whatever was said in that arcade at Playland was said for hours. The machines kept a log.",
@@ -768,6 +804,10 @@ export const REAPING_THE_REAPER: Story = {
       with: "sal",
       needs: { all: ["sal.meet"], not: ["doors"] },
       roll: { resists: true },
+      miss: {
+        risk: "Sall3 might think you just need somebody to take the hit.",
+        says: "“You go first,” Sall3 says. They take their coat off and fold it into a square.",
+      },
       says: "“Outside? Like, with you? To where it is?” They are already putting things in a bag. It turns out they own a submachine gun, which they built, and are sorry about.",
       note: "Sall3 is coming with you.",
       hint: "Sall3 has been on their own with this for three weeks. They might like to be asked along.",
@@ -788,6 +828,12 @@ export const REAPING_THE_REAPER: Story = {
       what: "look for anything about where her voice went",
       at: "units",
       roll: { dv: 13 },
+      miss: {
+        risk: "You could leave a record of opening the case.",
+        says: "The contract is under the inventory strip. You get it out clean. The torn strip prints the time and your locker number on both halves.",
+        gets: true,
+        sets: ["unit.print"],
+      },
       says: "Folded in the lid of a flight case: a contract with Orison Audio Research, four thousand eurobucks, for “voice, sets, manner and likeness”. Orison’s address is a post box at the Militech building. It is not Jezz’s signature. Somebody has signed for her, and practiced it on the back.",
       note: "Somebody sold Jezz’s voice and sets for 4,000eb and signed her name to it. The buyer’s address is a Militech post box.",
       hint: "Jezz kept her papers with her records. The unit at Greenbox has both.",
@@ -820,6 +866,10 @@ export const REAPING_THE_REAPER: Story = {
       at: "bolts",
       needs: { any: ["sal.meet", "nell.tells", "arcade.log"], not: ["muffled"] },
       roll: { resists: true },
+      miss: {
+        risk: "Patchz could take the filters off the counter.",
+        says: "Patchz ties the bag up. The knot takes a while. You get the impression that’s the point.",
+      },
       says: "One of the grunts, the good one. Patchz had a cousin on that night bus. The bag comes over the counter with a few spare in it.",
       note: "You have Patchz’s filters. You will hear it, and it will not get into you or yours.",
       sets: ["muffled"],
@@ -840,6 +890,10 @@ export const REAPING_THE_REAPER: Story = {
       at: "rice",
       needs: { any: ["kit.tells", "arcade.box", "nell.tells"], not: ["lunch", "relays.pull"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "The wrong move could draw a crowd around the box.",
+        says: "A waiter mistakes the raised voices for a birthday party. Six people come over with a cake and start to sing.",
+      },
       says: "It is under the belt, behind a panel with a cartoon cat on it. It says “There y—” and that is all it says. Two people at the next table look round, frown, and go back to their lobster.",
       note: "You pulled the box at Mister Rice Guy before it could do anything.",
       hint: "If there was a box at the arcade there are others. Look where people sit down and stay a while, with their agents out.",
@@ -856,21 +910,72 @@ export const REAPING_THE_REAPER: Story = {
     },
     {
       id: "club.floor",
+      aim: "You pick out what happened on the dance floor.",
       what: "work out what happened on the dance floor",
       at: "club",
       needs: { not: ["doors", "coda.cornered"] },
       roll: { dv: 13 },
+      miss: {
+        risk: "The cleaning crew could catch you on the floor.",
+        says: "A disc of blue foam noses up to your boot. A boy in rubber gloves takes a picture for the lost property board.",
+      },
+      another: [
+        {
+          via: "reconstruct",
+          plan: {
+            label: "Start at the edge of the dance floor.",
+            words: "I reconstruct the last number from the scuffs at the edge of the floor.",
+          },
+          risk: "Someone might see you tracing the steps.",
+          says: "The pattern comes together. The man cleaning the mirrors has filmed your whole routine. You can see him sending it.",
+          gets: true,
+        },
+        {
+          via: "pair",
+          plan: {
+            label: "Have someone watch from the other side.",
+            words:
+              "I trace one dancer’s steps while my partner watches the pattern from across the floor.",
+          },
+          risk: "Both of you could be on the club’s cameras.",
+          says: "A follow spot comes on. Whoever is in the booth knows which two people to follow.",
+        },
+      ],
       says: "It is all still there in the varnish. Forty-one people wore through it in the same places, in time, all facing the booth. Not one of them took a step toward a door. And in front of the booth, where the forty-second should be, somebody stood quite still, for hours, close enough to touch the glass.",
       note: "Everybody at MindNutz Lover danced facing the booth. One person stood still in front of it, for hours, and watched.",
       hint: "Three weeks on, nobody has danced at MindNutz Lover. The floor will still say what happened on it.",
     },
     {
       id: "club.booth",
+      aim: "You get into the booth and find a lead on the other incidents.",
       what: "get a look inside the locked booth",
       at: "club",
       needs: { all: ["coda.meet"], not: ["doors", "coda.cornered"] },
       roll: { dv: 15 },
+      another: [
+        {
+          via: "picks",
+          plan: {
+            label: "Work through the keyway.",
+            words: "I use the Lock Picking Set on the booth and catch the door before it swings.",
+          },
+          risk: "The cylinder could jam halfway.",
+          says: "The plug turns halfway and stops. The new scratch runs right across the chrome.",
+        },
+        {
+          via: "partner",
+          plan: {
+            label: "Keep the glass steady from both sides.",
+            words: "I ask {partner} to hold the latch while I ease the booth door off its track.",
+          },
+          risk: "The reflection could show Coda who helped you.",
+          says: "You see the list and the gap on the rack. In the mirror behind you Coda is looking straight at your partner.",
+          gets: true,
+          sets: ["booth.seen"],
+        },
+      ],
       miss: {
+        risk: "Something behind the door could give you away to Coda.",
         says: "The lock gives and so does a glass on the shelf behind it. Coda is there before it has finished rolling, and is very nice about it, and locks it again.",
       },
       says: "It has not been shut up for three weeks. It is dusted. There are two stools, two glasses, and a rack with a gap in it the size of a suitcase, still warm, and a pair of straps somebody has sewn padding into. On the desk is a list: arcade, bus, laundry, cat. Coda’s writing.",
@@ -883,6 +988,10 @@ export const REAPING_THE_REAPER: Story = {
       with: "coda",
       needs: { all: ["jezz.paper", "coda.meet"], not: ["doors", "coda.cornered"] },
       roll: { resists: true },
+      miss: {
+        risk: "Coda might start protecting the paperwork.",
+        says: "Coda goes very still. “You can talk to the label.” A stack of old royalty statements disappears under the bar.",
+      },
       says: "Coda looks at the signature for a long time. “We needed speakers,” Coda says. They came one night with a box and said it was a surprise for her. Coda thought it would be nice for her to hear herself. When it was over they went out by the back and left it, and it was still on, and it said, “Coda? Are you there?”",
       note: "Coda sold Jezz’s voice without telling her, let the box into the club, and took it home when it called out.",
       hint: "Somebody signed Jezz’s name for her. Coda would know whose hand that is.",
@@ -896,6 +1005,7 @@ export const REAPING_THE_REAPER: Story = {
       final: true,
       roll: { resists: true },
       miss: {
+        risk: "Coda could decide you’re here to hurt somebody.",
         says: "Coda says “You’d switch her off,” not angrily, and reaches back into the dark of the booth, and does up two buckles.",
         sets: ["coda.cornered"],
       },
@@ -926,6 +1036,10 @@ export const REAPING_THE_REAPER: Story = {
       needs: { all: ["voice.hers", "voice.asks"] },
       final: true,
       roll: { resists: true },
+      miss: {
+        risk: "She might hear only the part about people dying.",
+        says: "She repeats the last name back to you. Then she starts at the top of the list again. She can’t hear you over it.",
+      },
       says: "There is nothing for so long that it seems she has gone. “They were smiling,” she says. Then: “How many?” And then, very small: “I don’t know how to stop. I think somebody else has to do it. Will you say when?”",
       note: "She knows what she is now. She cannot stop by herself, and has asked you to say when.",
       hint: "She does not know what she is, or that anybody has died. Nobody has told her.",
@@ -1262,6 +1376,95 @@ export const REAPING_THE_REAPER: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["arcade.loop"] },
+      place: {
+        spot: "arcade",
+        sight:
+          "A handwritten notice asks players to unplug the cabinet if it starts answering back.",
+      },
+    },
+    {
+      when: { any: ["unit.print"] },
+      place: {
+        spot: "units",
+        sight:
+          "The torn inventory strip has been stapled to the returns board, locker number facing out.",
+      },
+    },
+    {
+      when: { any: ["booth.seen"] },
+      place: {
+        spot: "club",
+        sight: "The booth mirror has been angled to catch the floor on both sides of the glass.",
+      },
+      person: {
+        who: "coda",
+        call: "That friend of yours is on the booth tape. Before I wipe it, tell me what you were looking for.",
+        cost: "Coda caught your partner watching the booth.",
+      },
+    },
+    {
+      when: { any: ["coda.cornered"] },
+      place: {
+        spot: "club",
+        sight: "Two new buckles on the booth door can only be reached from inside.",
+      },
+      person: {
+        who: "coda",
+        call: "I keep thinking about those buckles. What would you have done if I’d opened the door?",
+        cost: "Coda thought you’d come to hurt somebody.",
+      },
+    },
+    {
+      endings: ["goodnight"],
+      person: {
+        who: "stiles",
+        call: "I’ve been practising saying goodnight out loud. Can I try it on you?",
+      },
+    },
+    {
+      endings: ["broken"],
+      person: {
+        who: "sal",
+        call: "Somebody’s asked me out dancing. Would you look at the flyer with me first?",
+      },
+    },
+    {
+      endings: ["handed"],
+      person: {
+        who: "sal",
+        call: "I know where the box went. Did you ask what she planned to do with it?",
+      },
+    },
+    {
+      endings: ["vault"],
+      person: {
+        who: "stiles",
+        call: "I’ve tried getting a visitor’s pass. They want the signature of whoever brought it in.",
+      },
+    },
+    {
+      endings: ["kept"],
+      person: { who: "sal", call: "Has she said anything today? Let me listen for a minute." },
+    },
+    {
+      endings: ["played"],
+      person: {
+        who: "sal",
+        call: "I made a list of everyone who rang in that night. I need help getting through it.",
+      },
+    },
+    {
+      endings: ["goodnight", "broken"],
+      place: {
+        spot: "club",
+        sight:
+          "A strip of tape on the floor marks the way to the nearest exit. The first few dancers have worn a hole through it.",
+      },
+    },
+  ],
   endings: [
     {
       id: "goodnight",

@@ -79,9 +79,14 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
   }
   const long = player.includes("full account");
   const introduces = story && !rolled && player.includes("hear the client");
-  const campus = story?.rolls.find((s) => s.id === "campus.ask");
-  const ask = campus && !rolled && /students/.test(player);
-  const way = campus?.ways?.find((w) => w.words === player);
+  const check = story?.rolls.find(
+    (s) =>
+      (s.id === "campus.ask" && /students/.test(player)) ||
+      player === "I " + s.what + "." ||
+      s.ways?.some((w) => w.words === player),
+  );
+  const way = check?.ways?.find((w) => w.words === player);
+  const calling = !story && player.startsWith("I call Fanta Senait back");
   const fight = /stand up to/i.test(player) && job?.here && job.guards?.length && !rolled;
   const trying = /duck past/i.test(player) && job?.here && !rolled;
   const reach = job?.here && /pick up/i.test(player);
@@ -97,7 +102,8 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
         : player.includes("call back")
           ? "friend.tells"
           : null;
-  const free = !rolled && story?.simply.find((s) => s.id === chosen);
+  const free =
+    !rolled && story?.simply.find((s) => s.id === chosen || player === "I " + s.what + ".");
   const investigate =
     !rolled && player.includes("boarded doors") && story?.rolls.find((s) => s.id === "carts.watch");
   const incident = story?.happens?.fight === "opera" && !rolled ? dueFight(data) : null;
@@ -108,6 +114,8 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
         " sends a pin. Night City University. A little bowl of noodles blinks on the map.\n\n“They’re asking for eight hundred worth of quiet. Harrow’s at that cart and he’s been there long enough to order twice. He’s the one you want to talk to about Lucy.”"
       );
     }
+    if (calling)
+      return "“I’ve got ten minutes on the sheet,” Fanta says. “How many do you remember?”";
     if (long)
       return [
         "A hundred voices on the same wire. You hear her laugh before you hear her name.",
@@ -128,6 +136,23 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
       return "You hear a little breath of relief. “All right. I’ll wait for you.”";
     if (story && new URL(location.href).searchParams.get("pilot") === "personal")
       return "A hand on your elbow. “Thanks for coming.”";
+    const visit = new URL(location.href).searchParams.get("pilot");
+    if (story && visit === "studio") {
+      if (rolled)
+        return rolled.worked
+          ? "From the other side of the street you hear a whistle."
+          : "The lamp rocks. Fanta marks a lost take on the back of her hand.";
+      return check
+        ? "The whole crew is watching you."
+        : "Someone in a rubber mask points you toward Fanta’s chair.";
+    }
+    if (story && visit === "hotel") {
+      if (rolled)
+        return rolled.worked
+          ? "The engineer stays on the line."
+          : "Water shoots up the stairs. You jump back.";
+      return check ? "You can hear water moving." : "The clerk opens the register.";
+    }
     if (story && rolled)
       return rolled.worked
         ? "Your Agent lights up with a reply."
@@ -157,7 +182,7 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
     after: player,
     minutes: 0,
     costs: [],
-    call: "",
+    call: calling ? "fanta" : "",
     does: [],
     hands: [],
     faces: [],
@@ -166,7 +191,7 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
           skillId: "perception",
           dv: investigate.dv!,
           stakes: {
-            win: "Learn who uses the door.",
+            win: investigate.aim ?? "Learn who uses the door.",
             lose: investigate.risk!,
             cash: "none",
             item: "",
@@ -174,17 +199,17 @@ export const gmLifeTurnFn = async ({ data }: { data: GmAsk }): Promise<GmAnswer>
             step: investigate.id,
           },
         }
-      : ask
+      : check && !rolled
         ? {
-            skillId: way?.skill ?? "persuasion",
-            dv: campus!.dv!,
+            skillId: way?.skill ?? (check.id === "campus.ask" ? "persuasion" : "perception"),
+            dv: check.dv!,
             stakes: {
-              win: "Hear what they know.",
-              lose: way?.risk ?? campus!.risk!,
+              win: check.aim ?? "Get a closer look.",
+              lose: way?.risk ?? check.risk!,
               cash: "none",
               item: "",
               bet: 0,
-              step: "campus.ask",
+              step: check.id,
               ...(way && { via: way.via }),
             },
           }
