@@ -95,6 +95,12 @@ in Life. Avoid playing other Life actions from a second tab.
 
 ## The stadium in Life
 
+[Approach on phone](netrun/stadium-approach-390.jpg) ·
+[In the deck on desktop](netrun/stadium-net-1366.jpg) ·
+[Back at the gate on phone](netrun/stadium-return-390.jpg)
+
+Captured with the campaign fixture in Chromium using a scripted GM and local saves.
+
 Visit **Eagle Rock Stadium** in Rancho Coronado as a Netrunner in Life, including
 while considering an offer. The Steel Vaqueros have a reader on the south
 service gate. This is the first local reader. During jobs the job's own
