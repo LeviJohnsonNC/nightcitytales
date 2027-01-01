@@ -13,3 +13,4 @@ export * from "./wardrobe";
 export * from "./pets";
 export * from "./guests";
 export * from "./together";
+export * from "./routines";

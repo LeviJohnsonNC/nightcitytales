@@ -32,6 +32,7 @@ export type Caller = {
 export type Enjoyed = `taste:${Taste}` | `with:${Use}` | "talk" | "pet";
 export const SHARED = ["coffee", "dinner", "sit", "watch", "dance", "talk"] as const;
 export type Shared = (typeof SHARED)[number];
+export type HomeMemories = Partial<Record<Shared, { first: number; last: number }>>;
 export type Guest = {
   key: string;
   name: string;
@@ -54,6 +55,8 @@ export type Known = {
   /** A favourite chair, never a reservation. */
   seat?: number;
   mug?: true;
+  /** First and latest days together, never a relationship score. */
+  memories?: HomeMemories;
 };
 export type KeptGuests = {
   v: 1;
@@ -66,13 +69,15 @@ export type KeptGuests = {
     name: string;
     day: number;
     lives?: true;
+    /** No new offer before the next part of this day, even after reloading. */
+    finished?: { day: number; from: number };
     away?: { day: number; visit: number };
   };
 };
 export const NO_GUESTS: KeptGuests = { v: 1, here: [], people: {} };
 export type When = { day: number; minute: number; visit: number; seed: string };
 
-const chance = (text: string) => {
+export const guestChance = (text: string) => {
   let n = 2166136261;
   for (const c of text) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
   n = Math.imul(n ^ (n >>> 15), 2246822519);
@@ -83,7 +88,7 @@ const clock = ({ day, minute }: Pick<When, "day" | "minute">) => day * 1440 + mi
 const nights = [data.asleep[0]! * 60, data.asleep[1]! * 60] as const;
 
 /** Small, persistent differences in their things, using the same seed as their tastes. */
-export const mugOf = (key: string) => Math.floor(chance("mug/" + key) * 4);
+export const mugOf = (key: string) => Math.floor(guestChance("mug/" + key) * 4);
 
 /** The two things somebody likes best, always the same two. */
 export function likesOf({ who }: Pick<Caller, "who">): readonly Taste[] {
@@ -91,7 +96,7 @@ export function likesOf({ who }: Pick<Caller, "who">): readonly Taste[] {
   if (known) return known as Taste[];
   // Nobody new is after gossip about somebody they have only just met.
   return TASTES.filter((t) => t !== "stories")
-    .map((t) => ({ t, n: chance(`${who}/${t}`) }))
+    .map((t) => ({ t, n: guestChance(`${who}/${t}`) }))
     .sort((a, b) => a.n - b.n)
     .slice(0, 2)
     .map(({ t }) => t);
@@ -129,7 +134,7 @@ export function cannotCome(
   if (kept.people[key]?.last === now.day) return `${name} has already been over today.`;
   if (disposition >= data.any) return null;
   if (now.minute >= nights[0] && now.minute < nights[1]) return `${name} is asleep.`;
-  if (chance(`${now.seed}/busy/${now.day}/${key}`) < data.busy)
+  if (guestChance(`${now.seed}/busy/${now.day}/${key}`) < data.busy)
     return `${name} has something on today.`;
   return null;
 }
@@ -144,11 +149,11 @@ export function whoKnocks<C extends Caller>(
   if (hour < data.knocks[0]! || hour >= data.knocks[1]!) return null;
   const last = Math.max(kept.knocked ?? 0, ...Object.values(kept.people).map((p) => p.last));
   if (now.day - last < data.every) return null;
-  if (chance(`${now.seed}/knock/${now.day}`) >= data.chance) return null;
+  if (guestChance(`${now.seed}/knock/${now.day}`) >= data.chance) return null;
   const could = friendly(all).filter(
     (c) => !cannotCome(kept, c, now) && now.day - (kept.people[c.key]?.last ?? -99) >= data.again,
   );
-  const wants = (c: C) => chance(`${now.seed}/${now.day}/${c.key}`) * c.disposition;
+  const wants = (c: C) => guestChance(`${now.seed}/${now.day}/${c.key}`) * c.disposition;
   return could.sort((a, b) => wants(b) - wants(a))[0] ?? null;
 }
 export const knocked = (kept: KeptGuests, day: number): KeptGuests => ({ ...kept, knocked: day });
@@ -157,7 +162,7 @@ export const knocked = (kept: KeptGuests, day: number): KeptGuests => ({ ...kept
 export function bringsToday(kept: KeptGuests, caller: Pick<Caller, "key" | "who">): Good | null {
   if (kept.people[caller.key]) return null;
   const from = likesOf(caller).flatMap((t) => data.tastes[t].brings);
-  return goodOf(from[Math.floor(chance(`gift/${caller.who}`) * from.length)] ?? "") ?? null;
+  return goodOf(from[Math.floor(guestChance(`gift/${caller.who}`) * from.length)] ?? "") ?? null;
 }
 /** In a box by the door, with who it was from on it. Nobody can sell a present. */
 export const given = (home: HomeRoom, good: Good, from: string): HomeRoom => ({
@@ -236,6 +241,19 @@ export const warmerBy = (disposition: number) =>
 
 export const livesHere = (kept: KeptGuests, g: Guest, visit: number) =>
   !!kept.spare?.lives && kept.spare.key === g.key && g.visit === visit;
+
+export const periodAt = (minute: number) =>
+  data.household.periods.reduce((last, p) => (p.from <= minute ? p : last));
+
+/** Finishing alone or passing on an invitation costs nothing. */
+export function finishRoutine(kept: KeptGuests, key: string, when: Pick<When, "day" | "minute">) {
+  const { spare } = kept;
+  if (!spare?.lives || spare.key !== key || !kept.here.some((g) => g.key === key)) return kept;
+  const { day } = when;
+  const { from } = periodAt(when.minute);
+  if (spare.finished?.day === day && spare.finished.from === from) return kept;
+  return { ...kept, spare: { ...spare, finished: { day, from } } };
+}
 
 const still = (g: Guest, now: Pick<When, "day" | "minute" | "visit">) =>
   g.visit === now.visit && clock(now) >= g.since && clock(now) < (g.until ?? g.since + data.stay);
@@ -333,17 +351,26 @@ export function sharedWith(
   key: string,
   shared: Shared,
   seat?: number,
+  when?: Pick<When, "day" | "minute">,
 ): KeptGuests {
   const known = kept.people[key];
   if (!known || !kept.here.some((g) => g.key === key)) return kept;
+  const together = when && kept.spare?.lives && kept.spare.key === key;
+  const was = known.memories?.[shared];
   return {
-    ...kept,
+    ...(together ? finishRoutine(kept, key, when) : kept),
     here: kept.here.map((g) => (g.key === key ? { ...g, shared } : g)),
     people: {
       ...kept.people,
       [key]: {
         ...known,
         ...(shared === "coffee" && { mug: true }),
+        ...(together && {
+          memories: {
+            ...known.memories,
+            [shared]: { first: was?.first ?? when.day, last: when.day },
+          },
+        }),
         ...(seat !== undefined && seat >= 0 && { seat }),
       },
     },
@@ -388,12 +415,19 @@ export function readGuests(raw: unknown): KeptGuests {
   const people: KeptGuests["people"] = {};
   for (const [key, p] of Object.entries(kept.people ?? {})) {
     if (!p || !whole(p.times) || !whole(p.last)) continue;
+    const memories: HomeMemories = {};
+    for (const activity of SHARED) {
+      const saved = p.memories?.[activity];
+      if (saved && whole(saved.first) && whole(saved.last) && saved.first <= saved.last)
+        memories[activity] = { first: saved.first, last: saved.last };
+    }
     people[key] = {
       times: p.times,
       last: p.last,
       ...(whole(p.good) && { good: p.good }),
       ...(whole(p.seat) && { seat: p.seat }),
       ...(p.mug === true && { mug: true }),
+      ...(Object.keys(memories).length && { memories }),
       likes: Array.isArray(p.likes) ? TASTES.filter((t) => p.likes.includes(t)) : [],
     };
   }
@@ -430,6 +464,11 @@ export function readGuests(raw: unknown): KeptGuests {
       name: spare.name,
       day: spare.day,
       ...(spare.lives === true && { lives: true }),
+      ...(spare.lives === true &&
+        whole(spare.finished?.day) &&
+        data.household.periods.some((p) => p.from === spare.finished?.from) && {
+          finished: { day: spare.finished.day, from: spare.finished.from },
+        }),
       ...(whole(spare.away?.day) &&
         whole(spare.away?.visit) && { away: { day: spare.away.day, visit: spare.away.visit } }),
     };
