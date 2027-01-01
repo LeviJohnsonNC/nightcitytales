@@ -488,7 +488,8 @@ export function useShop(
                   id: event.id ?? String(event.seq),
                   day: purchase.day,
                   summary: event.summary,
-                  cost: purchase.cost,
+                  kind: purchase.kind,
+                  itemId: purchase.itemId,
                 },
               ]
             : [];

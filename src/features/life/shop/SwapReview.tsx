@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Check, Info, Minus, Play, Plus } from "lucide-react";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { getWeapon, type AmmoForm, type ShopQuote } from "@/engine";
+import { ammoForms, getWeapon, type AmmoForm, type ShopQuote } from "@/engine";
 import { ammoFits, roundWeapons } from "@/engine/skirmish/counter";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
@@ -43,6 +43,8 @@ function Fits({
       !i.pickup &&
       i.kind === "ammunition" &&
       i.itemId !== id &&
+      // The comparison opens the new item's default pack.
+      ammoForms(i.itemId)[0] === form &&
       ammoFits(kit, i.itemId, form),
   );
   return ammoFits(kit, id, form) ? (

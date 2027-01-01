@@ -130,6 +130,13 @@ test("The Swap · bookmarks cost nothing and a compatible refill charges once", 
   await expect(modal).toBeHidden();
   await expect(page.locator(".swap-refilled")).toContainText("20 eb paid");
   await button(page, "Dismiss receipt").click();
+  await button(page, "Ammo").click();
+  await page.locator(".swap-open").filter({ hasText: "Biotoxin" }).click();
+  await expect(modal).toContainText("can’t use this ammunition");
+  await button(modal, /Compare Basic Ammunition/).click();
+  await expect(modal).toContainText("Fits your combat loadout");
+  await expect(modal).toContainText("Heavy Pistol");
+  await page.keyboard.press("Escape");
   const after = await brief(page);
   expect(after.money).toBe(80);
   expect(after.purchases).toHaveLength(before.purchases.length + 1);

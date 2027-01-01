@@ -81,7 +81,7 @@ export function SwapReceipt({
           </dl>
           <footer>
             {shop.shopper.name}
-            <span>Keep this slip</span>
+            <span>{preview ? "Preview" : "Filed in Orders"}</span>
           </footer>
         </section>
         {incompatible ? (
@@ -162,16 +162,17 @@ export function SwapOrders({
           )}
         </div>
       )}
-      <h3>Recent receipts · {shop.vendor.label}</h3>
-      {!orders.length && (
-        <p>Nothing bought here yet. Paid holds appear here too. Bookmarks are in Saved.</p>
-      )}
+      <h3>Recent receipts</h3>
+      {!orders.length && <p>No purchases at {shop.vendor.label} yet. Bookmarks are in Saved.</p>}
       {orders.map((o) => (
         <article key={o.id}>
-          <ReceiptText />
-          <span>{o.day !== null && "Day " + o.day}</span>
-          <p>{o.summary}</p>
-          <b>{eb(o.cost)}</b>
+          <ItemThumb kind={o.kind} itemId={o.itemId} className="swap-thumb" />
+          <div className="swap-order-line">
+            <span>
+              <ReceiptText size={18} /> {o.day !== null ? "Day " + o.day : "Receipt"}
+            </span>
+            <p>{o.summary}</p>
+          </div>
         </article>
       ))}
     </section>
