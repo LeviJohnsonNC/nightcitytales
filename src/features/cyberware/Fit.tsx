@@ -33,8 +33,16 @@ import {
 } from "./model";
 import { Overlay } from "./Overlay";
 
-export function Art({ item, large = false }: { item: CatalogCyberware; large?: boolean }) {
-  return <HardwareArt kind="cyberware" id={item.id} name={item.name} large={large} />;
+export function Art({
+  item,
+  large = false,
+  lazy = false,
+}: {
+  item: CatalogCyberware;
+  large?: boolean;
+  lazy?: boolean;
+}) {
+  return <HardwareArt kind="cyberware" id={item.id} name={item.name} large={large} lazy={lazy} />;
 }
 
 type Props = {

@@ -209,7 +209,7 @@ export function Catalog({
           const reason = status(plan, creation);
           return (
             <button key={item.id} type="button" className="cw-line" onClick={() => pick(item.id)}>
-              <Art item={item} />
+              <Art item={item} lazy />
               <span>
                 {countName(item, procedure.quantity)}
                 <small className={reason ? "cw-missing" : ""}>

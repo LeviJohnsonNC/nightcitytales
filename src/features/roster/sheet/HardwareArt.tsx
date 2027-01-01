@@ -8,6 +8,7 @@ export function HardwareArt({
   name,
   head = false,
   large = false,
+  lazy = false,
   worn = false,
 }: {
   kind: string;
@@ -15,6 +16,7 @@ export function HardwareArt({
   name: string;
   head?: boolean;
   large?: boolean;
+  lazy?: boolean;
   worn?: boolean;
 }) {
   const [failed, setFailed] = useState<string>();
@@ -38,6 +40,7 @@ export function HardwareArt({
       sizes={large ? "(max-width: 860px) 85vw, 30vw" : "(max-width: 800px) 100px, 200px"}
       onError={() => setFailed(src)}
       alt=""
+      loading={lazy ? "lazy" : undefined}
       decoding="async"
     />
   );
