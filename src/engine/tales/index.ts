@@ -207,7 +207,7 @@ export function named(story: Story, ids: ReadonlyMap<string, string>): Story {
 
 const QUIT = "quit";
 function told(id: string, tale: Tale, pays: number, from: TaleSeed, truth: string): Story {
-  const { offer, left, crew: _, mid: __, main: ___, gift: ____, ...rest } = tale;
+  const { offer, left, crew: _, mid: __, main: ___, gift: ____, details: _____, ...rest } = tale;
   const { client, org, ...said } = offer;
   const story: Story = {
     ...rest,

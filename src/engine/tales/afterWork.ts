@@ -4,8 +4,10 @@
  * message they might leave. The ending still decides who is kept alive and
  * in touch. None of this is in the narrator's packet before settlement. */
 import type { Story } from "../stories/storyTypes";
+import type { Tale } from "./tale";
 
-type Trace = [sight: string, who?: string, call?: string];
+type Sight = string | ((details: NonNullable<Tale["details"]>) => string);
+type Trace = [sight: Sight, who?: string, call?: string];
 const traces: Record<string, Record<string, Trace>> = {
   nights: {
     sent: [
@@ -287,7 +289,8 @@ const traces: Record<string, Record<string, Trace>> = {
       "I’m sorry I said it was easy. I was awake too.",
     ],
     late: [
-      "The Honeycomb’s key dispenser sticks out of the boarded doorway. It’s still offering a weekly rate.",
+      ({ hotel }) =>
+        `${hotel}’s key dispenser sticks out of the boarded doorway. It’s still offering a weekly rate.`,
       "maid",
       "I have a bag full of keys that don’t fit anything anymore. Are you still around?",
     ],
@@ -324,19 +327,21 @@ const traces: Record<string, Record<string, Trace>> = {
       "It’s a long ride. Did the stew ever get there?",
     ],
     late: [
-      "A Friday hearing notice lies in the mail slot with four other people’s bills.",
+      ({ hearing }) =>
+        `A notice for ${hearing}’s hearing lies in the mail slot with four other people’s bills.`,
       "law",
       "They’re clearing the docket. Is there anything else I can tell the judge?",
     ],
   },
   iron: {
     "orders.kind": [
-      "A strip of Big Lamb’s armor shines where children have been sliding down it.",
+      ({ walker }) =>
+        `A strip of ${walker}’s armor shines where children have been sliding down it.`,
       "stall",
       "I’m trying to get them to take turns. How many kids can you get on that thing?",
     ],
     "orders.sold": [
-      "A single crooked pole holds up the awning where Big Lamb stood.",
+      ({ walker }) => `A single crooked pole holds up the awning where ${walker} stood.`,
       "stall",
       "The pole went over again. Do you know what a proper support costs?",
     ],
@@ -351,7 +356,8 @@ const traces: Record<string, Record<string, Trace>> = {
       "They’ve started measuring the other side of the street. Have you heard anything?",
     ],
     "home.kind": [
-      "Two stools face Big Lamb at a slight angle, like chairs round a kitchen table.",
+      ({ walker }) =>
+        `Two stools face ${walker} at a slight angle, like chairs round a kitchen table.`,
       "vet",
       "We’ve got a difference of opinion. Would you come and settle it?",
     ],
@@ -361,7 +367,8 @@ const traces: Record<string, Record<string, Trace>> = {
       "Somebody came down in polished boots. What did you tell the buyer?",
     ],
     late: [
-      "Rainwater fills the holes where Big Lamb stood. The pigeons have them to themselves.",
+      ({ walker }) =>
+        `Rainwater fills the holes where ${walker} stood. The pigeons have them to themselves.`,
       "stall",
       "I’d like to know where the truck went, at least.",
     ],
@@ -439,12 +446,14 @@ export function tracesOf(
   truth: string,
   story: Story,
   intro: string,
+  details: NonNullable<Tale["details"]>,
 ): NonNullable<Story["returns"]> {
   const rows = traces[plot]!;
   return story.endings.flatMap((e): NonNullable<Story["returns"]> => {
     const trace = rows[truth + "." + e.id] ?? rows[e.id];
     if (!trace) return [];
-    const [sight, who, call] = trace;
+    const [description, who, call] = trace;
+    const sight = typeof description === "string" ? description : description(details);
     return [
       {
         endings: [e.id],

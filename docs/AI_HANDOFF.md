@@ -1,4 +1,4 @@
-**Jobs that follow you home · 2027-01-01 04:28 UTC** · Night City Tales `codex/jobs-that-follow-you-home` from `ab6bede7`. [Progress and remaining work](jobs-in-life/CONSEQUENCES.md). [PR #653](https://github.com/LeviJohnsonNC/nightcitytales/pull/653) through c06eaac9. Integrated main 00e0c098 (#652). The combined code passed 382 checks and types. Next browser, build, full tests and CI. No deployment.
+**Jobs that follow you home · 2027-01-01 04:37 UTC** · Night City Tales `codex/jobs-that-follow-you-home` from `ab6bede7`. [Progress and remaining work](jobs-in-life/CONSEQUENCES.md). [PR #653](https://github.com/LeviJohnsonNC/nightcitytales/pull/653) through f821f2cb includes main 00e0c098 and passed CI. Local follow-up for four generated details passed 464 checks. Next verify affected scenarios, full tests, build and final CI. No deployment.
 
 **A Home Together, Part 2** · [#652](https://github.com/LeviJohnsonNC/nightcitytales/pull/652) merged as `00e0c098`. [Housemate routines](home.md#a-home-together-part-2), [walkthrough](home-together/your-usual.mp4) and [check record](https://github.com/LeviJohnsonNC/nightcitytales/blob/e56146cd/docs/AI_HANDOFF.md).
 

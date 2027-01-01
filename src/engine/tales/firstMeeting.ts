@@ -31,7 +31,7 @@ type Meeting = {
   call: string;
   thanks: string;
 };
-const meetings: Record<string, Meeting> = {
+const meetings: Record<string, Meeting | ((details: NonNullable<Tale["details"]>) => Meeting)> = {
   nights: {
     start: "kin.meet",
     person: "kin",
@@ -148,20 +148,19 @@ const meetings: Record<string, Meeting> = {
     call: "They sent an inspector with the paper folded under his arm. Are you around?",
     thanks: "We’re choosing a second keyholder. Come tell us which of these bastards you trust.",
   },
-  chrome: {
+  chrome: ({ part }) => ({
     start: "doc.meet",
     person: "doc",
     check: "part.opened",
     aim: "You find a clue inside the hardware.",
     question: "What does the warranty desk get?",
-    scene:
-      "The warranty office has a lead on the arms. They want a patient’s unedited pain recording for a training reel.",
+    scene: `The warranty office has a lead on the ${part}s. They want a patient’s unedited pain recording for a training reel.`,
     expose: "send the pain recording to warranty",
     protect: "wipe the voice from the pain recording",
     cost: "A patient’s voice went into a warranty reel because you sent the recording.",
     fast: "A playback bar skips straight to the scream. The warranty desk forwards a tip with a cheery little thumbs-up.",
     slow: "You play the clip again. The meters still jump. There’s blessed silence. A patient gives you the number of a bench tech.",
-    help: "A bench tech can help you open the arm.",
+    help: `A bench tech can help you open the ${part}.`,
     turn: "An apprentice recognizes the voice on the reel. You hear the recording stop in the next room.",
     result:
       "The warranty office offered the patient a free tune-up for every hundred views. The first voucher came that night.",
@@ -173,20 +172,20 @@ const meetings: Record<string, Meeting> = {
     miss: "The fingers close hard enough to bend the clamp. You have to wait for the battery to run down.",
     backup: [
       "Get the bench tech on the line.",
-      "I ask the bench tech to call out the release points on the arm.",
+      `I ask the bench tech to call out the release points on the ${part}.`,
       "The tech might mistake the model.",
       "The tech calls out a second latch. The hand has only one. Something begins to tick.",
     ],
     gear: [
       "medical",
       "Check the nerve response before opening it.",
-      "I run a clinical exam on the arm’s nerve pickups to find a safe release.",
+      `I run a clinical exam on the ${part}’s nerve pickups to find a safe release.`,
       "A pickup could start a feedback loop.",
       "A finger taps on the tray in time with your pulse. The next two join in. You pull the probe back.",
     ],
     call: "I need somebody to tell a patient why the class knew their voice. Want to do it together?",
-    thanks: "We’ve got an arm on the bench that still waves goodbye. Got a minute to look at it?",
-  },
+    thanks: `We’ve got ${part === "arm" ? "an arm" : "a hand"} on the bench that still waves goodbye. Got a minute to look at it?`,
+  }),
   gig: {
     start: "star.meet",
     person: "star",
@@ -510,9 +509,10 @@ export function firstMeeting(
   plot: string,
   truth: string,
   story: Story,
-  { mid, gift }: Tale,
+  { mid, gift, details = {} }: Tale,
 ): Story {
-  const m = meetings[plot]!;
+  const meeting = meetings[plot]!;
+  const m = typeof meeting === "function" ? meeting(details) : meeting;
   const at = story.offer.spot;
   const who = m.person;
   const name = story.people.find((p) => p.id === who)!.name;
@@ -601,7 +601,7 @@ export function firstMeeting(
       { when: share, endings: completed, word: "publicity" },
       { when: protect, endings: completed, word: "discretion" },
       { when: { all: [slip] }, place: { spot: check.at ?? at, sight: m.aftermiss } },
-      ...tracesOf(plot, truth, story, m.start),
+      ...tracesOf(plot, truth, story, m.start, details),
       ...(story.returns ?? []),
     ],
   });

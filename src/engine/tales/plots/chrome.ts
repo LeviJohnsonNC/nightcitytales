@@ -28,12 +28,13 @@ export const CHROME: Plot = {
     const home = d.place("home");
     const market = d.place("market");
     const end = d.place(on({ graves: "ruin", recall: "office", partner: "stores" } as const));
-    const part = d.pick(["arm", "hand"]);
+    const part = d.pick(["arm", "hand"] as const);
     const aPart = part === "arm" ? "an arm" : "a hand";
     const many = d.pick(["nine", "eleven", "fourteen"]);
     return {
       title: d.pick(["Warranty Void", "Somebody Else’s Hands", "The Cheap Ones"]),
       crew,
+      details: { part },
       mid: ["sick.shows", "part.opened", "seller.talks", "hand.talks"],
       main: ["end", "end.back"],
       left: `Three more ${part}s went wrong that week, and one of them was driving. People have started sleeping with theirs tied to the bed.`,

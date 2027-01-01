@@ -33,6 +33,7 @@ export const WITNESS: Plot = {
     return {
       title: d.pick([`Alive on ${day}`, "The Quiet Room", "Nobody Knocks Twice"]),
       crew,
+      details: { hearing: day },
       mid: ["wit.sat", "phone.checked", "clerk.asked", "bar.heard", "held.seen"],
       main: ["end", "end.away", "end.back"],
       left: `There was a hearing on ${day}. It took four minutes, since there was nobody to speak at it.`,

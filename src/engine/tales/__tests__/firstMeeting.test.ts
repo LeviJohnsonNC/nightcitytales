@@ -187,3 +187,52 @@ describe.each(PLOTS.map((p) => [p.id, p.truths] as const))("%s", (plot, truths) 
     }
   });
 });
+
+// The scene and the receipt must agree even when a seed draws a different
+// date, clinic part or name from the first story we played.
+it.each([
+  ["iron", ["Auntie", "the Colonel", "Mister Tuesday", "Big Lamb"]],
+  ["sickness", ["the Honeycomb", "the Sleepwell", "the Matchbox", "the Pigeon Loft"]],
+  ["witness", ["Thursday", "Friday", "Monday"]],
+  ["chrome", ["arm", "hand"]],
+] as const)("keeps the %s draw through the meeting and the return to Life", (plot, variants) => {
+  const seen = new Set<string>();
+  for (let i = 1; i <= 100 && seen.size < variants.length; i++) {
+    const seed = Math.imul(i, 2654435761) >>> 0;
+    const from = { plot, seed, tier: (i % 4) as TaleTier };
+    const s = taleStory(taleId({ ...from, edition: 2 }))!;
+    const before = taleStory(taleId(from))!;
+    expect(s.offer.ask).toBe(before.offer.ask);
+    expect(s).not.toHaveProperty("details");
+    expect(before).not.toHaveProperty("details");
+    const drawn = variants.find((v) => before.offer.ask.includes(v));
+    expect(drawn, s.id).toBeDefined();
+    if (!drawn || seen.has(drawn)) continue;
+    seen.add(drawn);
+    const [share, keep] = s.steps.filter((q) => q.offer);
+    const start = { missionId: s.id, day: 1, did: share!.needs!.all! };
+    if (plot === "chrome") {
+      expect(share!.offer!.scene).toContain(`the ${drawn}s`);
+      expect(keep!.offer!.terms).toContain(`open the ${drawn}`);
+      const check = s.steps.find((q) => q.id === "part.opened")!;
+      for (const method of check.another!) expect(method.plan.words).toContain(`the ${drawn}`);
+      const kept = s.returns!.find((r) => r.person && r.when?.all?.includes(keep!.id));
+      expect(kept!.person!.call).toContain(`${drawn} on the bench`);
+      continue;
+    }
+    const late = s.endings.find((e) => e.id === s.days.ends)!;
+    const closing = closeStory(s, storyNow(s, [start], 1), late, s.pays);
+    const after = jobAfter({ closing, broker: null, people: [] })!;
+    const at = s.spots.find((p) => p.id === s.offer.spot)!.placeKey;
+    const sight = after.places.find((p) => p.at === at)!.sight;
+    expect(sight.toLowerCase(), s.id).toContain(drawn.toLowerCase());
+    if (plot === "iron") {
+      for (const r of s.returns!) {
+        if (!r.place) continue;
+        for (const wrong of variants.filter((v) => v !== drawn))
+          expect(r.place.sight).not.toContain(wrong);
+      }
+    }
+  }
+  expect([...seen].sort()).toEqual([...variants].sort());
+});
