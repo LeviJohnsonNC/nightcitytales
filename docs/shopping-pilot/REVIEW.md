@@ -48,6 +48,19 @@ change the pack count and check the total. Open **Sell** and back out of an offe
 Repeat at phone width and check that the purchase button leaves the last stock
 row reachable.
 
+## Bring It Home
+
+Open `/shop-review?shop=h3` at Steve’s Shed. Compare **Available now**, **Rare stock**
+and **Collection**. The collection shows what you own and what is off the floor.
+The back room stays concealed until the seller opens it. At The Swap, use **For home**.
+Look for Signal Glass on a week with a local find, and check that you cannot order
+it from the catalogue at home.
+
+Pick **See at home** and compare the current room with and without the piece.
+Check the fit, turn the view and try daylight. In Life, finish the purchase, unpack
+the delivery and inspect the piece. Its seller, purchase day and price should still
+be there after packing it or moving house.
+
 ## From a counter to a fight and back home
 
 | ![A 100eb portable bus shelter in Toggle’s Temple](last-stop.webp) | ![The purchased shelter gives half cover after reloading](cover.webp) | ![A survivor can be recovered or left behind](recover.webp) |

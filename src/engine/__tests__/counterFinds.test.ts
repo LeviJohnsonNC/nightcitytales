@@ -83,6 +83,46 @@ describe("only across the counter", () => {
       expect.objectContaining({ itemId: "marrows_mug" }),
     );
   });
+  it("offers Signal Glass at The Swap only on stocked weeks", () => {
+    const vendor = getVendor("street@k3");
+    const byWeek = Array.from({ length: 20 }, (_, week) =>
+      shopStock({ seed, day: 1 + week * 7, vendor }).find((i) => i.itemId === "signal_glass"),
+    );
+    expect(byWeek.some(Boolean)).toBe(true);
+    expect(byWeek.some((row) => !row)).toBe(true);
+    const day = 1 + byWeek.findIndex(Boolean) * 7;
+    expect(shopStock({ seed, day, vendor }).find((i) => i.itemId === "signal_glass")).toMatchObject(
+      {
+        kind: "home",
+        left: 1,
+        price: 100,
+        key: "special",
+      },
+    );
+    expect(
+      shopStock({ seed, day, vendor: getVendor("home@h3") }).some(
+        (i) => i.itemId === "signal_glass",
+      ),
+    ).toBe(false);
+    const wish = firstFit(moveIn(), "signal_glass")!;
+    expect(buy(moveIn(), wish).ok).toBe(false);
+  });
+
+  it("keeps the purchase origin with a delivery through placement, packing and a move", () => {
+    const home = moveIn("studio");
+    const origin = { vendorId: "street@k3", seller: "The Swap", day: 9, price: 20 };
+    const boxed = readHome(delivered(home, "marrows_mug", undefined, origin))!;
+    const mug = boxed.boxes.find((box) => box.good === "marrows_mug")!;
+    expect(mug.origin).toEqual(origin);
+    const placed = unpack(boxed, mug.id, firstFit(boxed, mug.good)!);
+    if (!placed.ok) throw new Error(placed.reason);
+    expect(placed.home.items.find((item) => item.id === mug.id)?.origin).toEqual(origin);
+    const stored = pack(placed.home, mug.id);
+    if (!stored.ok) throw new Error(stored.reason);
+    const moved = readHome(rehouse(stored.home, "container", "home"))!;
+    expect(moved.boxes.find((box) => box.id === mug.id)?.origin).toEqual(origin);
+  });
+
   it.each(pilot)("%s has its own weeks for %s and no bypass", (seller, id, price, need) => {
     const vendor = getVendor(seller);
     let last = false,

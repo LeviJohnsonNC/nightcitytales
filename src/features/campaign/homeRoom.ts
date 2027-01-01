@@ -1,3 +1,4 @@
+import type { PurchaseOrigin } from "@/engine/homeRoom";
 /** The room itself: read with the campaign, and written as it is done up.
  *
  * It is one flag, `home_room`, with its bill in it (`engine/homeRoom/kept.ts`), and it says which
@@ -93,13 +94,14 @@ export function sendHome(
   cost: number,
   requestId: string,
   panel?: Salvage,
+  origin?: PurchaseOrigin,
 ): Saved | { ok: false; reason: "no_home" } {
   const here = livedIn(full, character);
   if (!here) return { ok: false, reason: "no_home" };
   const kept = keptIn(full.flags);
   if (kept?.bill) return { ok: false, reason: "behind" };
   const written = writeKept(kept, here.room.eurobucks, {
-    room: delivered(here.room, good, panel),
+    room: delivered(here.room, good, panel, origin),
     spent: cost,
     rev: here.rev,
     at: here.at,

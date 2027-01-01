@@ -3125,6 +3125,20 @@
       "holds": 0.57
     },
     {
+      "id": "signal_glass",
+      "shop": "k3",
+      "offer": "weekly",
+      "name": "Signal Glass",
+      "cat": "light",
+      "price": 100,
+      "size": [0.36, 0.25, 0.34],
+      "on": "top",
+      "line": "A traffic lens from a demolished crossing, bolted into a bench lamp. The old amber glass softens the whole corner.",
+      "colors": ["#813822"],
+      "glow": ["#ffb65e"],
+      "light": { "at": [0, -0.06, 0.24], "power": 0.6, "reach": 1.9 }
+    },
+    {
       "id": "marrows_mug",
       "shop": "k3",
       "offer": "always",

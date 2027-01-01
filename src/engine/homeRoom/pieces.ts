@@ -3,7 +3,16 @@ import { panelStory, type Salvage } from "../panelSalvage";
  * whether there is anywhere at home for it to go. */
 import { unpack } from "./change";
 import { goodOf, HOME_STEP, piecesAt, planOf, type Good } from "./goods";
-import { fitOf, SIDES, squareUp, wallLength, type HomeRoom, type Turn, type Wish } from "./room";
+import {
+  fitOf,
+  SIDES,
+  squareUp,
+  wallLength,
+  type HomeRoom,
+  type PurchaseOrigin,
+  type Turn,
+  type Wish,
+} from "./room";
 
 /** The meter follows the actual sitter. Never write this temporary glow over
  * the setting the player chose. */
@@ -26,7 +35,12 @@ export function piecesFrom(home: HomeRoom, place: string): Good[] {
   return piecesAt(place).filter((g) => have.has(g.id));
 }
 /** Home, in a box by the door. */
-export const delivered = (home: HomeRoom, good: string, panel?: Salvage): HomeRoom => ({
+export const delivered = (
+  home: HomeRoom,
+  good: string,
+  panel?: Salvage,
+  origin?: PurchaseOrigin,
+): HomeRoom => ({
   ...home,
   boxes: [
     ...home.boxes,
@@ -36,6 +50,7 @@ export const delivered = (home: HomeRoom, good: string, panel?: Salvage): HomeRo
       color: 0,
       second: 0,
       glow: 0,
+      ...(origin && { origin }),
       ...(panel &&
         good === "last_stop_table" && {
           mark: { panel, kind: panel.damage, says: panelStory(panel) },
@@ -71,7 +86,20 @@ export function firstFit(home: HomeRoom, id: string) {
   return null;
 }
 export function tryAtHome(home: HomeRoom, id: string, panel?: Salvage) {
-  const at = firstFit(home, id);
+  const good = goodOf(id);
+  if (!good) return null;
+  // Show a small object on furniture if there is a usable surface. Keep a
+  // floor position as a fallback, using the same fit and placement rules.
+  let at: Wish | undefined;
+  for (const wish of wishes(home, good)) {
+    const fit = fitOf(home, wish);
+    if (!fit.ok) continue;
+    at ??= wish;
+    if (good.on !== "top" || fit.under !== undefined) {
+      at = wish;
+      break;
+    }
+  }
   if (!at) return null;
   const trial = unpack(delivered(home, id, panel), home.next, at);
   return trial.ok ? trial : null;

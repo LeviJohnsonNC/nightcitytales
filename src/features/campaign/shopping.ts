@@ -733,7 +733,14 @@ async function checkout(
     events: [],
   };
   if (kind === "home") {
-    const sent = character && sendHome(full, character, itemId, cost, request, quote.panel);
+    const sent =
+      character &&
+      sendHome(full, character, itemId, cost, request, quote.panel, {
+        vendorId: vendor.id,
+        seller: vendor.label,
+        day,
+        price: pickup?.price ?? cost,
+      });
     if (!sent || !sent.ok)
       return refuse(
         sent && sent.reason !== "no_home"

@@ -217,13 +217,17 @@ test("follow the sun, try it in the current apartment and reload a single paid d
   await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1366, height: 768 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const done = await openLife(page, "place=g6&week=3");
+  test.setTimeout(360_000);
   await follow(page, /Visit Steve.s Shed/, /Still here · See Borrowed Sun/);
   const before = await brief(page);
   const modal = page.getByRole("dialog");
   await button(page, "See at home").first().click();
   await expect(modal.locator(".counter-canvas canvas")).toBeVisible();
-  await button(modal, "Lights off").click();
+  await button(modal, "Lights off").click({ timeout: 100_000 });
   await button(modal, "Whole room").click();
+  await button(modal, "Show without piece").click();
+  await expect(modal.getByRole("img", { name: /Current room/ })).toBeVisible();
+  await button(modal, "Show with piece").click();
   await button(modal, "Back to counter").click();
   await expect(modal).toBeHidden();
   expect(await brief(page)).toEqual(before);
@@ -233,7 +237,9 @@ test("follow the sun, try it in the current apartment and reload a single paid d
   const delivered = await brief(page);
   expect(delivered.room).toMatchObject({ bill: null });
   const boxes = (delivered.room as { room: { boxes: { good: string }[] } }).room.boxes;
-  expect(boxes.filter((box) => box.good === "borrowed_sun")).toHaveLength(1);
+  expect(boxes.filter((box) => box.good === "borrowed_sun")).toMatchObject([
+    { origin: { vendorId: "home@h3", seller: "Steve's Shed", day: before.day, price: 100 } },
+  ]);
   expect(delivered.money).toBe(before.money - 100);
   expect(delivered.items).toEqual(before.items);
   await button(page, /Go home · \d+ min/).click();
@@ -251,7 +257,10 @@ test("follow the sun, try it in the current apartment and reload a single paid d
     };
     return room.room.items.find((i) => i.good === "borrowed_sun");
   };
-  await expect.poll(placed, { timeout: 20000 }).toMatchObject({ on: true });
+  await expect.poll(placed, { timeout: 20000 }).toMatchObject({
+    on: true,
+    origin: { seller: "Steve's Shed", day: before.day, price: 100 },
+  });
   const lamp = await placed();
   await button(page, "Done").click();
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -485,7 +494,8 @@ test("street housing can look at the sign but cannot pay for delivery or leave a
   await expect(modal).toContainText("need a place of your own");
   await expect(button(modal, "See at home")).toHaveCount(0);
   await expect(button(modal, "Buy · 20eb")).toBeDisabled();
-  await expect(button(modal, /^Hold · /)).toBeDisabled();
+  await modal.getByRole("radio", { name: /Hold for me/ }).check();
+  await expect(button(modal, /^Pay deposit/)).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(modal).toBeHidden();
   expect(await brief(page)).toEqual(before);

@@ -1068,8 +1068,13 @@ export class HomeStage {
     );
     const across = (plan.width + plan.depth) * Math.SQRT1_2;
     const tall = across * 0.577 + HOME_TALL * 0.82;
-    const x = this.detail ? Math.max(dog ? 3 : 1.8, (w + d) * 1.04) : across + 0.4;
-    const y = this.detail ? Math.max(dog ? 1.9 : 1.22, (w + d) * 0.48 + h * 1.12) : tall + 0.5;
+    const tabletop = good.on === "top";
+    const x = this.detail
+      ? Math.max(dog ? 3 : tabletop ? 0.65 : 1.8, (w + d) * 1.04)
+      : across + 0.4;
+    const y = this.detail
+      ? Math.max(dog ? 1.9 : tabletop ? 0.46 : 1.22, (w + d) * 0.48 + h * 1.12)
+      : tall + 0.5;
     Object.assign(this.camera, focus, {
       zoom: Math.min(this.size.width / x, this.size.height / y),
     });

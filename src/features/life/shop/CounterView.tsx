@@ -54,6 +54,7 @@ import {
 } from "./CounterTop";
 import { SwapCounter } from "./SwapCounter";
 import { SwapReview } from "./SwapReview";
+import { HomeShowroom, ShowroomHero } from "./HomeShowroom";
 import { HaggleScene } from "./HaggleScene";
 import {
   backRoomAsk,
@@ -824,7 +825,7 @@ function ItemDetail({
         </div>
       </section>
     );
-  if (swap && item.available && (item.kind === "gear" || item.kind === "ammunition" || piece)) {
+  if (item.available && ((swap && (item.kind === "gear" || item.kind === "ammunition")) || piece)) {
     return (
       <SwapReview
         ask={ask}
@@ -1238,8 +1239,9 @@ export function CounterView({
     setMode(what);
     setOpen(itemKey(item));
   };
+  const swap = shop.vendor.id === "street@k3";
   const feature = featured(
-    shop.shelf.filter((i) => i.itemId !== "marrows_mug" || i.pickup || i.itemId === fromLead),
+    shop.shelf.filter((i) => !swap || i.kind !== "home" || i.pickup || i.itemId === fromLead),
     fromLead,
   );
   const [tab, setTab] = useState<"buy" | "sell">("buy");
@@ -1253,7 +1255,6 @@ export function CounterView({
   const away =
     !shop.atShop && !shop.vendor.place && shop.vendor.id === "fixer" && !shop.fixerChosen;
 
-  const swap = shop.vendor.id === "street@k3";
   const receipt = shop.message && (
     <div
       className={cn(
@@ -1340,14 +1341,25 @@ export function CounterView({
             />
           ) : (
             <>
-              <CounterTop
-                shop={shop}
-                key={shop.vendor.id + feature?.itemId}
-                item={feature}
-                image={image}
-                onClose={onClose}
-                onOpen={inspect}
-              />
+              {shop.furniture ? (
+                <ShowroomHero
+                  key={shop.vendor.id}
+                  shop={shop}
+                  item={feature}
+                  image={image}
+                  close={onClose}
+                  inspect={inspect}
+                />
+              ) : (
+                <CounterTop
+                  shop={shop}
+                  key={shop.vendor.id + feature?.itemId}
+                  item={feature}
+                  image={image}
+                  onClose={onClose}
+                  onOpen={inspect}
+                />
+              )}
               {shop.refill && tab === "buy" && (
                 <Refill
                   quote={shop.payment.quote(shop.refill.item, {
@@ -1414,24 +1426,25 @@ export function CounterView({
               <div className="counter-dealings">
                 <YourDealings shop={shop} />
                 <div className="flex flex-wrap items-center gap-3 border-b border-hairline">
-                  {(shop.furniture ? (["buy"] as const) : (["buy", "sell"] as const)).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => {
-                        setTab(t);
-                        setOpen(null);
-                      }}
-                      className={cn(
-                        "-mb-px border-b-2 px-1 pb-1.5 font-display text-lg font-bold",
-                        tab === t
-                          ? "border-accent text-foreground"
-                          : "border-transparent text-text-muted hover:text-foreground",
-                      )}
-                    >
-                      {t === "buy" ? "Buy" : "Sell"}
-                    </button>
-                  ))}
+                  {!shop.furniture &&
+                    (["buy", "sell"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => {
+                          setTab(t);
+                          setOpen(null);
+                        }}
+                        className={cn(
+                          "-mb-px border-b-2 px-1 pb-1.5 font-display text-lg font-bold",
+                          tab === t
+                            ? "border-accent text-foreground"
+                            : "border-transparent text-text-muted hover:text-foreground",
+                        )}
+                      >
+                        {t === "buy" ? "Buy" : "Sell"}
+                      </button>
+                    ))}
                   <span className="ml-auto flex items-center gap-2 pb-1">
                     {shop.haggleSpent ? (
                       <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
@@ -1455,7 +1468,14 @@ export function CounterView({
               </div>
               {shop.loading ? (
                 <p className="py-6 text-sm text-text-muted">Looking over the shelves…</p>
-              ) : tab === "sell" && !shop.furniture ? (
+              ) : shop.furniture ? (
+                <>
+                  <HomeShowroom key={shop.vendor.id} shop={shop} inspect={inspect} />
+                  {shop.backRoomClosed && (
+                    <BackRoom shop={shop} items={sections.backRoom} onOpen={inspect} />
+                  )}
+                </>
+              ) : tab === "sell" ? (
                 <SellCounter shop={shop} />
               ) : (
                 <>
@@ -1524,7 +1544,7 @@ export function CounterView({
                 window.scrollTo({ top: back.scroll, behavior: "instant" });
                 returnTo.current = null;
               }}
-              data-swap={swap || undefined}
+              data-swap={swap || shop.furniture || undefined}
               className="counter-sheet max-h-[92dvh] max-w-3xl gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none"
             >
               {opened && (

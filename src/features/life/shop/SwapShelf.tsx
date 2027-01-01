@@ -5,6 +5,7 @@ import { stockItemKey } from "@/engine/shopStock";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
 import type { Inspect } from "./CounterTop";
+import { HomeShowroom } from "./HomeShowroom";
 import { ItemThumb } from "./ItemThumb";
 import { findCard, restockLine, eb, itemLine, type CounterSections } from "./shopViewModel";
 
@@ -103,7 +104,9 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
           {refill}
         </div>
       )}
-      {closed ? (
+      {!saved && filter === "For home" ? (
+        <HomeShowroom shop={shop} inspect={inspect} />
+      ) : closed ? (
         <p>
           <LockKeyhole size={18} />
           The back room opens to regulars.
