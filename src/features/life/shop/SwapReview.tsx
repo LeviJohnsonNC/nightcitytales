@@ -7,7 +7,7 @@ import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
 import type { Inspect } from "./CounterTop";
 import { ItemThumb } from "./ItemThumb";
-import { findCard, eb, packLabel } from "./shopViewModel";
+import { findCard, eb, packLabel, SPACE } from "./shopViewModel";
 import { DepositSlip, Risk, Spend } from "./SwapTicket";
 
 function Fits({
@@ -81,7 +81,8 @@ type Props = {
   most: number;
   setQuantity: (quantity: number) => void;
   pay: (deal: ShopQuote) => Promise<void>;
-  demo: (() => void) | null;
+  demo: { label: string; open: () => void } | null;
+  home: { size: string; space: ReturnType<ShopController["spaceFor"]> } | null;
   description: string;
   effect: string | null;
   children: ReactNode;
@@ -101,6 +102,7 @@ export function SwapReview({
   setQuantity,
   pay,
   demo,
+  home,
   description,
   effect,
   children,
@@ -128,7 +130,7 @@ export function SwapReview({
           </span>
           <DialogTitle className="swap-title">{item.name}</DialogTitle>
           <DialogDescription className="swap-kind">
-            {rabbit ? "Wind-up decoy" : (card?.tags ?? shop.vendor.label)}
+            {rabbit ? "Wind-up decoy" : (home?.size ?? card?.tags ?? shop.vendor.label)}
           </DialogDescription>
         </div>
       </div>
@@ -136,9 +138,9 @@ export function SwapReview({
         {!deal.hold && (
           <>
             {demo && (
-              <button type="button" className="swap-secondary" onClick={demo}>
+              <button type="button" className="swap-secondary" onClick={demo.open}>
                 <Play size={16} />
-                Run it
+                {demo.label}
               </button>
             )}
             {!repeat &&
@@ -156,6 +158,11 @@ export function SwapReview({
                   {!rabbit && effect && <p>{effect}</p>}
                 </>
               ))}
+            {home && (
+              <p className={home.space === "fits" ? "swap-cool" : "swap-warning"}>
+                {home.space ? SPACE[home.space] : "You need a place of your own for delivery."}
+              </p>
+            )}
             {!repeat && (
               <button type="button" className="swap-question" onClick={ask}>
                 Ask {shop.keeper?.name ?? "the seller"} about this <ArrowRight size={18} />
@@ -285,7 +292,9 @@ export function SwapReview({
           type="button"
           className="swap-primary"
           aria-label={label + " · " + deal.cost + "eb"}
-          disabled={shop.busy || deal.after < 0 || (holding && !canReserve)}
+          disabled={
+            shop.busy || deal.after < 0 || (holding && !canReserve) || (!!home && !home.space)
+          }
           onClick={() => void pay(deal)}
         >
           {label}

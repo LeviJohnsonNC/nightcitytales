@@ -5,7 +5,7 @@ const SHOTS = [
   {
     title: "Wind the key",
     line: "The brass key catches. The grille flickers blue.",
-    image: "/images/swap/rabbit.webp",
+    image: "/images/swap/rabbit-wind.webp",
     duration: 1850,
   },
   {
@@ -48,13 +48,12 @@ export function RabbitDemo({ named }: { named: boolean }) {
         {SHOTS.map(({ image }, index) => (
           <img
             key={image}
-            src={!named && index === 0 ? SHOTS[1]!.image : image}
+            src={image}
             alt=""
             data-current={shot === index || undefined}
             data-shot={index}
           />
         ))}
-        <span className="rabbit-shot-label">{SHOTS[shot]!.title}</span>
       </div>
       <figcaption>
         <div className="rabbit-edit">
@@ -87,18 +86,18 @@ export function RabbitDemo({ named }: { named: boolean }) {
         <p aria-live="polite">
           {ending && !named ? "A coffee mug never stood a chance." : SHOTS[shot]!.line}
         </p>
-        {!ending && (
-          <button
-            className="rabbit-next"
-            type="button"
-            onClick={() => {
-              setPlaying(false);
-              setShot(shot + 1);
-            }}
-          >
-            Next shot <ArrowRight size={16} />
-          </button>
-        )}
+        <button
+          className="rabbit-next"
+          data-ending={ending || undefined}
+          disabled={ending}
+          type="button"
+          onClick={() => {
+            setPlaying(false);
+            setShot(shot + 1);
+          }}
+        >
+          Next shot <ArrowRight size={16} />
+        </button>
       </figcaption>
     </figure>
   );

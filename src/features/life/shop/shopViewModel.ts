@@ -453,6 +453,7 @@ export function itemLine(item: StockedItem, shop: ShopController) {
     return tag(item, shop);
   const find = findCard(item.itemId);
   if (find) return find.tags;
+  if (item.itemId === "marrows_mug") return "Only at The Swap";
   if (item.kind === "ammunition") return ammoForms(item.itemId).map(packLabel).join(" / ");
   return stockMark(item)?.text ?? "Always carried";
 }

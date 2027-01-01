@@ -58,7 +58,7 @@ function Pitches({
   const read = setup ? setup.warms !== null || setup.cools !== null : false;
   return (
     <>
-      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+      <p className="haggle-prompt font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
         How do you put it?
       </p>
       {setup && (
@@ -374,13 +374,20 @@ export function HaggleScene({
               Talk {name} down
             </DialogTitle>
             <DialogDescription className="text-xs text-text-muted">
-              Your Trading against theirs, once per seller per day. Win and eligible purchases here
-              are {shop.hagglePercent}% cheaper for the rest of today.
+              {swap
+                ? "Choose an approach and preview it before rolling."
+                : `Your Trading against theirs, once per seller per day. Win and eligible purchases here are ${shop.hagglePercent}% cheaper for the rest of today.`}
             </DialogDescription>
           </div>
         </header>
 
         <div className="haggle-body space-y-3 p-4">
+          {swap && !writing && !pitch && (
+            <p className="haggle-stakes">
+              Win {shop.hagglePercent}% off today’s eligible stock{" "}
+              <span>One Trading roll today</span>
+            </p>
+          )}
           {writing && open && (
             <PitchComposer
               shelf={shop.shelf}
