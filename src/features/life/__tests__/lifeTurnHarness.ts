@@ -170,6 +170,24 @@ export function freshDb(over: { location?: string; day?: number; eurobucks?: num
   };
 }
 
+export function equipNetrunner(db: Db) {
+  db.character.character.role = "netrunner";
+  db.character.roleAbility!.ability_id = "interface";
+  db.inventory = ["cyberdeck", "virtuality_goggles"].map(
+    (item_id, i) =>
+      ({
+        id: "kit-" + i,
+        campaign_id: CAMPAIGN_ID,
+        item_id,
+        quantity: 1,
+        condition: "ok",
+        kind: "gear",
+        equipped: false,
+      }) as CampaignInventoryItem,
+  );
+  db.cyberware = [{ item_id: "interface_plugs", campaign_id: CAMPAIGN_ID } as CampaignCyberware];
+}
+
 /** The fake adapter, bound to whatever `db()` returns at call time. */
 export function fakeBackend(db: () => Db, eventTime: () => string = at) {
   const clone = <T>(value: T): T => structuredClone(value);
@@ -188,6 +206,56 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
     } as unknown as CampaignEvent;
     db().events.push(stored);
     return stored;
+  };
+  const netSave = (type: "life_net_action" | "net_action") => async (payload: Json) => {
+    const { events, vitals, campaign } = db();
+    const p = payload as {
+      request: string;
+      place: string;
+      before: number;
+      after: number;
+      data: Json;
+      seq: number;
+      seen?: number;
+      moves?: Json[];
+      summary: string;
+    };
+    const prior = events.find((e) => e.id === p.request);
+    if (prior) return JSON.stringify(prior.data) === JSON.stringify(p.data) ? prior.seq : 0;
+    const latest = [...events]
+      .reverse()
+      .find((e) =>
+        type === "life_net_action"
+          ? e.type === type
+          : ["mission_started", "job_moved", "story_moved", "net_action"].includes(e.type),
+      );
+    if (
+      (latest?.seq ?? 0) !== p.seq ||
+      (type === "life_net_action" &&
+        (p.seen == null ||
+          events.some(
+            (e) =>
+              e.seq > p.seen! &&
+              [
+                "player_input",
+                "life_narration",
+                "check_prompt",
+                "skill_check",
+                "check_retracted",
+                "travelled",
+                "encounter_started",
+                "encounter_ended",
+                "life_fight_settled",
+                "phase_changed",
+              ].includes(e.type),
+          ))) ||
+      campaign.location_key !== p.place ||
+      vitals.hp_current !== p.before
+    )
+      return 0;
+    vitals.hp_current = p.after;
+    for (const data of p.moves ?? []) event({ type: "job_moved", data });
+    return event({ type, id: p.request, data: p.data, summary: p.summary }).seq;
   };
   const situationRow = (input: SituationUpsert): CampaignSituation => {
     const prior = db().situations.find((s) => s.situation_key === input.situationKey);
@@ -568,6 +636,8 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
       return true;
     },
     recordLifeCheck,
+    saveNetAction: netSave("net_action"),
+    saveLifeNetAction: netSave("life_net_action"),
     saveJobAction: async (p: JobActionSave) => {
       const { events, vitals, campaign } = db();
       let seen = p.seen;

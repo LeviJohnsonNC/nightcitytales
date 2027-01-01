@@ -69,9 +69,11 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   Auto adjusts detail as you play. Performance and Quality keep your preference on this device.
 - [After Hours](docs/netrun.md) at `/test-netrun` is a standalone Netrunner trial.
   Take the lock and leave, or risk the Hunter for a way past the guards. It needs
-  no account and makes no changes to a campaign. In Life, a Netrunner can
-  [jack into eligible retrievals](docs/netrun.md#milestone-2--one-live-retrieval).
-  Each move saves HP, job consequences and progress before showing the dice.
+  no account and makes no changes to a campaign. In Life, take a Netrunner to
+  [Eagle Rock Stadium](docs/netrun.md#the-stadium-in-life) or an
+  [eligible retrieval](docs/netrun.md#milestone-2--one-live-retrieval).
+  Type `scan for access points` to inspect the reader or `jack in` to connect.
+  Each move saves HP and progress before showing the dice.
 - Open the [living character sheet](docs/character-sheet/LIVING.md) from the roster,
   Life or Aftermath. The keyring opens the character's first address, job history and
   changes since creation. Follow an injury or implant into the anatomical scan.

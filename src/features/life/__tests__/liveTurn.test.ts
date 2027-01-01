@@ -908,7 +908,13 @@ describe("a Life roll that reaches the ledger", () => {
     const saved = currentLifeRoll(db.events)!;
     expect(saved.promptId).toBe(pending.eventId);
     expect(saved.intent).toBe("Check the casing");
-    for (const type of ["check_prompt", "hook_offered", "check_retracted"])
+    for (const type of [
+      "check_prompt",
+      "hook_offered",
+      "check_retracted",
+      "net_action",
+      "life_net_action",
+    ])
       expect(currentLifeRoll([...db.events, { ...saved.event, type }])).toBeNull();
     expect(lifeRollOutcome(saved, db.events)?.summary).toBe("The casing slides off.");
     await fakeBackend(() => db).appendCampaignEvent({

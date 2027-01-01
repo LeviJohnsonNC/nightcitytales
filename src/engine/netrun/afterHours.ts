@@ -63,12 +63,12 @@ export type RecordOfAction = {
 };
 
 export type LiveSite = {
-  file: JobFile;
   day: number;
   hp: number;
   programs: string[];
-  moves: JobMove[];
-};
+} & (
+  { kind: "job"; file: JobFile; moves: JobMove[] } | { kind: "stadium"; file: typeof rules.stadium }
+);
 export type Run = {
   live?: LiveSite;
   setup: Settings;
@@ -156,7 +156,11 @@ function initialRun(setup: Settings, live?: LiveSite): Run {
     slid: false,
     diverted: false,
     exit: null,
-    moves: live?.moves ?? [{ missionId: trial().missionId, day: 1 }],
+    moves: !live
+      ? [{ missionId: trial().missionId, day: 1 }]
+      : live.kind === "job"
+        ? live.moves
+        : [],
     history: [],
   };
 }
@@ -166,6 +170,18 @@ export function actionsFor(rank: number) {
 }
 
 export function jobAt(run: Run) {
+  // A local relay has no mission. Its effects are the actual commands that
+  // reached the hardware, even if the breaker later cut the connection.
+  if (run.live?.kind === "stadium") {
+    const alarm = run.diverted || (!!run.exit && run.exit !== "safe");
+    return {
+      door: run.history.some((a) => a.action === "open"),
+      lead: run.history.some((a) => a.action === "identify") ? run.live.file.intel : null,
+      alarm: Number(alarm),
+      mood: alarm ? "The gate crew is on alert." : "The patrol is on its usual circuit.",
+      inside: false,
+    };
+  }
   const file = run.live?.file ?? trial();
   const job = jobNow(file, run.moves, run.live?.day ?? run.moves[0]!.day);
   return {

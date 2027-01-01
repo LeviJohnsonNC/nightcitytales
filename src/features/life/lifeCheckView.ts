@@ -51,6 +51,8 @@ export function currentLifeRoll(events: CampaignEvent[]): SavedLifeRoll | null {
     if (
       [
         "player_input",
+        "net_action",
+        "life_net_action",
         "check_prompt",
         "check_retracted",
         "hook_offered",

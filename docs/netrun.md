@@ -93,6 +93,109 @@ near side. The feed uses the location artwork with an animated lock overlay.
 The single-player save protocol assumes a trusted rules client as elsewhere
 in Life. Avoid playing other Life actions from a second tab.
 
+## The stadium in Life
+
+[Approach on phone](netrun/stadium-approach-390.jpg) ·
+[In the deck on desktop](netrun/stadium-net-1366.jpg) ·
+[Back at the gate on phone](netrun/stadium-return-390.jpg)
+
+Captured with the campaign fixture in Chromium using a scripted GM and local saves.
+
+Visit **Eagle Rock Stadium** in Rancho Coronado as a Netrunner in Life, including
+while considering an offer. The Steel Vaqueros have a reader on the south
+service gate. This is the first local reader. During jobs the job's own
+eligibility rules still apply. Bring the same gear as for a retrieval.
+
+1. Select **Approach reader**, type **scan for access points** or ask **Can I
+   jack in?** to see the risk, programs and available actions. Step away freely.
+   Type **jack in** in Life or press **Jack in** on the reader to commit the
+   first action. The same commands work at an eligible retrieval.
+2. Use Pathfinder to map the route, or go straight for Backdoor, Control and
+   **Open gate**. The deck checks Pathfinder with Interface. The narrator
+   cannot unlock the gate or award a map with a Perception roll.
+3. Jack out or risk the Hunter for the patrol file. Eye-Dee makes that file
+   useful. Diverting power or disconnecting by force alerts the guards. Any
+   damage, open gate or intel already saved survives the disconnect.
+4. Return to Life. Crossing is a separate action. With the patrol schedule
+   you can slip through unseen. Otherwise the guards see you and an alerted
+   crew radios ahead. The card and the next GM turn know what you did.
+
+The reader allows **one connection per in-game day**. Refreshing resumes the
+same run. Returning later that day keeps the lock, alarm, intel and crossing
+result. At the next day the gate resets and the character keeps their actual
+HP. There is no job progress or payout here.
+
+### Release and verification
+
+Lovable applied [the Life NET migration](../supabase/migrations/20270101030000_life_net_action.sql)
+on 2027-01-01 as [Drizzle 0045](../drizzle/migrations/0045_life_net_action.sql)
+in `525fefa1`. Do not run it again on the hosted database. Both SQL files
+match byte for byte. The live `save_life_net_action(jsonb)` body matches all
+4,960 bytes. It checks campaign ownership as the caller with `search_path=public`.
+Authenticated players and the platform service role have execute permission.
+PUBLIC and anonymous access are revoked. An anonymous request returned HTTP 401.
+Campaign, vitals and event counts were unchanged across the migration.
+The [retrieval function](../drizzle/migrations/0042_net_action.sql) was unchanged.
+Retrievals keep their existing `save_net_action` and v1
+receipts. A separate v2 `life_net_action` receipt holds the day, place, device,
+initial HP, Rank, programs, commands, exit and crossing. The campaign, day and
+device at this location determine the dice. Replaying commands recovers the
+state. The last receipt is read even if it has left the recent conversation.
+The transaction locks the campaign and commits the receipt with HP. It checks
+both the latest NET command and the Life events the player had seen. A new
+check in another tab invalidates the old view even if no time has passed.
+Retrying the same saved request returns its original sequence.
+
+Run `supabase/replay/replay.sh` against a **disposable** database. Run
+`bun run test:browser e2e/jobs-in-life.spec.ts --grep 'stadium NET|retrieval NET'`
+for the scripted campaign checks.
+
+#### Signed-in release check, 2027-01-01
+
+[Pathfinder](netrun/signed-in-pathfinder.jpg) · [Resumed on emulated phone](netrun/signed-in-resume.jpg) · [After crossing and trying again](netrun/signed-in-return.jpg)
+
+The compiled PR client (`0f6ec3f9`, same game code through `c5dc07fb`) ran
+locally in Wrangler against hosted authentication and campaign storage.
+Desktop Chromium and an emulated Pixel 7 signed in separately. Two disposable
+Streetrat Netrunners used the game's character and campaign saves. The test
+placed them at the readers, supplied opening narration and a retrieval offer,
+and advanced the stadium campaign to day two for the reset check. All deck
+commands ran in the browser against the deployed functions.
+
+- Away from a reader, **jack in** pointed to supported locations. Broken
+  goggles blocked the stadium link. Scanning and stepping away saved nothing.
+- At the south gate, **jack in** opened the deck. Pathfinder mapped the route
+  with Interface 4. Reload preserved the map. The second session resumed at
+  the open gate, descended and pulled the cable. The Hunter took HP from 35
+  to 25. Repeating the same save returned the same sequence and kept HP at 25.
+- Crossing was a separate ninth receipt. The alert and crossing survived a
+  desktop reload. A stale crossing and a second connection added no rows.
+  On day two, “See what is inside the NET Architecture” showed the reader.
+  The new link started at 25 HP with the gate locked. Refreshing immediately
+  after the Pathfinder save kept the result. Jacking out left 12 Life receipts
+  across two days, with no skill check or job progress.
+- The retrieval saved six v1 actions. A failed Backdoor check still offered
+  its retry after refresh. The phone session resumed with the door open and
+  jacked out. A stale desktop save prompted a reload and left the door open.
+- Both characters, campaigns and the temporary login were removed. Campaign,
+  vitals and event counts returned to their original values.
+
+This pass covered the client and hosted saves. The local worker lacked the
+server credentials for the optional GM reaction after job acceptance. Its
+login background and external fonts were unavailable locally. Check the
+published build on a physical phone, including an indirect request to connect
+and a physical inspection of the unplugged reader.
+
+The release review on `04e01dcd` used four live GM prompts with a fictional
+Netrunner. A request to bring the deck online and two attempts to inspect
+the NET after an earlier narrated link all returned the reader with no skill
+roll or time charge. Looking for tool marks and loose wires with the deck
+unplugged got an ordinary Perception check. These checks used the production
+prompt and response parser without reading or writing a hosted campaign.
+
+If the release must be rolled back, restore the previous client and leave the
+additive function and saved events in place. A later release can resume them.
+
 ## Boundary of this trial
 
 A single house-rule encounter uses the action bands of RED's Interface and the

@@ -69,6 +69,43 @@ const answer = (over: Partial<GmTurn>, asked: Partial<GmAsk> = {}) =>
   answerGm(ask(asked), "m", async () => ({ turn: turn(over), servedModel: "served" }));
 
 describe("reading the GM's reply", () => {
+  it.each(["interface", "pathfinder", "perception"])(
+    "refuses a simulated NET scan proposed with %s",
+    async (skill) => {
+      const result = await answer(
+        {
+          scene: "There's a cable by the turnstiles.",
+          roll: { ...roll, skill, win: "See what is inside the NET Architecture", dv: 13 },
+          does: [{ what: "sleep", with: "", much: 8 }],
+          offer: "made",
+        },
+        { player: "I probe that port." },
+      );
+      expect(result).toMatchObject({
+        check: null,
+        job: null,
+        story: null,
+        offer: "none",
+        does: [],
+        minutes: 0,
+        reader: true,
+      });
+      expect(result.scene).toContain("No reachable NET");
+    },
+  );
+  it("refuses an invented link without a roll but preserves physical inspection", async () => {
+    expect((await answer({ scene: "You Jack In. Your deck confirms the link." })).scene).toContain(
+      "No reachable NET",
+    );
+    expect((await answer({ scene: "Your Interface wakes up around you." })).scene).toContain(
+      "No reachable NET",
+    );
+    const actual = await answer({
+      scene: "A reader for the NET Architecture sits on the wall.",
+      roll: { ...roll, skill: "perception", win: "Find a loose wire on the reader." },
+    });
+    expect(actual.check?.skillId).toBe("perception");
+  });
   it("records a known area and local speaker, without adopting an invented id", async () => {
     const local = await answer({
       where: "Dance floor, by the rail",

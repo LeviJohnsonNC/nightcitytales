@@ -148,7 +148,7 @@ const OPENINGS: Record<string, (rank: number) => RoleOpening> = {
       {
         label: "Jack into a reader",
         detail:
-          "On some retrievals, open a locked door or risk your HP for guard intel. Bring a cyberdeck, Interface Plugs and Virtuality Goggles.",
+          "Jack in at Eagle Rock Stadium or on some retrievals. Unlock a route or risk your HP for guard intel. Bring a cyberdeck, Interface Plugs and Virtuality Goggles.",
       },
     ],
     unbuilt: false,
