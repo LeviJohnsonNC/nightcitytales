@@ -258,6 +258,11 @@ Current injuries lead to the scan. In person compares equipment on the same
 figure. Review these on a signed-in phone, including a repaired jacket and
 a healed injury, before release.
 
+[Cyberware previews](docs/character-sheet/CYBERWARE.md) connect the character
+sheet, the first-night chair and the ripperdoc. Try Virtuality with one Cybereye,
+check the cost of the missing eye, then return for the pair. Review the pinned
+estimate and completed operation on a signed-in phone before release.
+
 ## Life play screen
 
 [Glass rolls](docs/glass-rolls/REVIEW.md) keep the question, Luck, odds and

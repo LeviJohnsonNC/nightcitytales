@@ -28,6 +28,10 @@ views. Choose a character on the roster and open the sheet from the menu beside 
 
 ## Cyberware
 
+Choose an empty slot for a [preview of the next implant](CYBERWARE.md).
+Compare the scans, check the cost and pin the estimate for a visit in Life.
+The first-night chair uses the same parts list with the creator's fixed costs.
+
 [Watch the scan rotate and zoom between Sandevistan and Neural Link](cyberware.mp4)
 
 The nine-second clip uses the running sheet and a controlled browser clock.
