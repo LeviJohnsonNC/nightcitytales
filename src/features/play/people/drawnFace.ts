@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Look } from "../../skirmish/skirmishCast";
 import type { PersonLook } from "@/engine/personLook";
+import { jobFace, jobFaceKey } from "./jobFace";
 
 const drawn = new Map<string, Promise<string | null>>();
 
@@ -57,12 +58,19 @@ function useLocalPortrait(key: string | undefined, make: () => Promise<string | 
 
 /** Their picture, or null until one can be drawn. Saved appearance edits
  * and new campaign identities invalidate a previous card for the same id. */
-export function useDrawnFace(id: string, name: string, look: PersonLook): string | null {
-  const key = useMemo(() => JSON.stringify(["person", id, name, look]), [id, name, look]);
-  return useLocalPortrait(
-    key,
+export function useDrawnFace(
+  id: string,
+  name: string,
+  look: PersonLook,
+  enabled = true,
+): string | null {
+  const key = useMemo(() => jobFaceKey(id, name, look), [id, name, look]);
+  const file = enabled ? jobFace(key) : null;
+  const local = useLocalPortrait(
+    enabled && !file ? key : undefined,
     useCallback(() => drawPerson(id, name, look), [id, name, look]),
   );
+  return file ?? local;
 }
 
 /** Already dressed by lifeCast or the mirror. Keep headgear, cyberware

@@ -63,6 +63,7 @@ export function storyMission(story: Story): Mission {
       brokerLine: offer.line,
       patronName: offer.client,
       patronOrg: offer.clientOrg,
+      ...(offer.introduced && { introduced: true }),
       district: district?.name ?? "",
       districtKey: district?.key ?? "",
       placeKey: spot.placeKey,
@@ -107,8 +108,13 @@ export const storyOf = (missionId: string | null | undefined): Story | null =>
   (missionId ? (taleStory(missionId) ?? theirStory(missionId)) : null);
 
 /** Out of it, one way or the other. */
-export const closeTheStory = (mission: Mission, runtime: MissionRuntime, met: boolean) =>
-  advance(mission, runtime, met ? DONE : LEFT);
+export function closeTheStory(mission: Mission, runtime: MissionRuntime, met: boolean) {
+  const exit = met ? DONE : LEFT;
+  // Settlement may have stopped after saving this resolution. Resume that exact
+  // ending. A conflicting exit still has to pass the normal graph checks.
+  if (runtime.status === "completed" && runtime.currentBeatId === exit) return runtime;
+  return advance(mission, runtime, exit);
+}
 
 /** The next one this character is ready for and has never been offered. */
 export const nextStory = (

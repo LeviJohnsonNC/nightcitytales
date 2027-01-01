@@ -51,9 +51,14 @@ export function currentLifeRoll(events: CampaignEvent[]): SavedLifeRoll | null {
     if (
       [
         "player_input",
+        "check_prompt",
+        "check_retracted",
+        "hook_offered",
         "travelled",
         "neighborhood_action",
         "phase_changed",
+        "mission_started",
+        "job_settled",
         "encounter_ended",
       ].includes(event.type)
     )
@@ -81,7 +86,7 @@ export function lifeRollOutcome(saved: SavedLifeRoll, events: CampaignEvent[]) {
   const requestId = readGmStakes(prompt?.data)?.income?.requestId ?? saved.promptId;
   const receipt = events.find(
     (event) =>
-      event.type === "life_action" &&
+      (event.type === "life_action" || event.type === "hook_negotiated") &&
       event.seq > saved.event.seq &&
       (readLifeIncome(event.data)?.requestId === requestId ||
         (event.data as { prompt_event_id?: string } | null)?.prompt_event_id === saved.promptId),

@@ -21,13 +21,19 @@ keystroke where a browser requires one.
 - Enable the optional reply cue for a slow turn. A more specific effect wins when one arrives
   with the answer. Check prompts and dice get priority. All results have visible text.
 
+- Take work in the same room. Its bed should keep running through the quote, acceptance
+  and conversation. Turn Life sound off while on a job, reload, and confirm it stays off.
+  With sound on, confirm one effect for a completed handoff. A refusal or an old receipt
+  should stay silent. Open the map, apartment, NET or combat and listen for the room to
+  give way. Repeat with the radio playing and with the station paused.
+
 ## Playback and recording
 
 The feature reads existing Life receipts, the Agent connection and the last confirmed room.
 It uses the same confirmed arrival as the travel paintings. A speaking portrait, a shop
 overlay and ordinary conversations stay in their current acoustics. It fades between
 locations and filters the same continuous source within a venue. A hidden page consumes
-no new cues. Leaving Life releases its Web Audio context. The music, dice and encounter
+no new cues. Life, Hook and noncombat Job scenes share one mixer. Leaving the screen releases its Web Audio context. The music, dice and encounter
 systems keep their own controls.
 
 All 16 recordings were generated offline with the built-in Sound tool, then edited and

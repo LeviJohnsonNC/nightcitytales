@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { NCAmp } from "@/features/music/ncamp/NCAmp";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { FacePlate } from "@/features/cast/FacePlate";
 import { portraitArt, portraitById } from "@/features/chargen/art";
@@ -8,7 +9,37 @@ import type { FullCharacter } from "@/lib/backend";
 import { woundBadge } from "./hud/hudModel";
 import type { StatChip } from "@/features/play/mobileShell";
 
-export function LifeStatus({
+/** The room, work and return use the same radio and character controls. */
+export function LifeMast({
+  map,
+  sound,
+  actions,
+  ...status
+}: ComponentProps<typeof LifeStatus> & {
+  map: ReactNode;
+  sound?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="life-mast">
+      <div className="life-brand">
+        <b aria-hidden="true">//</b> Night City Tales
+      </div>
+      <div className="life-utilities">
+        {map}
+        <NCAmp compact>{sound}</NCAmp>
+        {actions && (
+          <nav className="life-header-nav" aria-label="Campaign">
+            {actions}
+          </nav>
+        )}
+      </div>
+      <LifeStatus {...status} />
+    </header>
+  );
+}
+
+function LifeStatus({
   character,
   wound,
   injury,

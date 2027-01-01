@@ -880,6 +880,12 @@ The important transactional database boundaries are:
   returned version forward — `saveLiveEncounter` returns the encounter at its
   new version, and a sequence that saves more than once would otherwise refuse
   its own second write.
+- `save_job_offer(payload)` keeps a decision on a quote, negotiation or acceptance
+  together with its ledger rows, including the first move when play starts.
+- `save_job_action(payload)` commits a Job action and its associated ledger
+  entries together. This includes check results with Luck and preparation,
+  the proceeds from a sale, a trip with its clock, destination and known
+  places, and the return from a fight.
 - `settle_job(payload)`: idempotently commits job closeout — payment, NPC
   promotion and disposition, faction standing, clocks, persistent situations,
   tallies, the `job_settled` receipt, and the transition to Aftermath.
@@ -1215,8 +1221,10 @@ contributor needs to know while editing the code next to one.
 - **The ledger is auditable, not tamper-proof.** An authenticated user can
   insert arbitrary event types into a campaign they own. It is a record, not a
   boundary; do not build anti-cheat on it.
-- **Ordinary play turns are not transactional.** Only encounter saves,
-  `settle_job` and `close_aftermath` are. Sequence writes so a failure partway
+- **A full turn can still span calls.** A Job trip and the scene before or
+  after it have separate commits. Subsequent narration and some person and
+  place updates remain separate from the Job transactions.
+  Sequence writes so a failure partway
   leaves something a later turn can read, and expect partial turns in the ledger.
 - **Regenerate `src/integrations/supabase/types.ts` after schema work.** It has
   been hand-synchronised three times; `encounterSchema.test.ts` and

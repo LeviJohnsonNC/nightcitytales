@@ -45,7 +45,12 @@ const flagsOf = ({ all = [], any = [], not = [], some, since }: When) => [
 export function everyFlag(story: Story): Set<string> {
   const made = new Set<string>();
   for (const s of story.steps)
-    [s.id, ...(s.sets ?? []), ...(s.miss?.sets ?? [])].forEach((f) => made.add(f));
+    [
+      s.id,
+      ...(s.sets ?? []),
+      ...(s.miss?.sets ?? []),
+      ...(s.another?.flatMap((a) => a.sets ?? []) ?? []),
+    ].forEach((f) => made.add(f));
   for (const e of story.events) [e.id, ...(e.sets ?? [])].forEach((f) => made.add(f));
   for (const t of story.turns ?? []) made.add(t.id);
   for (const f of story.fights)

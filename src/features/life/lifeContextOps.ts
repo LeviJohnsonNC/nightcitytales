@@ -4,6 +4,8 @@
  * lifeOps.ts. No React and no TanStack Query in here.
  */
 
+import { roomNow, whereabouts, besideNow } from "./gm/tonight";
+import { readyDoes } from "@/features/home/homeWords";
 import { localLead, workHere } from "./localWork";
 import { homeTurf } from "@/features/campaign/you";
 import { neighborhoodMoment } from "@/engine/neighborhood";
@@ -231,11 +233,29 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
   const profile = positionDistrict ? districtProfile(positionDistrict.key) : undefined;
 
   const agentCall = currentAgentCall(bundle.events);
+  const working = !!(bundle.story || bundle.job);
+  const at = bundle.campaign.location_key ?? DEFAULT_START;
+  const room = working && (roomNow(bundle.events, at)?.name || whereabouts(bundle.events));
+  const nearby = working
+    ? besideNow(bundle.events, at, bundle.clock.day)
+        .flatMap(
+          (id) =>
+            bundle.npcs.find((n) => (n.npc_id ?? n.name) === id && n.status !== "dead")?.name ?? [],
+        )
+        .slice(0, 3)
+    : [];
+  const prepared = working && bundle.home?.ready;
   return {
     clock: bundle.clock,
     place: positionDistrict
       ? {
-          where: describePosition(bundle.campaign.location_key ?? DEFAULT_START),
+          where: [
+            describePosition(at),
+            room && `Now in ${room}`,
+            nearby.length && `Here with them: ${nearby.join(", ")}`,
+          ]
+            .filter(Boolean)
+            .join(". "),
           district: positionDistrict.name,
           area: areaOf(positionDistrict.key)?.name ?? "Night City",
           security: positionDistrict.security,
@@ -448,7 +468,10 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
     counter: counterNews(bundle.events, bundle.dead),
     ...(onTheJob(bundle) ? { job: jobInWords(bundle) } : {}),
     ...(onTheStory(bundle) ? { job: storyInWords(bundle) } : {}),
-    capabilities: renderCapabilityLines(capability),
+    capabilities: [
+      ...(prepared ? [`Prepared at home: ${prepared.label}. ${readyDoes(prepared)}`] : []),
+      ...renderCapabilityLines(capability),
+    ],
     ...(turn.resolved ? { resolved: turn.resolved } : {}),
     ...(turn.resolved && turn.said ? { said: turn.said } : {}),
     ...(turn.options ? { optionsRequested: true } : {}),

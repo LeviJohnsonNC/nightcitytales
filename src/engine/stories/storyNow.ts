@@ -29,6 +29,9 @@ export type StoryNow = {
   /** Steps tried today that went wrong, which are shut until tomorrow. */
   shut: ReadonlySet<string>;
   hinted: ReadonlySet<string>;
+  /** A personal invitation can reach them across town. Older jobs already
+   * have the friend beside them and never carry a meeting. */
+  waiting?: { id: string; spot: string; placeKey: string };
   /** What they know, in the order they found it out. */
   notes: { id: string; note: string }[];
   over: StoryEnding | null;
@@ -84,6 +87,11 @@ export function storyNow(story: Story, moves: readonly StoryMove[], today: numbe
     flags,
     day: today - startedOn,
     due: startedOn + story.days.most,
+    ...(story.brings &&
+      moves[0]?.meetAt &&
+      !moves[0]?.crew && {
+        waiting: { id: story.brings, spot: story.offer.spot, placeKey: moves[0].meetAt },
+      }),
     heat: 0,
     shut,
     hinted,
@@ -159,6 +167,7 @@ export const spotsHere = (story: Story, now: StoryNow, { placeKey }: Standing): 
 /** Which spot somebody is at, "with" for beside the player, or null. */
 export function whereIs(person: StoryPerson, now: StoryNow): string | null {
   if (now.flags.has(`${person.id}.out`)) return null;
+  if (now.waiting?.id === person.id) return now.waiting.spot;
   return firstOf(person.where, now)?.spot ?? null;
 }
 export const canRing = (person: StoryPerson, now: StoryNow): boolean =>
@@ -204,7 +213,16 @@ export function eventsHere(story: Story, now: StoryNow, at: Standing) {
   const spots = spotsHere(story, now, at).map((s) => s.id);
   const near = (e: StoryEvent) => !e.at || spots.includes(e.at);
   return {
-    next: story.events.find((e) => !now.flags.has(e.id) && near(e) && holds(e.when, now)) ?? null,
+    // An older arrival could save the fight and its resolution without
+    // recording the event. Respect that receipt. Do not invent its clues.
+    next:
+      story.events.find(
+        (e) =>
+          !now.flags.has(e.id) &&
+          !(e.fight && now.flags.has(e.fight + ".over")) &&
+          near(e) &&
+          holds(e.when, now),
+      ) ?? null,
     going: story.events.filter(
       (e) => now.flags.has(e.id) && e.until && near(e) && !holds(e.until, now),
     ),
@@ -223,6 +241,7 @@ export const sideOf = (side: Case<{ who: string }>[] | undefined, now: StoryNow)
 /** Whether there is still anything to be had at a spot, which is what puts it on the card. */
 export function worthGoing(story: Story, now: StoryNow, spot: StorySpot): boolean {
   if (!spotOpen(spot, now)) return false;
+  if (now.waiting?.spot === spot.id) return true;
   const at = { placeKey: spot.placeKey };
   const theirs = (id: string | undefined) => {
     const person = story.people.find((p) => p.id === id);
@@ -235,21 +254,31 @@ export function worthGoing(story: Story, now: StoryNow, spot: StorySpot): boolea
   );
 }
 
-/** What asking around gets somebody who has done it well: something that can be found right
- * here, or failing that where to look next. Nobody is ever left with nothing to go on. */
+/** Research points somewhere. Only attempting the specific step can grant
+ * its result, even if the place happens to contain a single clue. A focused
+ * inquiry never falls through to an unrelated address. */
 export function nextLead(
   story: Story,
   now: StoryNow,
   at: Standing,
-): { step: StoryStep; here: boolean } | null {
-  const lead = (s: StoryStep) => !!s.note && !s.final && !s.ends;
-  const here = stepsHere(story, now, at).find((s) => lead(s) && s.at && s.roll);
-  if (here) return { step: here, here: true };
+  focus?: string,
+): { step: StoryStep } | null {
   const open = story.steps.filter(
-    (s) => lead(s) && s.hint && !now.flags.has(s.id) && holds(s.needs, now),
+    (s) =>
+      s.note &&
+      s.hint &&
+      !s.final &&
+      !s.ends &&
+      !s.costs &&
+      !now.flags.has(s.id) &&
+      !now.shut.has(s.id) &&
+      !now.hinted.has(s.id) &&
+      holds(s.needs, now),
   );
-  const step = open.find((s) => !now.hinted.has(s.id)) ?? open[0];
-  return step ? { step, here: false } : null;
+  const step = focus
+    ? open.find((s) => s.id === focus)
+    : (stepsHere(story, now, at).find((s) => s.at && open.includes(s)) ?? open[0]);
+  return step ? { step } : null;
 }
 
 /** What it pays: a share of what was agreed or a sum of its own, and why. */

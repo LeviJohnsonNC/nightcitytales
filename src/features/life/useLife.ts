@@ -12,10 +12,11 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
  * The turn logic is in lifeOps.ts and knows nothing about React; this is the
  * half that wires it to TanStack Query.
  */
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
 import { isStranger } from "@/features/campaign/people";
+import { decideJob } from "./lifeJobOps";
 import { jobCard } from "./lifeJob";
 import { storyCard } from "./lifeStory";
 import { bringAlong } from "./lifeStoryOps";
@@ -45,6 +46,8 @@ import {
   type Home,
 } from "@/engine";
 import { goalStateFrom, pinnedProgress } from "@/features/status/goalsModel";
+import { commitOffer } from "./lifeHookOps";
+import { retractJobCheck } from "./jobAction";
 import { type CheckRoll, type PendingCheck, pendingChecksFrom } from "@/features/play/checkPrompt";
 import { localExpertIn } from "@/features/play/playModel";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
@@ -53,6 +56,7 @@ import {
   settleOpenJob,
   takeTheJob,
   commitLifeCheck,
+  retryJobReply,
   declineHook,
   endAgentCall,
   liveTurn,
@@ -205,10 +209,32 @@ export function useLife(campaignId: string) {
     onSettled: invalidate,
   });
 
+  const recoverJob = useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: "correct" | "reply" }) => {
+      if (!bundle) throw new Error("Still loading.");
+      if (action === "correct") {
+        if (bundle.hook && askTagFrom(bundle.events.find((e) => e.id === id)))
+          return commitOffer(bundle, { kind: "retract", id });
+        return !!(await retractJobCheck(bundle, id));
+      }
+      await retryJobReply(campaignId, id);
+      return true;
+    },
+    onSettled: invalidate,
+  });
+
   const accept = useMutation({
     mutationFn: () => {
       if (!bundle) throw new Error("Still loading.");
       return takeTheJob(bundle);
+    },
+    onSettled: invalidate,
+  });
+
+  const decide = useMutation({
+    mutationFn: (choice: "leave" | "deliver") => {
+      if (!bundle) throw new Error("Still loading.");
+      return decideJob(bundle, choice);
     },
     onSettled: invalidate,
   });
@@ -283,6 +309,22 @@ export function useLife(campaignId: string) {
     // A stale quote needs a fresh clock, position and vehicle even on refusal.
     onSettled: invalidate,
   });
+
+  // Two activations can reach the same handler before React Query publishes
+  // isPending. Take the trip immediately and keep it until the new scene loads.
+  const departing = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const depart = async (choice: string | TripRequest) => {
+    if (departing.current) throw new Error("You're already on your way.");
+    departing.current = true;
+    setLeaving(true);
+    try {
+      await travel.mutateAsync(choice);
+    } finally {
+      departing.current = false;
+      setLeaving(false);
+    }
+  };
 
   const sharedScene = useMutation({
     mutationFn: ({ name, activity }: { name: string; activity: Shared }) =>
@@ -405,7 +447,10 @@ export function useLife(campaignId: string) {
   // A new location or authored beat retires the last passage and its options.
   // Its history stays in the Journal, including when travel has no new prose.
   const endsPassage = (type: string | undefined) =>
-    type === "neighborhood_action" || type === "travelled";
+    type === "neighborhood_action" ||
+    type === "travelled" ||
+    type === "job_settled" ||
+    type === "mission_started";
 
   /**
    * Options, when the player last asked for them. Empty on an ordinary turn:
@@ -496,6 +541,7 @@ export function useLife(campaignId: string) {
   return {
     bundle,
     isPending: query.isPending,
+    refreshing: query.isFetching,
     error: query.error as Error | null,
     phase: bundle?.phase ?? "life",
     clock: bundle?.clock ?? { day: 1, minute: 1080 },
@@ -530,6 +576,7 @@ export function useLife(campaignId: string) {
     /** The job they are on, when it is played here. */
     job: bundle ? jobCard({ ...bundle, vehicle: vehicleRule, fighting: !!fight }) : null,
     story: bundle ? storyCard({ ...bundle, vehicle: vehicleRule }) : null,
+    decideJob: decide.mutate,
     closeJob: () => closeJob.mutate(),
     bringAlong: (id: string) => along.mutate(id),
     narration: latestNarration,
@@ -579,12 +626,14 @@ export function useLife(campaignId: string) {
       standoff.isPending ||
       hangUp.isPending ||
       check.isPending ||
+      recoverJob.isPending ||
       accept.isPending ||
+      decide.isPending ||
       closeJob.isPending ||
       along.isPending ||
       decline.isPending ||
       push.isPending ||
-      travel.isPending ||
+      leaving ||
       sharedScene.isPending ||
       sleep.isPending ||
       getReady.isPending ||
@@ -599,7 +648,9 @@ export function useLife(campaignId: string) {
         standoff.error ??
         idea.error ??
         hangUp.error ??
+        recoverJob.error ??
         accept.error ??
+        decide.error ??
         closeJob.error ??
         along.error ??
         decline.error ??
@@ -621,15 +672,18 @@ export function useLife(campaignId: string) {
     act: async (
       input: string,
       costs?: { minutes?: number; spend?: TurnOptions["spend"]; local?: TurnOptions["local"] },
+      replyTo?: string,
     ) => {
+      if (departing.current) return false;
       try {
         const requestId =
-          turn.isError && turn.variables?.input === input
+          turn.isError && turn.variables?.input === input && turn.variables.replyTo === replyTo
             ? (turn.variables.requestId ?? crypto.randomUUID())
             : crypto.randomUUID();
         await turn.mutateAsync({
           input,
           requestId,
+          ...(replyTo && { replyTo }),
           ...(costs?.minutes !== undefined ? { minutes: costs.minutes } : {}),
           ...(costs?.local ? { local: costs.local } : {}),
           ...(costs?.spend ? { spend: costs.spend } : {}),
@@ -650,6 +704,8 @@ export function useLife(campaignId: string) {
     askOptions: () => turn.mutate({ input: "", minutes: 0, options: true }),
     commitCheck: (pending: PendingCheck, roll: CheckRoll) => check.mutate({ pending, roll }),
     checkBusy: check.isPending,
+    correctJobCheck: (id: string) => recoverJob.mutateAsync({ id, action: "correct" }),
+    retryJobReply: (id: string) => recoverJob.mutate({ id, action: "reply" }),
     checkSettlement: check.data,
     checkAttempt: check.variables,
     recoverCheck: () => {
@@ -675,11 +731,12 @@ export function useLife(campaignId: string) {
     moveError: (move.error as Error | null) ?? null,
     pinsError: (pins.error as Error | null) ?? null,
     /** Cross the city. The engine prices the trip; the clock pays for it. */
-    travelTo: (to: string) => travel.mutate(to),
-    depart: (trip: TripRequest) => travel.mutateAsync(trip),
+    // The mutation exposes travel errors on the scene.
+    travelTo: (to: string) => void depart(to).catch(() => {}),
+    depart,
     /** The same, for whoever has something to do when they get there. */
     arriveAt: (to: string) =>
-      travel.mutateAsync(to).then(
+      depart(to).then(
         () => true,
         () => false,
       ),
@@ -688,7 +745,7 @@ export function useLife(campaignId: string) {
     vehicleRule,
     // Nobody leaves between the end of a fight and what it cost them, which would go unpaid,
     // and walking out of one that is about to start is backing down, which is on its card.
-    travelBusy: travel.isPending || !!fight,
+    travelBusy: leaving || !!fight,
     narrateFixedResult: async (resolved: string) => {
       try {
         await fixedNarration.mutateAsync(resolved);

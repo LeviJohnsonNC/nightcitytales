@@ -16,7 +16,7 @@ export type Tale = Pick<
   /** The fights it comes to in the end. */
   main: string[];
   /** Something somebody who has been around could tell them, for old times' sake. */
-  gift: { says: string; note: string; sets: string[] };
+  gift: { asks: string; says: string; note: string; sets: string[] };
   /** What becomes of it if nobody sees to it, for whoever took money to look away. */
   left: string;
 };

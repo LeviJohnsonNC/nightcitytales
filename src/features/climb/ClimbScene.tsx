@@ -35,11 +35,11 @@ function Trouble({ now }: { now: ClimbingNow }) {
 }
 
 /** After a job. Nothing in it has to be pressed before they can leave. */
-export function ClimbScene({ bundle }: { bundle: Of }) {
+export function ClimbScene({ bundle, fold = false }: { bundle: Of; fold?: boolean }) {
   const now = useClimbing(bundle.campaign.id, bundle.events);
   const portrait = useTheirPicture(bundle.character);
   if (!now.climbing) return <Trouble now={now} />;
-  return (
+  const view = (
     <ClimbView
       climbing={now.climbing}
       portrait={portrait}
@@ -47,6 +47,20 @@ export function ClimbScene({ bundle }: { bundle: Of }) {
       error={now.error}
       onTake={now.take}
     />
+  );
+  if (!fold) return view;
+  const { last, hand, climb } = now.climbing;
+  return (
+    <details className="after-panel">
+      <summary>
+        <span>
+          Rank {climb.rank} {hand.owed.length > 0 && <strong> · Pick a card</strong>}
+        </span>
+        {last && <span>+{last.ip} IP</span>}
+      </summary>
+      <p>You can also choose cards from your character in Life.</p>
+      {view}
+    </details>
   );
 }
 

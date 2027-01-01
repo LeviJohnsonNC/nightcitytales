@@ -5,6 +5,7 @@
  * what other modules use. No React and no TanStack Query in here.
  */
 
+import { jobHistory, recoverFight } from "./jobHistory";
 import { favoritePlaces } from "@/features/campaign/mapRecord";
 import { readStoryEnd } from "@/engine/ledger";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
@@ -110,6 +111,7 @@ import {
 import { acquaintanceOf } from "@/features/campaign/people";
 import {
   drawJob,
+  isWritten,
   heardAbout,
   payerIn,
   stillStands,
@@ -313,7 +315,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     cards,
     known,
   ] = await Promise.all([
-    listCampaignEvents(campaignId),
+    listCampaignEvents(campaignId).then((rows) => recoverFight(campaignId, rows)),
     listSituations(campaignId),
     listClocks(campaignId),
     listCampaignFactions(campaignId),
@@ -336,14 +338,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.wantReached]),
     listCampaignEventsOfTypes(campaignId, [...CLOSER_EVENTS]),
     // The job they are on: its newest rows, however long the campaign has run.
-    isOpenRun(full)
-      ? listLatestCampaignEventsOfTypes(campaignId, [
-          "mission_started",
-          LEDGER_EVENTS.jobMoved,
-          LEDGER_EVENTS.netAction,
-          LEDGER_EVENTS.storyMoved,
-        ])
-      : [],
+    isOpenRun(full) ? jobHistory(campaignId) : [],
     lifeIncomeDay(campaignId, full.campaign.day),
     cardsOf(campaignId),
     knownIn(campaignId, character.roleAbility?.rank ?? 0),
@@ -448,7 +443,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     const { missionId: id, brokerKey: by } = (row.data ?? {}) as Record<string, unknown>;
     return typeof id === "string" ? [{ id, by: typeof by === "string" ? by : "" }] : [];
   });
-  if (!offers.length && character.character.role === "netrunner") filter.reader = true;
+  if (offers.every((o) => isWritten(o.id)) && character.character.role === "netrunner")
+    filter.reader = true;
   const gone = dead.map((d) => d.name);
   const payer = payerIn(cast.npcs, gone);
   const work: Work = {
@@ -783,6 +779,8 @@ export type SettledRoll = {
 
 /** What a single Life turn is: what the player did, and what already happened. */
 export type TurnOptions = {
+  /** The person or vendor the player is directly answering in another view. */
+  replyTo?: string;
   local?: LifeActionCard["local"];
   /** Stable across a retry and throughout this command's follow-ups. */
   requestId?: string;

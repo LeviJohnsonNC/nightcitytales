@@ -233,6 +233,20 @@ describe("the open thread", () => {
     ).toBeNull();
   });
 
+  it("picks a real new contact or a personal promise kept", () => {
+    const people = [
+      { key: "m", name: "Myrna", before: null, after: 1 },
+      { key: "lee", name: "Lee", before: 0, after: 2 },
+    ];
+    expect(openThread({ ...none, people, known: ["m"] })).toEqual({
+      kind: "contact",
+      text: "You have Myrna’s number now.",
+    });
+    expect(openThread({ ...none, people, brokerKey: "lee", wasThere: true })?.text).toContain(
+      "Lee",
+    );
+    expect(openThread({ ...none, people, known: ["other"] })).toBeNull();
+  });
   it("is a broker who came away colder, and only a broker", () => {
     const people = [
       { key: "kiro", name: "Kiro", before: 2, after: 1 },

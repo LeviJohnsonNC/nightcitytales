@@ -7,7 +7,13 @@
 import { describe, expect, it } from "vitest";
 import type { ClosingFrame } from "@/engine";
 import type { CampaignEvent } from "@/lib/backend";
-import { clippingsFor, frameOfCurrentJob, latestClosingFrame, previouslyFor } from "../previously";
+import {
+  lastWorkTogether,
+  clippingsFor,
+  frameOfCurrentJob,
+  latestClosingFrame,
+  previouslyFor,
+} from "../previously";
 
 let seq = 0;
 const ev = (type: string, data: unknown = {}, at?: number): CampaignEvent =>
@@ -49,7 +55,29 @@ describe("latestClosingFrame", () => {
   });
 });
 
+describe("the next time they talk", () => {
+  it("uses only a recorded change with that person, until superseded", () => {
+    const person = { key: "ivy", name: "Ivy", before: 0, after: 1 };
+    const together = ev("job_settled", { people: [person], frame: FRAME }, 10);
+    expect(lastWorkTogether([together], "ivy")).toContain("Ivy trusted you more.");
+    expect(lastWorkTogether([together], "ivy")).toContain(FRAME.title!);
+    expect(lastWorkTogether([together], "lee")).toBeNull();
+    const later = ev("job_settled", { brokerKey: "ivy", people: [] }, 12);
+    expect(lastWorkTogether([later, together], "ivy")).toBeNull();
+    expect(lastWorkTogether([ev("mission_started", { people: [person] })], "ivy")).toBeNull();
+  });
+});
 describe("previouslyFor", () => {
+  it("leaves an isolated die on the receipt", () => {
+    const latest = latestClosingFrame([
+      settled(30, {
+        ...FRAME,
+        peak: { kind: "critical", headline: "A ten.", trace: null },
+        thread: null,
+      }),
+    ]);
+    expect(previouslyFor({ latest, events: [], dismissedId: null })).toBeNull();
+  });
   const latest = latestClosingFrame([settled(30)]);
 
   it("shows the frame while nothing has happened since the job closed", () => {

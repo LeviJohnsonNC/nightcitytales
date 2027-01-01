@@ -114,7 +114,9 @@ export type MissionOffer = {
   brokerKey: string;
   /** One line on who the broker is, in their own right. */
   brokerLine: string;
-  /** Who is really paying, behind the broker. Not volunteered. */
+  /** True if the pitch has already introduced this client. */
+  introduced?: true;
+  /** Who is paying, behind the broker. */
   patronName: string;
   patronOrg: string;
   /** Where the work is, as printed. */

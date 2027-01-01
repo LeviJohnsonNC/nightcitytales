@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import gameplay from "@/data/atlas/places.gameplay.json";
 import {
   FIGHTER_KINDS,
+  fightBalance,
+  recoverAfterFight,
   composeLifeFight,
   fighterProfile,
   threatFor,
@@ -221,4 +223,17 @@ describe("how it ends", () => {
     }
     expect(lifeLoss(fight({ wants: "arrest" }), 30, false, "Bern").kind).toBe("arrested");
   });
+});
+
+it("credits both kinds of earned reward together and only restores health lost here", () => {
+  const left = fightBalance(100, 0, 1, 0);
+  const right = fightBalance(100, 0, 0, 1);
+  const both = fightBalance(100, 0, 1, 1);
+  expect(left.parts).toBeGreaterThan(0);
+  expect(right.reward).toBeGreaterThan(0);
+  expect(both.after).toBe(100 + left.parts + right.reward);
+  expect(fightBalance(100, 20).after).toBe(80);
+  expect(recoverAfterFight(10, false, 20).hp).toBeGreaterThan(10);
+  expect(recoverAfterFight(10, false, 5)).toEqual({ hp: 10, sewn: 0 });
+  expect(recoverAfterFight(0, true, 20)).toEqual({ hp: 1, sewn: 0 });
 });

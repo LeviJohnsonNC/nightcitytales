@@ -49,6 +49,7 @@ const HAPPENED = new Set([
   "friend_came",
   "hook_declined",
   "skill_check",
+  "check_retracted",
 ]);
 
 type Row = Pick<CampaignEvent, "id" | "type" | "summary" | "data" | "roll">;
@@ -58,6 +59,7 @@ type Lived = Exchange & { day: number | null };
 function rolledLine(e: Row, stakes: GmStakes | null): string {
   const name = (e.data as { skill_name?: unknown } | null)?.skill_name;
   const worked = (e.roll as { success?: unknown } | null)?.success === true;
+  if ((e.data as { wiped?: boolean } | null)?.wiped) return "It did not work, and nobody noticed.";
   const meant = stakes && (worked ? stakes.win : stakes.lose);
   return (
     `${typeof name === "string" ? name : "A roll"} ${worked ? "worked" : "did not work"}` +

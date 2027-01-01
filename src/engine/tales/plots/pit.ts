@@ -30,6 +30,7 @@ export const PIT: Plot = {
       main: ["end", "end.back"],
       left: `${champ.first} went down in the ${round}, as arranged, and did not get up, which had not been.`,
       gift: {
+        asks: "You’re in the fighter’s corner? Listen to me before you put money on it.",
         says: on({
           trainer: `They lost money on ${champ.first} once, and only once, and it was the night ${old.name} had a new coat.`,
           wired: `They sat next to a kid with a deck at the last one. The kid never looked at the ring. The kid’s hands moved, and ${other.first} moved.`,
@@ -290,6 +291,7 @@ export const PIT: Plot = {
         },
         {
           id: "book.read",
+          gain: "evidence",
           what: `get a look in the little black book`,
           at: "bar",
           needs: { all: ["champ.meet"] },

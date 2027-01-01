@@ -7,6 +7,7 @@ import {
   readCashFound,
   readPeopleRemember,
   readNarrationPlace,
+  storyOf,
   type MadeUpRoom,
   type Memory,
   type Mission,
@@ -16,6 +17,7 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import { inventoryRequestOf } from "@/features/campaign/chatInventory";
 import { sceneArt as catalogArt } from "@/features/chargen/art";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
+import { directJobDecision } from "./lifeExchange";
 import { venuePeople } from "./faces/identity";
 import type { SceneArt } from "./sceneArt";
 import type { ScenePortrait } from "./scenePortrait";
@@ -163,7 +165,16 @@ function receiptKind(
     const move = readStoryMoved(event.data);
     if (!move || move.day !== day || (mission && move.missionId !== mission.id)) return null;
     if (move.ended === "quit") return "job-quit";
-    // A finished step can be anything from a conversation to a rescue.
+    // No guessing from dialogue, prose or a step name. Only the active
+    // story and its completed steps can establish a physical result.
+    if (mission && move.did?.length) {
+      const gains = storyOf(mission.id)
+        ?.steps.filter((step) => step.gain && move.did!.includes(step.id))
+        .map((step) => step.gain);
+      if (gains?.includes("transfer")) return "handoff";
+      if (gains?.includes("access")) return "obstacle-cleared";
+      if (gains?.includes("evidence")) return "lead-uncovered";
+    }
     if (move.hinted?.length) return "lead-uncovered";
   }
   if (event.type === "life_action" && readCashFound(event.data)) return "cash-gained";
@@ -202,12 +213,14 @@ export function pilotOutcome(input: {
   mission?: Mission | undefined;
 }): SceneArt | null {
   const { events, start, narration, scene, day, mission } = input;
-  if (
-    start?.type !== "player_input" ||
-    narration.seq <= start.seq ||
-    !readNarrationPlace(narration.data)
-  )
-    return null;
+  if (!readNarrationPlace(narration.data)) return null;
+  const decision = directJobDecision(narration);
+  // A one-tap decision and its move are adjacent in this campaign's
+  // ledger. They share a transaction but have no player_input row.
+  if (decision && (!mission || (start && start.seq > narration.seq))) return null;
+  if (!decision && (start?.type !== "player_input" || narration.seq <= start.seq)) return null;
+  const after = decision ? narration.seq : start!.seq;
+  const next = decision ? events.find((event) => event.seq > after) : undefined;
   const memories = new Map<string, Memory>();
   const counts = new Map<MomentKind, number>();
   const eligible: { kind: MomentKind; variant: number; first: boolean }[] = [];
@@ -221,10 +234,17 @@ export function pilotOutcome(input: {
     if (!kind) continue;
     const count = counts.get(kind) ?? 0;
     counts.set(kind, count + 1);
-    if (event.seq <= start.seq) continue;
+    if (event.seq <= after) continue;
+    if (
+      decision &&
+      (event !== next ||
+        kind !== (decision === "deliver" ? "handoff" : "job-quit") ||
+        (event.type !== "job_moved" && event.type !== "story_moved"))
+    )
+      continue;
     if (event.type === "inventory_changed") {
       const data = event.data as { request_id?: unknown } | null;
-      if (data?.request_id !== inventoryRequestOf(start)) continue;
+      if (data?.request_id !== inventoryRequestOf(start!)) continue;
     }
     if (count < 3) {
       // Keep the first pilot evening familiar, then rotate to the second set

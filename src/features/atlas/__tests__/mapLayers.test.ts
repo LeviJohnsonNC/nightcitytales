@@ -14,6 +14,7 @@ import {
   shopStock,
   shopsAt,
   startMission,
+  storyMission,
   startingState,
   type LifeSituation,
 } from "@/engine";
@@ -22,7 +23,9 @@ import { hauntPeople } from "@/features/life/lifeModel";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 import { campaignAtlas, type MapCampaign } from "../campaignAtlas";
 import { activeLayers, type Layer } from "../mapLayers";
-import { mapJob } from "../mapJob";
+import { jobMeeting } from "@/features/life/lifeJob";
+import { A_NIGHT_AT_THE_OPERA } from "@/engine/stories/aNightAtTheOpera";
+import { mapJobs } from "../mapJob";
 import {
   coverageOf,
   districtSecurity,
@@ -238,7 +241,7 @@ describe("information on the Agent map", () => {
     expect(view(bundle, "personal").notes.has("g6")).toBe(false);
   });
 
-  it("uses the open job card without exposing the room, obstacles or a fictitious hand-in", () => {
+  it("keeps undiscovered details private and moves the pickup pin to the arranged handoff", () => {
     const b = make();
     const mission = Array.from({ length: 200 }, (_, i) => generateJob(i + 1)).find(jobFile)!;
     const file = jobFile(mission)!;
@@ -254,17 +257,54 @@ describe("information on the Agent map", () => {
       payout: 500,
     };
     b.campaign.location_key = file.placeKey === "s1" ? "g6" : "s1";
-    expect(mapJob(b)?.site).toBe(file.placeKey);
-    expect(mapJob(b)?.detail).not.toContain(file.room);
-    expect(mapJob(b)?.detail).not.toContain(file.parts.way.knack);
+    expect(mapJobs(b)[0]?.site).toBe(file.placeKey);
+    expect(mapJobs(b)[0]?.detail).not.toContain(file.room);
+    expect(mapJobs(b)[0]?.detail).not.toContain(file.parts.way.knack);
     b.campaign.location_key = file.placeKey;
-    expect(mapJob(b)?.detail).toContain(file.room);
-    expect(mapJob(b)?.site).toBe(file.placeKey);
+    expect(mapJobs(b)[0]?.detail).toContain(file.room);
+    expect(mapJobs(b)[0]?.site).toBe(file.placeKey);
     b.job.moves.push({ ...start, taken: true, past: ["way", "eyes", "hold"] });
-    expect(view(b, "jobs").notes.size).toBe(0);
-    expect(view(b, "jobs").unplaced[0]!.detail).toContain("Get it to Ada");
+    const meet = jobMeeting(file.placeKey);
+    const jobs = view(b, "jobs");
+    expect([...jobs.notes.keys()]).toEqual([meet.key]);
+    expect(meet.key).not.toBe(file.placeKey);
+    expect(jobs.notes.get(meet.key)![0]!.detail).toContain(`Meet Ada at ${meet.name}`);
+    expect(jobs.notes.get(meet.key)![0]!.detail).not.toMatch(/Pick ?up by/i);
+    expect(jobs.unplaced).toHaveLength(0);
     b.job.moves.push({ ...start, ended: "delivered" });
-    expect(mapJob(b)).toBeNull();
+    expect(mapJobs(b)).toEqual([]);
+    expect(view(b, "jobs").notes.size).toBe(0);
+  });
+
+  it("shows only earned story addresses, updates a return visit and retires closed work", () => {
+    const b = make();
+    const story = A_NIGHT_AT_THE_OPERA;
+    const mission = storyMission(story);
+    const move = { missionId: mission.id, day: b.campaign.day };
+    b.campaign.phase = "job";
+    b.story = {
+      story,
+      mission,
+      runtime: openTheJob(mission, startMission(mission)),
+      moves: [move],
+      broker: { key: "ada", name: "Ada" },
+      payout: story.pays,
+    };
+    expect(mapJobs(b)).toEqual([]);
+    b.campaign.current_mission_id = mission.id;
+    const initial = view(b, "jobs");
+    expect([...initial.notes.keys()]).toEqual(["f4"]);
+    expect(initial.notes.get("f4")![0]!.detail).toContain("waiting");
+    expect([...initial.terms.values()].join(" ")).not.toContain("University Cubes");
+    b.campaign.location_key = "f4";
+    b.story.moves.push({ ...move, did: ["harrow.meet"], met: ["harrow"] });
+    const learned = view(b, "jobs");
+    expect(learned.notes.has("f8")).toBe(true);
+    expect(learned.notes.get("f4")![0]!.detail).not.toContain("waiting");
+    b.story.moves.push({ ...move, missed: ["campus.ask"], sets: ["campus.alert"] });
+    expect(mapJobs(b).find((p) => p.site === "f4")?.detail).toContain("campus alert");
+    b.story.moves.push({ ...move, ended: "quit" });
+    expect(mapJobs(b)).toEqual([]);
   });
 });
 

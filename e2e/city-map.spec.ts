@@ -418,7 +418,7 @@ test("Jobs routes to the disclosed objective on a read-only map and never author
   const quote = await site.locator("time").innerText();
   await site.click();
   await expect(button(page, "Cab, " + quote)).toBeVisible();
-  await expect(dialog.locator(".nc-readout")).toContainText("By the end of day 7");
+  await expect(dialog.locator(".nc-readout")).toContainText("Pickup by Sunday night");
   await expect(dialog.locator(".nc-depart")).toContainText("Travel resumes in Life");
   await expect(dialog.locator(".nc-go")).toHaveCount(0);
   await expect(page.locator("output")).toHaveText("[]");

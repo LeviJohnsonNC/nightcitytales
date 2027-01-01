@@ -616,6 +616,29 @@ describe("coming back", () => {
   };
   const happened = () => String(packets.at(-1)!["happened"]);
 
+  it("returns to the right room once even after combat outlives the recent window", async () => {
+    await start();
+    const { appendCampaignEvent } = await import("@/lib/backend");
+    for (let i = 0; i < 210; i++)
+      await appendCampaignEvent({
+        campaign_id: CAMPAIGN_ID,
+        type: "moved",
+        data: {},
+        summary: "Movement",
+      });
+    const down = { hp: 9, defeated: true, data: { exitReason: "withdrawn" } };
+    await end("friendlies_won", { "The bouncer": down, "The second bouncer": down });
+    expect(pendingFight(db.events.slice(-200))).toBeNull();
+    expect(pendingFight((await loadLife(CAMPAIGN_ID)).events)).toMatchObject({
+      stage: "settle",
+      encounterId: ground.fight!.encounter.id,
+    });
+    turns = [said()];
+    await settleLifeFight(CAMPAIGN_ID);
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(types().filter((t) => t === "life_fight_settled")).toHaveLength(1);
+  });
+
   it("has the GM write what really happened, and costs a winner nothing", async () => {
     await start();
     await end("friendlies_won", {

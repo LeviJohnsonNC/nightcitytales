@@ -35,6 +35,7 @@ export const PARTY: Plot = {
       main: ["end", "end.back"],
       left: `The party went very well. ${piece} was shown at midnight, to applause. ${host.first} has sold the next one already.`,
       gift: {
+        asks: "Heard you got an invite. Got a second before you go in?",
         says: on({
           liar: `They used to hang pictures for a living. ${client.first} never owned ${piece} in ${client.his} life. ${client.He} stood in front of it once, for a whole afternoon, and had to be asked to leave.`,
           copy: `They know somebody who drove a crate out of that house in the spring, at night, to the airport. The crate was as tall as a person. The next day ${piece} was still in its place.`,
@@ -354,6 +355,7 @@ export const PARTY: Plot = {
         },
         {
           id: "house.cased",
+          gain: "evidence",
           what: `walk round the outside of ${host.first}’s house by daylight, looking lost`,
           at: "house",
           needs: { not: ["trail"], all: ["client.meet"] },

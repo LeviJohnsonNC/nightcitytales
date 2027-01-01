@@ -31,6 +31,7 @@ export const TENANTS: Plot = {
       main: ["end", "end.back"],
       left: `By the end of the week ${block} was empty. There are mattresses down the whole length of the street, and somebody’s fish tank, still lit.`,
       gift: {
+        asks: "You’re helping the tenants? Call me before you go knocking on doors.",
         says: on({
           under: `They once dug for a living, and somebody has been buying old maps of the ground under ${block}.`,
           sold: `Somebody from ${block} has been drinking with ${crew.name}, and it was not to be friendly. A person with a tool belt, they say.`,
@@ -295,6 +296,7 @@ export const TENANTS: Plot = {
         },
         {
           id: "cellar.seen",
+          gain: "evidence",
           what: "go down to the cellar with a light",
           at: "house",
           roll: { dv: 13 },

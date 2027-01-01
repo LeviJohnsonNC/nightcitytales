@@ -30,18 +30,28 @@ export const STAYING_VIGILANT: Story = {
   goal: [
     {
       when: { all: ["nat.with"] },
+      short: "Get Nat to camp alive",
       is: "Get Nat to the Aldecaldo Camp alive, and in front of Trace’s camera.",
     },
     {
       when: { any: ["nat.hear"] },
+      short: "Decide what happens to Nat",
       is: "Nat did the first one and says she did not do the others. Decide what becomes of her, and who the city hears about.",
     },
     {
       when: { any: ["two"] },
+      short: "Identify the second killer",
       is: "There are two killers. Find out who is hiding behind the first.",
     },
-    { when: { all: ["trace.meet"] }, is: "Find out who is killing the crews, and why these ones." },
-    { is: "Trace Santiago is laid up in a back room at The Afterlife. Go and hear it from him." },
+    {
+      when: { all: ["trace.meet"] },
+      short: "Find out who’s killing the crews",
+      is: "Find out who is killing the crews, and why these ones.",
+    },
+    {
+      short: "Meet Trace at The Afterlife",
+      is: "Trace Santiago is laid up in a back room at The Afterlife. Go and hear it from him.",
+    },
   ],
 
   turns: [
@@ -641,6 +651,7 @@ export const STAYING_VIGILANT: Story = {
     },
     {
       id: "garage.book",
+      gain: "evidence",
       what: "find out what Bishop had been working on",
       at: "garage",
       roll: { dv: 13 },
@@ -803,6 +814,7 @@ export const STAYING_VIGILANT: Story = {
     {
       id: "toll.paid",
       what: "pay the two Scavvers what they ask",
+      with: "wick",
       at: "tents",
       needs: { all: ["toll"], not: ["toll.past", ...TOLL_DONE] },
       costs: 50,

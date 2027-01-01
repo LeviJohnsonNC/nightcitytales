@@ -272,6 +272,7 @@ export function docNight(d: Deal, pal: Pal<OwnDoc>, drawn: string): Night {
       },
       {
         id: "looked",
+        gain: "evidence",
         what: `have a proper look at the wound, and at whatever came in with it`,
         at: "home",
         needs: { all: ["told"], ...before },

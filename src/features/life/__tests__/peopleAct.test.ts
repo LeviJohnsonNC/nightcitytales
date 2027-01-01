@@ -227,7 +227,7 @@ describe("whoever has their back", () => {
       const { key, name } = castMemberInRole(db.npcs, "friend")!;
       expect(name).toBe(friend);
       expect(friendOf(friend)!.goodAt).toBe(good);
-      const story = { moves: [{ crew: { id: key, name } }] } as never;
+      const story = { story: { people: [] }, moves: [{ crew: { id: key, name } }] } as never;
       expect(partnerNow({ story, npcs: db.npcs })?.as).toBe(good);
     },
   );

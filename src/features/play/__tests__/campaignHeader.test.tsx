@@ -1,8 +1,7 @@
 /**
- * The top of Life and of a job, now shared, and the phone's status bar that
- * carries the player. Server-rendered, where there is no viewport: the player
- * is the desktop's to mount, so the header draws without it and the phone's bar
- * draws with it.
+ * The final campaign record renders without the desktop player on the server.
+ * The compact phone status bar mounts it. The interactive Life masthead and
+ * a completed job use the shared controls exercised in jobs-in-life.spec.
  */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";

@@ -76,12 +76,17 @@ export type StorySpot = {
   open?: When;
   /** Why they would, for their own card. */
   why: string;
+  /** When an earlier invitation no longer describes a return visit. */
+  revisit?: Case<{ why: string }>[];
   /** What is so here. Every one that holds is told. */
   now: Case<{ is: string }>[];
 };
 
 export type StoryStep = {
   id: string;
+  /** Physical outcome of a completed step, when there is one. A mere
+   * attempt or a conversation cannot establish that an object changed hands. */
+  gain?: "evidence" | "access" | "transfer";
   /** What the player would be doing, however they go about it. */
   what: string;
   /** Where. Left out, it is wherever `with` is, and with neither it can be done anywhere. */
@@ -99,7 +104,15 @@ export type StoryStep = {
   sets?: string[];
   /** What trying and failing does, past drawing attention and shutting this way until
    * tomorrow. With `gets` it costs them this, and they get there anyway. */
-  miss?: { says: string; sets?: string[]; gets?: true };
+  miss?: { says: string; risk?: string; sets?: string[]; gets?: true };
+  /** A distinct route after a miss, with a real requirement and the same DV. */
+  another?: {
+    via: import("./storyWays").Method;
+    risk: string;
+    says: string;
+    gets?: true;
+    sets?: string[];
+  }[];
   /** Where to look for it, for somebody who has asked around and is owed a pointer. */
   hint?: string;
   /** What it takes out of their pocket. */
@@ -115,6 +128,9 @@ export type StoryEvent = {
   when?: When;
   /** Where it finds them. Left out, anywhere at all. */
   at?: string;
+  /** On new work this can arrive with the first move. Older jobs still
+   * receive this event when its original condition is met. */
+  call?: { who: string; asks: string };
   /** What walks in, for the Game Master to play. */
   is: string;
   note?: string;
@@ -179,6 +195,8 @@ export type Story = {
     line: string;
     client: string;
     clientOrg: string;
+    /** The pitch already identifies who is behind the offer. */
+    introduced?: true;
     pitch: string;
     ask: string;
     risk: string;
@@ -198,7 +216,7 @@ export type Story = {
   /** What dropping it is. */
   quit: string;
   /** The first line on the card. */
-  goal: Case<{ is: string }>[];
+  goal: Case<{ is: string; short?: string }>[];
   /** What becomes so by itself, once other things are. Looked at in order. `note` is what
    * the player knows from then on. */
   turns?: { id: string; when: When; note?: string }[];

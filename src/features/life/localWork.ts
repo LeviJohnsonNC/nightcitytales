@@ -156,3 +156,34 @@ export function workCardInput(card: LifeActionCard): string {
     "."
   );
 }
+
+/** Only explicit requests to book a paid shift or place a cash bet.
+ * A cover story, a bribe and a question about a guard's shift stay playable. */
+export function jobIncomeLimit(input: string): string | null {
+  const s = input.trim().replace(/[’]/g, "'");
+  if (
+    !s ||
+    noPay(s) ||
+    /\b(?:pretend|pose as|cover story|in disguise|disguise|bluff|acting like|as cover|our cover|tell (?:them|him|her)|claim|fake|lie|say|quote|decline|refuse|never|don't|won't|not|if)\b/i.test(
+      s,
+    )
+  )
+    return null;
+  if (
+    /^(?:i(?:'ll| will| want to)? )?(?:(?:place|make) (?:a |the )?)?(?:wager|stake|bet|gamble) (?:[€$]?[\d,]+|all my (?:money|cash|eddies)|everything)\b/i.test(
+      s.replace(/(\d)eb\b/gi, "$1 eb"),
+    ) ||
+    /^(?:i )?put [€$]?[\d,]+(?:\s*(?:eb|eddies))? (?:down )?on (?:red|black|the race|the table)\b/i.test(
+      s,
+    )
+  )
+    return "Cash bets are unavailable during a job. You can still play for fun.";
+  if (
+    shiftCommand(s) ||
+    /^(?:i(?:'ll| will| want to)? )?(?:look for|ask (?:around )?for|find|take|pick up|search for) (?:some |a |any )?(?:odd jobs?|paid work|side work|paid shifts?)\b/i.test(
+      s,
+    )
+  )
+    return "Paid local work is available again after this job. You can still ask about the place.";
+  return null;
+}

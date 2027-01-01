@@ -12,6 +12,8 @@
  */
 import { readerAt } from "@/engine/netrun/live";
 import {
+  formatDuration,
+  hookAskSpec,
   jobFile,
   districtOfPlace,
   findFactionIn,
@@ -59,6 +61,8 @@ export type LifeHook = {
   dueDay?: number;
   mission: Mission;
   offer: MissionOffer;
+  /** Only for old offers that put the publication credit in the contact slot. */
+  credit?: { key: string; name: string; standing: string };
   terms: HookTerms;
 };
 
@@ -125,6 +129,7 @@ export function hookFromSituation(situation: LifeSituation): LifeHook | null {
     ...(situation.dueDay !== undefined ? { dueDay: situation.dueDay } : {}),
     mission,
     offer: offerThrough(offer, legacyCredit ? null : stored),
+    ...(legacyCredit && stored && { credit: stored }),
     terms: {
       basePayout,
       payout: int(data.payout, basePayout),
@@ -286,28 +291,16 @@ export function askTagFrom(event: CampaignEvent | undefined): HookAskTag | null 
   return { ask, situationKey };
 }
 
-/** Words somebody uses to take a job. */
-const ASSENT =
-  /\b(?:i'?m (?:in|on it|your)|we'?re in|count (?:me|us) in|sign me up|i'?ll (?:take|do)|i(?: can)? (?:take|accept|agree)|take the (?:job|work|gig|contract)|accept|deal|shake on it|yes|yeah|yep|yup|sure|ok|okay|fine|all ?right|works for me|on board|let'?s (?:do|go)|got (?:a deal|yourself|yourselves|themsel(?:f|ves)))\b/i;
-
-/**
- * Whether the player's own words could be them taking the job.
- *
- * A job starts because the player says so and never because a narrator does
- * (PRODUCT.md, "The loop"). The GM reads what they meant; this holds that reading to
- * something they typed. Both have to say yes, and the button on the offer always works.
- */
-export const saidYes = (typed: string): boolean => ASSENT.test(typed.replace(/[‘’]/g, "'"));
-
-/** Words somebody uses to drop a job they have already taken. */
-const DROPPED =
-  /\b(?:quit(?:ting)?|drop(?:ping)?|walk(?:ing)? away|give up|giving up|forget (?:it|the|about)|back(?:ing)? out|call(?:ing)? (?:it|the job) off|i'?m (?:out|done)|(?:not|never) (?:doing|going to do|finishing)|bail(?:ing)?|abandon|cancel|leave it|wash my hands|keep(?:ing)? it)\b/i;
-
-/** The same for dropping one: the GM reads what they meant, and this holds it to words. */
-export const droppedIt = (typed: string): boolean => DROPPED.test(typed.replace(/[‘’]/g, "'"));
+/** Match the model's reading against the player's words on both paths. */
+export {
+  acceptsWork as saidYes,
+  declinesWork as saidNo,
+  leavesWork as droppedIt,
+} from "./jobIntent";
 
 export type JobSeedFilter = {
   reader?: boolean;
+  offered?: ReadonlySet<string>;
   /** The work this crew gets offered (`jobTierFor`). */
   tier: JobTier;
   /** Factions hostile to the character: they do not hire them. */
@@ -315,6 +308,19 @@ export type JobSeedFilter = {
   /** Whoever is ringing about it: whose work they have, and whose they never would. */
   from?: { from: FactionId | null; not: FactionId | null };
 };
+
+/** An unquoted pickup has to be drawable for this character right now.
+ * A district is a preference. A faction that won't hire, the crew's tier
+ * and a Netrunner's first reader are eligibility. */
+export function fitsPickup(mission: Mission, filter?: JobSeedFilter) {
+  if (mission.retired || filter?.offered?.has(mission.id)) return false;
+  const employer = findFactionIn(mission.offer?.patronOrg);
+  if (employer && (filter?.hostile.has(employer) || filter?.from?.not === employer)) return false;
+  if (filter && !missionFitsTier(mission, filter.tier)) return false;
+  if (!filter?.reader) return true;
+  const file = jobFile(mission);
+  return !!file && !!readerAt(file, [], 1, file.placeKey);
+}
 
 /** One seed in fourteen names a job there still is, so this many looks always find a few that
  * fit. Each look is arithmetic. */
@@ -337,7 +343,7 @@ export function pickJobSeed(
   for (let i = 0; i < SEED_CANDIDATES; i++) {
     const seed = rollJobSeed(rng);
     const mission = generateJob(seed);
-    if (mission.retired) continue;
+    if (mission.retired || filter?.offered?.has(mission.id)) continue;
     any ??= seed;
     const faction = findFactionIn(mission.offer?.patronOrg ?? null);
     if (faction !== null && (filter?.hostile.has(faction) || faction === filter?.from?.not))
@@ -357,11 +363,33 @@ export function pickJobSeed(
     } else if (familiar) return seed;
     fits ??= seed;
   }
+  // Sparse combinations (especially a reader at the highest tier) sometimes
+  // have no match in a random sample. A bounded scan makes the fallback
+  // stable on reload and also works with a die that always says the same thing.
+  if (filter && (filter.reader ? wired === null : fits === null)) {
+    for (let seed = 0; seed < SEED_CANDIDATES * 10; seed++) {
+      if (fitsPickup(generateJob(seed), filter)) return seed;
+    }
+  }
   // A die that only ever comes up one way still gets a job.
   let next = rollJobSeed(rng);
   while (any === null) {
     next = (next + 1) >>> 0;
-    if (!generateJob(next).retired) any = next;
+    const mission = generateJob(next);
+    if (!mission.retired && !filter?.offered?.has(mission.id)) any = next;
   }
   return wired ?? local ?? fits ?? hires ?? any;
+}
+
+/** A negotiation has a fixed cost and a single attempt at each question. */
+export function negotiationStakes(ask: HookAsk) {
+  const cost = formatDuration(hookAskSpec(ask).minutes);
+  const win = {
+    pay: "A higher fee.",
+    patron: "Find out who’s paying.",
+    risk: "Learn what’s waiting there.",
+  }[ask];
+  const lose =
+    ask === "risk" ? "No lead. You can only ask once." : "A refusal can cost you goodwill.";
+  return { win, lose: `${lose} Either way, ${cost}.` };
 }

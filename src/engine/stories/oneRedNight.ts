@@ -23,37 +23,48 @@ export const ONE_RED_NIGHT: Story = {
   goal: [
     {
       when: { all: ["down"] },
+      short: "Decide what the city hears",
       is: "It was Michael Deckard in the Red Knight’s armor, and he is finished. Decide what the city is told about who did what.",
     },
     {
       when: { all: ["grove"] },
+      short: "Face the Red Knight at Seral Grove",
       is: "The Red Knight is standing at the Deckard plot, in Seral Grove. End it.",
     },
     {
       when: { any: CARDED },
+      short: "Reach the Deckard plot",
       is: "The silver card opens Seral Grove, a buried garden under Charter Hill. The Deckards have a plot there.",
     },
     {
       when: { all: ["ab.tells"] },
+      short: "Identify the impostor",
       is: "The Red Knight is forty people who lost somebody to the water, and they never killed anyone. Somebody else is wearing their helmet. Find out who, and where that silver card goes.",
     },
     {
       when: { any: ["concert.over", "helmets.follow", "helmet.reads"] },
+      short: "Follow the trail from the concert",
       is: "Somebody at that concert left a silver card behind, and forty people left in paper helmets. Follow either of them.",
     },
     {
       when: { all: ["raegan.tells"] },
+      short: "Watch the crowd at Night City Plaza",
       is: "Protocon are playing Night City Plaza tonight, with a song meant to bring the Red Knight out. Help them put it on, and watch the crowd.",
     },
     {
       when: { all: ["raegan.calms"] },
+      short: "Ask Raegan about Layla",
       is: "Raegan does not think that you are the Red Knight any more. Find out what she knows about Layla Deckard.",
     },
     {
       when: { all: ["michael.meet"] },
+      short: "Have dinner at Mister Rice Guy",
       is: "Have dinner at Mister Rice Guy, next door. Michael Deckard says that it comes with a clue.",
     },
-    { is: "Michael Deckard is in apartment 8C at Pleasant Valley, and has a job for you." },
+    {
+      short: "Meet Michael in apartment 8C",
+      is: "Michael Deckard is in apartment 8C at Pleasant Valley, and has a job for you.",
+    },
   ],
 
   turns: [{ id: "down", when: { any: ["knight.won", "knight.calm"] } }],
@@ -179,6 +190,7 @@ export const ONE_RED_NIGHT: Story = {
     },
     {
       id: "helmet.reads",
+      gain: "evidence",
       what: "unfold one of the paper helmets",
       at: "plaza",
       needs: { any: ["concert.over"] },

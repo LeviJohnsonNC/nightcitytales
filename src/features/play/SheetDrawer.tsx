@@ -10,17 +10,19 @@ const InPlaySheet = lazy(() => import("../roster/sheet/InPlaySheet"));
 export function SheetDrawer({
   bundle,
   label = "Character sheet",
+  compact = false,
 }: {
   bundle: LifeBundle | PlayBundle;
   label?: string;
+  compact?: boolean;
 }) {
   const content = useRef<HTMLDivElement>(null);
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
-        <Button variant="secondary" size="default">
+        <Button variant="secondary" size="default" aria-label={label}>
           <NotebookText />
-          {label}
+          {compact ? "Sheet" : label}
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>

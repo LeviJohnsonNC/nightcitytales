@@ -256,6 +256,7 @@ export function flameNight(d: Deal, pal: Pal<OwnFlame>, drawn: string): Night {
       },
       {
         id: "looked",
+        gain: "evidence",
         what: `go to where the two of you had hidden it, and look`,
         at: "away",
         needs: { all: ["told"], ...before },

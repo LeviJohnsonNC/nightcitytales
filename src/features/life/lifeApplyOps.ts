@@ -101,6 +101,9 @@ import { downtimeView, recoveredVitals } from "@/features/downtime/downtimeModel
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import { seenToOn } from "./gm/tonight";
 import type { GmAnswer } from "./gm/schema";
+import { planStoryArrival, planStoryScene } from "./lifeStoryOps";
+import { planJobScene } from "./lifeJobOps";
+import { commitJobAction, travelInLife } from "./jobAction";
 import type { LifeTurnResult } from "./lifeTurn.server";
 import type { LifeActionCard } from "./lifeResponse";
 import { planBrowse } from "./browseIntent";
@@ -111,7 +114,6 @@ import { askOracle, spendWire } from "@/features/campaign/oracles";
 import { commitmentsStatus, dayBrief, whatIsNext } from "@/features/status/statusModel";
 import { noteCloser } from "@/features/campaign/closer";
 import { offerOf } from "./friendOps";
-import { travelTo } from "@/features/atlas/travel";
 import { applyPlaceObservations, notePlaceVisit } from "@/features/campaign/placeState";
 import { recognitionRecord } from "@/features/campaign/recognition";
 import { carrySceneRoom } from "./sceneWhereabouts";
@@ -175,13 +177,113 @@ const asTheyAre = (notes: GmNotes, cards: LifeBundle["cards"], expenses: boolean
       }
     : notes;
 
+type Action = LifeTurnResult["proposedActions"][number];
+type RollAction = Extract<Action, { kind: "skill_check" | "opposed_check" | "facedown" }>;
+function isCheck(action: Action): action is RollAction {
+  return (
+    action.kind === "skill_check" || action.kind === "opposed_check" || action.kind === "facedown"
+  );
+}
+
+/** Build the same prompt for both phases. A job saves it alongside the scene. */
+function checkPrompt(
+  bundle: LifeBundle,
+  action: RollAction,
+  atStake: object,
+): CampaignEventInsert | undefined {
+  const campaignId = bundle.campaign.id;
+  if (action.kind === "facedown") {
+    // A person the campaign knows stares back with their own numbers, and the
+    // first stare-down writes them down (only for somebody already on file:
+    // a row is never filed from a key the model supplied).
+    const npc = findNpcByKey(bundle.npcs, action.npcKey, action.npcName);
+    const known = reconcileFacedown(
+      { cool: action.opposingCool, reputation: action.opposingReputation },
+      oppositionProfileOf(npc),
+    );
+    const prompt = facedownPrompt({
+      ...action,
+      opposingCool: known.cool,
+      opposingReputation: known.reputation,
+      remembered: known.remembered,
+    });
+    return {
+      campaign_id: campaignId,
+      type: "check_prompt",
+      summary: prompt.summary,
+      data: { ...prompt.data, ...atStake } as unknown as Json,
+    };
+  } else {
+    const skillId = resolveSkillId(action.skillId);
+    if (!skillId) return;
+    const skillName = getSkill(skillId).name;
+    if (action.kind === "skill_check") {
+      const dv = snapToPublishedDv(action.dv);
+      const band = dvBandName(dv);
+      return {
+        campaign_id: campaignId,
+        type: "check_prompt",
+        summary: `${skillName} check — DV ${dv}${band ? ` (${band})` : ""}`,
+        data: {
+          skillId,
+          skillName,
+          dv,
+          intent: action.intent,
+          // Who it is aimed at, when it is aimed at a person. A Social check
+          // against a DV used to carry nobody, so it could not read anybody.
+          ...(action.npcKey ? { npcKey: action.npcKey } : {}),
+          ...(action.npcName ? { npcName: action.npcName } : {}),
+          // The narrator's half of whether this may roll itself.
+          ...(action.stakes === "low" ? { stakes: "low" } : {}),
+          ...atStake,
+        } as unknown as Json,
+      };
+    } else {
+      const opposingSkillId = resolveSkillId(action.opposingSkillId);
+      if (!opposingSkillId) return;
+      // Somebody the campaign has already seen resist this keeps their own numbers.
+      const { opposition } = reconcileOpposition(
+        {
+          name: action.npcName,
+          skillId: opposingSkillId,
+          skillLevel: action.opposingSkillLevel,
+          statValue: action.opposingStatValue,
+        },
+        oppositionProfileOf(findNpcByKey(bundle.npcs, action.npcKey, action.npcName)),
+      );
+      return {
+        campaign_id: campaignId,
+        type: "check_prompt",
+        summary: `${skillName} check — opposed by ${action.npcName}`,
+        data: {
+          skillId,
+          skillName,
+          intent: action.intent,
+          opposition: {
+            npcKey: action.npcKey,
+            npcName: action.npcName,
+            skillId: opposition.skillId,
+            skillLevel: opposition.skillLevel,
+            statValue: opposition.statValue,
+          },
+          ...(action.away && { away: true }),
+          ...atStake,
+        } as unknown as Json,
+      };
+    }
+  }
+}
+
 export async function applyResponse(
   bundle: LifeBundle,
   response: LifeTurnResult,
   turn: TurnOptions,
   agentCall: AgentCall | null = null,
   /** What only the GM brings: what it made up, what changed hands, what is at stake. */
-  gm: Pick<GmAnswer, "notes" | "people" | "hands" | "check" | "unsaid" | "showed"> | null = null,
+  gm:
+    | (Pick<GmAnswer, "notes" | "people" | "hands" | "check" | "unsaid" | "showed"> &
+        Partial<Pick<GmAnswer, "story" | "job">>)
+    | null = null,
 ): Promise<TurnOutcome> {
   const campaignId = bundle.campaign.id;
   const outcome: TurnOutcome = {};
@@ -219,24 +321,6 @@ export async function applyResponse(
         action.kind === "facedown",
     );
   const leaving = response.proposedActions.some((action) => action.kind === "travel");
-  if (
-    inventoryReady &&
-    (!leaving || turn.inventoryCheckSucceeded) &&
-    (bundle.campaign.location_key ?? DEFAULT_START) === inventoryLocation
-  ) {
-    await establishSceneItems({
-      campaignId,
-      locationKey: inventoryLocation,
-      offers: response.sceneItems ?? [],
-      narration: response.resolution ?? response.situation.description,
-      events: bundle.events,
-      takes: response.proposedActions.filter(isInventoryAction),
-      ...(turn.inventoryCheckSucceeded !== undefined
-        ? { checkSucceeded: turn.inventoryCheckSucceeded }
-        : {}),
-    });
-  }
-
   const at = bundle.campaign.location_key ?? DEFAULT_START;
   const here = alsoHereAt(campaignId, at, undefined, bundle.dead);
   const knownFaces = new Map<string, ReturnType<typeof readWalkOnsEventData>[number]>();
@@ -271,7 +355,7 @@ export async function applyResponse(
       ? response.proposedActions.find((a) => a.kind === "rest")
       : undefined;
 
-  await appendCampaignEvent({
+  const scene: CampaignEventInsert = {
     campaign_id: campaignId,
     // Options are answered on a row of their own: the scene has not moved, and
     // restating it in the log would read as the world repeating itself.
@@ -302,7 +386,57 @@ export async function applyResponse(
       ...(notes ? gmNotesEventData(asTheyAre(notes, bundle.cards, expenses)) : {}),
       ...(turn.recognition ? recognitionRecord(turn.recognition) : {}),
     } as unknown as Json,
-  });
+  };
+
+  const atStake = gm?.check ? gmStakesEventData(gm.check.stakes) : {};
+  const onJob = !turn.options && (bundle.job || bundle.story);
+  const change = (() => {
+    if (!onJob) return;
+    if (turn.fixedResult)
+      return turn.arrived ? planStoryArrival(bundle, gm?.story?.seen) : undefined;
+    if (gm?.job) return planJobScene(bundle, gm.job);
+    if (gm?.story) return planStoryScene(bundle, gm.story);
+    return;
+  })();
+  const offerRoll = onJob && !turn.fixedResult && response.proposedActions.find(isCheck);
+  const jobPrompt = offerRoll ? checkPrompt(bundle, offerRoll, atStake) : undefined;
+  let fromScene: { request: string; seq: number } | undefined;
+  if (onJob) {
+    const id = turn.requestId ?? crypto.randomUUID();
+    const request = turn.continuation ? id + ":arrival" : id;
+    const saved = await commitJobAction(bundle, {
+      kind: "scene",
+      scene,
+      ...change,
+      request,
+      ...(jobPrompt && { prompt: { ...jobPrompt, id: crypto.randomUUID() } }),
+    });
+    if (!saved) return { duplicate: true };
+    fromScene = { request, seq: saved };
+    if (change?.cash)
+      bundle = {
+        ...bundle,
+        vitals: { ...bundle.vitals, eurobucks: bundle.vitals.eurobucks + change.cash },
+      };
+  } else await appendCampaignEvent(scene);
+
+  if (
+    inventoryReady &&
+    (!leaving || turn.inventoryCheckSucceeded) &&
+    (bundle.campaign.location_key ?? DEFAULT_START) === inventoryLocation
+  ) {
+    await establishSceneItems({
+      campaignId,
+      locationKey: inventoryLocation,
+      offers: response.sceneItems ?? [],
+      narration: response.resolution ?? response.situation.description,
+      events: bundle.events,
+      takes: response.proposedActions.filter(isInventoryAction),
+      ...(turn.inventoryCheckSucceeded !== undefined
+        ? { checkSucceeded: turn.inventoryCheckSucceeded }
+        : {}),
+    });
+  }
 
   if (gm?.showed)
     await noteCloser(
@@ -419,16 +553,13 @@ export async function applyResponse(
           campaign_id: campaignId,
           type: "life_action",
           summary: `Paid ${amount}eb — ${turn.spend.reason}`,
-          data: { amount } as unknown as Json,
+          data: { amount, ...(onJob && { spent: true }) } as unknown as Json,
         });
       }
     }
   }
 
   if (gm?.unsaid) await refuse("No money changed hands. Say how much.", "resource_unavailable");
-
-  // What a roll the GM asked for is worth, kept on the prompt the player rolls from.
-  const atStake = gm?.check ? gmStakesEventData(gm.check.stakes) : {};
 
   // Asking what you could do is not doing it. Nothing mechanical is applied on
   // an options turn, whatever the model attached to it.
@@ -502,7 +633,7 @@ export async function applyResponse(
         campaign_id: campaignId,
         type: "life_action",
         summary: `Paid ${amount}eb — ${action.reason}`,
-        data: { amount } as unknown as Json,
+        data: { amount, ...(onJob && { spent: true }) } as unknown as Json,
       });
     } else if (action.kind === "reload" || reloadAsItemUse) {
       recoveredReload = true;
@@ -668,13 +799,16 @@ export async function applyResponse(
         continue;
       }
       const before = bundle.campaign.location_key ?? DEFAULT_START;
-      const moved = await travelTo({
-        campaign: bundle.campaign,
-        clock,
-        to: decision.to,
-        minutes: decision.minutes,
-        mode: decision.mode,
-      });
+      const moved = await travelInLife(
+        {
+          ...bundle,
+          clock,
+          to: decision.to,
+          minutes: decision.minutes,
+          mode: decision.mode,
+        },
+        fromScene ? { fromScene } : {},
+      );
       bundle.campaign = moved.campaign;
       clock = moved.clock;
       // Being somewhere is the beginning of knowing it. Step seven reads these
@@ -715,98 +849,31 @@ export async function applyResponse(
       }
       // In their own bed it is worth what the button at home is.
       if (homeOf(bundle).here) await nightAtHome(bundle, before, clock);
-    } else if (action.kind === "facedown") {
-      // A person the campaign knows stares back with their own numbers, and the
-      // first stare-down writes them down (only for somebody already on file:
-      // a row is never filed from a key the model supplied).
-      const npc = findNpcByKey(bundle.npcs, action.npcKey, action.npcName);
-      const known = reconcileFacedown(
-        { cool: action.opposingCool, reputation: action.opposingReputation },
-        oppositionProfileOf(npc),
-      );
-      if (npc) {
-        await rememberOpposition({
-          campaignId,
-          npcKey: action.npcKey,
-          npcName: npc.name,
-          npc,
-          opposition: {
-            name: npc.name,
-            skillId: FACEDOWN_CHECK_ID,
-            skillLevel: known.reputation,
-            statValue: known.cool,
-          },
-        });
-      }
-      const prompt = facedownPrompt({
-        ...action,
-        opposingCool: known.cool,
-        opposingReputation: known.reputation,
-        remembered: known.remembered,
-      });
-      await appendCampaignEvent({
-        campaign_id: campaignId,
-        type: "check_prompt",
-        summary: prompt.summary,
-        data: { ...prompt.data, ...atStake } as unknown as Json,
-      });
-    } else if (action.kind === "skill_check" || action.kind === "opposed_check") {
-      const skillId = resolveSkillId(action.skillId);
-      if (!skillId) continue;
-      const skillName = getSkill(skillId).name;
-      if (action.kind === "skill_check") {
-        const dv = snapToPublishedDv(action.dv);
-        const band = dvBandName(dv);
-        await appendCampaignEvent({
-          campaign_id: campaignId,
-          type: "check_prompt",
-          summary: `${skillName} check — DV ${dv}${band ? ` (${band})` : ""}`,
-          data: {
-            skillId,
-            skillName,
-            dv,
-            intent: action.intent,
-            // Who it is aimed at, when it is aimed at a person. A Social check
-            // against a DV used to carry nobody, so it could not read anybody.
-            ...(action.npcKey ? { npcKey: action.npcKey } : {}),
-            ...(action.npcName ? { npcName: action.npcName } : {}),
-            // The narrator's half of whether this may roll itself.
-            ...(action.stakes === "low" ? { stakes: "low" } : {}),
-            ...atStake,
-          } as unknown as Json,
-        });
-      } else {
-        const opposingSkillId = resolveSkillId(action.opposingSkillId);
-        if (!opposingSkillId) continue;
-        // Somebody the campaign has already seen resist this keeps their own numbers.
-        const { opposition } = reconcileOpposition(
-          {
-            name: action.npcName,
-            skillId: opposingSkillId,
-            skillLevel: action.opposingSkillLevel,
-            statValue: action.opposingStatValue,
-          },
-          oppositionProfileOf(findNpcByKey(bundle.npcs, action.npcKey, action.npcName)),
+    } else if (isCheck(action)) {
+      if (action.kind === "facedown") {
+        const npc = findNpcByKey(bundle.npcs, action.npcKey, action.npcName);
+        const known = reconcileFacedown(
+          { cool: action.opposingCool, reputation: action.opposingReputation },
+          oppositionProfileOf(npc),
         );
-        await appendCampaignEvent({
-          campaign_id: campaignId,
-          type: "check_prompt",
-          summary: `${skillName} check — opposed by ${action.npcName}`,
-          data: {
-            skillId,
-            skillName,
-            intent: action.intent,
+        if (npc) {
+          await rememberOpposition({
+            campaignId,
+            npcKey: action.npcKey,
+            npcName: npc.name,
+            npc,
             opposition: {
-              npcKey: action.npcKey,
-              npcName: action.npcName,
-              skillId: opposition.skillId,
-              skillLevel: opposition.skillLevel,
-              statValue: opposition.statValue,
+              name: npc.name,
+              skillId: FACEDOWN_CHECK_ID,
+              skillLevel: known.reputation,
+              statValue: known.cool,
             },
-            ...(action.away && { away: true }),
-            ...atStake,
-          } as unknown as Json,
-        });
+          });
+        }
+      }
+      if (!jobPrompt) {
+        const row = checkPrompt(bundle, action, atStake);
+        if (row) await appendCampaignEvent(row);
       }
     } else if (action.kind === "hook_offer") {
       // A job OFFER, never a job — and specifically the job that was already on
@@ -1013,7 +1080,10 @@ export const nextFor = (bundle: LifeBundle): string | null =>
 export async function moveClock(bundle: LifeBundle, clock: LifeBundle["clock"]): Promise<void> {
   const campaignId = bundle.campaign.id;
   if (clock.day === bundle.clock.day && clock.minute === bundle.clock.minute) return;
-  await setCampaignClock(campaignId, clock);
+  // Travel already saved its clock. A late second write could put a
+  // subsequent turn in another tab back at the arrival time.
+  if (clock.day !== bundle.campaign.day || clock.minute !== bundle.campaign.minute)
+    await setCampaignClock(campaignId, clock);
   if (clock.day <= bundle.clock.day) return;
   await appendCampaignEvent(dayBegan(bundle, clock.day));
 }

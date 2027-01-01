@@ -7,6 +7,12 @@ import cast from "@/data/cast/cast-content.json";
 import { isWellMade, namesOnlyWhatIsThere, playedAtRandom } from "./storyChecks";
 
 describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
+  it("has a concise objective beside every full brief", () => {
+    for (const goal of story.goal) {
+      expect(goal.short?.trim()).toBeTruthy();
+      expect(goal.short!.length).toBeLessThanOrEqual(44);
+    }
+  });
   it("names nothing that is not there", () => namesOnlyWhatIsThere(story));
   it("uses every id once, and has an ordinary last case for everybody", () => isWellMade(story));
 

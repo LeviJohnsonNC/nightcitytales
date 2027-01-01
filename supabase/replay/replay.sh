@@ -92,3 +92,7 @@ echo "ok   shop payment rollback, retry and grants"
 
 run "$HERE/net-action.test.sql" || exit 1
 echo "ok   NET turn ownership, retry and rollback"
+
+run "$HERE/job-action.test.sql" || exit 1
+run "$HERE/job-offer.test.sql" || exit 1
+echo "ok   job action ownership, correction, payment and rollback"

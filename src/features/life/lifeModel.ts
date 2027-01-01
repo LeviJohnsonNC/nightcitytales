@@ -416,6 +416,7 @@ function withRegular(haunts: string[], regular: string | undefined): string[] {
  * destination — and where they do, the fiction has to be told.
  */
 export type TurnOutcome = {
+  duplicate?: true;
   /** Where the engine can offer to take them instead, when a trip was refused. */
   travelChoices?: LifeActionCard[];
   travelled?: {

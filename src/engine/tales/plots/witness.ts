@@ -37,6 +37,7 @@ export const WITNESS: Plot = {
       main: ["end", "end.away", "end.back"],
       left: `There was a hearing on ${day}. It took four minutes, since there was nobody to speak at it.`,
       gift: {
+        asks: "Word is you’re looking after a witness. Can we talk off the record?",
         says: on({
           leak: `They used to clean ${law.first}’s building. Somebody in there makes a call from the stairs every night at eight, and it is not to their mother.`,
           paid: `They saw ${wit.first} last week, buying a coat. A good one. Cash.`,
@@ -273,6 +274,7 @@ export const WITNESS: Plot = {
         },
         {
           id: "phone.checked",
+          gain: "evidence",
           what: `go over the flat, and ${wit.first}’s agent`,
           at: "safe",
           needs: { all: ["wit.meet"], not: ["end", "end.away"] },

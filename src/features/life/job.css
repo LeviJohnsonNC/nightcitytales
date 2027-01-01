@@ -1,0 +1,642 @@
+/* Keep the painting and the voice of Life. A job adds one current purpose
+   and a way to open the rest, even when dozens of clues have accrued. */
+.job-strip,
+.job-file {
+  color: #f7f1e5;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.job-strip {
+  margin-block: 0.45rem;
+  padding-left: 0.85rem;
+  border-left: 2px solid #ff5890;
+}
+.job-heading,
+.job-file > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+.job-heading h3 {
+  line-height: 1.25;
+  font-weight: 650;
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  text-wrap: pretty;
+}
+.job-terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  font-size: 0.9rem;
+  color: #d5d4cc;
+  margin-top: 0.25rem;
+}
+.job-terms span:first-child {
+  font-weight: 650;
+  color: #ff8eaf;
+}
+.job-file-button,
+.job-file header button,
+.job-go,
+.job-routes button {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: center;
+  color: #a2e2df;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  font-size: 0.94rem;
+  line-height: 1.25;
+}
+.job-file-button {
+  align-self: start;
+  flex: none;
+}
+.job-go,
+.job-routes button {
+  margin-top: 0.55rem;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  background: #15252a;
+  border: 1px solid #427479;
+  border-radius: 3px;
+  font-weight: 600;
+}
+.job-go > svg {
+  flex-shrink: 0;
+}
+.job-go > span:last-child:not(:only-child),
+.job-routes button > span:last-child {
+  margin-left: auto;
+  padding-left: 0.4rem;
+  white-space: nowrap;
+  font-weight: 500;
+}
+:is(.job-strip, .job-file) button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  :is(.job-file-button, .job-go, .job-file header button, .job-routes button):hover:enabled {
+    color: white;
+    background: #1c3b3f;
+  }
+}
+:is(.job-strip, .job-file) :is(button, summary):focus-visible {
+  outline: 2px solid #b8f6ef;
+  outline-offset: 2px;
+}
+.job-file {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: min(37rem, calc(100% - 1.5rem));
+  max-height: 88dvh;
+  max-width: none;
+  padding: 0;
+  margin: auto;
+  border: 1px solid #46505a;
+  background: #12171e;
+  overscroll-behavior: contain;
+  border-radius: 5px;
+  box-shadow: 0 24px 90px #0008;
+}
+.job-file::backdrop {
+  background: #03060ac9;
+}
+body:has(.job-file[open]) {
+  overflow: hidden;
+}
+.job-file > header {
+  background: #171f27;
+  border-bottom: 1px solid #39454f;
+  padding: 0.85rem 1rem;
+}
+.job-file h2 {
+  margin-top: 0.25rem;
+  font: 700 1.5rem/1.1 var(--scene-type);
+}
+.job-pages {
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.job-pages > * {
+  min-width: 0;
+}
+.job-pages .job-terms {
+  margin: 0 0 0.2rem;
+}
+.job-pages button {
+  min-height: 44px;
+}
+.job-routes button {
+  width: 100%;
+  margin-top: 0;
+}
+.job-routes li + li {
+  margin-top: 0.5rem;
+}
+.job-routes button > span:first-child span {
+  display: block;
+  margin-top: 0.25rem;
+  color: #d1d8d6;
+  font-size: 0.93rem;
+  font-weight: 400;
+}
+.life-spread.on-job > .life-main {
+  padding-block-start: clamp(0.65rem, 2.2vh, 1.75rem);
+}
+.life-spread.on-job .life-home-switch button {
+  min-height: 44px;
+}
+.life-spread.on-job .life-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding: 0.25rem;
+  border: 1px solid #616c77;
+  background: #181e25;
+  border-radius: 3px;
+  gap: 0.35rem;
+}
+.life-spread.on-job .life-entry:focus-within {
+  border-color: #a2e2df;
+}
+.life-spread.on-job .life-entry textarea {
+  border: 0;
+  display: block;
+  min-height: 44px;
+  max-height: 36svh;
+  padding: 0.6rem 0.45rem;
+  line-height: 1.45;
+  resize: vertical;
+  field-sizing: content;
+  font-size: max(16px, 1rem);
+  background: transparent;
+}
+.life-spread.on-job .life-act {
+  min-width: 44px;
+  padding: 0.55rem;
+}
+.life-spread.on-job .life-act-arrow {
+  display: block;
+}
+.life-spread.on-job .life-composer-heading {
+  flex-wrap: wrap;
+}
+.life-spread.on-job .life-turn-area {
+  padding-top: 0.4rem;
+}
+@media (max-width: 59.99rem) {
+  /* The home switch and the landed roll share the screen with the offer. */
+  .life-spread.on-job:has(.life-home-switch):has(.job-result)
+    > .life-hero:not([data-portrait="true"]):not([data-item="true"]) {
+    min-height: 7rem;
+  }
+  .life-spread.on-job > .life-main {
+    gap: 0.35rem;
+    padding-top: 0.5rem;
+  }
+  .job-go {
+    width: 100%;
+  }
+  .job-strip {
+    padding-left: 0.65rem;
+    margin: 0.3rem 0;
+  }
+  .life-spread.on-job .life-entry textarea {
+    resize: none;
+  }
+  .life-spread.on-job .life-composer-heading {
+    margin-bottom: 0.2rem;
+  }
+}
+@media (max-width: 23rem) {
+  .job-file-button svg {
+    display: none;
+  }
+  .job-heading {
+    flex-wrap: wrap;
+  }
+  .job-heading > div {
+    flex: 1 1 10rem;
+  }
+  .job-routes button {
+    flex-wrap: wrap;
+  }
+}
+
+.job-speaker {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #bac2ca;
+  line-height: 1.35;
+  font-size: 0.88rem;
+  margin-top: 0.5rem;
+}
+.life-passage .job-speaker {
+  margin-block: 0.25rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+.job-speaker .night-icon {
+  width: 2.85rem;
+  height: 2.85rem;
+  flex-shrink: 0;
+}
+.job-speaker strong {
+  display: block;
+  color: #a2e2df;
+  font-size: 1rem;
+}
+.job-leave summary {
+  padding-block: 0.8rem;
+  border-top: 1px solid #39454f;
+  color: #ffa3bc;
+  cursor: pointer;
+}
+.job-leave button {
+  border-color: #934558;
+  background: #36202b;
+  color: #ffc2d2;
+}
+
+.on-job .life-check-heading h2 {
+  font-size: 1.18rem;
+}
+.job-stakes {
+  font-size: 0.96rem;
+  line-height: 1.35;
+}
+.job-stakes strong {
+  color: #a2e2df;
+  margin-right: 0.25rem;
+}
+.job-stakes .job-risk {
+  color: #ffb493;
+}
+/* Keep the die's reflection inside its column when text is enlarged. */
+.on-job .gc-card .glass-die::before {
+  inset-inline: 0;
+  background-size: 150% 100%;
+  mask-image: radial-gradient(ellipse 63% 38% at 50% 52%, black 50%, transparent);
+}
+.on-job .gc-card .gc-back {
+  min-height: 44px;
+  margin-bottom: 0;
+}
+.on-job .gc-card .gc-info {
+  min-width: 44px;
+}
+.on-job .gc-card .gc-header {
+  padding-block: 2px 9px;
+}
+.on-job .gc-card .gc-header p {
+  margin-top: 0.15em;
+}
+.on-job .gc-card .gc-header > .job-stakes p {
+  color: var(--paper);
+}
+
+/* A saved throw shares Life's plate and inspector. Keep the result and
+   next decision together, with the previous passage in Roll details. */
+.job-result.gc-card .gc-header {
+  padding-block: 0;
+}
+.job-result .gc-stripe {
+  min-height: 0;
+  padding-block: 5px;
+}
+.job-result .gc-stripe:not(.gc-versus) {
+  grid-template-columns: 20% 34% 46%;
+}
+.job-result .gc-stripe > .glass-die {
+  width: min(96%, 84px);
+}
+.job-result .gc-stripe .gc-mark {
+  min-height: 64px;
+  margin: 0;
+}
+.job-result .gc-stripe:not(.gc-versus) .gc-mark {
+  grid-column: auto;
+}
+.job-result .gc-stripe .gc-stamp {
+  font-size: clamp(15px, 5.35cqw, 28px);
+  white-space: normal;
+  text-align: center;
+  max-width: calc(100% - 16px);
+  padding: 3px 7px 5px;
+}
+.job-result.gc-card[data-state] .gc-number {
+  font-size: clamp(23px, 7cqw, 36px);
+}
+.job-result.gc-card[data-state] .gc-unit {
+  font-size: clamp(12px, 3cqw, 15px);
+  overflow-wrap: anywhere;
+}
+.job-result.gc-card[data-state] .gc-digits {
+  gap: 3px 6px;
+}
+.job-result .gc-stripe .gc-equation {
+  margin-top: 3px;
+  font-size: clamp(12px, 3.55cqw, 15px);
+}
+.job-result .gc-stripe[data-showing] .gc-mark {
+  animation: none;
+  opacity: 0;
+}
+.job-result [data-showing="actor"] > .gc-readout,
+.job-result [data-showing="actor"] > .glass-die:not(:first-child),
+.job-result [data-showing="rival"] > .gc-readout + .glass-die + .gc-readout {
+  visibility: hidden;
+}
+.job-result .gc-scene {
+  font-size: 1rem;
+  padding: 7px 3px;
+}
+.job-result .gc-scene > svg {
+  display: none;
+}
+.job-result .gc-cost:first-child {
+  margin: 0;
+}
+@container (max-width: 570px) {
+  .on-job .gc-card[data-state="pending"] .gc-stripe {
+    padding-bottom: 3px;
+  }
+  .on-job .gc-card[data-state="pending"] .gc-stripe > .glass-die {
+    width: min(85%, 86px);
+  }
+  .on-job .gc-card[data-state="pending"] .gc-roll {
+    min-height: 52px;
+  }
+}
+@container (max-width: 300px) {
+  .on-job .gc-card .gc-choice {
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+  .on-job .gc-card .gc-luck {
+    min-width: 114px;
+  }
+  .on-job .gc-card .gc-action {
+    flex: 1 0 104px;
+  }
+  .on-job .gc-card .gc-roll {
+    padding-inline: 6px;
+  }
+  .job-result .gc-stripe:not(.gc-versus) {
+    grid-template-columns: 21% 33% 46%;
+  }
+  .job-result .gc-stripe .gc-equation {
+    display: none;
+  }
+}
+
+.job-over {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  line-height: 1.4;
+}
+.job-over p {
+  color: #d3d7da;
+}
+.job-over > div {
+  flex: 1 1 12rem;
+}
+.job-over button {
+  white-space: normal;
+  height: auto;
+}
+.on-job .life-check button {
+  overflow-wrap: anywhere;
+}
+
+/* On small phones trade some sky for the reply, while allowing long place
+   names and larger text to keep all the space they need. */
+@media (max-width: 23rem) {
+  .life-spread.on-job > .life-hero:not([data-portrait="true"]):not([data-item="true"]) {
+    min-height: 7.75rem;
+  }
+  .life-spread.on-job .life-location {
+    padding-block: 0.55rem;
+  }
+  .life-spread.on-job .life-location p:last-child {
+    margin-top: 0.2rem;
+  }
+  .life-spread.on-job .life-dialogue {
+    font-size: 1.16rem;
+    line-height: 1.35;
+  }
+  .life-spread.on-job .life-passage {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  .life-spread.on-job .job-strip {
+    margin-block: 0.15rem;
+  }
+  .life-spread.on-job .life-prose {
+    gap: 0.4rem;
+  }
+  .life-spread.on-job .life-turn-area {
+    margin-top: 0;
+  }
+}
+
+.on-job .life-check-heading .job-fight-place {
+  font-size: 0.87rem;
+  color: #a2e2df;
+  overflow-wrap: anywhere;
+}
+
+.on-job .life-standoff-foot {
+  margin-top: 0.35rem;
+  border-top: 0;
+  padding-top: 0;
+  gap: 0.35rem 1rem;
+}
+.on-job .life-standoff-foot .life-check-button {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  background-color: #381629;
+  border: 1px solid #ff619a;
+  color: #ff9cbe;
+}
+.on-job .life-standoff-foot button {
+  min-height: 44px;
+}
+.on-job .life-standoff-patience {
+  margin-block: 0.35rem;
+}
+
+/* The same viewport can fit very different amounts of text. Query the
+   available width in the player's font, including an enlarged root size. */
+.life-illustrated:has(> .on-job) {
+  container: assignment / inline-size;
+}
+@container assignment (width < 23rem) {
+  .job-heading,
+  .job-routes button {
+    flex-wrap: wrap;
+  }
+  .job-heading > div {
+    flex: 1 1 10rem;
+  }
+  .job-go:has(> svg + span + span) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.15rem;
+  }
+  .job-go > svg + span + span:last-child {
+    grid-column: 2;
+    padding: 0;
+    margin: 0;
+  }
+}
+@container assignment (18rem <= width < 20rem) {
+  .life-illustrated .life-mast > .life-brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@container assignment (width < 18rem) {
+  .life-shell.life-illustrated > .life-mast {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .life-illustrated .life-mast > .life-brand {
+    display: none;
+  }
+  .life-illustrated .life-mast > .life-utilities {
+    grid-column: 1;
+    justify-content: start;
+  }
+  .life-mast .life-status-trigger {
+    border: none;
+    padding-inline: 0;
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .life-mast .life-header-stats {
+    grid-row: 3;
+  }
+  .life-mast .life-status-name {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .on-job .life-check-button {
+    min-width: min(7.5rem, 100%);
+  }
+  .job-file > header {
+    padding: 0.6rem;
+    align-items: start;
+  }
+  .job-file h2 {
+    font-size: 1.15rem;
+  }
+  .job-pages {
+    padding: 0.65rem;
+  }
+  .job-routes button > span:last-child {
+    white-space: normal;
+  }
+}
+/* Separate the scroller from its heading. A sticky heading can cover
+   buttons when a player tabs back through long notes. On short or very
+   narrow screens let the whole dialog scroll so every line gets room. */
+@media (height > 28rem) {
+  @container assignment (width >= 18rem) {
+    /* Size a short file to the notes. A fractional grid row can stretch
+       the entire file to its viewport limit in WebKit. */
+    .job-file[open] {
+      display: flex;
+      flex-direction: column;
+    }
+    .job-file > header {
+      flex: none;
+    }
+    .job-pages {
+      min-height: 6rem;
+      overflow: auto;
+      scroll-padding-block: 0.5rem;
+    }
+  }
+}
+@media (max-height: 28rem) {
+  .life-illustrated:has(> .on-job) .life-mast {
+    position: relative;
+  }
+}
+
+/* Even the global 0.01 ms reduced-motion transition can let the large
+   header text outlive its second row for a frame when zoom resets. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.aftermath, .life-illustrated:has(> .on-job)) > .life-mast,
+  :is(.aftermath, .life-illustrated:has(> .on-job)) > .life-mast * {
+    transition-property: none;
+  }
+}
+
+/* Two rows for a desktop using larger type. Let the header scroll away
+   with the page so it can't obscure the first lines of a scene. */
+@media (min-width: 64rem) {
+  @container assignment (width < 56rem) {
+    .life-shell.life-illustrated > .life-mast {
+      position: relative;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      padding-block: 0.35rem;
+    }
+    .life-mast > .life-header-status {
+      flex: 1 0 100%;
+      justify-content: space-between;
+    }
+    .life-mast .life-status-name {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .life-mast > .life-utilities {
+      flex-wrap: wrap;
+    }
+    .life-spread.on-job > .life-hero {
+      top: 0;
+      height: 100dvh;
+    }
+    .job-heading,
+    .job-routes button {
+      flex-wrap: wrap;
+    }
+    .job-heading > div {
+      flex: 1 1 10rem;
+    }
+  }
+}
+
+.job-reminder {
+  border-left: 2px solid #a7e5e4;
+  color: #e1e6e6;
+  padding-inline: 0.75rem;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.job-reminder summary {
+  color: #a7e5e4;
+  cursor: pointer;
+  padding-block: 0.6rem;
+  font-weight: 650;
+}
+.job-reminder p + p {
+  margin-top: 0.35rem;
+}

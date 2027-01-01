@@ -1,10 +1,10 @@
 import { DEFAULT_START } from "@/engine/geography";
 import { confirmedLeg, type TripRequest } from "@/engine/mapTravel";
-import { travelTo } from "@/features/atlas/travel";
+import { travelInLife } from "./jobAction";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import { getCampaign, listCampaignEvents } from "@/lib/backend";
 import type { LifeBundle } from "./lifeBundleOps";
-import { onTheJob } from "./lifeJob";
+import { onTheJob, jobMeeting } from "./lifeJob";
 import { goToTheJob } from "./lifeOps";
 import { leadsTo } from "./lifeStory";
 
@@ -14,13 +14,15 @@ import { leadsTo } from "./lifeStory";
  * it before spending anything. There is deliberately no "travel all stops".
  */
 export async function departInLife(
-  bundle: Pick<LifeBundle, "campaign" | "character" | "events" | "job" | "story">,
+  bundle: Pick<LifeBundle, "campaign" | "character" | "events" | "job" | "story" | "vitals">,
   choice: string | TripRequest,
 ): Promise<void> {
   const before = bundle.campaign;
   const [live, latest] = await Promise.all([
     getCampaign(before.id),
-    typeof choice === "string" ? undefined : listCampaignEvents(before.id, 1),
+    typeof choice === "string" && !bundle.job && !bundle.story
+      ? undefined
+      : listCampaignEvents(before.id, 1),
   ]);
   if (!live) throw new Error("Campaign unavailable. Try again.");
   const { campaign } = live;
@@ -35,16 +37,26 @@ export async function departInLife(
     (latest &&
       (latest.at(-1)?.id !== bundle.events.at(-1)?.id ||
         campaign.phase !== before.phase ||
+        campaign.location_key !== before.location_key ||
+        campaign.day !== before.day ||
+        campaign.minute !== before.minute ||
         campaign.status !== before.status ||
         campaign.current_mission_id !== before.current_mission_id))
   ) {
     throw new Error("The trip changed. Check your route and departure time again.");
   }
-  const trip = { campaign, clock, ...leg };
+  const trip = { ...bundle, campaign, clock, ...leg };
   const job = onTheJob({ job: bundle.job, campaign });
   if (job && !job.here && !job.now.inHand && trip.to === bundle.job?.file.placeKey) {
     return goToTheJob(trip);
   }
+  if (
+    job?.now.inHand &&
+    bundle.job &&
+    trip.to === jobMeeting(bundle.job.file.placeKey).key &&
+    trip.to !== campaign.location_key
+  )
+    return goToTheJob(trip);
   if (leadsTo({ story: bundle.story, campaign }, trip.to)) return goToTheJob(trip);
-  await travelTo(trip);
+  await travelInLife(trip);
 }

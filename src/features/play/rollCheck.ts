@@ -152,7 +152,10 @@ export function previewPendingCheck(input: RollCheckInput): CheckPreview | null 
   const modifiers = isFacedown
     ? setup.personal
     : [...setup.personal, ...setup.role, ...setup.kit, ...setup.clothes, ...setup.ready];
-  const helps = [...(pending.edges ?? []), ...(isFacedown ? [] : setup.clothes)];
+  const helps = [
+    ...(pending.edges ?? []),
+    ...(isFacedown ? [] : [...setup.role, ...setup.kit, ...setup.clothes, ...setup.ready]),
+  ];
   // STAT + Skill is read from the actor the roll will use, by the lookups the
   // roll uses, rather than from the number the card was drawn with: a card can
   // be a few turns old, and the roll is made from what is true now.

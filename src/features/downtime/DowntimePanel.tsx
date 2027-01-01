@@ -299,7 +299,7 @@ function MarketSection({ downtime }: { downtime: ReturnType<typeof useDowntime> 
       </div>
 
       {stackable && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Label>Quantity</Label>
           <Button
             size="sm"
@@ -330,7 +330,7 @@ function MarketSection({ downtime }: { downtime: ReturnType<typeof useDowntime> 
           const cost = item.cost * (stackable ? quantity : 1);
           const canBuy = view.eurobucks >= cost;
           return (
-            <li key={item.id} className="flex items-center justify-between gap-2 text-sm">
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="truncate">{item.name}</span>
               <Button
                 size="sm"
@@ -405,12 +405,12 @@ export function DowntimePanel({
         <p className="text-sm text-destructive">{downtime.actionError.message}</p>
       )}
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
         <RestSection downtime={downtime} />
         <BillsSection downtime={downtime} />
         <RepairSection downtime={downtime} />
         <MarketSection downtime={downtime} />
-        <div className="md:col-span-2">
+        <div className="col-span-full min-w-0">
           <SpendIpCard
             character={character}
             improvementPoints={character.finance?.improvement_points ?? 0}

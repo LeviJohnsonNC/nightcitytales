@@ -29,7 +29,7 @@ import people from "@/data/rules/your-people.json";
 import { findNpc } from "@/features/cast/npcDirectory";
 import { lookOfNpcId } from "@/features/cast/npcLooks";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
-import { pickJobSeed, type JobSeedFilter } from "./hookOffer";
+import { fitsPickup, pickJobSeed, type JobSeedFilter } from "./hookOffer";
 
 /** Everything about a campaign that has a say in what work turns up. */
 export type Work = {
@@ -78,26 +78,50 @@ export function kindDue({ offered }: Pick<Work, "offered">): "quick" | "tale" {
     : "tale";
 }
 
-/** Whether what is waiting is still what should be: the right kind of job, and nobody in it
- * who has died since it was thought of. */
+const tierOf = (work: Work) =>
+  Math.max(
+    0,
+    JOB_TIERS.findIndex((t) => t.id === work.filter.tier.id),
+  ) as TaleTier;
+const via = (work: Work) => (theirCall(work) ? work.payer : null) ?? work.filter.from;
+const constraints = (work: Work) => {
+  const from = via(work);
+  return from ? { ...work.filter, from } : work.filter;
+};
+
+/** Recheck a candidate that has never been quoted. A posted hook is
+ * read from its own situation and does not pass through this selection. */
 export function stillStands(job: number | string, work: Work): boolean {
   const due = kindDue(work);
-  if (typeof job === "number") return due === "quick" && !generateJob(job).retired;
+  if (typeof job === "number") {
+    if (due !== "quick") return false;
+    const m = generateJob(job);
+    return !work.offered.includes(m.id) && fitsPickup(m, constraints(work));
+  }
   const from = readTaleId(job);
-  return !!from && due === "tale" && (!from.tie || work.ties.some((t) => t.key === from.tie!.key));
+  if (!from || due !== "tale" || work.offered.includes(job) || from.tier !== tierOf(work))
+    return false;
+  const { tie, after, foe } = from;
+  if (
+    tie &&
+    !work.ties.some((t) => t.key === tie.key && t.name === tie.name && t.feels === tie.feels)
+  )
+    return false;
+  if (after && after !== work.after) return false;
+  const side = via(work);
+  if (foe && foe !== side?.not && ![...work.filter.hostile].some((f) => f === foe)) return false;
+  const patron = findFactionIn(taleStory(job)?.offer.clientOrg);
+  return !patron || (!work.filter.hostile.has(patron) && patron !== side?.not);
 }
 
 export function drawJob(work: Work, rng: RNG = Math.random): number | string {
   const { offered, known, filter, ties, after } = work;
-  const from = theirCall(work) ? work.payer : null;
+  const from = via(work);
   if (kindDue(work) === "quick")
-    return pickJobSeed(known, rng, from ? { ...filter, from } : filter);
+    return pickJobSeed(known, rng, { ...constraints(work), offered: new Set(offered) });
   return nextTale(
     {
-      tier: Math.max(
-        0,
-        JOB_TIERS.findIndex((t) => t.id === filter.tier.id),
-      ) as TaleTier,
+      tier: tierOf(work),
       offered,
       ties,
       foes: [...filter.hostile],

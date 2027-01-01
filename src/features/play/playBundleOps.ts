@@ -40,6 +40,7 @@ import {
   getCampaign,
   getCharacter,
   listCampaignEvents,
+  listCurrentJobEvents,
   listCampaignEventsOfTypes,
   listLatestCampaignEventsOfTypes,
   listSituations,
@@ -105,7 +106,7 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
   if (!full) throw new Error("Campaign not found.");
   const { vitals } = full;
   if (!vitals) throw new Error("Campaign has no vitals to play with.");
-  const [character, events] = await Promise.all([
+  const [character, recent] = await Promise.all([
     getCharacter(full.campaign.character_id),
     listCampaignEvents(campaignId),
   ]);
@@ -123,7 +124,11 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
   // Independent reads in this refresh. Keep the reputation ledger
   // (all settled jobs and milestones) distinct from the recent event log.
   const over = full.campaign.phase === "aftermath";
-  const [places, climbEvents, clocks, situations, memories] = await Promise.all([
+  const [events, places, climbEvents, clocks, situations, memories] = await Promise.all([
+    // Rank purchases and downtime can push even the receipt out of the window.
+    over && !recent.some((e) => e.type === "mission_started")
+      ? listCurrentJobEvents(campaignId).then((all) => (all.length ? all : recent))
+      : recent,
     loadPlaceStates(campaignId),
     listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.jobSettled, LEDGER_EVENTS.milestone]),
     listClocks(campaignId),
