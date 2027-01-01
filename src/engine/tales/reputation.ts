@@ -23,7 +23,7 @@ const referrals = {
   },
   buyer: {
     plots: ["party", "parcel", "tape", "iron"],
-    line: "Another buyer heard you’ll listen to a second price. The client wants to know who gets the last word.",
+    line: "Somebody thinks you’ll listen to a good price. They want to make the first offer.",
   },
 };
 export type Referral = keyof typeof referrals;

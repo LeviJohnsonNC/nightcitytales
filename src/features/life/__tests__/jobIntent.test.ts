@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { taleId, taleStory } from "@/engine/tales";
 import {
+  meetingDecision,
   simpleAgreement,
   holdingOffOnTravel,
   acceptsWork,
@@ -9,6 +11,61 @@ import {
   choosesEnding,
   facesProblem,
 } from "../jobIntent";
+
+describe("optional exchanges", () => {
+  const ways: Record<string, [string, string]> = {
+    nights: ["I forward the night shift roster to payroll.", "I redact the borrowed names."],
+    parcel: [
+      "I swap the shortcut for the dispatch lead.",
+      "I rip the shortcut from the route sheet.",
+    ],
+    tenants: ["I hand the reporter the rent book.", "I lock the rent book away in the cash box."],
+    chrome: [
+      "I forward the pain recording to warranty.",
+      "I remove the voice from the pain recording.",
+    ],
+    gig: ["I send the soundcheck to the bootlegger.", "I delete the bad take from the soundcheck."],
+    pit: ["I give the odds clerk the weigh-in card.", "I tear up the weigh-in card."],
+    tape: ["I hand the blackmail sample to the dealer.", "I blur the faces in the sample."],
+    sickness: ["I send the guest list to the insurer.", "I remove the names from the guest list."],
+    witness: ["I give the witness photo to the stringer.", "I delete the witness’s photo."],
+    iron: ["I send the salvage crew the lock plan.", "I obscure the locks on the plan."],
+    coffin: [
+      "I send the mourners’ addresses to the undertaker.",
+      "I seal the addresses in the guest book.",
+    ],
+    party: ["I send the seating chart to the society columnist.", "I tear up the seating chart."],
+  };
+  it.each(Object.entries(ways))(
+    "accepts an explicit rewrite on %s only for its own side",
+    (plot, answers) => {
+      const story = taleStory(taleId({ plot, tier: 1, seed: 825, edition: 2 }))!;
+      const actions = story.steps.filter((s) => s.offer);
+      expect(actions).toHaveLength(2);
+      for (const [i, s] of actions.entries()) {
+        const plain = answers[i]!;
+        expect(meetingDecision(plain, s.what), plain).toBe(true);
+        expect(meetingDecision(`I ${s.what}.`, s.what)).toBe(true);
+        for (const no of [
+          answers[1 - i]!,
+          `Should ${plain.slice(0, -1)}?`,
+          `I won't ${plain.slice(2)}`,
+          `She said “${plain}”`,
+          `${plain} Only if they pay.`,
+          `Maybe ${plain}`,
+          `I plan to ${s.what}.`,
+          `I might ${s.what}.`,
+          `I ${s.what}, then change my mind.`,
+          `What if I ${s.what}?`,
+          "Go ahead.",
+          "I send an empty file to insurance.",
+          "I’m thinking about the offer.",
+        ])
+          expect(meetingDecision(no, s.what), no).toBe(false);
+      }
+    },
+  );
+});
 
 describe("the player makes the decision", () => {
   it.each([

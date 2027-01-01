@@ -206,7 +206,7 @@ export function named(story: Story, ids: ReadonlyMap<string, string>): Story {
 }
 
 const QUIT = "quit";
-function told(id: string, tale: Tale, pays: number, from: TaleSeed): Story {
+function told(id: string, tale: Tale, pays: number, from: TaleSeed, truth: string): Story {
   const { offer, left, crew: _, mid: __, main: ___, gift: ____, ...rest } = tale;
   const { client, org, ...said } = offer;
   const story: Story = {
@@ -220,7 +220,7 @@ function told(id: string, tale: Tale, pays: number, from: TaleSeed): Story {
       client: client.name,
       clientOrg: org,
       pitch: from.referral
-        ? `${referralLine(from.referral)} ${said.pitch}`
+        ? `${from.after ? `Word got around about “${from.after}”. ` : ""}${referralLine(from.referral)} ${said.pitch}`
         : from.after
           ? `They asked for you. They had heard about “${from.after}”. ${said.pitch}`
           : said.pitch,
@@ -243,7 +243,7 @@ function told(id: string, tale: Tale, pays: number, from: TaleSeed): Story {
       : p.name.startsWith("The ")
         ? `${id.slice(0, 40).replace(/[^a-z0-9]+/g, "_")}_${stableKey(p.name)}`
         : `met_${stableKey(p.name)}`;
-  const played = from.edition === 2 ? firstMeeting(from.plot, story, tale) : story;
+  const played = from.edition === 2 ? firstMeeting(from.plot, truth, story, tale) : story;
   return named(played, new Map(story.people.map((p) => [p.id, known(p)])));
 }
 
@@ -257,7 +257,13 @@ export function taleStory(id: string): Story | null {
   const plot = PLOTS.find((p) => p.id === from.plot)!;
   const deal = dealer(from.seed, from.tier, from.foe);
   const truth = deal.pick(plot.truths);
-  const story = told(id, complicate(plot.tell(deal, truth), deal, from.tie), deal.pays, from);
+  const story = told(
+    id,
+    complicate(plot.tell(deal, truth), deal, from.tie),
+    deal.pays,
+    from,
+    truth,
+  );
   // A few at a time is all anybody ever has open.
   if (made.size > 200) made.clear();
   made.set(id, story);
@@ -330,7 +336,7 @@ export function nextTale(
   const tie = one([...past.ties, ...ties], data.past.tie);
   const foe = rival ?? one(past.foes, data.past.foe);
   const referral = preferred.length ? past.referral : undefined;
-  const after = !referral && past.after && rng() < data.past.after ? past.after : undefined;
+  const after = past.after && (referral || rng() < data.past.after) ? past.after : undefined;
   const drawn = Array.from({ length: LOOKS }, () =>
     taleId({
       plot: plot.id,

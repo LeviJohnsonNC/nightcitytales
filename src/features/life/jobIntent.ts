@@ -43,6 +43,51 @@ export function decisionWords(input: string): string {
   return first;
 }
 
+/** Alternate ways to say what a particular offer does. Keep recipient and
+ * object together. "Send" on its own says nothing about who will see it. */
+const meetingPhrases: Record<string, RegExp> = {
+  "send night roster to payroll":
+    /^(?:send|forward|give|hand over|upload) (?:night|night shift) (?:roster|list) to payroll$/,
+  "black out borrowed names":
+    /^(?:redact|cross out|remove|hide|black out) borrowed names(?: (?:on|from) night roster)?$/,
+  "trade shortcut for dispatch tip":
+    /^(?:swap|trade|exchange) (?:private )?shortcut for dispatch (?:lead|tip)$/,
+  "tear shortcut off route sheet": /^(?:rip|tear|cut|remove) shortcut (?:off|from) route sheet$/,
+  "give rent book to reporter":
+    /^(?:give|send|hand|pass) (?:reporter rent book|rent book to reporter)$/,
+  "lock rent book in cashbox": /^(?:lock|secure) rent book (?:away )?in cash ?box$/,
+  "send pain recording to warranty":
+    /^(?:send|forward|upload) pain recording to warranty(?: office)?$/,
+  "wipe voice from pain recording": /^(?:erase|remove|scrub|strip|wipe) voice from pain recording$/,
+  "give bootlegger sound check":
+    /^(?:give|send|pass|hand) (?:bootlegger sound ?check|sound ?check to bootlegger)$/,
+  "erase bad take from sound check": /^(?:erase|delete|cut|remove) bad take from sound ?check$/,
+  "pass weigh-in card to odds clerk":
+    /^(?:give|pass|hand|send) (?:weigh[ -]in card to odds clerk|odds clerk weigh[ -]in card)$/,
+  "shred private weigh-in card": /^(?:shred|destroy|tear up) (?:private )?weigh[ -]in card$/,
+  "trade blackmail sample to dealer":
+    /^(?:trade|give|send|pass|hand) (?:blackmail sample to dealer|dealer blackmail sample)$/,
+  "blank faces in sample":
+    /^(?:blur|mask|blank|hide|redact) faces (?:in|on) (?:blackmail )?sample$/,
+  "upload guest register to insurance":
+    /^(?:upload|send|give|forward|submit) (?:full |whole |complete )?guest (?:list|register) to (?:insurance(?: company| clerk)?|insurer|claims office)$/,
+  "cut names off guest register":
+    /^(?:cut|redact|strip|remove|cross) (?:out )?names (?:off|from|on) guest (?:list|register)$/,
+  "send portrait to stringer":
+    /^(?:give|pass|send|forward) (?:witness )?(?:portrait|photo) to stringer$/,
+  "delete witness portrait": /^(?:erase|delete|destroy|wipe) witness(?:'s)? (?:portrait|photo)$/,
+  "give lock plan to salvage crew":
+    /^(?:give|pass|send|hand) (?:salvage crew lock plan|lock plan to salvage crew)$/,
+  "paint over locks on plan": /^(?:black out|paint over|redact|obscure) locks (?:on|in) plan$/,
+  "give mourners' addresses to undertaker":
+    /^(?:give|send|pass|hand) mourners'? addresses to undertaker$/,
+  "seal addresses inside guest book":
+    /^(?:seal|hide) (?:mourners'? )?addresses (?:inside|in) guest ?book$/,
+  "send seating plan to columnist":
+    /^(?:send|give|pass|forward) seating (?:plan|chart) to (?:society )?columnist$/,
+  "shred private seating plan": /^(?:shred|destroy|tear up) (?:private )?seating (?:plan|chart)$/,
+};
+
 /** Agree on a specific object and what happens to it. Neither “go ahead”
  * nor the right verb with the other party's terms is a decision. */
 export function meetingDecision(input: string, what: string) {
@@ -54,8 +99,16 @@ export function meetingDecision(input: string, what: string) {
       .replace(/^(?:quietly|carefully|now) /, "")
       .replace(/\b(?:the|a|an) /g, "")
       .trim();
-  const said = decisionWords(input);
-  return !!said && !input.includes("?") && words(said) === words(what);
+  // A full match already requires one direct action, its object and
+  // recipient, with no surrounding question or condition. Don't run the
+  // general "plan to" hedge over the noun in "send the seating plan to…".
+  if (input.includes("?") || quoted.test(plain(input))) return false;
+  const action = words(input),
+    offer = words(what);
+  return (
+    action === offer ||
+    (Object.hasOwn(meetingPhrases, offer) && meetingPhrases[offer]!.test(action))
+  );
 }
 
 export function acceptsWork(input: string) {

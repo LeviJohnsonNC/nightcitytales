@@ -364,12 +364,23 @@ it.each(["trade", "refuse"])(
       `I won't ${message.slice(2)}`,
       `${message} Or ${other}`,
       "Go ahead.",
+      "I send the guest register to the press.",
+      "I send the insurance company a blank list.",
     ]) {
       await say(line, doing(selected));
       expect(storyCard(await loadLife(CAMPAIGN_ID))!.offers).toHaveLength(2);
     }
-    // Even a model that chose the opposite option cannot override the explicit draft.
-    await say(message, doing(rejected));
+    const before = packets.at(-1)!;
+    const confidential = job.steps.find((s) => s.id === "offer.trade")!.says;
+    expect(JSON.stringify(before)).not.toContain(confidential);
+    // A clear rewrite still commits only the chosen action, even if the GM
+    // tried to add a second decision, money, or an unearned memory.
+    await say(choice === "trade" ? "I send the guest list to the claims office." : message, {
+      ...doing(rejected),
+      pays: [{ to: "clerk", amount: 5 }],
+      remember: [{ who: "clerk", what: "fact", fact: "You bought a newspaper.", days: -1 }],
+    });
+    expect(JSON.stringify(db.events)).not.toContain("You bought a newspaper.");
     const saved = await loadLife(CAMPAIGN_ID);
     const after = storyCard(saved)!;
     expect(after.offers).toBeUndefined();

@@ -69,7 +69,19 @@ export function storyShown(story: InStory) {
     }),
     ...(happens && { happens: happens.is }),
     ...(goingOn.length && { goingOn }),
-    ...(simply.length && { simply }),
+    // The player can discuss either deal without receiving the answer.
+    // Its exact result stays in the validated action until readTurn commits it.
+    ...(simply.length && {
+      simply: simply.map((s) =>
+        isMeetingChoice(s.id)
+          ? {
+              ...s,
+              gives:
+                "The game will supply the result of an explicit choice. Leave it open otherwise.",
+            }
+          : s,
+      ),
+    }),
     ...(rolls.length && {
       rolls: rolls.map(({ id, what, against, retry, ways, risk }) => ({
         id,

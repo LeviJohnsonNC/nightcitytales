@@ -75,6 +75,13 @@ describe.each(PLOTS.map((p) => [p.id, p.truths] as const))("%s", (plot, truths) 
       expect(story.steps.filter((s) => !s.offer).map((s) => [s.id, s.roll])).toEqual(
         old.steps.map((s) => [s.id, s.roll]),
       );
+      for (const step of story.steps.filter((s) => s.roll)) {
+        expect(step.miss?.risk, story.id + " " + step.id).toBeTruthy();
+        expect(step.miss?.says).toBeTruthy();
+        const before = old.steps.find((s) => s.id === step.id)!;
+        expect(step.miss?.gets).toBe(before.miss?.gets);
+        if (before.miss) expect(step.miss?.says).toBe(before.miss.says);
+      }
       namesOnlyWhatIsThere(story, flags);
       isWellMade(story);
       expect(JSON.stringify(story)).not.toMatch(/undefined|\[object|NaN|\$\{/);
@@ -83,6 +90,53 @@ describe.each(PLOTS.map((p) => [p.id, p.truths] as const))("%s", (plot, truths) 
     }
   }, 30000);
 
+  it("anchors each ending to a real place even without a deal and never calls as a dead contact", () => {
+    for (const { story: s } of samples) {
+      const first = s.steps.find((k) => k.offer)!.needs!.all!;
+      const start: StoryMove = { day: 1, missionId: s.id, did: first };
+      const without = storyNow(s, [], 1);
+      const age = storyNow(s, [start], 1);
+      const farewell = storyNow(
+        s,
+        [start, { day: 1, missionId: s.id, sets: s.people.map((p) => p.id + ".dead") }],
+        1,
+      );
+      for (const e of s.endings) {
+        if (e.id === s.quit || e.id === "bought") continue;
+        const result = closeStory(s, age, e, s.pays).story;
+        const description = s.id + " " + e.id;
+        expect(result.marks?.length, description).toBeTruthy();
+        for (const mark of result.marks!) {
+          expect(
+            s.spots.some((p) => p.placeKey === mark.at),
+            description,
+          ).toBe(true);
+          expect(mark.sight.length).toBeLessThanOrEqual(512);
+        }
+        if (e.id === s.days.ends)
+          expect(closeStory(s, without, e, s.pays).story.marks).toBeUndefined();
+        expect(closeStory(s, farewell, e, s.pays).story.keeps, description).toEqual([]);
+        for (const k of result.keeps) {
+          expect(k.cost).toBeUndefined();
+          if (k.call) expect(k.call.length).toBeLessThanOrEqual(512);
+        }
+      }
+      const back = s.steps.find((k) => k.id === "end.back");
+      if (back) {
+        const mark = s.returns!.find((r) => r.when?.all?.includes("escape.seen"))!.place!;
+        expect(mark.spot).toBe(back.at);
+        const seen = storyNow(
+          s,
+          [
+            start,
+            { day: 1, missionId: s.id, sets: back.miss!.sets!, missed: [back.id], did: [back.id] },
+          ],
+          1,
+        );
+        expect(closeStory(s, seen, s.endings[0]!, s.pays).story.marks?.[0]?.sight).toBe(mark.sight);
+      }
+    }
+  });
   it("offers two exclusive ways forward at the meeting, then remembers the one actually chosen", () => {
     for (const { story: s } of samples) {
       const placeKey = s.spots.find((p) => p.id === s.offer.spot)!.placeKey;

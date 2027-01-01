@@ -247,13 +247,14 @@ describe("a reputation earned on the last job", () => {
     const seen = new Set<string>();
     for (const ending of ["aired", "cured", "patrons"]) {
       const referral = workReferral([record(STORIES[0]!.id, ending)])!;
-      const state = { ...previous, referral, since: 13 };
+      const state = { ...previous, referral, since: 13, after: STORIES[0]!.title };
       expect(stillStands(held, state)).toBe(false);
       const id = drawJob(state, () => 0) as string;
       const from = readTaleId(id)!;
       expect(from).toMatchObject({ referral, edition: 2, since: 13 });
       expect(lookingFor(referral, from.plot)).toBe(true);
       expect(taleStory(id)?.offer.pitch).toContain(referralLine(referral));
+      expect(taleStory(id)?.offer.pitch).toContain(state.after);
       expect(stillStands(id, state)).toBe(true);
       seen.add(from.plot);
     }

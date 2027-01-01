@@ -768,27 +768,52 @@ function decisionQuestion(
   return undefined;
 }
 
+/** An answer already on the page. It cannot bring a guessed purchase,
+ * promise, trip, fight or second decision along with it. */
+function justTheScene(ask: GmAsk, provenance: TurnProvenance, scene: string): GmAnswer {
+  return {
+    scene,
+    after: "",
+    check: null,
+    costs: [],
+    unsaid: false,
+    hands: [],
+    does: [],
+    call: ask.onTheLine ?? "",
+    offer: "none",
+    job: null,
+    story: null,
+    minutes: 0,
+    met: [],
+    faces: [],
+    noticed: [],
+    notes: { where: "", view: { at: ask.location } },
+    people: { remember: [], settled: [], warmer: [], numbers: [] },
+    provenance,
+  };
+}
+
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = whoAndWhat(ask);
   // A player who submitted an earned, editable suggestion has already
   // chosen its method. It leads to the ordinary correctable preview even
   // if the model missed the roll. Changed wording goes through storyStakes.
-  if (!ask.rolled && !ask.arrived && !ask.story?.happens && !turn.fight) {
-    // An exact, deliberately sent offer is authoritative even if the GM
-    // picked the opposite answer. Both sides are rechecked on the client.
+  if (!ask.rolled && !ask.arrived && !ask.story?.happens) {
+    // The model can suggest an option but the player has to choose it.
+    // The client checks availability again when saving the choice.
     const meeting = ask.story?.simply.find(
       (s) => s.final && isMeetingChoice(s.id) && meetingDecision(ask.player, s.what),
     );
     if (meeting)
-      turn = {
-        ...turn,
-        scene: meeting.gives,
-        story: { did: [meeting.id], quits: false },
-        pays: [],
-        buys: [],
-        roll: null,
+      return {
+        ...justTheScene(ask, provenance, meeting.gives),
+        after: ask.player,
+        minutes: turnMinutes("moments"),
+        story: { did: [meeting.id], met: [], costs: 0, quits: false },
       };
+  }
+  if (!ask.rolled && !ask.arrived && !ask.story?.happens && !turn.fight) {
     const retry = ask.story?.rolls.find(
       (r) => r.retry && r.ways?.some((w) => w.words === ask.player.trim()),
     );
@@ -956,24 +981,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   const clarification = decision ?? (!pushing && heldTrip(ask, turn.go));
   if (!settled && !fight && (!check || repeated) && clarification)
     return {
-      scene: clarification,
-      after: "",
-      check: null,
-      costs: [],
-      unsaid: false,
-      hands: [],
-      does: [],
-      call: ask.onTheLine ?? "",
+      ...justTheScene(ask, provenance, clarification),
       offer: !decision && (offer === "yes" || offer === "no") ? offer : "none",
-      job: null,
-      story: null,
-      minutes: 0,
-      met: [],
-      faces: [],
-      noticed: [],
-      notes: { where: "", view: { at: ask.location } },
-      people: { remember: [], settled: [], warmer: [], numbers: [] },
-      provenance,
     };
   const costs: GmAnswer["costs"] = [];
   if (story?.costs) costs.push({ what: "handed over", amount: story.costs });

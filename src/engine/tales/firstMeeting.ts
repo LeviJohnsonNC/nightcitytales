@@ -1,5 +1,7 @@
 /** A second interest in a generated job. The characters, truth and clues
  * still come from its plot. This spends no random draws. */
+import { laterChecks } from "./setbacks";
+import { tracesOf } from "./afterWork";
 import type { Method } from "../stories/storyWays";
 import type { Story, StoryStep } from "../stories/storyTypes";
 import type { Tale } from "./tale";
@@ -491,7 +493,12 @@ export const isMeetingChoice = (id: string) => id === trade || id === refuse;
  * investigation is under way. Sharing gets a real piece of evidence from
  * the truth already dealt. It counts once even if a friend knows it too.
  * Keeping it private leaves a real contact to try after a failed roll. */
-export function firstMeeting(plot: string, story: Story, { mid, gift }: Tale): Story {
+export function firstMeeting(
+  plot: string,
+  truth: string,
+  story: Story,
+  { mid, gift }: Tale,
+): Story {
   const m = meetings[plot]!;
   const at = story.offer.spot;
   const who = m.person;
@@ -553,7 +560,12 @@ export function firstMeeting(plot: string, story: Story, { mid, gift }: Tale): S
   const completed = endings
     .filter((e) => e.broker >= 0 && e.id !== story.days.ends && e.id !== story.quit)
     .map((e) => e.id);
-  return {
+  // The collector disappears with the van in this telling.
+  const heardFrom =
+    plot === "party" && truth === "liar"
+      ? { endings: endings.map((e) => e.id).filter((id) => id !== "agreed") }
+      : {};
+  return laterChecks(plot, {
     ...story,
     spots: story.spots.map((s) =>
       s.id !== at ? s : { ...s, now: [...s.now, { when: { not: open.not }, is: m.scene }] },
@@ -568,13 +580,15 @@ export function firstMeeting(plot: string, story: Story, { mid, gift }: Tale): S
       {
         when: share,
         place: { spot: at, sight: m.mark },
-        person: { who, call: m.call, cost: m.cost },
       },
-      { when: protect, place: { spot: at, sight: m.kept }, person: { who, call: m.thanks } },
+      { when: share, ...heardFrom, person: { who, call: m.call, cost: m.cost } },
+      { when: protect, place: { spot: at, sight: m.kept } },
+      { when: protect, ...heardFrom, person: { who, call: m.thanks } },
       { when: share, endings: completed, word: "publicity" },
       { when: protect, endings: completed, word: "discretion" },
       { when: { all: [slip] }, place: { spot: check.at ?? at, sight: m.aftermiss } },
+      ...tracesOf(plot, truth, story, m.start),
       ...(story.returns ?? []),
     ],
-  };
+  });
 }
