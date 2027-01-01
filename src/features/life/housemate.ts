@@ -47,8 +47,16 @@ export function householdNow(bundle: LifeBundle) {
   return { resident, kept, when, routine, owners, at, room: homeRoom.room };
 }
 
-export function householdLine(bundle: LifeBundle) {
-  const visitors = guestsLine(bundle.guests, bundle.clock.day);
+export function householdLine(bundle: LifeBundle, brief = false) {
+  const visitors = guestsLine(
+    brief
+      ? {
+          ...bundle.guests,
+          here: bundle.guests.here.map((g) => ({ ...g, name: shortName(g.name) })),
+        }
+      : bundle.guests,
+    bundle.clock.day,
+  );
   const home = householdNow(bundle);
   if (!home) return visitors;
   const { routine, resident, kept, when } = home;
@@ -58,6 +66,7 @@ export function householdLine(bundle: LifeBundle) {
     const { doing, line } = routineWords(routine);
     details.push(`${name} ${doing}` + (line ? ` and asks “${line}”` : ""));
   }
+  if (brief) return details.join(". ");
   const usual = traditions(kept.people[resident.key]);
   if (usual.length)
     details.push(

@@ -264,6 +264,45 @@ describe("an evening for the whole room", () => {
     expect(all[0]?.evening?.table).toBeUndefined();
     expect(all[0]?.evening?.left?.bowls).toBe(3);
   });
+  it("keeps both seats when the handoff finishes and waits for the guest before the shutter", async () => {
+    const { guests, player, all, seen } = await start(visiting);
+    const photo = vi.fn();
+    guests.picture = photo;
+    expect(guests.share("y", "coffee")).toBe(true);
+    expect(guests.gathering).toBe(true);
+    expect(guests.together({ kind: "photo", keys: ["y"] })).toBe(false);
+    expect(all).toHaveLength(0);
+    for (let t = 0; t < 40; t++) guests.live(1);
+    expect(guests.gathering).toBe(false);
+    expect(guests.table?.kind).toBe("coffee");
+    expect(seen.playing).toBeNull();
+    expect(player.using?.part?.meal).toBe("coffee");
+    const after = [...all];
+    expect(guests.together({ kind: "photo", keys: ["y"] })).toBe(true);
+    guests.live(1);
+    guests.live(15);
+    expect(photo).toHaveBeenCalledOnce();
+    expect(all).toEqual(after);
+    expect(player.using?.part?.meal).toBe("coffee");
+    expect(guests.together({ kind: "stand", keys: [] })).toBe(true);
+    guests.live(1);
+    expect(guests.table).toBeUndefined();
+    expect(player.doing).toBeNull();
+    expect(all.at(-1)?.evening?.left?.cups).toBe(2);
+  });
+  it("lets story company keep their seat without making them a visitor", async () => {
+    const { guests, all, player } = await start(NO_GUESTS, {
+      scene: { people, seq: 1, watched: vi.fn() },
+    });
+    expect(guests.share("s", "sit")).toBe(true);
+    guests.live(1);
+    guests.live(20);
+    expect(player.using?.use).toBe("sit");
+    expect(guests.table?.people).toEqual([{ key: "s", name: "Sal" }]);
+    expect(all.at(-1)?.here).toEqual([]);
+    expect(all.at(-1)?.people).toEqual({});
+    expect(guests.news).not.toHaveBeenCalled();
+  });
   it("allows a greeting with a willing friend, cancelling before arrival records nothing", async () => {
     const { guests, all } = await start(visiting);
     expect(guests.together({ kind: "hug", keys: ["gone"] })).toBe(false);

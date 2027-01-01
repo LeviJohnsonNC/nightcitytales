@@ -113,8 +113,9 @@
   width: 17px;
   height: 17px;
 }
+.hm-ready.hm-evening,
 .hm-ready.hm-album {
-  max-height: min(79vh, 730px);
+  max-height: min(var(--hm-free, 56vh), 730px);
 }
 .hm-album [data-finish="walnut"] {
   --rim: #965739;
@@ -125,8 +126,23 @@
 .hm-album [data-finish="graphite"] {
   --rim: #454557;
 }
+.hm-album .hm-evening-body {
+  padding-top: 8px;
+}
+.hm-album .hm-evening-body > * + * {
+  margin-top: 8px;
+}
+.hm-album .hm-company {
+  gap: 5px;
+}
+.hm-album .hm-company button {
+  gap: 5px;
+  padding-inline: 8px;
+}
 .hm-print {
   position: relative;
+  margin-inline: auto;
+  width: clamp(min(100%, 248px), calc((var(--hm-free, 56vh) - 322px) * 1.5), 100%);
   background: #f6f0da;
   padding: 7px;
   border: 10px solid var(--rim);

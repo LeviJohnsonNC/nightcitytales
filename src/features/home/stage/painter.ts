@@ -27,7 +27,8 @@ import { boxesOf, litterOf, parcels } from "./litter";
 import { lookKey, modelOf, type Look, type Model } from "./models";
 import { ON_THE_RACK } from "./models/guns";
 import { Pictures } from "./pictures";
-import { frameLocations, printMesh } from "./frames";
+import { frameLocations } from "../frameLocations";
+import { printMesh } from "./frames";
 import * as S from "./shaders";
 import { innerShadesOf, panesOf, shadesOf, shellOf } from "./shell";
 import { drawTogether, dropTogether, together, type Placed, type Together } from "./still";
@@ -1066,6 +1067,7 @@ export class Painter {
       projector = null as Lamp | null,
       broadcast = null as Receiver | null,
       hold = false,
+      freeze = false,
     } = {},
   ) {
     const { gl } = this;
@@ -1079,6 +1081,7 @@ export class Painter {
       camera,
       this,
       hold,
+      freeze,
     );
     // Only a change of programme relights the room. Camera movement and
     // individual video frames do not invalidate any cached shadows.

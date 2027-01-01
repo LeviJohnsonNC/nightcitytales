@@ -20,6 +20,9 @@ import {
   type KeptGuests,
 } from "@/engine/homeRoom";
 import { homeOf } from "@/features/campaign/home";
+import { HOME_ROOM_FLAG } from "@/features/campaign/homeRoom";
+import { homeInLife } from "../../homeEvening";
+import { PACKET_BUDGET } from "@/features/narration/packetBudget";
 import { callersOf, HOME_GUESTS_FLAG, HOME_VISIT, noteVisit } from "@/features/campaign/homeGuests";
 import { hauntPeople, lifePeople } from "../../lifeModel";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
@@ -462,6 +465,64 @@ describe("somebody who has come round", () => {
     expect((packet as unknown as { you: { home: string } }).you.home).toContain(
       `asked in: ${friend!.name} and ${fixer!.name}`,
     );
+  });
+  it("keeps the actual guests, wall, furniture and game through the server limit without sending their JPEG", async () => {
+    const visitors = await home(["friend", "fixer"]);
+    const { room, at } = (await load()).homeRoom!;
+    const photo = {
+      id: "supper",
+      day: 1,
+      minute: 1080,
+      frame: "brass",
+      wall: "left",
+      occasion: "friends",
+      jpeg: "data:image/jpeg;base64,/9j/" + "abcD".repeat(2400),
+      people: visitors.map(({ key, name }) => ({ key, name })),
+    };
+    db.flags.push({
+      campaign_id: CAMPAIGN_ID,
+      flag: HOME_ROOM_FLAG,
+      value: {
+        v: 1,
+        rev: 1,
+        by: "test",
+        at,
+        bill: null,
+        charge: 0,
+        tab: 0,
+        room: { ...room, album: [photo] },
+      },
+    } as never);
+    await say("I make dinner for everyone and we play cards.", {
+      scene: "Everybody sits, eats and picks up a hand.",
+      where: "at home",
+    });
+    const data = (await say("Who took that photo?", { where: "at home" })) as unknown as GmAsk;
+    const words = data.you.home!;
+    expect(words).toContain("photo on the left wall");
+    expect(words).toContain("Cards with");
+    expect(words).toContain("unfinished card game");
+    expect(words).toMatch(/(mattress|bed|sink)/i);
+    expect(JSON.stringify(data)).not.toMatch(/base64|abcDabcD/);
+    const bundle = await load();
+    expect(homeInLife(bundle)).toBe(words);
+    const pet = { coat: 0, collar: null, since: 1, fond: 1, last: {}, sulk: 0, had: [] };
+    const withPets = homeInLife({
+      ...bundle,
+      pets: {
+        ...bundle.pets,
+        here: [
+          { ...pet, kind: "cat", name: "Midnight" },
+          { ...pet, kind: "dog", name: "Detective Marlowe" },
+        ],
+      },
+    });
+    expect(withPets.length).toBeLessThanOrEqual(PACKET_BUDGET.homeChars);
+    expect(withPets).toContain("Midnight");
+    expect(withPets).toContain("Detective Marlowe");
+    expect(withPets).toContain("Cards with");
+    expect(withPets).toContain("photo on the left wall");
+    expect(withPets).toMatch(/(mattress|bed|sink)/i);
   });
   it("saves the whole evening on one narration and keeps the table for the next question", async () => {
     const visiting = await home(["friend", "fixer"]);

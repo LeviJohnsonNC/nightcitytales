@@ -214,6 +214,11 @@ function Over({
     if (bottom.current) {
       const edge = beside && window.innerWidth < 2 * purse.right + 480 ? purse.right : 0;
       bottom.current.style.setProperty("--hm-edge", edge + "px");
+      // Allow for the Life composer, safe area and wrapped rows. The
+      // picture can scroll, but the close button must stay in reach.
+      const free =
+        bottom.current.getBoundingClientRect().top - (beside ? over : (views?.bottom ?? 0)) - 12;
+      bottom.current.style.setProperty("--hm-free", Math.max(142, free) + "px");
       bottom.current.style.setProperty("--hm-tools-bottom", beside ? over + "px" : "0px");
     }
     stage.room(over, bottom.current?.offsetHeight ?? 0, left);

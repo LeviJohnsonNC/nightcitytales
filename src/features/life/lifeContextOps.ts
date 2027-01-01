@@ -57,12 +57,8 @@ import { chronicleFor } from "@/features/campaign/chronicleModel";
 import { whereTheyAre } from "@/features/campaign/feud";
 import { arcTellFor } from "@/features/campaign/arcs";
 import { reputationProp } from "@/features/campaign/recognition";
-import { roomInWords } from "@/engine/homeRoom";
-import { petsLine } from "@/features/campaign/homePet";
-import { eveningLine } from "./homeEvening";
-import { householdLine } from "./housemate";
+import { homeInLife } from "./homeEvening";
 import { housemateHere } from "@/features/campaign/homeGuests";
-import { homeLine, homeOf } from "@/features/campaign/home";
 import { pressureLines, standingLines } from "@/features/campaign/pressure";
 import { lifePeople, nearestByKindLines, recentLifeLines, hauntPeople } from "./lifeModel";
 import {
@@ -414,12 +410,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
       ...(turn.recognition
         ? reputationProp(bundle.climb.reputation, turn.recognition, bundle.known)
         : {}),
-      home:
-        homeLine(bundle.campaign, bundle.character) +
-        // Only while they are standing in it, and never more than there is.
-        (bundle.homeRoom && homeOf(bundle).here
-          ? `${householdLine(bundle)}${eveningLine(bundle)}. Inside it, and there is nothing else: ${roomInWords(bundle.homeRoom.room, PACKET_BUDGET.homeThings)}${petsLine(bundle.pets)}`
-          : ""),
+      home: homeInLife(bundle),
       role: bundle.character.character.role,
       hp: bundle.vitals.hp_current,
       hpMax: bundle.vitals.hp_max,

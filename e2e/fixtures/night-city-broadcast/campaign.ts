@@ -96,6 +96,10 @@ if (doorstep) {
   }
 }
 if (params.has("evening")) {
+  if (params.has("screen-at-home")) {
+    place("wallscreen", 3.5, 5);
+    room.items.find((it) => it.good === "wallscreen")!.on = false;
+  }
   void local.setNpcDisposition("npc-yuri_pastrana", 3);
   room.items.find((it) => it.good === "sign_cat")!.on = true;
 }

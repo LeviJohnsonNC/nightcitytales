@@ -76,6 +76,12 @@ export class Ensemble {
   get settled() {
     return this.resting;
   }
+  get gathering() {
+    return !this.there || this.queue.length > 0;
+  }
+  serving(kind: "coffee" | "dinner" | "toast" | "cards") {
+    return this.current?.kind === kind || this.queue.some((beat) => beat.cue.kind === kind);
+  }
   get atTable() {
     return this.sitting;
   }
@@ -148,6 +154,7 @@ export class Ensemble {
       this.shot = shot;
       const { kind } = beat.cue;
       if (kind === "stand") {
+        if (this.host.person) this.moved.add(this.host.person);
         for (const p of this.moved) p.stop();
         this.moved.clear();
         this.sitting = undefined;
@@ -174,11 +181,11 @@ export class Ensemble {
     if (plan.stay) this.sitting = beat.cue;
     else if (shot.moves.length && beat.cue.kind !== "light") this.sitting = undefined;
     if (beat.cue.kind === "pet" && this.holdingPet) this.host.company.fussedBy(this.holdingPet);
-    if (!this.quiet) this.host.set({ playing: { title: plan.title, power: this.power ?? null } });
     if (!beat.prepare) {
       this.hooks.started(beat.cue, this.quiet);
       if (!this.queue.length && beat.cue.kind !== "photo") this.hooks.arrived();
     }
+    if (!this.quiet) this.host.set({ playing: { title: plan.title, power: this.power ?? null } });
   }
   live(dt: number) {
     const shot = this.shot;

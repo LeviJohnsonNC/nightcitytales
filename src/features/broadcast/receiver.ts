@@ -37,8 +37,15 @@ export class Receiver {
   pause(paused: boolean) {
     if (paused !== this.state.paused) this.set(this.state.index, paused);
   }
+  private get endCard() {
+    return channels[this.current.show].seconds * 0.77;
+  }
+  freeze() {
+    this.suspend();
+    if (!this.seconds) this.seconds = this.endCard;
+  }
   still() {
-    this.seconds = channels[this.current.show].seconds * 0.77;
+    this.seconds = this.endCard;
     this.set(this.state.index, true);
   }
   suspend() {

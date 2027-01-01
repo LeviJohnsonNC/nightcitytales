@@ -16,7 +16,7 @@ import {
 } from "@/engine/homeRoom";
 
 import { mugsOn } from "./plan";
-import { frameLocations } from "../frames";
+import { frameLocations } from "../../frameLocations";
 
 export function possessions(home: HomeRoom, kept: KeptGuests, day: number) {
   const mugs = mugsOn(home, kept.people);

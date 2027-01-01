@@ -460,7 +460,7 @@ export const askSchema = z
         /** What they are after, how far along they are and what comes next. */
         wants: upTo(PACKET_BUDGET.want).optional(),
         reputation: line.optional(),
-        home: line.optional(),
+        home: upTo(PACKET_BUDGET.homeChars).optional(),
         hurt: line.optional(),
         seenTo: line.optional(),
         cash: int,

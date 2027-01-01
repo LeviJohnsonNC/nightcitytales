@@ -26,6 +26,7 @@ export class Television {
     camera: Camera,
     screen: Screen,
     held: boolean,
+    freeze = false,
   ) {
     if (!receiver || !sets.length) {
       if (this.receiver) this.release();
@@ -49,7 +50,10 @@ export class Television {
       receiver.suspend();
       return;
     }
-    receiver.advance(now);
+    // A fresh visit can open on a paused show. Paint its still frame
+    // and allow the artwork to finish loading without advancing time.
+    if (freeze) receiver.freeze();
+    else receiver.advance(now);
     const gl = this.gl;
     try {
       if (!this.picture) {

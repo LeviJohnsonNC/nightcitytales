@@ -93,3 +93,111 @@ test("Sal comes inside, Yuri cooks, the real neon cat switches off and dinner su
   expect((await state(page)).writes).toEqual(after.writes);
   expect(errors).toEqual([]);
 });
+
+test("use the room controls for cards, photograph the three players, frame it and have Life remember", async ({
+  page,
+}) => {
+  test.setTimeout(540_000);
+  const errors = await apartment(page, room + "&keep");
+  await enter(page, invite, "divides the noodles");
+  await open(page);
+  await expect(button(page, "Sal")).toBeVisible({ timeout: 60_000 });
+  await page.waitForFunction(
+    () => window.homeStage.guests.groupShot?.kind === "dinner",
+    undefined,
+    { timeout: 80_000 },
+  );
+  await button(page, "Together").click();
+  await capture(page, "together");
+  await button(page, "Deal cards").click();
+  await page.waitForFunction(() => window.homeStage.person?.using?.part?.cards === 0, undefined, {
+    timeout: 120_000,
+  });
+  await capture(page, "cards");
+  await button(page, "Together").click();
+  // Even if we open the menu before the last person sits down, a
+  // photo must wait for the hand to begin.
+  await button(page, "Take a photo").click({ timeout: 120_000 });
+  expect((await state(page)).left).toMatchObject({ cards: true });
+  await expect(button(page, "Photo album")).toBeVisible({ timeout: 100_000 });
+  await button(page, "Photo album").click();
+  const album = page.getByRole("region", { name: "Photo album" });
+  await expect(album.locator("img")).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+  await expect
+    .poll(() => album.locator("img").evaluate((i) => (i as HTMLImageElement).naturalWidth))
+    .toBe(432);
+  await button(page, "Brass").click();
+  await button(page, "Left wall").click();
+  await expect(button(page, "Left wall")).toHaveAttribute("aria-pressed", "true");
+  await expect(album.getByRole("button", { name: "Close" })).toBeInViewport({ ratio: 1 });
+  await capture(page, "album");
+  await album.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.broadcastSource.apartment().album?.[0]?.wall), {
+      timeout: 35_000,
+    })
+    .toBe("left");
+  await capture(page, "framed");
+  await button(page, "Scene").click();
+  await enter(page, "Whose deal is it?", "trusting me");
+  const facts = await page.evaluate(() => window.broadcastSource.asked.at(-1)?.home);
+  expect(facts).toContain("photo on the left wall");
+  expect(facts).toContain("Cards with");
+  expect(facts).not.toContain("base64");
+  await open(page);
+  await expect(button(page, "Photo album")).toBeVisible({ timeout: 60_000 });
+  await page.waitForFunction(() => window.homeStage.person?.using?.part?.cards === 0, undefined, {
+    timeout: 120_000,
+  });
+  expect(await page.evaluate(() => window.homeStage.home.album?.length)).toBe(1);
+  await capture(page, "remembered");
+  await button(page, "Together").click();
+  await button(page, "Tidy up").click();
+  await expect.poll(async () => (await state(page)).left, { timeout: 100_000 }).toBeUndefined();
+  expect((await state(page)).calls).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test("pause a show in Life, comfort a friend, then resume it from the couch", async ({ page }) => {
+  test.setTimeout(540_000);
+  const errors = await apartment(page, room + "&screen-at-home");
+  await enter(page, "I watch TV with Yuri.", "watch the show");
+  await expect(home(page)).toHaveAttribute("data-watch", "true");
+  await enter(page, "I pause the show and ask him what’s been bothering him.", "Long week");
+  await expect(home(page)).toHaveAttribute("data-watch", "true");
+  await open(page);
+  await page.waitForFunction(
+    () => window.homeStage.guests.paused && window.homeStage.person?.using?.part?.watching,
+    undefined,
+    { timeout: 110_000 },
+  );
+  await page.waitForFunction(() => (window.homeStage.broadcast?.seconds ?? 0) > 0, undefined, {
+    timeout: 45000,
+  });
+  const still = await page.evaluate(() => window.homeStage.broadcast!.seconds);
+  await capture(page, "paused");
+  expect(await page.evaluate(() => window.homeStage.broadcast!.seconds)).toBe(still);
+  await button(page, "Scene").click();
+  await enter(page, "I put my arm around him and wait.", "leans into your arm");
+  await open(page);
+  await page.waitForFunction(
+    () =>
+      window.homeStage.person?.using?.part?.touch === "comfort" &&
+      (window.homeStage.person?.using?.part?.elapsed ?? 0) > 0.85,
+    undefined,
+    { timeout: 140_000 },
+  );
+  await capture(page, "beside");
+  await button(page, "Together").click();
+  await button(page, "Resume show").click();
+  await expect
+    .poll(() => page.evaluate(() => window.homeStage.guests.paused), { timeout: 45_000 })
+    .toBe(false);
+  await expect
+    .poll(() => page.evaluate(() => window.broadcastSource.guests().evening?.table?.paused), {
+      timeout: 45_000,
+    })
+    .toBeUndefined();
+  expect((await state(page)).calls).toBe(3);
+  expect(errors).toEqual([]);
+});

@@ -660,7 +660,7 @@ export class Guests {
     return this.own?.moment;
   }
   get power() {
-    return this.group?.power ?? this.own?.power;
+    return this.group?.power ?? this.performance?.power ?? this.own?.power;
   }
   get personalItems() {
     return belongings(this.house.kept, this.house.when.day);
@@ -861,6 +861,9 @@ export class Guests {
       busy.some((p) => p?.doing?.use === "shower" || p?.doing?.use === "soak")
     );
   }
+  get gathering() {
+    return this.group?.gathering ?? this.performance?.gathering ?? false;
+  }
   get groupShot() {
     return this.group?.current;
   }
@@ -934,7 +937,13 @@ export class Guests {
   }
   together(cue: Cue) {
     const context = this.company;
-    if (cue.keys.length > GUESTS_MOST || !available(cue, context) || this.privateMoment)
+    if (
+      cue.keys.length > GUESTS_MOST ||
+      !available(cue, context) ||
+      (cue.kind === "photo" && (this.gathering || this.privateMoment)) ||
+      this.host.person?.doing?.use === "shower" ||
+      this.host.person?.doing?.use === "soak"
+    )
       return false;
     const cast = context.people
       .filter((p) => cue.keys.includes(p.key))
@@ -1061,7 +1070,9 @@ export class Guests {
         scene.sequence?.cast.map((p) => p.key) ?? (scene.action?.with ? [scene.action.with] : []);
       if (keys.some((k) => !(this.scene.get(k) ?? this.round.get(k))?.ready)) return;
       if (
-        scene.sequence?.steps.some((c) => c.kind === "pause" || c.kind === "resume") &&
+        scene.sequence?.steps.some((c) =>
+          ["pause", "resume", "photo", "comfort", "close"].includes(c.kind),
+        ) &&
         this.table?.people.some((p) => !(this.scene.get(p.key) ?? this.round.get(p.key))?.ready)
       )
         return;
@@ -1151,27 +1162,28 @@ export class Guests {
             ? handedOver[action.activity as Shared]
             : this.oneOf(TOGETHER[enjoys[action.activity as Shared]] ?? TOGETHER.sit!),
         );
-      // A reply is a picture. Only a deliberate activity with a real
-      // visitor can give good-evening credit or change the guest flag.
+      // Remember seats for either kind of company. Only an invited
+      // guest can earn a good evening, and playback never does either.
       if (!manual) return;
       const activity = action.activity as Shared;
-      if (!guest) {
-        if (!this.host.seen.locked) this.shared(actor.friend.name, activity);
-        return;
-      }
+      const { key, name } = actor.friend;
       this.keep(
         rememberEvening(
           this.house.kept,
           {
             visit: this.house.when.visit,
-            cast: [{ key: guest.friend.key, name: guest.friend.name, visitor: true }],
-            steps: [{ kind: activity, keys: [guest.friend.key] }],
+            cast: [{ key, name, ...(guest && { visitor: true }) }],
+            steps: [{ kind: activity, keys: [key], ...(action.seat && { seat: action.seat }) }],
           },
           this.house.when,
           this.address,
-          last.guest.use === "sit" ? new Map([[guest.friend.key, last.guest.item]]) : undefined,
+          guest && last.guest.use === "sit" ? new Map([[key, last.guest.item]]) : undefined,
         ),
       );
+      if (!guest) {
+        if (!this.host.seen.locked) this.shared(name, activity);
+        return;
+      }
       this.liked(guest, activity === "talk" ? "talk" : `with:${enjoys[activity]}`);
     });
     return true;
@@ -1210,7 +1222,11 @@ export class Guests {
           ),
         });
     }
-    if (this.performance && !this.performance.live(dt)) this.interrupt();
+    if (this.performance) {
+      const key = this.performance.action.with;
+      const stay = !!key && this.table?.people.some((p) => p.key === key);
+      if (!this.performance.live(dt, stay)) this.interrupt();
+    }
     if (this.group && !this.group.live(dt)) this.interrupt();
     if (this.host.person && !this.host.seen.locked)
       this.voices.live(dt, this.host.person, this.everyone, (r, s) => this.speak(r, s));
@@ -1753,12 +1769,15 @@ export class Guests {
     const action = this.performance?.action;
     if (seen.mode === "live") {
       const meal = this.host.person?.doing?.part?.meal;
-      const kind = this.group?.current?.kind ?? action?.activity;
+      const serving = (kind: "coffee" | "dinner" | "toast") =>
+        action?.activity === kind || this.group?.serving(kind);
       drawPersonal(
         live,
         this.decor.things.filter((p) => {
-          if (p.kind === "bowl") return meal !== "dinner" && kind !== "dinner";
-          if (p.kind === "cup") return meal !== "coffee" && kind !== "coffee" && kind !== "toast";
+          if (p.kind === "bowl") return meal !== "dinner" && !serving("dinner");
+          if (p.kind === "cup") return meal !== "coffee" && !serving("coffee") && !serving("toast");
+          if (p.kind === "cards" && this.group?.gathering && this.group.serving("cards"))
+            return false;
           return true;
         }),
       );

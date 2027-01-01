@@ -3,6 +3,8 @@
  * becomes an invited visitor simply by appearing at dinner. */
 import {
   leaveTable,
+  furnishings,
+  roomInWords,
   occasions,
   rememberEvening,
   seatedNow,
@@ -11,9 +13,11 @@ import {
   type KeptGuests,
   type Table,
 } from "@/engine/homeRoom";
-import { frameLocations } from "@/features/home/stage/frames";
+import { frameLocations } from "@/features/home/frameLocations";
 import { type GmNotes } from "@/engine/ledger";
-import { homeOf } from "@/features/campaign/home";
+import { homeLine, homeOf } from "@/features/campaign/home";
+import { petsLine } from "@/features/campaign/homePet";
+import { PACKET_BUDGET } from "@/features/narration/packetBudget";
 import { keyOf } from "@/features/campaign/people";
 import { activityName, occasionName, type CompanyMember } from "@/features/home/eveningChoices";
 import { shortName } from "@/features/home/guestWords";
@@ -22,7 +26,7 @@ import { currentAgentCall } from "./lifeAgentCall";
 import { homeScene, positions } from "./homeScene";
 import { lastSceneWhereabouts, ownInterior, reportedWhereabouts } from "./sceneWhereabouts";
 import { sequenceFor } from "./homeSequence";
-import { householdNow } from "./housemate";
+import { householdLine, householdNow } from "./housemate";
 import { canShow } from "@/features/home/homeActivity";
 import { homeAction } from "./homeAction";
 
@@ -143,7 +147,7 @@ export function atTableLine(table: Table) {
   const what = table.paused ? "TV paused" : activityName[table.kind];
   return what + " with " + table.people.map((p) => shortName(p.name)).join(" and ");
 }
-export function eveningLine(bundle: LifeBundle) {
+function eveningLine(bundle: LifeBundle, brief = false) {
   const evening = bundle.guests.kept.evening;
   if (!bundle.homeRoom || !atHome(bundle)) return "";
   const { last, left } = evening?.address === bundle.homeRoom.at ? evening : {};
@@ -175,7 +179,7 @@ export function eveningLine(bundle: LifeBundle) {
     );
   }
   if (active) details.push(atTableLine(active));
-  if (last && (!active || active.kind !== last.kind || last.occasion))
+  if (!brief && last && (!active || active.kind !== last.kind || last.occasion))
     details.push(
       "Most recently at home on day " +
         last.day +
@@ -192,4 +196,51 @@ export function eveningLine(bundle: LifeBundle) {
   ].filter(Boolean);
   if (out.length) details.push("Still out: " + out.join(", "));
   return details.length ? ". " + details.join(". ") : "";
+}
+
+/** Only while they are standing in it. If a picture or a tableful of
+ * friends makes this longer than the server's line, keep whole facts.
+ * Shorten the description before it can lose the furniture or pets. */
+export function homeInLife(bundle: LifeBundle) {
+  const address = homeLine(bundle.campaign, bundle.character);
+  if (!bundle.homeRoom || !homeOf(bundle).here) return address;
+  const { room } = bundle.homeRoom;
+  const { homeThings: count, homeChars: limit } = PACKET_BUDGET;
+  const evening = eveningLine(bundle);
+  const household = householdLine(bundle);
+  const pets = petsLine(bundle.pets);
+  const full =
+    address +
+    household +
+    evening +
+    ". Inside it, and there is nothing else: " +
+    roomInWords(room, count) +
+    pets;
+  if (!evening || full.length <= limit) return full;
+
+  const things = furnishings(room, count);
+  const fit = (facts: string, n: number) =>
+    facts +
+    (things.length
+      ? ". Inside: " +
+        things.slice(0, n).join(", ") +
+        (things.length > n ? ", and small things" : "")
+      : ". Nothing inside");
+  const withoutFinishes = fit(address + household + evening + pets, count);
+  if (withoutFinishes.length <= limit) return withoutFinishes;
+
+  const animals = bundle.pets.here.map(
+    (p) => p.name + (p.kind === "cat" ? " (cat)" : " (robot dog)"),
+  );
+  const company =
+    householdLine(bundle, true) + (animals.length ? ". Pets: " + animals.join(", ") : "");
+  const shorter = address + company + evening;
+  const brief = fit(shorter, count);
+  if (brief.length <= limit) return brief;
+  const essentials = address + company + eveningLine(bundle, true);
+  for (let n = Math.min(count, things.length); n > 0; n--) {
+    const line = fit(essentials, n);
+    if (line.length <= limit) return line;
+  }
+  return essentials;
 }

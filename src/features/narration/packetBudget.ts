@@ -62,6 +62,8 @@ export const PACKET_BUDGET = {
   rooms: 8,
   /** Things in their own home, while they are in it. */
   homeThings: 10,
+  /** Same single line, including visitors, their seats and what is still out. */
+  homeChars: 500,
   /** What standing here has taught them. Grows with every visit. */
   placeKnown: 8,
   /** What the alley or the street by it looked like, once there has been a fight there. */

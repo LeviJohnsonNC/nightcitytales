@@ -1715,8 +1715,8 @@ export class HomeStage {
       },
       {
         broadcast: this.broadcast,
+        freeze: this.guests.paused,
         hold:
-          this.guests.paused ||
           !!this.city ||
           before ||
           this.seen.mode !== "live" ||

@@ -14,7 +14,8 @@ import {
   type HomeRoom,
   type Photo,
 } from "@/engine/homeRoom";
-import { frameLocations, printMesh } from "../stage/frames";
+import { frameLocations } from "../frameLocations";
+import { printMesh } from "../stage/frames";
 import { groupCamera } from "../stage/cameraRoll";
 import { viewFrom, onScreen } from "../stage/view";
 import { pictureKey } from "../homePicture";

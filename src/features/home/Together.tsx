@@ -100,17 +100,23 @@ export function Together({
     options
       .filter(([kind]) => available({ kind, keys }, context))
       .map(([kind, label, Icon]) => (
-        <button type="button" key={kind} disabled={busy} onClick={() => go({ kind, keys })}>
+        <button
+          type="button"
+          key={kind}
+          disabled={busy || (kind === "photo" && (guests.gathering || guests.privateMoment))}
+          onClick={() => go({ kind, keys })}
+        >
           <Icon aria-hidden />
           {label}
         </button>
       ));
   const switching = table?.kind === "watch";
-  const active =
-    table &&
-    (table.paused ? "TV paused" : activityName[table.kind]) +
-      " with " +
-      table.people.map((p) => shortName(p.name)).join(" and ");
+  const active = guests.gathering
+    ? seen.playing?.title
+    : table &&
+      (table.paused ? "TV paused" : activityName[table.kind]) +
+        " with " +
+        table.people.map((p) => shortName(p.name)).join(" and ");
   const tasks = buttons(chores);
   const changing = !!guests.occasion;
   const personal = keys.length === 1 ? buttons(gestures) : [];
@@ -131,7 +137,7 @@ export function Together({
         </button>
       </header>
       <div className="hm-evening-body">
-        {table && (
+        {table && !guests.gathering && (
           <div className="hm-pair">
             {switching && (
               <button

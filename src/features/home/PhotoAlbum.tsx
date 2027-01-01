@@ -9,7 +9,7 @@ import {
   type FrameStyle,
   type PrintWall,
 } from "@/engine/homeRoom";
-import { frameLocations } from "./stage/frames";
+import { frameLocations } from "./frameLocations";
 import { occasionName } from "./eveningChoices";
 import { shortName } from "./guestWords";
 import type { HomeStage, Seen } from "./stage/stage";
