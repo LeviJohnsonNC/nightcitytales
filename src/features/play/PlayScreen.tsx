@@ -321,7 +321,7 @@ function SettlementReport({ events }: { events: CampaignEvent[] }) {
           <p className="text-sm">{view.approach}</p>
         </div>
       )}
-      <Label>What the job cost</Label>
+      <Label>Pay and costs</Label>
 
       {view.payment && (
         <p className={`num text-sm ${wasShorted(view) ? "text-destructive" : ""}`}>
@@ -339,21 +339,29 @@ function SettlementReport({ events }: { events: CampaignEvent[] }) {
       {view.account && (
         <div className="space-y-1 text-sm">
           {view.payment?.text && <p>{view.payment.text}</p>}
-          <p>{view.account.transfer}eb credited at settlement</p>
+          {view.account.transfer !== view.payment?.paid && (
+            <p>{view.account.transfer}eb credited at settlement</p>
+          )}
           {!!view.account.sale && <p>{view.account.sale}eb from the separate sale</p>}
           {!!view.account.fightPay && <p>{view.account.fightPay}eb received after fights</p>}
           {!!view.account.spent && <p>{view.account.spent}eb spent during the job</p>}
-          {view.account.change !== null && (
-            <p>
-              Change in cash since acceptance · {view.account.change > 0 ? "+" : ""}
-              {view.account.change}eb
-            </p>
-          )}
+          {view.account.change !== null &&
+            (view.account.change !== view.payment?.paid ||
+              !!view.account.sale ||
+              !!view.account.fightPay ||
+              !!view.account.spent ||
+              !!view.account.other) && (
+              <p>
+                Change in cash since acceptance · {view.account.change > 0 ? "+" : ""}
+                {view.account.change}eb
+              </p>
+            )}
         </div>
       )}
       {view.people.map((p) => (
         <p key={p.key} className="text-sm">
-          {p.name} · {p.before ?? "new"} → {p.after}
+          {p.name} ·{" "}
+          {p.before === null ? `New contact · Trust ${p.after}` : `Trust ${p.before} → ${p.after}`}
           {p.cost && <span className="block text-muted-foreground">{p.cost}</span>}
         </p>
       ))}
@@ -393,13 +401,10 @@ function SettlementReport({ events }: { events: CampaignEvent[] }) {
         </div>
       )}
 
-      {view.lines.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {view.fought
-            ? "Whatever the city noticed, it noticed at the time."
-            : "Nothing the city noticed."}
-        </p>
-      ) : (
+      {view.lines.length === 0 && view.fought && (
+        <p className="text-sm text-muted-foreground">The fight was counted when it happened.</p>
+      )}
+      {view.lines.length > 0 && (
         <ul className="space-y-1">
           {view.lines.map((line) => (
             <li key={line.observation} className="text-sm">

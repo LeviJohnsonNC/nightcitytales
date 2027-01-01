@@ -665,6 +665,7 @@ test("a studio delay survives a recovery, the payday and other people’s storie
   await page.reload();
   await draft.click({ timeout: 65000 });
   await expect(intent).toHaveValue(/photograph the playback/);
+  await scan(page, ".job-strip");
   await capture(page, "studio-another-way");
   await page.locator(".life-act").click();
   await expect(page.locator(".job-stakes")).toContainText("unreleased footage");
@@ -683,9 +684,15 @@ test("a studio delay survives a recovery, the payday and other people’s storie
   const cost = "Fanta had to account for the time you cost the crew.";
   await expect(page.locator(".after-lead")).toContainText(cost);
   await page.getByText("Receipt and consequences").click();
-  await expect(
-    page.locator(".after-panel[open]").filter({ hasText: "Receipt and consequences" }),
-  ).toContainText(cost);
+  const details = page
+    .locator(".after-panel[open]")
+    .filter({ hasText: "Receipt and consequences" });
+  await expect(details).toContainText(cost);
+  await expect(details).toContainText("New contact · Trust 1");
+  await expect(details).not.toContainText("Nothing the city noticed");
+  await expect(details).not.toContainText("credited at settlement");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await scan(page, ".after-lead, .after-panel[open]");
   await capture(page, "studio-after");
   await clean();
   await back.click();
@@ -700,6 +707,9 @@ test("a studio delay survives a recovery, the payday and other people’s storie
   });
   await page.reload();
   await expect(intent).toBeEditable({ timeout: 65000 });
+  const recap = page.getByTestId("previously");
+  await expect(recap).toContainText("You got her the last shot.");
+  await expect(recap).not.toContainText("overtime sheets");
   const days = await page.evaluate(async (maxDays) => {
     const { jobsDb: db, jobsTomorrow } = window as unknown as {
       jobsDb: Db;
@@ -740,6 +750,7 @@ test("a studio delay survives a recovery, the payday and other people’s storie
     await page.keyboard.press("Escape");
     await expect(person).toBeHidden();
   }
+  await scan(page, ".life-voicemail");
   await capture(page, "studio-tomorrow");
   await clean();
   const before = await ledger(page);
@@ -795,6 +806,7 @@ test("the hotel guest list is a choice and the engineer remembers after a reload
   await terms.press("Enter");
   await expect(page.locator(".life-faces img").first()).toBeVisible({ timeout: 30000 });
   await page.evaluate(() => window.scrollTo(0, 0));
+  await scan(page, ".job-ways");
   await capture(page, "hotel-terms");
   await clean();
   await page.getByRole("button", { name: /cut the names off/ }).click();

@@ -174,7 +174,7 @@ export type ThreadInput = {
   /** Clocks the job moved, as settlement wrote them. */
   clocks: { label: string; before: number; filled: number; segments: number; hidden: boolean }[];
   /** People whose disposition the job moved. */
-  people: { key: string; name: string; before: number | null; after: number }[];
+  people: { key: string; name: string; before: number | null; after: number; shared?: string }[];
   /** Who brought the job. */
   brokerKey: string | null;
   /** People kept in the campaign after this story. */
@@ -212,7 +212,15 @@ export function openThread(input: ThreadInput): ClosingFrame["thread"] {
     return { kind: "contact", text: `You came through for ${broker.name}. They trust you more.` };
   }
   const known = input.people.find((p) => input.known?.includes(p.key) && p.before === null);
-  if (known) return { kind: "contact", text: `You have ${known.name}’s number now.` };
+  if (known) {
+    // Only the reason this person knows you. Later calls stay private
+    // until the city chooses to place one.
+    const number = `You have ${known.name}’s number now.`;
+    return {
+      kind: "contact",
+      text: known.shared ? `${number} ${known.shared}` : number,
+    };
+  }
   const companion = input.people.find(
     (p) => input.known?.includes(p.key) && p.before !== null && p.after > p.before,
   );

@@ -176,6 +176,53 @@ describe("atomic settlement preparation", () => {
     expect(lastWorkTogether(saved, "wakako")).toBe("You delivered a red case as agreed.");
     expect(lastWorkTogether(saved, "trace")).toBeNull();
   });
+  it("keeps real shared work in the recap, private words for later and old identities apart", async () => {
+    liveEvents = [ev("mission_started")];
+    npcs = [
+      {
+        id: "old",
+        npc_id: "anna",
+        name: "Ana Walsh",
+        disposition: -1,
+        status: "alive",
+      } as CampaignNpc,
+      { id: "gone", npc_id: "jack", name: "Jack", disposition: 0, status: "dead" } as CampaignNpc,
+    ];
+    const someone = {
+      by: 1,
+      at: "the studio",
+      look: {},
+      is: "You got her the last shot.",
+      cost: "She had to cover for you.",
+      call: "Can you sign the timesheet?",
+    };
+    const report = await settleAftermath({
+      ...input(),
+      closing: {
+        ...input().closing,
+        story: {
+          id: "wrap",
+          title: "Last shot",
+          after: [],
+          leaves: [],
+          keeps: [
+            { ...someone, id: "anna", name: "Anna Jones" },
+            { ...someone, id: "jack", name: "Jack" },
+            { ...someone, id: "fanta", name: "Fanta" },
+          ],
+        },
+      },
+    });
+    const sent = settleJob.mock.calls[0]![0];
+    expect(sent.npcs.map((p: { npc_key: string }) => p.npc_key)).toEqual(["fanta"]);
+    expect(sent.summary).toContain(someone.cost);
+    expect(sent.summary).not.toContain("Nothing the city noticed");
+    expect(sent.summary).not.toContain(someone.call);
+    expect(report?.frame?.thread?.text).toBe("You have Fanta’s number now. " + someone.is);
+    expect(report?.jobAfter?.contacts).toEqual([
+      { key: "fanta", name: "Fanta", fact: someone.is, cost: someone.cost, call: someone.call },
+    ]);
+  });
   it("stores the job's closing frame in the receipt it hands the transaction", async () => {
     liveEvents = [
       ev("mission_started", { brokerKey: "wakako" }),

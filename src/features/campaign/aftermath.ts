@@ -224,7 +224,9 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   // Whoever they came out of a story knowing, who is somebody to ring from now on.
   for (const { id, name, by, is, look, at } of story?.keeps ?? []) {
     const existing = full.npcs.find((npc) => npc.npc_id === id);
-    if (existing?.status === "dead") continue;
+    // A story ID can overlap an older save's contact. Don't change that
+    // person's standing or let them speak for someone they never were.
+    if (existing && (existing.status === "dead" || existing.name !== name)) continue;
     const after = clampDisposition((existing?.disposition ?? 0) + by);
     npcPlans.set(id, {
       ...(existing ? { id: existing.id } : {}),
@@ -375,7 +377,10 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       playerName: input.playerName,
       thread: {
         clocks: frameClocks,
-        people,
+        people: people.map((p) => {
+          const memory = after?.contacts.find((c) => c.key === p.key && c.name === p.name);
+          return memory ? { ...p, shared: memory.fact } : p;
+        }),
         brokerKey,
         known: story?.keeps.map((p) => p.id) ?? [],
         wasThere: !!story?.there,
@@ -387,7 +392,14 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     campaign_id: input.campaignId,
     job_event_id: jobStart.id,
     mission_id: input.missionId,
-    summary: `${describePayment(payment)} ${sold ? `${sold.eb}eb more for the story of it. ` : ""}${describeSettlement(findings)}`,
+    summary: [
+      describePayment(payment),
+      sold && `${sold.eb}eb more for the story of it.`,
+      after?.contacts.find((p) => p.cost)?.cost,
+      describeSettlement(findings),
+    ]
+      .filter(Boolean)
+      .join(" "),
     roll: (payment.roll?.roll ?? null) as unknown as Json,
     receipt: receipt as unknown as Json,
     completion: {
