@@ -2458,8 +2458,9 @@ Deferred on purpose, so that deferring them stays a decision:
 - Broader Netrunning. [After Hours](docs/netrun.md) scored 10/10 on its second
   playtest. The [Life pilot](docs/netrun.md#the-stadium-in-life) brings typed
   entry to eligible retrievals and one daily reader at Eagle Rock Stadium.
-  Verify both NET migrations and play both routes signed in on desktop and phone
-  before adding more devices or changing Interface IP.
+  Both NET functions are deployed. [Signed-in play](docs/netrun.md#signed-in-release-check-2027-01-01)
+  passed on desktop and an emulated phone. Check the published build on a
+  physical phone before adding more devices or changing Interface IP.
 - What happens after a character death. (How a run ends is now told — see the
   obituary above — but what follows it is still undecided.)
 - General inventory consumption beyond ammunition.

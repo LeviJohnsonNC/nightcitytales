@@ -133,8 +133,8 @@ in `525fefa1`. Do not run it again on the hosted database. Both SQL files
 match byte for byte. The live `save_life_net_action(jsonb)` body matches all
 4,960 bytes. It checks campaign ownership as the caller with `search_path=public`.
 Authenticated players and the platform service role have execute permission.
-PUBLIC and anonymous access are revoked. An anonymous request returned HTTP
-401. Campaign, vitals and event counts were unchanged across the migration.
+PUBLIC and anonymous access are revoked. An anonymous request returned HTTP 401.
+Campaign, vitals and event counts were unchanged across the migration.
 The [retrieval function](../drizzle/migrations/0042_net_action.sql) was unchanged.
 Retrievals keep their existing `save_net_action` and v1
 receipts. A separate v2 `life_net_action` receipt holds the day, place, device,
@@ -148,11 +148,43 @@ Retrying the same saved request returns its original sequence.
 
 Run `supabase/replay/replay.sh` against a **disposable** database. Run
 `bun run test:browser e2e/jobs-in-life.spec.ts --grep 'stadium NET|retrieval NET'`
-for the scripted campaign checks. Before release, replay both routes in a
-signed-in disposable campaign. Verify the location and equipment refusal
-messages, reload during a roll, inspect the saved HP and try a second link.
-Confirm an indirect command in the hosted UI and check that examining the
-reader can still get a normal Life check.
+for the scripted campaign checks.
+
+#### Signed-in release check, 2027-01-01
+
+[Pathfinder](netrun/signed-in-pathfinder.jpg) · [Resumed on emulated phone](netrun/signed-in-resume.jpg) · [After crossing and trying again](netrun/signed-in-return.jpg)
+
+The compiled PR client (`0f6ec3f9`, same game code through `c5dc07fb`) ran
+locally in Wrangler against hosted authentication and campaign storage.
+Desktop Chromium and an emulated Pixel 7 signed in separately. Two disposable
+Streetrat Netrunners used the game's character and campaign saves. The test
+placed them at the readers, supplied opening narration and a retrieval offer,
+and advanced the stadium campaign to day two for the reset check. All deck
+commands ran in the browser against the deployed functions.
+
+- Away from a reader, **jack in** pointed to supported locations. Broken
+  goggles blocked the stadium link. Scanning and stepping away saved nothing.
+- At the south gate, **jack in** opened the deck. Pathfinder mapped the route
+  with Interface 4. Reload preserved the map. The second session resumed at
+  the open gate, descended and pulled the cable. The Hunter took HP from 35
+  to 25. Repeating the same save returned the same sequence and kept HP at 25.
+- Crossing was a separate ninth receipt. The alert and crossing survived a
+  desktop reload. A stale crossing and a second connection added no rows.
+  On day two, “See what is inside the NET Architecture” showed the reader.
+  The new link started at 25 HP with the gate locked. Refreshing immediately
+  after the Pathfinder save kept the result. Jacking out left 12 Life receipts
+  across two days, with no skill check or job progress.
+- The retrieval saved six v1 actions. A failed Backdoor check still offered
+  its retry after refresh. The phone session resumed with the door open and
+  jacked out. A stale desktop save prompted a reload and left the door open.
+- Both characters, campaigns and the temporary login were removed. Campaign,
+  vitals and event counts returned to their original values.
+
+This pass covered the client and hosted saves. The local worker lacked the
+server credentials for the optional GM reaction after job acceptance. Its
+login background and external fonts were unavailable locally. Check the
+published build on a physical phone, including an indirect request to connect
+and a physical inspection of the unplugged reader.
 
 The release review on `04e01dcd` used four live GM prompts with a fictional
 Netrunner. A request to bring the deck online and two attempts to inspect
