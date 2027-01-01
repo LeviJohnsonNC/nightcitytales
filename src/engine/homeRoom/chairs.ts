@@ -171,3 +171,65 @@ export function seatsFor(
   }
   return;
 }
+
+/** Sit within an arm's reach on a real sofa or, failing that, on open
+ * floor. The two routes end at separate, reachable spots. */
+export function sideBySide(
+  home: HomeRoom,
+  you: Spot,
+  guest: Spot,
+  taken: readonly Spot[],
+  standOut: (a: Spot, b: Spot) => number,
+  tv?: number,
+) {
+  const pair = seatsFor(home, [you, guest], taken, {
+    seat: "sofa",
+    standOut,
+    ...(tv !== undefined && { screen: tv }),
+  });
+  const [a, b] = pair ?? [];
+  if (a && b && a.item === b.item && a.item >= 0 && distance(a.at, b.at) < 0.91) return [a, b];
+  const screen = home.items.find((it) => it.id === tv);
+  const around = seatsFor(home, [you, guest], taken, {
+    seat: "floor",
+    standOut,
+    ...(screen && { screen: screen.id }),
+  });
+  if (!around) return;
+  const mid = middleOf(around.map((d) => d.at));
+  const ground = groundOfHome(home);
+  const base = screen ? Math.atan2(screen.y - mid.y, screen.x - mid.x) : Math.PI * 1.23;
+  const choices = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].slice(0, screen ? 3 : 12).map((k) => {
+    const angle = base + (k * Math.PI) / 6;
+    const face = { x: Math.cos(angle), y: Math.sin(angle) };
+    const spots = [1, -1].map((s) => ({
+      x: mid.x + s * face.y * 0.315,
+      y: mid.y - s * face.x * 0.315,
+    }));
+    const [one, two] = spots as [Spot, Spot];
+    return {
+      spots,
+      face,
+      cost:
+        standOut(one, two) + Math.abs(k) * 0.14 + 0.2 * (distance(you, one) + distance(guest, two)),
+    };
+  });
+  for (const { spots, face } of choices.sort((a, b) => a.cost - b.cost)) {
+    const places: Doing[] = [];
+    for (const [i, p] of spots.entries()) {
+      const target = { x: p.x + face.x * 0.48, y: p.y + face.y * 0.48 };
+      if (
+        !openAt(ground, p) ||
+        !openAt(ground, target) ||
+        wallBetween(planOf(home.plan), p, mid) ||
+        taken.some((q) => distance(p, q) < 0.6)
+      )
+        break;
+      const way = wayTo(home, i ? guest : you, p, true);
+      if (!way) break;
+      places.push(floor(p, target, way));
+    }
+    if (places.length === 2) return places;
+  }
+  return;
+}

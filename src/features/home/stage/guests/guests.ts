@@ -29,7 +29,16 @@ import {
   offers,
   welcome,
   seeOut,
-  sharedWith,
+  leaveTable,
+  rememberEvening,
+  resumeStep,
+  seatedNow,
+  GUESTS_MOST,
+  type Cue,
+  type Table,
+  type Occasion,
+  type HomeSequence,
+  type Companion,
   sitTogether,
   type Shared,
   takeKeyBack,
@@ -72,6 +81,10 @@ import {
 import { unavailableDuring, type HomeAction } from "../../homeActivity";
 import { handedOver, routineWords } from "../../routineWords";
 import { onTheirOwn, type SoloRoutine } from "./routine";
+import { available, type AtHome } from "../../eveningChoices";
+import { Ensemble } from "./ensemble";
+import { exchange } from "./exchanges";
+import { Voices } from "./voices";
 import { Performance } from "./perform";
 import { enjoys, planAtHome, type Motion } from "./plan";
 import type { Live } from "../painter";
@@ -91,6 +104,8 @@ export type Visiting = {
   /** A typed reply already saved by Life. Never write it again on playback. */
   answered?: { seq: number; kept: KeptGuests; passed: boolean } | undefined;
   routines?: boolean;
+  address?: string;
+  occasions?: readonly Occasion[];
   when: When;
   /** Whether anybody would turn up unasked: not in the middle of something. */
   open: boolean;
@@ -186,6 +201,7 @@ export class Guests {
   private get everyone(): InRoom[] {
     return [...this.round.values(), ...this.scene.values()];
   }
+  private readonly voices = new Voices();
   get inConversation() {
     return this.scene.size > 0 || !!this.routine?.invite;
   }
@@ -300,6 +316,8 @@ export class Guests {
   }
   /** Keep both people in a close view during a conversation. */
   get talkingWith() {
+    const company = this.group?.party;
+    if (company?.length) return company[0]!.tall;
     if (this.performance?.partner) return this.performance.partner.tall;
     if (this.chat) return this.chat.with.person.tall;
     if (!this.host.person?.doing)
@@ -346,12 +364,16 @@ export class Guests {
       prior?.people.some((p, i) => p.friend.key !== scene?.people[i]?.friend.key)
     )
       this.placeScene();
-    if (scene?.reply && scene.seq !== prior?.seq) {
-      const { key, line } = scene.reply;
-      const actor = this.scene.get(key) ?? this.round.get(key);
-      if (actor?.ready) this.speak(actor, line);
-    }
+    if (scene && scene.seq !== prior?.seq) this.heard(scene);
+    if (this.group?.settled && (when.visit !== was.visit || when.day !== was.day || !this.table))
+      this.interrupt();
     if (when.day !== was.day || when.minute !== was.minute) this.listen(6);
+  }
+  private heard(scene: Conversation) {
+    const quotes = scene.action?.reply
+      ? undefined
+      : (scene.lines ?? (scene.reply ? [scene.reply] : undefined));
+    this.voices.answer(scene.seq, quotes);
   }
   private keep(kept: KeptGuests) {
     if (kept === this.house.kept) return;
@@ -364,6 +386,7 @@ export class Guests {
     this.opened = true;
     this.household();
     this.placeScene(true);
+    if (this.house.scene) this.heard(this.house.scene);
     this.listen(15);
   }
   private household() {
@@ -392,7 +415,7 @@ export class Guests {
       ) ?? [];
     for (const [key, r] of this.scene) {
       if (next.some((p) => p.friend.key === key)) continue;
-      if (this.performance?.partner === r.person) this.interrupt();
+      if (this.engaged(r.person)) this.interrupt();
       r.person.clear();
       this.scene.delete(key);
       if (this.host.seen.guest === key) this.host.set({ guest: null });
@@ -408,11 +431,15 @@ export class Guests {
           if (spot) destination = old.stand = spot;
         }
         Object.assign(old, p);
-        if (old.ready && old.person !== this.performance?.partner)
+        if (old.ready && !this.engaged(old.person))
           this.face(old, 0, p.speaking ? "talk" : "listen", destination);
         continue;
       }
-      const stand = sceneSpot(home, p.by, person.at, [person.at, ...this.taken()]);
+      const coming = this.house.scene?.sequence?.cast.some((g) => g.key === key && g.door);
+      const stand = sceneSpot(home, coming ? "door" : p.by, person.at, [
+        person.at,
+        ...this.taken(),
+      ]);
       const slot = [4, 5, 6, 7].find((slot) => !this.everyone.some((r) => r.slot === slot));
       if (!stand || slot === undefined) continue;
       const body = this.sceneBodies.get(slot) ?? new Person(gl, this.still);
@@ -425,7 +452,8 @@ export class Guests {
           if (!ready || this.host.closed || this.scene.get(key) !== r) return;
           r.ready = true;
           r.person.faceNow(person.at);
-          this.face(r, 0, r.speaking ? "talk" : "listen", r.stand);
+          if (!this.rejoining || !this.table?.people.some((p) => p.key === key))
+            this.face(r, 0, r.speaking ? "talk" : "listen", r.stand);
           this.show();
         })
         .catch(() => {
@@ -632,7 +660,7 @@ export class Guests {
     return this.own?.moment;
   }
   get power() {
-    return this.own?.power;
+    return this.group?.power ?? this.own?.power;
   }
   get personalItems() {
     return belongings(this.house.kept, this.house.when.day);
@@ -654,7 +682,7 @@ export class Guests {
       seen.locked ||
       this.chat ||
       !this.canChat() ||
-      (scene?.action && scene.seq !== this.played)
+      ((scene?.action || scene?.sequence) && scene.seq !== this.played)
     )
       return false;
     const moment = routineAt(home, kept, when);
@@ -769,34 +797,275 @@ export class Guests {
   }
   private performance: Performance | null = null;
   private played: number | undefined;
-  /** Stop both ends of a handoff, including an action queued behind standing up. */
-  interrupt(stopPlayer = true) {
+  private group: Ensemble | null = null;
+  private rejoining = true;
+  private changing = false;
+  private variant = 0;
+  private get address() {
+    return this.house.address ?? this.host.home.plan;
+  }
+  get paused() {
+    return this.group?.paused ?? false;
+  }
+  lit(home: HomeRoom) {
+    return this.group?.lit(home) ?? home;
+  }
+  private engaged(person: Person) {
+    return this.group?.has(person) || this.performance?.partner === person;
+  }
+  get table(): Table | undefined {
+    const { kept, when } = this.house;
+    const table = seatedNow(kept, when, this.address);
+    if (!table) return;
+    const people = table.people.filter(
+      (p) =>
+        p.visitor ||
+        this.house.scene?.people.some((r) => r.friend.key === p.key && r.by !== "door"),
+    );
+    return people.length ? { ...table, people } : undefined;
+  }
+  get company(): AtHome {
+    const { home, seen } = this.host;
+    return {
+      room: home,
+      table: this.table,
+      routine: this.routine,
+      occasions: this.house.occasions ?? ["friends"],
+      pets: seen.pets,
+      people: this.everyone
+        .filter((r) => r.ready && this.round.get(r.friend.key)?.phase !== "out")
+        .map(({ friend }) => {
+          const { key, name, disposition, trusted } = friend;
+          return {
+            key,
+            name,
+            disposition,
+            ...(trusted && { trusted }),
+            ...(this.round.has(key) && { visitor: true as const }),
+            ...(this.scene.get(key)?.by === "door" && { door: true as const }),
+          };
+        }),
+    };
+  }
+  picture: (people: Companion[], occasion?: Occasion) => void = () => {};
+  get groupShot() {
+    return this.group?.current;
+  }
+  get companyInView() {
+    return this.group?.party.map((p) => p.tall) ?? [];
+  }
+  /** A deliberate choice from the room. Suspended or private actions can
+   * never be interrupted by another person's invitation. */
+  private toast: { cue: Cue; left: number } | null = null;
+  get occasion() {
+    return this.toast?.cue.occasion;
+  }
+  get leftOut() {
+    return this.house.kept.evening?.address === this.address
+      ? this.house.kept.evening.left
+      : undefined;
+  }
+  cancelToast() {
+    this.toast = null;
+    this.host.set({});
+  }
+  celebrate(keys: string[], occasion: Occasion) {
+    const { seen } = this.host;
+    const context = this.company;
+    if (
+      !keys.length ||
+      new Set(keys).size !== keys.length ||
+      keys.length > GUESTS_MOST ||
+      !context.occasions.includes(occasion) ||
+      seen.locked ||
+      seen.dark ||
+      seen.mode !== "live" ||
+      seen.doing === "sleep" ||
+      this.toast
+    )
+      return false;
+    const here = context.people;
+    const away = keys.filter((k) => !here.some((p) => p.key === k));
+    const together = { kind: "toast" as const, occasion, keys };
+    if (!away.length) return this.together(together);
+    if (
+      this.house.kept.here.length + this.coming.length + away.length > GUESTS_MOST ||
+      away.some((k) => !this.book.some((b) => b.friend.key === k && !b.no)) ||
+      (!available({ ...together, keys: keys.filter((k) => !away.includes(k)) }, context) &&
+        keys.length !== away.length)
+    )
+      return false;
+    this.toast = { cue: together, left: 42 };
+    for (const key of away) this.ask(key);
+    this.host.tell(away.length === 1 ? "One more on the way." : "They’re on their way.");
+    return true;
+  }
+  private raiseGlasses(dt: number) {
+    const waiting = this.toast;
+    if (!waiting || this.host.seen.locked || this.host.seen.mode !== "live") return;
+    waiting.left -= dt;
+    if (waiting.left <= 0) {
+      this.cancelToast();
+      this.host.tell("Still waiting on someone. Raise a glass when you’re ready.");
+      return;
+    }
+    if (
+      waiting.cue.keys.some((k) => {
+        const r = this.round.get(k);
+        return !this.scene.get(k)?.ready && (!r?.ready || r.phase !== "here");
+      })
+    )
+      return;
+    this.toast = null;
+    if (!this.together(waiting.cue)) this.host.tell("Give everybody a moment to settle in.");
+  }
+  together(cue: Cue) {
+    const context = this.company;
+    if (cue.keys.length > GUESTS_MOST || !available(cue, context)) return false;
+    const cast = context.people
+      .filter((p) => cue.keys.includes(p.key))
+      .map(({ key, name, visitor }) => ({ key, name, ...(visitor && { visitor }) }));
+    return this.play({ visit: this.house.when.visit, cast, steps: [cue] }, true);
+  }
+  private play(sequence: HomeSequence, manual = false, quiet = false) {
+    const { seen, person } = this.host;
+    if (
+      !person ||
+      seen.locked ||
+      seen.dark ||
+      seen.mode !== "live" ||
+      (!seen.playing && person.doing?.use === "sleep")
+    )
+      return false;
+    const { kept, when } = this.house;
+    const table = this.table;
+    const first = sequence.steps[0]?.kind;
+    const continuing =
+      first === "pause" ||
+      first === "resume" ||
+      first === "photo" ||
+      first === "comfort" ||
+      first === "close";
+    const cast = [...sequence.cast];
+    if (continuing && table)
+      for (const p of table.people) if (!cast.some((g) => g.key === p.key)) cast.push(p);
+    const actors = cast.flatMap((p) => {
+      const r = this.round.get(p.key) ?? this.scene.get(p.key);
+      if (!r?.ready || this.round.get(p.key)?.phase === "out") return [];
+      if (
+        p.key === this.routine?.key &&
+        (this.routine.kind === "shower" || this.routine.kind === "doze")
+      )
+        return [];
+      return [{ ...p, person: r.person, favourite: kept.people[p.key]?.seat }];
+    });
+    if (actors.length !== cast.length) return false;
+    const preserve = [person, ...actors.map((a) => a.person)];
+    this.changing = true;
+    this.interrupt(false, preserve);
+    this.host.busyNow();
+    this.changing = false;
+    this.chat = null;
+    if (manual) this.voices.clear();
+    if (!quiet) this.host.set({ guest: null, picked: null, pet: null, bubble: null });
+    for (const a of actors) {
+      const r = this.round.get(a.key);
+      if (this.routine?.key === a.key) this.own = null;
+      if (!r) continue;
+      r.phase = "here";
+      r.join = r.then = null;
+      r.quiet = r.long = 0;
+      r.next = 5;
+    }
+    this.rejoining = false;
+    const hooks = {
+      others: (active: Person[]) =>
+        this.everyone.filter((r) => r.ready && !active.includes(r.person)).map((r) => r.person),
+      started: (cue: Cue, silent: boolean) => {
+        if (silent) return;
+        if (cue.kind === "welcome")
+          for (const key of cue.keys) {
+            const guest = this.scene.get(key);
+            if (guest) guest.by = "room";
+          }
+        const members = cue.keys.flatMap((k) => actors.filter((a) => a.key === k));
+        const lines = exchange(cue, members, this.variant++);
+        if (lines.length) this.voices.smallTalk(lines);
+        if (cue.kind === "pause" || cue.kind === "resume") {
+          const to = actors[0]?.person;
+          if (to && cue.kind === "pause") {
+            person.react(to.tall.at, "talk", 3.7);
+            to.react(person.tall.at, "listen", 3.7);
+          }
+        }
+      },
+      arrived: () => {
+        if (!manual) return;
+        const seats = new Map<string, number>();
+        for (const a of actors)
+          if (a.person.using?.use === "sit" && a.person.using.item >= 0)
+            seats.set(a.key, a.person.using.item);
+        this.keep(rememberEvening(this.house.kept, sequence, this.house.when, this.address, seats));
+      },
+      picture: () => this.picture(cast, this.table?.occasion),
+    };
+    this.group = new Ensemble(this.host, actors, sequence, hooks, table, quiet);
+    if (!this.group.active) {
+      this.interrupt();
+      return false;
+    }
+    return true;
+  }
+  interrupt(stopPlayer = true, preserve: Person[] = []) {
+    const group = this.group;
     const playing = this.performance;
-    if (!playing) return;
-    this.performance = null;
-    playing.end(stopPlayer);
+    this.group = this.performance = null;
+    if (!this.changing && !stopPlayer && (group || playing || this.table)) {
+      this.keep(leaveTable(this.house.kept));
+      this.rejoining = false;
+    }
+    group?.end(stopPlayer, preserve);
+    playing?.end(stopPlayer, preserve);
   }
   private fromLife() {
     const scene = this.house.scene;
-    const { seen } = this.host;
+    const { seen, person } = this.host;
     if (
-      !scene?.action ||
-      scene.seq === this.played ||
       seen.locked ||
       seen.dark ||
-      seen.mode !== "live"
+      seen.mode !== "live" ||
+      !person ||
+      (!seen.playing && person.doing?.use === "sleep")
     )
       return;
-    if (!seen.playing && this.host.person?.doing?.use === "sleep") return;
-    const key = scene.action.with;
-    const actor = key ? (this.scene.get(key) ?? this.round.get(key)) : undefined;
-    if (actor && !actor.ready) return;
-    this.played = scene.seq;
-    scene.watched(scene.seq);
-    // A new reply replaces the last performance, even if the next prop
-    // was put away between writing the turn and opening the room.
-    this.interrupt();
-    this.perform(scene.action, false);
+    if (scene && (scene.action || scene.sequence) && scene.seq !== this.played) {
+      const keys =
+        scene.sequence?.cast.map((p) => p.key) ?? (scene.action?.with ? [scene.action.with] : []);
+      if (keys.some((k) => !(this.scene.get(k) ?? this.round.get(k))?.ready)) return;
+      if (
+        scene.sequence?.steps.some((c) => c.kind === "pause" || c.kind === "resume") &&
+        this.table?.people.some((p) => !(this.scene.get(p.key) ?? this.round.get(p.key))?.ready)
+      )
+        return;
+      this.played = scene.seq;
+      this.rejoining = false;
+      scene.watched(scene.seq);
+      if (scene.sequence) this.play(scene.sequence);
+      else if (scene.action) {
+        this.interrupt();
+        this.perform(scene.action, false);
+      }
+      return;
+    }
+    if (!this.rejoining || this.performance || this.group) return;
+    const table = this.table;
+    if (!table || this.routine || person.doing || person.walking) {
+      this.rejoining = false;
+      return;
+    }
+    if (table.people.some((p) => !(this.scene.get(p.key) ?? this.round.get(p.key))?.ready)) return;
+    this.rejoining = false;
+    this.play({ visit: table.visit, cast: table.people, steps: [resumeStep(table)] }, false, true);
   }
   share(key: string, activity: Shared) {
     if (this.routine?.key === key && this.routine.invite === activity) return this.joinRoutine(key);
@@ -842,7 +1111,9 @@ export class Guests {
       return false;
     }
     if (current && current.moment.key === key) this.own = null;
+    this.changing = true;
     this.host.busyNow();
+    this.changing = false;
     this.chat = null;
     this.host.set({ guest: null, picked: null, pet: null, bubble: null });
     if (guest) {
@@ -871,12 +1142,16 @@ export class Guests {
         return;
       }
       this.keep(
-        sharedWith(
+        rememberEvening(
           this.house.kept,
-          guest.friend.key,
-          activity,
-          last.guest.use === "sit" ? last.guest.item : undefined,
+          {
+            visit: this.house.when.visit,
+            cast: [{ key: guest.friend.key, name: guest.friend.name, visitor: true }],
+            steps: [{ kind: activity, keys: [guest.friend.key] }],
+          },
           this.house.when,
+          this.address,
+          last.guest.use === "sit" ? new Map([[guest.friend.key, last.guest.item]]) : undefined,
         ),
       );
       this.liked(guest, activity === "talk" ? "talk" : `with:${enjoys[activity]}`);
@@ -888,6 +1163,7 @@ export class Guests {
   live(dt: number) {
     if (!this.opened) return;
     this.fromLife();
+    this.raiseGlasses(dt);
     for (const r of this.scene.values()) if (r.ready) r.person.update(dt * 1000, this.host.home);
     if (this.knock > 0 && this.canChat() && (this.knock -= dt) <= 0) this.someoneKnocks();
     if (this.door && (this.door.left -= dt) <= 0) {
@@ -906,7 +1182,7 @@ export class Guests {
     }
     for (const r of this.round.values()) {
       r.person.update(dt * 1000, this.host.home);
-      if (this.performance?.partner !== r.person) this.one(r, dt);
+      if (!this.engaged(r.person)) this.one(r, dt);
     }
     for (const r of this.everyone) {
       if (r.saying > 0 && (r.saying -= dt) <= 0)
@@ -917,6 +1193,9 @@ export class Guests {
         });
     }
     if (this.performance && !this.performance.live(dt)) this.interrupt();
+    if (this.group && !this.group.live(dt)) this.interrupt();
+    if (this.host.person && !this.host.seen.locked)
+      this.voices.live(dt, this.host.person, this.everyone, (r, s) => this.speak(r, s));
     this.chatting(dt);
     this.room(dt);
   }
@@ -1029,7 +1308,11 @@ export class Guests {
   private canChat() {
     const { seen, person } = this.host;
     return (
-      !this.performance && seen.mode === "live" && !seen.dark && person?.doing?.use !== "sleep"
+      !this.group &&
+      !this.performance &&
+      seen.mode === "live" &&
+      !seen.dark &&
+      person?.doing?.use !== "sleep"
     );
   }
   /** Beside the player, if there is room for two, and over to watch if there is not. */
@@ -1169,7 +1452,7 @@ export class Guests {
     const actor = this.scene.get(key);
     if (actor) {
       this.host.set({ guest: null, picked: null, pet: null });
-      if (this.performance?.partner !== actor.person) this.face(actor, 0);
+      if (!this.engaged(actor.person)) this.face(actor, 0);
       this.talking?.(actor.friend);
       return;
     }
@@ -1179,7 +1462,7 @@ export class Guests {
     this.host.set({ guest: null, picked: null, pet: null });
     r.join = null;
     r.quiet = 0;
-    if (this.performance?.partner === r.person && this.talking) return this.talking(r.friend);
+    if (this.engaged(r.person) && this.talking) return this.talking(r.friend);
     if (r.person.walking) r.person.stop();
     r.next = Math.max(r.next, 14);
     const { at } = r.person.tall;
@@ -1264,7 +1547,7 @@ export class Guests {
       if (r.phase !== "here" || this.routine?.key === r.friend.key || (key && r.friend.key !== key))
         continue;
       r.quiet = 0;
-      if (this.performance?.partner !== r.person && (!r.person.using || r.person.using.item < 0))
+      if (!this.engaged(r.person) && (!r.person.using || r.person.using.item < 0))
         this.face(r, 9, "talk");
       this.liked(r, "talk");
     }
@@ -1343,7 +1626,7 @@ export class Guests {
   private off(r: Round, words: boolean) {
     if (r.phase === "out") return;
     if (this.routine?.key === r.friend.key) this.stopRoutine();
-    if (this.performance?.partner === r.person) this.interrupt();
+    if (this.engaged(r.person)) this.interrupt();
     const guest = this.house.kept.here.find((g) => g.key === r.friend.key);
     const good = !!guest && isGood(guest);
     r.phase = "out";
@@ -1451,7 +1734,16 @@ export class Guests {
       this.decor = { room: home, kept, day, ...possessions(home, kept, day) };
     const action = this.performance?.action;
     if (seen.mode === "live") {
-      drawPersonal(live, this.decor.things);
+      const meal = this.host.person?.doing?.part?.meal;
+      const kind = this.group?.current?.kind ?? action?.activity;
+      drawPersonal(
+        live,
+        this.decor.things.filter((p) => {
+          if (p.kind === "bowl") return meal !== "dinner" && kind !== "dinner";
+          if (p.kind === "cup") return meal !== "coffee" && kind !== "coffee" && kind !== "toast";
+          return true;
+        }),
+      );
       for (const mug of this.decor.mugs)
         if (
           !(action?.activity === "coffee" && action.with === mug.key) &&

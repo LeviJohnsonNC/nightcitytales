@@ -9,7 +9,7 @@ import {
   type KeptGuests,
   type When,
 } from "@/engine/homeRoom";
-import { Guests, type Friend } from "../stage/guests/guests";
+import { Guests, type Friend, type Visiting } from "../stage/guests/guests";
 import { routineWords } from "../routineWords";
 import type { Motion } from "../stage/guests/plan";
 import type { Seen } from "../stage/stage";
@@ -30,8 +30,13 @@ vi.mock("../stage/person", () => ({
     }
     become(_who: unknown, at: typeof this.at) {
       this.at = at;
-      return true;
+      return Promise.resolve(true);
     }
+    stay() {
+      return false;
+    }
+    faceNow() {}
+    react = vi.fn();
     use(move: Motion) {
       this.using = move;
       this.at = move.at;
@@ -69,9 +74,9 @@ const resident = {
   spare: { key: "y", name: "Yuri", lives: true as const, day: 3 },
 };
 
-async function start(kept: KeptGuests = resident) {
+async function start(kept: KeptGuests = resident, by: Partial<Visiting> = {}) {
   vi.stubGlobal("document", { activeElement: null });
-  const seen = { mode: "live", guests: [] } as unknown as Seen;
+  const seen = { mode: "live", guests: [], pets: [] } as unknown as Seen;
   const { Person: Walker } = await import("../stage/person");
   const gl = {} as WebGL2RenderingContext;
   const player: Person = new Walker(gl, false);
@@ -92,7 +97,7 @@ async function start(kept: KeptGuests = resident) {
   };
   const guests = new Guests(
     host as unknown as ConstructorParameters<typeof Guests>[0],
-    { friends: [friend], when, open: true, kept },
+    { friends: [friend], when, open: true, kept, ...by },
     false,
   );
   guests.kept = (k) => all.push(k);
@@ -191,5 +196,79 @@ describe("the resident's side of an invitation", () => {
     expect(guests.personalItems).toEqual(items);
     guests.takeBack("y");
     expect(guests.personalItems).toEqual([]);
+  });
+});
+
+describe("an evening for the whole room", () => {
+  const sal = { ...friend, key: "s", name: "Sal", who: "s" };
+  const cast = [
+    { key: "s", name: "Sal", door: true as const },
+    { key: "y", name: "Yuri", visitor: true as const },
+  ];
+  const people = [{ friend: sal, speaking: true, by: "room" as const }];
+  const visiting = cameIn(NO_GUESTS, friend, when);
+  it("walks a story guest in, shares with both and never replays credit", async () => {
+    const watched = vi.fn();
+    const { guests, all, player, seen } = await start(visiting, {
+      scene: {
+        people,
+        seq: 30,
+        watched,
+        sequence: {
+          visit: 4,
+          cast,
+          steps: [
+            { kind: "welcome", keys: ["s"] },
+            { kind: "dinner", keys: ["y", "s"], host: true },
+            { kind: "cards", keys: ["s", "y"] },
+          ],
+        },
+      },
+    });
+    guests.live(0.1);
+    expect(guests.groupShot?.kind).toBe("welcome");
+    expect(guests.companyInView).toHaveLength(2);
+    for (let t = 0; t < 32; t++) guests.live(1);
+    expect(player.using?.part?.cards).toBe(0);
+    expect(seen.playing).toBeNull();
+    expect(watched).toHaveBeenCalledExactlyOnceWith(30);
+    const place = player.at;
+    guests.now({
+      scene: { people, seq: 31, watched, lines: [{ key: "s", line: "Your deal.", to: "y" }] },
+    });
+    guests.live(0.5);
+    expect(seen.guests.find((p) => p.key === "s")?.said).toBe("Your deal.");
+    expect(player.react).toHaveBeenCalled();
+    expect(player.at).toEqual(place);
+    expect(all).toEqual([]);
+    guests.now({ scene: { people: [], seq: 32, watched } });
+    expect(guests.companyInView).toHaveLength(0);
+    expect(player.doing).toBeNull();
+  });
+  it("restores the table quietly with the dishes, then lets people get up", async () => {
+    const friends = [friend, sal];
+    const first = await start(cameIn(visiting, sal, when), { friends });
+    expect(first.guests.together({ kind: "dinner", keys: ["y", "s"] })).toBe(true);
+    first.guests.live(0.2);
+    expect(first.all).toHaveLength(1);
+    const saved = first.all[0]!;
+    expect(saved.evening?.left?.bowls).toBe(3);
+    const { guests, all, player, seen } = await start(saved, { friends });
+    guests.live(1);
+    expect(seen.playing).toBeNull();
+    expect(player.using?.part?.meal).toBe("dinner");
+    guests.live(30);
+    expect(all).toEqual([]);
+    guests.interrupt(false);
+    expect(all).toHaveLength(1);
+    expect(all[0]?.evening?.table).toBeUndefined();
+    expect(all[0]?.evening?.left?.bowls).toBe(3);
+  });
+  it("allows a greeting with a willing friend, cancelling before arrival records nothing", async () => {
+    const { guests, all } = await start(visiting);
+    expect(guests.together({ kind: "hug", keys: ["gone"] })).toBe(false);
+    expect(guests.together({ kind: "hug", keys: ["y"] })).toBe(true);
+    guests.interrupt();
+    expect(all).toEqual([]);
   });
 });

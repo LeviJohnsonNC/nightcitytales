@@ -1365,7 +1365,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       ? homeScene(bundle, locationKey, residents, life.narration?.event, faces, speaker)
       : undefined;
   const watchedKey = "home-watched/" + bundle.campaign.id;
-  if (roomScene?.action) {
+  if (roomScene && (roomScene.action || roomScene.sequence)) {
     let seen = watched;
     try {
       seen ??= Number(sessionStorage.getItem(watchedKey));
@@ -1378,13 +1378,16 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       life.checkBusy ||
       canRoll ||
       !myRoom ||
-      (!roomScene.answered && unavailableDuring(currentRoutine, roomScene.action)) ||
-      !canShow(myRoom.room, roomScene.action.activity)
-    )
+      (roomScene.action &&
+        ((!roomScene.answered && unavailableDuring(currentRoutine, roomScene.action)) ||
+          !canShow(myRoom.room, roomScene.action.activity)))
+    ) {
       delete roomScene.action;
+      delete roomScene.sequence;
+    }
   }
-  const housemate =
-    !inside && !life.held && !canRoll && !roomScene?.action ? currentRoutine : undefined;
+  const watchHome = roomScene?.action || roomScene?.sequence;
+  const housemate = !inside && !life.held && !canRoll && !watchHome ? currentRoutine : undefined;
   const homeSwitch = myRoom && !life.fight && (
     <div role="group" aria-label="Home view" className="life-home-switch">
       <button
@@ -1401,8 +1404,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
         aria-pressed={inside}
         ref={inside ? focusSelectedView : undefined}
         disabled={!inside && life.travelBusy}
-        title={roomScene?.action && !inside ? "Watch this turn in your apartment" : undefined}
-        data-watch={roomScene?.action && !inside ? true : undefined}
+        title={watchHome && !inside ? "Watch this turn in your apartment" : undefined}
+        data-watch={watchHome && !inside ? true : undefined}
         onClick={inside ? undefined : switchView}
       >
         <House aria-hidden size={20} />

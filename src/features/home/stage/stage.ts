@@ -680,6 +680,7 @@ export class HomeStage {
   private hired = new WeakMap<HomeRoom, HomeRoom>();
   private litForPlay: { source: HomeRoom; id: number; lit: HomeRoom } | null = null;
   private asLit(home: HomeRoom) {
+    home = this.guests.lit(home);
     const power = this.seen.playing?.power ?? this.guests.power;
     if (power != null && home.items.some((it) => it.id === power && !it.on)) {
       if (this.litForPlay?.source !== home || this.litForPlay.id !== power)
@@ -1055,6 +1056,7 @@ export class HomeStage {
             this.person.facing,
             this.companion(),
             this.conversationHeight,
+            this.guests.companyInView,
           )
         : null;
     const zoom = close ? close.zoom : this.fit() * this.wanted.zoom;
@@ -1663,6 +1665,7 @@ export class HomeStage {
       {
         broadcast: this.broadcast,
         hold:
+          this.guests.paused ||
           !!this.city ||
           before ||
           this.seen.mode !== "live" ||

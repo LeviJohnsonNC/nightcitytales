@@ -8,6 +8,7 @@ import {
   itemBox,
   overlap,
   type KeptGuests,
+  type Greeting,
   meetAtHome,
   mugOf,
   sitTogether,
@@ -53,7 +54,26 @@ export function mugsOn(home: HomeRoom, people: KeptGuests["people"]) {
 
 export type Serving = "coffee" | "dinner";
 export type Part = {
-  role: "act" | "routine" | "read" | "wait" | "brew" | "pass" | "take" | "share" | "doze";
+  role:
+    | "act"
+    | "routine"
+    | "read"
+    | "wait"
+    | "brew"
+    | "pass"
+    | "take"
+    | "share"
+    | "doze"
+    | "greet"
+    | "help"
+    | "reach";
+  touch?: Greeting;
+  work?: "chop" | "dry" | "wipe" | "care" | "play";
+  cards?: number;
+  raise?: boolean;
+  watching?: boolean;
+  quiet?: boolean;
+  distance?: number;
   meal?: Serving;
   /** The second mug belongs to the visitor, whichever hand it is in. */
   mug?: number;

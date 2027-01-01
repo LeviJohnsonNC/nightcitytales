@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { GOOD_EVENING, goodOf, likesOf, tasteWords, type Taste } from "@/engine/homeRoom";
 import { FacePlate } from "@/features/cast/FacePlate";
+import { gestures } from "./gestures";
+import { available } from "./eveningChoices";
 import { RoutineIcon } from "./RoutineIcon";
 import { joinWords, personal, routineWords, traditionWords } from "./routineWords";
 import { canShow } from "./homeActivity";
@@ -178,6 +180,20 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
               </button>
             );
           })}
+          {gestures.map(
+            ([kind, label, Icon]) =>
+              available({ kind, keys: [guest] }, stage.guests.company) && (
+                <button
+                  key={kind}
+                  type="button"
+                  disabled={seen.locked}
+                  onClick={() => stage.guests.together({ kind, keys: [guest] })}
+                >
+                  <Icon aria-hidden />
+                  {label}
+                </button>
+              ),
+          )}
         </div>
       </div>
     );
@@ -384,9 +400,15 @@ export function GuestRow({
 }: {
   stage: HomeStage;
   seen: Seen;
-  onAsk: () => void;
+  onAsk: (panel: "book" | "together") => void;
 }) {
-  if (!seen.guests.length && !seen.door && !stage.guests.book.length && !stage.guests.spare)
+  if (
+    !seen.guests.length &&
+    !seen.door &&
+    !stage.guests.book.length &&
+    !stage.guests.spare &&
+    !stage.guests.leftOut
+  )
     return null;
   const pick = (guest: string) => {
     stage.mode("live");
@@ -429,7 +451,12 @@ export function GuestRow({
             {g.short}
           </button>
         ))}
-      <button type="button" onClick={onAsk} disabled={seen.locked}>
+      {(seen.guests.some((g) => !g.going) || stage.guests.leftOut || stage.guests.occasion) && (
+        <button type="button" onClick={() => onAsk("together")} disabled={seen.locked || seen.dark}>
+          <UsersRound aria-hidden /> Together
+        </button>
+      )}
+      <button type="button" onClick={() => onAsk("book")} disabled={seen.locked}>
         <Phone aria-hidden /> Ask somebody over
       </button>
     </p>
@@ -437,7 +464,15 @@ export function GuestRow({
 }
 
 /** Everybody who would come. */
-export function GuestBook({ stage, onClose }: { stage: HomeStage; onClose: () => void }) {
+export function GuestBook({
+  stage,
+  onClose,
+  celebrate,
+}: {
+  stage: HomeStage;
+  onClose: () => void;
+  celebrate: () => void;
+}) {
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
     box.current?.focus();
@@ -459,6 +494,11 @@ export function GuestBook({ stage, onClose }: { stage: HomeStage; onClose: () =>
           <X aria-hidden />
         </button>
       </header>
+      {stage.guests.book.some((b) => !b.no) && (
+        <button className="hm-text hm-party" type="button" onClick={celebrate}>
+          <UsersRound aria-hidden /> Invite friends for a toast
+        </button>
+      )}
       <KeyBack stage={stage} disabled={stage.read().locked} />
       <ul tabIndex={0} aria-label="Who you could ask">
         {stage.guests.book.map(({ friend, no, likes: known }) => (

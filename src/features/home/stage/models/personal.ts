@@ -1,7 +1,6 @@
 /** Small, portable things. The standing photo is a strip from a booth:
  * four little portraits drawn here, with no need for a separate texture. */
-import type { Belonging } from "@/engine/homeRoom";
-import type { PersonalSpot } from "../guests/things";
+import type { PersonalSpot, Decoration } from "../guests/things";
 import { Builder } from "../build";
 import type { Live } from "../painter";
 import { placed, wallsSeen, type V3 } from "../view";
@@ -13,7 +12,105 @@ const copper = steel("#b26237");
 const teal = cloth("#208c90");
 const gold = cloth("#ffb83c");
 
-const models: Record<Belonging, (b: Builder) => void> = {
+function card(b: Builder, i: number) {
+  b.box(0, 0, 0, 0.08, 0.114, 0.003, cream, 0.004);
+  b.box(0, 0, -0.001, 0.074, 0.106, 0.001, teal);
+  const suit = i % 2 ? ink : matt("#c11e4d");
+  for (const s of [-1, 1]) b.drum(s * 0.027, s * 0.043, 0.003, 0.006, 0.001, suit, { sides: 4 });
+  b.drum(0, 0, 0.003, 0.017, 0.001, suit, { sides: i % 2 ? 5 : 4 });
+}
+export function fan() {
+  const b = new Builder();
+  for (let i = 0; i < 3; i++)
+    b.at((i - 1) * 0.034, 0, (2 - i) * 0.005, () => card(b, i), { spin: (i - 1) * 20 });
+  return b.done();
+}
+const models: Record<Decoration, (b: Builder) => void> = {
+  cup(b) {
+    const glaze = clay("#e8c08e");
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0, 0],
+        [0.041, 0],
+        [0.045, 0.101],
+        [0.039, 0.1],
+        [0.033, 0.014],
+        [0, 0.014],
+      ],
+      glaze,
+      16,
+    );
+    b.tube(
+      [
+        [0.041, 0, 0.08],
+        [0.067, 0, 0.079],
+        [0.071, 0, 0.053],
+        [0.067, 0, 0.027],
+        [0.04, 0, 0.023],
+      ],
+      0.007,
+      glaze,
+    );
+    b.drum(0, 0, 0.015, 0.032, 0.003, matt("#522d22"), { sides: 12 });
+  },
+  bowl(b) {
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0, 0],
+        [0.05, 0],
+        [0.098, 0.071],
+        [0.098, 0.081],
+        [0.089, 0.081],
+        [0.046, 0.014],
+        [0, 0.014],
+      ],
+      clay("#c7422e"),
+      20,
+    );
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.097, 0.075],
+        [0.1, 0.081],
+        [0.088, 0.081],
+        [0.046, 0.014],
+        [0, 0.014],
+      ],
+      cream,
+      20,
+    );
+    for (const sign of [-1, 1]) {
+      b.tube(
+        [
+          [-0.111, 0.017 * sign, 0.084],
+          [0.112, 0.014 * sign, 0.084],
+        ],
+        0.004,
+        wood("#b47946"),
+      );
+      b.ball(0.018, 0.022 * sign, 0.016, 0.008, matt("#8c9d54"));
+    }
+  },
+  cards(b) {
+    for (let i = 0; i < 4; i++)
+      b.at(-0.117 + 0.057 * i, -0.028 + Math.cos(i) * 0.026, i * 0.004, () => card(b, i), {
+        spin: i * 17 - 24,
+      });
+    b.box(0.124, 0.072, 0, 0.08, 0.112, 0.032, cream, 0.004);
+    b.box(0.124, 0.072, 0.032, 0.072, 0.103, 0.002, teal);
+    for (let i = 0; i < 3; i++)
+      b.drum(0.113 + 0.012 * i, -0.082, 0.011 * i, 0.026, 0.011, i === 1 ? ink : gold, {
+        sides: 14,
+      });
+  },
   clothes(b) {
     // Folded bomber. A striped knit waistband peeks out below the sleeves.
     const shell = leather("#8b3340");
@@ -150,7 +247,7 @@ const models: Record<Belonging, (b: Builder) => void> = {
   },
 };
 
-export function personalMesh(kind: Belonging, shelf: boolean) {
+export function personalMesh(kind: Decoration, shelf: boolean) {
   const b = new Builder();
   if (shelf) {
     b.box(0, 0, -0.035, 0.51, 0.42, 0.035, wood("#82543d"));

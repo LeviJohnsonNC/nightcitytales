@@ -35,6 +35,7 @@ import { HomeCard } from "./HomeCard";
 import { HomeCatalog, type Shelf } from "./HomeCatalog";
 import { HomeReady, HumanityLine, type HomeDoes } from "./HomeReady";
 import { PetCard, PetRow } from "./PetCard";
+import { Together } from "./Together";
 import { GuestBook, GuestCard, GuestRow } from "./GuestCard";
 import { HomeSound } from "./sound/homeSound";
 import { television } from "./stage/television";
@@ -177,7 +178,7 @@ function Over({
   };
   const [getting, setGetting] = useState(false);
   const got = useCallback(() => setGetting(false), []);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<false | "book" | "together" | "party">(false);
   const asked = useCallback(() => setAsking(false), []);
   const [shelf, setShelf] = useState<Shelf>("sleep");
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
@@ -327,10 +328,11 @@ function Over({
           onShop={shop}
           humanity={good?.humanity ?? null}
           stage={stage}
-          onAsk={() => {
+          onAsk={(panel) => {
             stage.mode("live");
             setGetting(false);
-            setAsking(true);
+            stage.set({ guest: null, pet: null, picked: null });
+            setAsking(panel);
           }}
         >
           {beside(stage)}
@@ -432,7 +434,12 @@ function Over({
         {good && getting && !decorating && (
           <HomeReady stage={stage} seen={seen} does={good} onShop={shop} onClose={got} />
         )}
-        {asking && !decorating && <GuestBook stage={stage} onClose={asked} />}
+        {asking === "book" && !decorating && (
+          <GuestBook stage={stage} onClose={asked} celebrate={() => setAsking("party")} />
+        )}
+        {(asking === "together" || asking === "party") && !decorating && (
+          <Together stage={stage} seen={seen} celebrate={asking === "party"} onClose={asked} />
+        )}
         <div className="hm-bar">
           <div className="hm-group">
             <button
@@ -625,7 +632,7 @@ function Purse({
   onAsk,
   children,
 }: {
-  onAsk: () => void;
+  onAsk: (panel: "book" | "together") => void;
   stage: HomeStage;
   seen: Seen;
   humanity: Humanity | null;

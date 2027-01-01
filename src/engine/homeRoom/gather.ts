@@ -31,6 +31,7 @@ export function rememberEvening(
   sequence: HomeSequence,
   when: Pick<When, "visit" | "day" | "minute">,
   address: string,
+  seats?: ReadonlyMap<string, number>,
 ): KeptGuests {
   if (sequence.visit !== when.visit) return kept;
   const { visit, day, minute } = when;
@@ -62,7 +63,7 @@ export function rememberEvening(
     const shared = SHARED.find((s) => s === kind);
     for (const p of people) {
       if (!p.visitor) continue;
-      if (shared) next = sharedWith(next, p.key, shared, undefined, when);
+      if (shared) next = sharedWith(next, p.key, shared, seats?.get(p.key), when);
       else if (next.spare?.lives && next.spare.key === p.key)
         next = finishRoutine(next, p.key, when);
     }

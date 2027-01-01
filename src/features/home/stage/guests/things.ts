@@ -19,17 +19,32 @@ import { mugsOn } from "./plan";
 
 export function possessions(home: HomeRoom, kept: KeptGuests, day: number) {
   const mugs = mugsOn(home, kept.people);
-  return { mugs, things: thingsOn(home, belongings(kept, day), mugs) };
+  const things: Decoration[] = [...belongings(kept, day)];
+  const left = kept.evening?.left;
+  if (left?.cards) things.push("cards");
+  for (let i = 0; i < (left?.bowls ?? 0); i++) things.push("bowl");
+  for (let i = 0; i < (left?.cups ?? 0); i++) things.push("cup");
+  return { mugs, things: thingsOn(home, things, mugs) };
 }
 
+export type Decoration = Belonging | "cup" | "bowl" | "cards";
 export type PersonalSpot = Spot & {
-  kind: Belonging;
+  kind: Decoration;
   z: number;
   area: Box;
   on?: number;
   shelf?: "back" | "left";
 };
-const size = (kind: Belonging) => (kind === "clothes" ? 0.44 : kind === "books" ? 0.32 : 0.26);
+const size = (kind: Decoration) =>
+  kind === "cards"
+    ? 0.39
+    : kind === "cup"
+      ? 0.19
+      : kind === "clothes"
+        ? 0.44
+        : kind === "books"
+          ? 0.32
+          : 0.26;
 const surfaces = [
   "sideboard",
   "coffee",
@@ -43,7 +58,7 @@ const surfaces = [
   "last_stop_table",
 ];
 
-export function thingsOn(home: HomeRoom, things: readonly Belonging[], mugs: readonly Spot[]) {
+export function thingsOn(home: HomeRoom, things: readonly Decoration[], mugs: readonly Spot[]) {
   const result: PersonalSpot[] = [];
   if (!things.length) return result;
   const tops = home.items
@@ -51,10 +66,14 @@ export function thingsOn(home: HomeRoom, things: readonly Belonging[], mugs: rea
     .sort((a, b) => surfaces.indexOf(a.good) - surfaces.indexOf(b.good));
   const blocked = home.items.filter((it) => it.under !== undefined).map(itemBox);
   for (const { x, y } of mugs) blocked.push({ x: x - 0.09, y: y - 0.09, w: 0.18, d: 0.18 });
-  const surface = (kind: Belonging): PersonalSpot | undefined => {
+  const surface = (kind: Decoration): PersonalSpot | undefined => {
     const w = size(kind),
       d = w * 0.84;
-    for (const it of tops) {
+    const preferred = ["table", "coffee", "counter", "last_stop_table"];
+    const rank = (id: string) =>
+      preferred.includes(id) ? preferred.indexOf(id) : preferred.length;
+    const traces = kind === "cards" || kind === "bowl" || kind === "cup";
+    for (const it of traces ? [...tops].sort((a, b) => rank(a.good) - rank(b.good)) : tops) {
       const z = goodOf(it.good)?.holds;
       const b = itemBox(it);
       if (!z || b.w < w || b.d < d) continue;
@@ -75,7 +94,7 @@ export function thingsOn(home: HomeRoom, things: readonly Belonging[], mugs: rea
   // clip-on ledge on a clear wall, never the walking surface or a window.
   const plan = planOf(home.plan);
   const openings = [plan.door, ...plan.windows];
-  const shelf = (kind: Belonging): PersonalSpot | undefined => {
+  const shelf = (kind: Decoration): PersonalSpot | undefined => {
     for (const side of ["back", "left"] as const) {
       const back = side === "back";
       const length = back ? plan.width : plan.depth;

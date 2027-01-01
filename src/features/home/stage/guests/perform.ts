@@ -67,9 +67,9 @@ export class Performance {
     this.start();
     return true;
   }
-  end(stopPlayer: boolean) {
+  end(stopPlayer: boolean, preserve: Person[] = []) {
     if (stopPlayer) this.host.person?.stop();
-    this.partner?.stop();
+    if (this.partner && !preserve.includes(this.partner)) this.partner.stop();
     this.host.set({ playing: null });
   }
 }

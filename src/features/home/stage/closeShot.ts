@@ -11,6 +11,7 @@ export function closeShot(
   face: number,
   other?: V3,
   words = 0,
+  company: readonly Subject[] = [],
 ): Camera {
   const low = flatten(view, [at.x, at.y, feet]);
   const high = flatten(view, [at.x, at.y, head]);
@@ -35,6 +36,19 @@ export function closeShot(
     actors = top - bottom;
     wide = Math.max(3.64, Math.abs(low.x - b.x) + 2.12);
     tall = Math.max(3.64, top - bottom + 1.77);
+  }
+  if (company.length > 1) {
+    const heads = company.map(({ at, head }) => flatten(view, [at.x, at.y, head]));
+    const toes = company.map(({ at, feet }) => flatten(view, [at.x, at.y, feet]));
+    const left = Math.min(low.x, ...heads.map((p) => p.x)),
+      right = Math.max(low.x, ...heads.map((p) => p.x));
+    const top = Math.max(high.y, ...heads.map((p) => p.y)),
+      bottom = Math.min(low.y, ...toes.map((p) => p.y));
+    x = (left + right) / 2;
+    y = (top + bottom) / 2 + 0.08;
+    actors = top - bottom;
+    wide = Math.max(3.84, right - left + 1.7);
+    tall = Math.max(3.64, actors + 1.77);
   }
   // Keep the subject legible on portrait screens. More than the room's
   // maximum baking density would only magnify the same pixels.

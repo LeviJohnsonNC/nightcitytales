@@ -24,6 +24,7 @@ import { pilotKnownName, pilotPerson } from "./scenePilot";
 import { besideNow } from "./gm/tonight";
 import { lifeExchange, playerWords } from "./lifeExchange";
 import type { HomeAction } from "@/features/home/homeActivity";
+import { atHomeLines } from "./homeDialogue";
 import { homeAction, spokenLine } from "./homeAction";
 
 type Person = Omit<Caller, "who"> & { look?: PersonLook | undefined };
@@ -33,6 +34,7 @@ export type HomeScene = {
   sequence?: HomeSequence;
   table?: Table;
   answered?: "shared" | "passed";
+  lines?: ReturnType<typeof atHomeLines>;
   reply?: { key: string; line: string };
   people: (Person & { by: WhereAtHome; speaking: boolean })[];
 };
@@ -276,6 +278,8 @@ export function homeScene(
     name,
     speaking: speaker?.kind === "contact" && speaker.id === key,
   }));
+  const lines = atHomeLines(row.summary ?? "", [...visitors, ...scene.people]);
+  if (lines.length) scene.lines = lines;
   if (playing) {
     if (playing.cast.every(here)) {
       scene.sequence = playing;
