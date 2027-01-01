@@ -42,6 +42,7 @@ import type { ShopController } from "../useShop";
 import { ItemThumb } from "./ItemThumb";
 import { RoomTrial } from "./RoomTrial";
 import { RangeLane, GunCut } from "./RangeLane";
+import { RabbitDemo } from "./RabbitDemo";
 import { TestBench } from "./TestBench";
 import {
   CounterStory,
@@ -794,7 +795,9 @@ function ItemDetail({
     (item.layer === "local" || (shop.vendor.id === "home@h3" && item.itemId === "dock"));
   if (trying && demo)
     return (
-      <section className="grid gap-3 p-4 sm:p-6">
+      <section
+        className={cn("grid gap-3 p-4 sm:p-6", item.itemId === "rabbit" && "swap-rabbit-screening")}
+      >
         <DialogTitle className="font-display text-2xl pr-10 font-bold">{item.name}</DialogTitle>
         <DialogDescription>
           {shop.vendor.label} · Free demonstration · {item.price}eb {item.pickup ? "due" : "to buy"}
@@ -805,8 +808,12 @@ function ItemDetail({
           <RangeLane itemId={item.itemId} shop={shop} />
         ) : (
           <>
-            <TestBench rabbit={item.itemId === "rabbit"} named={!!shop.keeper} />
-            <p className="text-sm text-cool">{fights || printed}</p>
+            {item.itemId === "rabbit" ? (
+              <RabbitDemo named={!!shop.keeper} />
+            ) : (
+              <TestBench named={!!shop.keeper} />
+            )}
+            <p className="text-sm text-cool swap-demo-effect">{fights || printed}</p>
           </>
         )}
         <div className="flex flex-wrap gap-3">
@@ -817,7 +824,7 @@ function ItemDetail({
         </div>
       </section>
     );
-  if (swap && item.available && (item.kind === "gear" || item.kind === "ammunition")) {
+  if (swap && item.available && (item.kind === "gear" || item.kind === "ammunition" || piece)) {
     return (
       <SwapReview
         ask={ask}
@@ -832,8 +839,9 @@ function ItemDetail({
         most={stackable ? most : 1}
         setQuantity={setQuantity}
         pay={pay}
-        demo={demo ? () => setTrying(true) : null}
-        description={printed ?? summarize(item.kind, item.itemId)}
+        demo={demo ? { label: demo, open: () => setTrying(true) } : null}
+        description={piece?.line ?? printed ?? summarize(item.kind, item.itemId)}
+        home={piece ? { size: piece.size, space } : null}
         effect={fights ?? null}
       >
         <ReceiptCheck shop={shop} onPaid={onBack} />
@@ -1230,7 +1238,10 @@ export function CounterView({
     setMode(what);
     setOpen(itemKey(item));
   };
-  const feature = featured(shop.shelf, fromLead);
+  const feature = featured(
+    shop.shelf.filter((i) => i.itemId !== "marrows_mug" || i.pickup || i.itemId === fromLead),
+    fromLead,
+  );
   const [tab, setTab] = useState<"buy" | "sell">("buy");
   const [topic, setTopic] = useState<string | null>(null);
   const [haggling, setHaggling] = useState(false);
@@ -1324,6 +1335,7 @@ export function CounterView({
               topic={topic}
               ask={setTopic}
               covered={!!opened || haggling}
+              delivery={delivery}
               receipt={receipt}
             />
           ) : (

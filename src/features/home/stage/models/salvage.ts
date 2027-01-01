@@ -1,4 +1,4 @@
-/** The three things Steve makes from old vehicles and a bus stop. */
+/** Salvage and keepsakes sold at the city’s counters. */
 import { black, chrome, enamel, glass, legs, lit, matt, rubber, steel, type Make } from "./kit";
 
 const grid: Record<string, string> = {
@@ -18,6 +18,49 @@ const hazard = enamel("#ffb436");
 const ceramic = enamel("#ecdfc6");
 
 export const SALVAGE: Record<string, Make> = {
+  marrows_mug(b, k) {
+    const glaze = enamel(k.color);
+    const rim = enamel(k.second);
+    b.lathe(
+      -0.018,
+      0,
+      0,
+      [
+        [0, 0],
+        [0.036, 0],
+        [0.042, 0.098],
+        [0.038, 0.1],
+        [0.035, 0.012],
+        [0, 0.012],
+      ],
+      glaze,
+      20,
+    );
+    b.lathe(
+      -0.018,
+      0,
+      0,
+      [
+        [0.035, 0.006],
+        [0.038, 0.006],
+        [0.039, 0.018],
+        [0.037, 0.018],
+      ],
+      rim,
+      20,
+    );
+    b.tube(
+      [
+        [0.022, 0, 0.082],
+        [0.05, 0, 0.081],
+        [0.061, 0, 0.061],
+        [0.056, 0, 0.039],
+        [0.02, 0, 0.032],
+      ],
+      0.006,
+      rim,
+    );
+  },
   cab_light(b, k) {
     const casework = enamel(k.color);
     b.box(0, 0, -0.14, 0.68, 0.075, 0.28, dark, 0.025);

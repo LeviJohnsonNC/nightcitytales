@@ -577,91 +577,15 @@
   padding: 0 9px;
   font-size: 13px;
 }
-.nc-rabbit {
-  transform: translateX(208px);
-}
-.nc-mug {
-  transform-origin: 386px 118px;
-}
 .nc-brace {
   transform-origin: 220px 116px;
 }
-.nc-spill {
-  opacity: 0;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .nc-rabbit {
-    animation: nc-bolt 1.9s both;
-  }
-  .nc-cell {
-    animation: nc-clip 0.45s both;
-  }
-  .nc-mug {
-    animation: nc-bonk 0.52s 1.27s ease-in-out both;
-  }
-  .nc-spill {
-    animation: nc-drop 0.51s 1.27s both;
-  }
   .nc-brace {
     animation: nc-stand 0.96s ease-out both;
   }
   .nc-lane-arrow {
     animation: nc-screen 1.5s both;
-  }
-}
-@keyframes nc-bolt {
-  0%,
-  33% {
-    transform: translateX(0);
-  }
-  41% {
-    transform: translateX(-6px);
-  }
-  67% {
-    transform: translateX(208px);
-  }
-  72% {
-    transform: translate(190px, -9px);
-  }
-  82% {
-    transform: translateX(195px);
-  }
-  100% {
-    transform: translateX(208px);
-  }
-}
-@keyframes nc-clip {
-  from {
-    transform: translateY(-110px);
-  }
-  80% {
-    transform: translateY(2px);
-  }
-}
-@keyframes nc-bonk {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  36% {
-    transform: rotate(19deg);
-  }
-  72% {
-    transform: rotate(-4deg);
-  }
-}
-@keyframes nc-drop {
-  0% {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  40% {
-    opacity: 1;
-    transform: translateY(-15px);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-5px);
   }
 }
 @keyframes nc-stand {

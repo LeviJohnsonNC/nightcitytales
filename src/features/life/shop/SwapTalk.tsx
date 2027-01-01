@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, X } from "lucide-react";
-import { shopGreeting } from "@/engine";
+import { ammoForms, shopGreeting } from "@/engine";
 import type { StockedItem } from "@/features/campaign/shopping";
+import { ammoFits } from "@/engine/skirmish/counter";
 import { worthInAFight } from "@/features/skirmish/worthInAFight";
+import { ItemThumb } from "./ItemThumb";
 import { TalkAcross, type Talk } from "../TalkAcross";
 import type { ShopController } from "../useShop";
 import type { Inspect } from "./CounterTop";
@@ -25,13 +27,38 @@ function pitch(shop: ShopController, item: StockedItem) {
   if (card) return card.what;
   if (item.kind === "ammunition")
     return "“Before you spend anything, tell me what you’re shooting. Rounds do you no good if they don’t fit.”";
+  if (item.itemId === "marrows_mug")
+    return "“If you take it home, put it somewhere quiet. Hasn’t had a quiet morning in years.”";
   if (item.itemId === "tech_bag")
     return "“Every tool gets a pocket. Even the ones you’re going to swear you left at home.”";
   return printedText(item.kind, item.itemId) ?? shortLine(item);
 }
 
+const NEEDS = {
+  exit: { label: "Get out of trouble", items: ["rabbit", "smoke_ammo", "grapple_gun"] },
+  ammo: { label: "Ammo I can use", items: [] },
+  home: { label: "Something for home", items: [] },
+} as const;
+type Need = keyof typeof NEEDS;
+
+function recommendations(shop: ShopController, need: Need) {
+  return shop.shelf
+    .filter((i) => {
+      if (!i.available || i.pickup) return false;
+      if (need === "exit") return NEEDS.exit.items.some((id) => id === i.itemId);
+      if (need === "home") return i.kind === "home";
+      const kit = shop.kit;
+      const form = i.kind === "ammunition" ? ammoForms(i.itemId)[0] : undefined;
+      return !!(kit && form && ammoFits(kit, i.itemId, form));
+    })
+    .sort((a, b) => a.price - b.price)
+    .slice(0, 3);
+}
+
 export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
-  const [page, show] = useState<"start" | "other" | "tips" | "room">("start");
+  const [page, show] = useState<"start" | "other" | "tips" | "room" | "recommend">("start");
+  const [need, choose] = useState<Need>("exit");
+  const options = page === "recommend" ? recommendations(shop, need) : [];
   const panel = useRef<HTMLElement>(null);
   const speaker = shop.keeper?.name ?? "The seller";
   const rabbit = item.itemId === "rabbit";
@@ -126,6 +153,41 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
             ))}
           </>
         )}
+        {page === "recommend" && (
+          <section className="swap-recommendations" aria-label="Recommendations">
+            <div aria-label="What do you need?" role="group">
+              {(Object.keys(NEEDS) as Need[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={key === need}
+                  onClick={() => choose(key)}
+                >
+                  {NEEDS[key].label}
+                </button>
+              ))}
+            </div>
+            {options.length === 0 && <p>No match on the shelf today.</p>}
+            {options.map((choice) => (
+              <button
+                type="button"
+                className="swap-option"
+                key={choice.itemId}
+                onClick={(e) => inspect(choice, e.currentTarget)}
+              >
+                <ItemThumb kind={choice.kind} itemId={choice.itemId} className="swap-thumb" />
+                <span>
+                  <strong>
+                    {choice.name} · {eb(choice.price)}
+                  </strong>
+                  <small>{worthInAFight(choice.itemId) ?? itemLine(choice, shop)}</small>
+                  {choice.price > shop.eurobucks && <em>Over budget</em>}
+                </span>
+                <ChevronRight size={18} />
+              </button>
+            ))}
+          </section>
+        )}
         {page === "tips" && <div className="swap-tips">{tips}</div>}
         {page === "room" && (
           <div className="swap-surroundings">
@@ -156,6 +218,10 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
                 {rabbit ? "What else gets me out?" : "Got anything cheaper?"}
               </button>
             )}
+            <button type="button" onClick={() => show("recommend")}>
+              <ChevronRight />
+              What would you recommend?
+            </button>
             <button type="button" onClick={() => show("tips")}>
               <ChevronRight />
               Keep an eye out for…{shop.word.length > 0 && <b>{shop.word.length} tips</b>}
