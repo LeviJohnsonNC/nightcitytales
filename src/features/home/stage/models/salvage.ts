@@ -39,7 +39,7 @@ export const SALVAGE: Record<string, Make> = {
       lens,
     );
     for (const x of [-0.125, 0.125]) {
-      b.drum(x, -0.075, 0.052, 0.009, 0.003, chrome("#a4733b"), { sides: 8 });
+      b.drum(x, -0.075, 0.052, 0.009, 0.003, { ...chrome, color: "#a4733b" }, { sides: 8 });
     }
   },
   marrows_mug(b, k) {

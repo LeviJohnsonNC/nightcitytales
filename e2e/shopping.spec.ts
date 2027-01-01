@@ -217,8 +217,9 @@ test("follow the sun, try it in the current apartment and reload a single paid d
   await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1366, height: 768 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => localStorage.setItem("scene-graphics", "performance"));
-  test.setTimeout(360_000);
   const done = await openLife(page, "place=g6&week=3");
+  test.setTimeout(360_000);
+  page.setDefaultTimeout(40_000);
   await follow(page, /Visit Steve.s Shed/, /Still here · See Borrowed Sun/);
   const before = await brief(page);
   const modal = page.getByRole("dialog");
