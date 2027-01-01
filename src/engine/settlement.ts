@@ -294,7 +294,8 @@ export function reportsFrom<F>(
 
 /** "2 died · 5 shots exchanged" for the wrap-up screen. */
 export function describeSettlement(findings: SettlementFinding[]): string {
-  if (findings.length === 0) return "Nothing the city noticed.";
+  // An empty list of observations says nothing about promises, the
+  // Screamsheet, trust or what somebody will see on the next visit.
   return findings.map((f) => f.because).join(" · ");
 }
 

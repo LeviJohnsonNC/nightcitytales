@@ -19,6 +19,8 @@ export type Tale = Pick<
   gift: { asks: string; says: string; note: string; sets: string[] };
   /** What becomes of it if nobody sees to it, for whoever took money to look away. */
   left: string;
+  /** Draws that later scenes must reuse, even after reloading a saved seed. */
+  details?: { walker?: string; hotel?: string; hearing?: string; part?: "arm" | "hand" };
 };
 
 /** One of these for each thing that could be true in it. */

@@ -39,6 +39,8 @@ export type Memory = {
   day: number;
   kind: MemoryKind;
   fact: string;
+  /** Only for a job receipt. Never parsed from something the GM said. */
+  call?: string;
   due?: number;
   /** What the player lent them, when it was money. It comes back to the eurobuck. */
   lent?: number;
@@ -62,6 +64,8 @@ export type Warmth = { who: string; at: string; by: number; day: number };
 /** Everything the campaign's people hold on to, in the order it happened. */
 export type PeopleMemory = {
   memories: Memory[];
+  /** Only pending invitations. Contact history stays on the original receipt. */
+  work?: Memory[];
   changes: MatterChange[];
   warmer: Warmth[];
 };
@@ -324,7 +328,7 @@ export function keepsTheirWord(disposition: number, rng: RNG): boolean {
 
 export type MatterTurn = {
   /** Why they are in touch. */
-  why: "today" | "late" | "broken" | "asking" | "came_through" | "let_down" | "returns";
+  why: "today" | "late" | "broken" | "asking" | "came_through" | "let_down" | "returns" | "calls";
   who: Known & { name: string; disposition: number };
   memory: Memory;
 };
@@ -343,6 +347,7 @@ const URGENCY: MatterTurn["why"][] = [
   "let_down",
   "came_through",
   "asking",
+  "calls",
   "returns",
 ];
 
@@ -361,6 +366,8 @@ export function matterDay(input: {
   known: readonly MatterTurn["who"][];
   day: number;
   stirring: boolean;
+  /** An urgent visit takes precedence. A flexible story may wait for a message. */
+  workCanCall?: boolean;
   busy: boolean;
   rng: RNG;
 }): MatterDay {
@@ -410,6 +417,20 @@ export function matterDay(input: {
     if (who && who.disposition > 0) turns.push({ why: "returns", who, memory: m });
   }
   if (busy) return out;
+  if (input.workCanCall ?? stirring)
+    for (const m of people.work ?? []) {
+      if (
+        !m.call ||
+        day <= m.day ||
+        day - m.day > data.work.callDays ||
+        people.changes.some((c) => c.id === m.id)
+      )
+        continue;
+      // A shared location or a similar name is not enough to speak for a
+      // specific person from a finished job.
+      const who = known.find((n) => n.key === m.who && n.name === m.name);
+      if (who) turns.push({ why: "calls", who, memory: m });
+    }
   // The most pressing first, and of those the one that has waited longest.
   const [turn] = turns
     .filter(({ why }) => stirring || (why !== "asking" && why !== "returns"))
@@ -421,7 +442,7 @@ export function matterDay(input: {
   if (why === "asking")
     out.changes.push({ id: memory.id, how: "raised", day, due: day + data.matters.answerDays });
   // They are in touch to do it, so it is done. A kindness is only ever returned once.
-  if (why === "returns") out.changes.push({ id: memory.id, how: "kept", day });
+  if (why === "returns" || why === "calls") out.changes.push({ id: memory.id, how: "kept", day });
   return out;
 }
 
@@ -494,6 +515,13 @@ export function matterNews(
             ? `They have paid back all ${memory.lent}eb of it, and are in touch to say so.`
             : `They have done it, and are in touch to say so.`,
         ),
+        category: "opportunity",
+      };
+    case "calls":
+      return {
+        title: `${name} left a message`,
+        summary: `“${memory.call}”`,
+        severity: 3,
         category: "opportunity",
       };
     case "returns":

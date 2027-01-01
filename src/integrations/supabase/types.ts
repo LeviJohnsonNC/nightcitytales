@@ -1423,6 +1423,7 @@ export type Database = {
       save_encounter_state: { Args: { payload: Json }; Returns: undefined }
       save_job_action: { Args: { payload: Json }; Returns: number }
       save_job_offer: { Args: { payload: Json }; Returns: boolean }
+      save_life_net_action: { Args: { payload: Json }; Returns: number }
       save_net_action: { Args: { payload: Json }; Returns: number }
       settle_investigation: { Args: { payload: Json }; Returns: Json }
       settle_job: { Args: { payload: Json }; Returns: Json }

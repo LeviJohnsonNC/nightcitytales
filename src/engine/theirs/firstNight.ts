@@ -651,6 +651,7 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
     endings: [
       {
         id: "home",
+        call: "I’m getting a second key cut. Will you come down with me to pick it up?",
         title: "A Second Key",
         over: `You brought ${O} home.`,
         after: [
@@ -690,6 +691,7 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
       },
       {
         id: "bye",
+        call: "I was all set to bring somebody home. Any idea what to do with the spare bed?",
         title: "Left at the Bridge",
         over: `${O} went off on ${o.his} own feet.`,
         after: [
@@ -716,6 +718,7 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
       },
       {
         id: "paid",
+        call: "It’s paid. I want to sit down with somebody who knows what it cost.",
         title: "Once",
         over: `${P} did it, and it’s done.`,
         after: [
@@ -741,6 +744,7 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
       },
       {
         id: "gone",
+        call: "Every time the lift stops on my floor I look up. Come over and give me a reason to.",
         title: "Don’t Do Anything",
         over: `${O} didn’t come home.`,
         after: [

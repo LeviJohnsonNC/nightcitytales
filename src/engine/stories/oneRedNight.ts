@@ -87,6 +87,10 @@ export const ONE_RED_NIGHT: Story = {
       with: "anya",
       needs: { all: ["michael.meet"], not: ["grove"] },
       roll: { resists: true },
+      miss: {
+        risk: "Michael could hear that you went looking for a private word.",
+        says: "Anya whistles softly through her teeth. A bird answers. From the next room a man asks who she’s talking to.",
+      },
       says: "She does not say “y’know” once. The nephew was on the news at six, says Anya. Michael had his black tie out at four. She used to do his diary. The daughter, the lab boy, everybody who ever knew what came out of that pump: she has got it all in the diary, and beside each of them there is a dentist’s appointment. He has not got a dentist. “He asked me to marry him,” she says, “because I asked him about the dentist.”",
       note: "Anya says that Michael Deckard knew about his nephew’s death two hours before it was on the news. In his diary there is a “dentist’s appointment” on the day of every one of those deaths.",
       hint: "Anya goes up to the aviary at Pleasant Valley to get away from somebody. She might talk there.",
@@ -102,6 +106,7 @@ export const ONE_RED_NIGHT: Story = {
       says: "Raegan looks at them. She has a good stare, she has practiced it. She looks at the plate in her hand, which has a prawn on it, and she puts it down. “You’d have got me by now,” she says. “Wouldn’t you. I’ve been standing here with a PRAWN.” Then her face goes, all at once, and Shannah is there before it gets any further.",
       note: "Raegan Halley, who sings for Protocon, thought that you were the Red Knight. She does not think so now.",
       miss: {
+        risk: "Raegan could start throwing things.",
         says: "“That’s EXACTLY what you’d say!” says Raegan. A plate goes past the player’s ear and is replaced, on the belt, by another plate.",
       },
       hint: "Raegan Halley is quite sure that you are the Red Knight, and she has got there by herself. She could be talked round.",
@@ -115,6 +120,7 @@ export const ONE_RED_NIGHT: Story = {
       says: "It is Kinneth who sees what they are doing. “Whatever you think,” he mutters, and swings at the player with a guitar, and misses by a careful meter. Four seconds later Brother Tern is in the miso and Sister Mercy is going round on belt six with a tray over her. The whole restaurant stands up and claps. Nobody likes those people.",
       note: "You and the band pretended to fight, and dealt with the Inquisitors by accident on purpose.",
       miss: {
+        risk: "Somebody might take a real hit.",
         says: "The guitar connects. “Oh no,” says Kinneth. “Oh, I’m so sorry.” Sister Mercy has stood up.",
       },
     },
@@ -128,13 +134,37 @@ export const ONE_RED_NIGHT: Story = {
     },
     {
       id: "tip.traces",
+      aim: "You trace the tip that brought Raegan here.",
       what: "find out who told Raegan that they would be here",
       with: "raegan",
       needs: { all: ["raegan.calms"] },
       roll: { dv: 15 },
+      another: [
+        {
+          via: "network",
+          plan: {
+            label: "Check the first connection.",
+            words: "I check the handshake on the oldest copy of Raegan’s message.",
+          },
+          risk: "The sender might get a read receipt.",
+          says: "The address comes up. Raegan gets a little check mark beside it. So does whoever sent the tip.",
+          gets: true,
+          sets: ["tip.seen"],
+        },
+        {
+          via: "press",
+          plan: {
+            label: "Ask a source to check the forwarding trail.",
+            words: "I have a source check the route of Raegan’s message off the record.",
+          },
+          risk: "Your source might want the scoop.",
+          says: "The first line of the reply is a proposed headline. The second is a request for comment.",
+        },
+      ],
       says: "It came to the band’s hotline, an hour ago. RED KNIGHT EATING AT MISTER RICE GUY. BRING FRIENDS. With a picture. It was not sent from an agent at all. It came over a wire, from the house telephone of a building that does not have anything else. Somebody has to lean out of the window to be sure of which one. It is right there. It is the eighth floor.",
       note: "The tip that set Raegan on you was sent from the house telephone at Pleasant Valley, on Michael Deckard’s floor.",
       miss: {
+        risk: "You could lose the trail in all the forwards.",
         says: "It has been through so many hands that it has got somebody’s shopping list stuck to it. “Try it again tomorrow,” says Shannah.",
       },
       hint: "Somebody told Raegan that the Red Knight would be eating at Mister Rice Guy. She still has the message.",
@@ -143,14 +173,40 @@ export const ONE_RED_NIGHT: Story = {
     // The show.
     {
       id: "show.sound",
+      aim: "You get the sound working in time for the show.",
       what: "help Shannah get the sound working",
       with: "shan",
       at: "plaza",
       needs: { not: ["song"] },
       roll: { dv: 13 },
+      another: [
+        {
+          via: "rig",
+          plan: {
+            label: "Listen to one channel at a time.",
+            words: "I use my tools to isolate each channel for Shannah.",
+          },
+          risk: "A line check could go out live.",
+          says: "You find the bad channel. Everybody hears Shannah tell you exactly what she thinks of the promoter before the music kicks in.",
+          gets: true,
+          sets: ["show.live"],
+        },
+        {
+          via: "perform",
+          plan: {
+            label: "Make the sound check part of the show.",
+            words: "I improvise a call and response so Shannah can test the sound.",
+          },
+          risk: "The crowd might refuse to give the stage back.",
+          says: "The front row has a better chant. Shannah takes one earphone off, listens to it develop a second verse and shakes her head.",
+        },
+      ],
       says: "Every cable is black. They do it by pulling one end and seeing who shouts. When it comes on there is a hum that goes right through the grass and up into people’s teeth, and four thousand of them say “ooh”. Shannah counts to four. “You’re hired,” she says.",
       note: "You got the sound working for Protocon.",
-      miss: { says: "There is a noise like a cow going down a well. It is heard in Watson." },
+      miss: {
+        risk: "Everybody in the Plaza could hear the mistake.",
+        says: "There is a noise like a cow going down a well. It is heard in Watson.",
+      },
     },
     {
       id: "show.solo",
@@ -163,10 +219,36 @@ export const ONE_RED_NIGHT: Story = {
     },
     {
       id: "show.watch",
+      aim: "You spot the pattern in the crowd.",
       what: "get up somewhere high, and watch the crowd",
       at: "plaza",
       needs: { not: ["song"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "Whoever you’re watching could pick you out against the lights.",
+        says: "A spotlight catches you instead of the singer. You’re on both screens for just long enough to wave.",
+      },
+      another: [
+        {
+          via: "distance",
+          plan: {
+            label: "Get out of the lights.",
+            words: "I use my {lens} to watch the rows from outside the light spill.",
+          },
+          risk: "The reflection might point right back at you.",
+          says: "You catch the pattern just as the spotlight finds your glass. A dozen heads turn toward you.",
+          gets: true,
+        },
+        {
+          via: "pair",
+          plan: {
+            label: "Divide the crowd down the middle.",
+            words: "My partner watches the aisles while I scan the seats.",
+          },
+          risk: "Both of you could wind up on the big screen.",
+          says: "The kiss cam cuts from your face to your partner’s. Several thousand people wait to see what happens.",
+        },
+      ],
       says: "Four thousand people, and all of them are looking at the stage. There is one who is not. Gray hood, by the fountain, with a box on a strap. And there is something else. Here and there all over the grass, one to a row, there are people who are not dressed for it. A bus driver. Somebody’s gran. A girl with a cough. Each of them is holding a flat piece of red paper, and waiting.",
       note: "There was somebody in a gray hood at the concert with a control box. There were also forty people, one to a row, holding folded red paper.",
       hint: "It would be a good idea for somebody to be watching that crowd, and not the band.",
@@ -204,6 +286,10 @@ export const ONE_RED_NIGHT: Story = {
       what: "ask Mr. Abernathy which of them is the Red Knight",
       with: "ab",
       roll: { resists: true },
+      miss: {
+        risk: "The room could think you came to name names.",
+        says: "The scrape of a chair. Then another. Without anybody saying a word, the circle has closed in front of you.",
+      },
       says: "There is a long silence. An old lady puts up her hand. Then the man beside her does, and then a girl, and then it goes all the way round the ring. “We take turns,” says Mr. Abernathy. They all lost somebody to that water. There is a rota. They write letters, they did the headsets, and the money went to the families, every penny, there are receipts. They have never hurt anybody. He has to stop there. But people are dead, he says, and it was the Red Knight, it said so on the news. So every one of them has been sitting here every Tuesday wondering which of the others it was.",
       note: "The Red Knight is forty people who lost somebody to Cactus Water. They take turns. They never killed anybody, and each of them is afraid that one of the others did.",
       hint: "There are forty people under Holy Angels who say that they are a choir.",
@@ -219,13 +305,39 @@ export const ONE_RED_NIGHT: Story = {
     },
     {
       id: "ab.other",
+      aim: "You narrow down who could have reached all three victims.",
       what: "go through the dates with them, one death at a time",
       with: "ab",
       needs: { all: ["opal.book"] },
       roll: { dv: 13 },
+      another: [
+        {
+          via: "research",
+          plan: {
+            label: "Check records against the disputed dates.",
+            words:
+              "I compare my notes with the dates people wrote down, starting with the ones in dispute.",
+          },
+          risk: "Some of those notes might end up in circulation.",
+          says: "The dates finally work. As the room empties you catch sight of a copy of your notes folded into a hymn book.",
+          gets: true,
+          sets: ["hall.copy"],
+        },
+        {
+          via: "reconstruct",
+          plan: {
+            label: "Build a timeline people can correct.",
+            words:
+              "I reconstruct the sequence on a board and ask people to move just their own dates.",
+          },
+          risk: "The exercise could revive a private argument.",
+          says: "Two people move the same card. Each is ready to explain, in detail, why the other has no business touching it.",
+        },
+      ],
       says: "It takes the back of three hymn sheets. On the night of the first one they were all at the hospital with Alan. For the second there was a bring-and-buy. For the third, twelve of them were in a bus. They go round the ring, and round again. It gets quieter. “It wasn’t any of us,” says an old lady. “It wasn’t ANY of us.” Somebody starts to cry, and it spreads. So then they put down who did know where all three of those people would be. There is only one name on that list. It is a family name.",
       note: "None of the forty can have killed anybody. The one person who knew where to find all three victims was Michael Deckard.",
       miss: {
+        risk: "One disputed date could split the room.",
         says: "Nobody can agree about which Tuesday was the bring-and-buy. There is nearly a fight. Mr. Abernathy puts the urn on.",
       },
       hint: "Everybody at Holy Angels suspects everybody else, and nobody has ever sat down and compared diaries.",
@@ -265,6 +377,12 @@ export const ONE_RED_NIGHT: Story = {
       at: "grove",
       needs: { all: ["grove"], not: ["knight.over"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "The whole grove could hear. Raegan is counting on your discretion.",
+        says: "The volume jumps straight to full. Every mourner on the path hears the message with you. Somebody sets down a bunch of carnations to listen.",
+        gets: true,
+        sets: ["grove.public"],
+      },
       says: "It is a little brass switch, under a leaf. “…for the family plot,” says Layla Deckard. She is in a hospital gown, and somebody has put flowers round her out of light. “Hi, Mom. Hi, Ro. It’s the water. I told Dad in March. He said to finish the campaign.” She holds a glass up, and it shakes. “So. Finished.” The figure in the armor has not moved at all. “She was always dramatic,” it says.",
       note: "Layla Deckard left a message at her own grave. She told her father in March that the water was killing her, and he told her to finish the advertisements.",
       hint: "The picture of Layla Deckard in Seral Grove is saying something, and somebody has turned it off.",
@@ -476,6 +594,95 @@ export const ONE_RED_NIGHT: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["tip.seen"] },
+      place: {
+        spot: "flat",
+        sight:
+          "The house phone shows two ticks against a call from Michael’s floor. The second one has your time on it.",
+      },
+    },
+    {
+      when: { any: ["show.live"] },
+      place: {
+        spot: "plaza",
+        sight: "The stagehands have taped Shannah’s opinion of the promoter over the live switch.",
+      },
+      person: {
+        who: "shan",
+        call: "Somebody’s using my sound check as a ringtone. I want to know how it got out.",
+        cost: "Shannah’s private line check went out over the plaza.",
+      },
+    },
+    {
+      when: { any: ["hall.copy"] },
+      place: {
+        spot: "chapel",
+        sight: "A hymn book falls open at the page where somebody tucked a copy of your dates.",
+      },
+      person: {
+        who: "ab",
+        call: "One of the books came back with notes in it. I need to know who else saw those dates.",
+        cost: "Your notes got out of the room. That matters to the people who meet there.",
+      },
+    },
+    {
+      when: { any: ["grove.public"] },
+      place: {
+        spot: "grove",
+        sight:
+          "A bunch of carnations lies across the speaker grille. Somebody has tied the volume knob down with ribbon.",
+      },
+      person: {
+        who: "raegan",
+        call: "I’ve just had a call from a stranger who heard it in the grove. Can we go over what she heard?",
+        cost: "The message carried all the way down the path. Raegan heard about it.",
+      },
+    },
+    {
+      endings: ["light"],
+      person: {
+        who: "raegan",
+        call: "They want a statement about the set. Do you remember which song he was playing?",
+      },
+    },
+    {
+      endings: ["quiet"],
+      person: {
+        who: "opal",
+        call: "Tuesday again. I’ve made too much tea. Can you stay for a cup this time?",
+      },
+    },
+    {
+      endings: ["circle"],
+      person: {
+        who: "ab",
+        call: "There’s a chair to put away. Could you come and help me with that one?",
+      },
+    },
+    {
+      endings: ["bury"],
+      person: {
+        who: "raegan",
+        call: "I’ve given you time. I’m going to ask you again what you found out.",
+      },
+    },
+    {
+      endings: ["names"],
+      person: {
+        who: "raegan",
+        call: "I know where he got that list. Pick up. I want to hear you say it.",
+      },
+    },
+    {
+      endings: ["quiet", "circle"],
+      place: {
+        spot: "chapel",
+        sight: "There’s a ring of clean patches on the floor where the chairs stand every Tuesday.",
+      },
+    },
+  ],
   endings: [
     {
       id: "light",

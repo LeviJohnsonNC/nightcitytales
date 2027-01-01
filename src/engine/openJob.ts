@@ -283,6 +283,7 @@ export type JobClosing = {
   brokerStanding: number;
   /** What a story's ending pays, when that is not what was agreed. */
   pays?: number;
+  retrieval?: JobEnding | "late";
   /** Everything else the end of a story does. */
   story?: StoryClosing;
 };
@@ -291,6 +292,7 @@ export function jobClosing(file: JobFile, over: JobEnding | "late", broker: stri
   const ending = data.endings[over] as { standing: number; line?: string; paid?: string };
   const slots = { the: file.the, item: file.item, broker };
   return {
+    retrieval: over,
     summary: ending.line ? fill(ending.line, slots) : `${broker} has ${file.item}.`,
     payment: ending.paid ? fill(ending.paid, slots) : null,
     brokerStanding: ending.standing,

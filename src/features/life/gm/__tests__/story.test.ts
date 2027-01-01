@@ -39,7 +39,10 @@ vi.mock("@/engine", async (original) => ({
 vi.mock("@/lib/backend", () => backend());
 vi.mock("@/lib/backend/campaigns", () => backend());
 vi.mock("@/lib/backend/life", () => backend());
-vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }));
+vi.mock("@/lib/backend/chatInventory", () => ({
+  listSceneItems: async () => [],
+  putSceneItems: vi.fn(async () => {}),
+}));
 vi.mock("../../lifeTurn.server", () => ({ lifeTurnFn: vi.fn() }));
 vi.mock("../gmTurn.server", async () => {
   const { answerGm } = await import("../answer.server");
@@ -453,6 +456,34 @@ describe("playing it", () => {
   });
 });
 
+const push = {
+  because: "defied" as const,
+  words: "I walk past",
+  wants: "rob" as const,
+  crowd: "few" as const,
+  against: [
+    {
+      who: "wick",
+      kind: "fists" as const,
+      as: "street" as const,
+      gender: "" as const,
+      color: "" as const,
+      hair: "" as const,
+      hair_color: "" as const,
+      by: "",
+    },
+  ],
+  others: [],
+  ground: {
+    at: "here" as const,
+    light: "lamps" as const,
+    walls: "brick" as const,
+    state: "worn" as const,
+    weather: "dry" as const,
+    things: [],
+  },
+};
+
 describe("somebody in the way", () => {
   beforeEach(async () => {
     await onIt();
@@ -500,33 +531,6 @@ describe("somebody in the way", () => {
     expect(told().simply!.map((s) => s.id)).toContain("tents.trust");
   });
 
-  const push = {
-    because: "defied" as const,
-    words: "I walk past",
-    wants: "rob" as const,
-    crowd: "few" as const,
-    against: [
-      {
-        who: "wick",
-        kind: "fists" as const,
-        as: "street" as const,
-        gender: "" as const,
-        color: "" as const,
-        hair: "" as const,
-        hair_color: "" as const,
-        by: "",
-      },
-    ],
-    others: [],
-    ground: {
-      at: "here" as const,
-      light: "lamps" as const,
-      walls: "brick" as const,
-      state: "worn" as const,
-      weather: "dry" as const,
-      things: [],
-    },
-  };
   async function crossed() {
     at("tents");
     await say("I walk down to the tents", said());
@@ -874,6 +878,51 @@ describe("A Night at the Opera from the opening", () => {
     expect(db.events.filter((e) => e.type === "job_settled")).toHaveLength(1);
   }, 30000);
 
+  it.each(["a fight", "an attack", "a promise"])(
+    "keeps the submitted method when the narrator adds %s",
+    async (mistake) => {
+      await stage();
+      const way = await campus();
+      const { putSceneItems } = await import("@/lib/backend/chatInventory");
+      vi.mocked(putSceneItems).mockClear();
+      const first = db.events.length;
+      const before = db.vitals.eurobucks;
+      await say(
+        way.words,
+        said({
+          fight:
+            mistake === "a fight"
+              ? push
+              : mistake === "an attack"
+                ? { ...push, because: "attacked", words: way.words }
+                : null,
+          scene: "They made you promise to pay for the car.",
+          remember: [{ who: "harrow", what: "promise", fact: "Pay for the car.", days: 1 }],
+          hands: [{ who: "harrow", way: "got", item: "car keys" }],
+          pays: [{ to: "harrow", amount: 5 }],
+        }),
+      );
+      const saved = db.events.slice(first);
+      expect(saved.filter((r) => r.type === "check_prompt").map((r) => r.data)).toMatchObject([
+        {
+          dv: 13,
+          at_stake: {
+            step: "campus.ask",
+            via: way.via,
+            win: "You find out what the seven missing people have in common.",
+            lose: way.risk,
+          },
+        },
+      ]);
+      expect(putSceneItems).not.toHaveBeenCalled();
+      expect(JSON.stringify(saved)).not.toMatch(/pay for the car|car keys/i);
+      expect(db.vitals.eurobucks).toBe(before);
+      expect(pendingFight(db.events)).toBeFalsy();
+      expect(await press(10)).toMatchObject({ skillId: "conversation", dv: 13 });
+      expect(moves().at(-1)).toMatchObject({ did: ["campus.ask"], via: way.via });
+    },
+  );
+
   it("persists the changed method, does not reopen a third time and resets the following day", async () => {
     await stage();
     const way = await campus();
@@ -924,6 +973,38 @@ describe("A Night at the Opera from the opening", () => {
     expect((await card()).ways).toHaveLength(0);
   });
 
+  it("keeps broken gear in the bag without offering it to the player or narrator as a working tool", async () => {
+    await stage();
+    const { buildContext } = await import("../../lifeContextOps");
+    db.inventory.push({
+      id: "scanner",
+      campaign_id: CAMPAIGN_ID,
+      item_id: "techscanner",
+      kind: "gear",
+      quantity: 1,
+      condition: "broken",
+      equipped: false,
+      slot: "gear",
+      ammo_loaded: null,
+      current_sp: null,
+      notes: null,
+    });
+    const available = async () => {
+      const bundle = await loadLife(CAMPAIGN_ID);
+      const hints = buildContext(bundle, { options: true }).capabilities?.join(" ");
+      await say("I look at the label on my bag.", said());
+      const asked = (packets.at(-1)!["you"] as { carrying: string[] }).carrying.join(" ");
+      return { hints, asked };
+    };
+    const before = await available();
+    expect(before.hints).not.toMatch(/tech ?scanner/i);
+    expect(before.asked).not.toMatch(/tech ?scanner/i);
+    db.inventory.find((i) => i.id === "scanner")!.condition = "good";
+    const after = await available();
+    expect(after.hints).toMatch(/tech ?scanner/i);
+    expect(after.asked).toMatch(/tech ?scanner/i);
+  });
+
   it("validates the particular tool, implant or partner at resolution", async () => {
     await stage();
     const b = await loadLife(CAMPAIGN_ID);
@@ -943,6 +1024,11 @@ describe("A Night at the Opera from the opening", () => {
     const failed = (via: string) => planStoryRoll(b, { step: "office.jars", via }, false);
     expect(ways()).toEqual([]);
     b.inventory.push({ item_id: "lock_picking_set", quantity: 1, equipped: false } as never);
+    expect(ways()).toEqual(["picks"]);
+    b.inventory.at(-1)!.condition = "broken";
+    expect(ways()).toEqual([]);
+    expect(() => failed("picks")).toThrow("no longer available");
+    b.inventory.at(-1)!.condition = "good";
     expect(ways()).toEqual(["picks"]);
     b.inventory.at(-1)!.quantity = 0;
     expect(() => failed("picks")).toThrow("no longer available");
@@ -988,3 +1074,252 @@ describe("A Night at the Opera from the opening", () => {
     expect(JSON.stringify(packets.at(-1))).toContain("security camera");
   });
 });
+
+// One route per remaining written job. Script the narrator’s tags and
+// the outcome of any battle, never a story move or an inventory receipt.
+// All visits, roll previews, saves and closeouts take the normal turn path.
+const nights: {
+  mission: string;
+  miss: string;
+  via: string;
+  ending: string;
+  pay: number;
+  contact: string;
+  visits: Record<string, string[]>;
+}[] = [
+  {
+    mission: "story-staying-vigilant",
+    miss: "low.name",
+    via: "neighbors",
+    ending: "filed",
+    pay: 1000,
+    contact: "trace",
+    visits: {
+      afterlife: ["low.name", "trace.meet", "low.offer"],
+      bay: ["bay.lockers", "low.trick", "trace.file"],
+    },
+  },
+  {
+    mission: "story-popcorn-flavored-kibble",
+    miss: "set.light",
+    via: "record",
+    ending: "wrap",
+    pay: 1000,
+    contact: "fanta",
+    visits: {
+      set: ["fanta.meet", "set.light", "lazar.costumes", "swept", "roll.swept", "end.wrap"],
+    },
+  },
+  {
+    mission: "story-reaping-the-reaper",
+    miss: "club.floor",
+    via: "reconstruct",
+    ending: "broken",
+    pay: 1500,
+    contact: "sal",
+    visits: {
+      hope: ["major.meet"],
+      club: ["club.floor", "coda.meet", "club.booth", "coda.face"],
+      post: ["sal.meet", "box.smash"],
+    },
+  },
+  {
+    mission: "story-stitch-to-wear",
+    miss: "box.search",
+    via: "reconstruct",
+    ending: "fitted",
+    pay: 1200,
+    contact: "mynah",
+    visits: {
+      shop: ["shears.meet", "shears.count", "shears.docket"],
+      canteen: ["fixie.meet", "fixie.marks"],
+      roofs: ["tully.leaves"],
+      rose: ["box.search", "end.fitted"],
+    },
+  },
+  {
+    mission: "story-agents-of-desire",
+    miss: "lune.tape",
+    via: "network",
+    ending: "back",
+    pay: 2250,
+    contact: "kodai",
+    visits: {
+      lune: ["kodai.meet", "lune.tape", "ai.hears", "ai.warm"],
+      farm: ["kevin.meet", "farm.see", "kevin.gives", "end.back"],
+    },
+  },
+  {
+    mission: "story-drummer-and-the-whale",
+    miss: "log.reads",
+    via: "reconstruct",
+    ending: "over",
+    pay: 1800,
+    contact: "drummer",
+    visits: {
+      rusty: ["sailors.talks", "drummer.meet"],
+      cube: ["log.reads", "drummer.told", "drummer.habit"],
+      wall: ["beach.pod", "nettie.tells"],
+      rose: ["perp.line", "rose.call", "end.over"],
+    },
+  },
+  {
+    mission: "story-bathed-in-red",
+    miss: "teeth.learn",
+    via: "network",
+    ending: "dave",
+    pay: 700,
+    contact: "dave",
+    visits: {
+      club: ["anya.meet", "haggard.tells", "law.talks", "zero.shows"],
+      home: ["chores.queue", "teeth.learn"],
+      suite: ["lilah.meet", "lilah.lil"],
+      dock: ["end.dave"],
+    },
+  },
+  {
+    mission: "story-one-red-night",
+    miss: "tip.traces",
+    via: "network",
+    ending: "names",
+    pay: 3000,
+    contact: "raegan",
+    visits: {
+      flat: ["michael.meet"],
+      sushi: ["kin.act", "raegan.calms", "tip.traces", "raegan.tells"],
+      plaza: ["show.start", "helmets.follow"],
+      chapel: ["ab.tells", "end.names"],
+    },
+  },
+];
+
+describe.each(nights)(
+  "the morning after $mission",
+  ({ mission, miss, via, ending, pay, contact, visits }) => {
+    it("keeps a setback and a different approach from the offer through return to Life", async () => {
+      const { getMission } = await import("@/engine");
+      const { eventsHere, storyNow } = await import("@/engine/stories/storyNow");
+      const { postHookOffer } = await import("../../postHookOffer");
+      const { goToTheJob } = await import("../../lifeOps");
+      const { readJobAfter } = await import("@/engine/jobAfter");
+      const { peopleRemember } = await import("@/features/campaign/people");
+      const { loadPlay } = await import("@/features/play/playBundleOps");
+      const { returnToLife } = await import("@/features/play/playSettleOps");
+      const script = STORIES.find((s) => s.id === mission)!;
+      db = freshDb({ location: "u2", day: 1, eurobucks: 700 });
+      db.character.character.role = "netrunner";
+      db.character.roleAbility!.ability_id = "interface";
+      for (const skill of [
+        "deduction",
+        "conversation",
+        "photography_film",
+        "electronics_security_tech",
+      ]) {
+        db.character.skills.push({
+          id: "skill-" + skill,
+          character_id: db.character.character.id,
+          skill_id: skill,
+          level: 6,
+          specialization: null,
+        });
+      }
+      db.character.skills.find((s) => s.skill_id === "persuasion")!.level = 6;
+      db.inventory.push({
+        campaign_id: CAMPAIGN_ID,
+        id: "camera",
+        item_id: "agent",
+        kind: "gear",
+        equipped: true,
+        quantity: 1,
+        condition: "good",
+        ammo_loaded: null,
+        current_sp: null,
+        notes: null,
+        slot: null,
+      });
+      await loadLife(CAMPAIGN_ID);
+      await postHookOffer(CAMPAIGN_ID, "life", getMission(mission));
+      turns = [said()];
+      await takeTheJob(await loadLife(CAMPAIGN_ID));
+      const resume = async () => {
+        for (let i = 0; i < 8; i++) {
+          if (pendingFight(db.events)) {
+            await startLifeFight(CAMPAIGN_ID);
+            await end("friendlies_won");
+            continue;
+          }
+          const b = await loadLife(CAMPAIGN_ID);
+          const now = storyNow(script, b.story!.moves, b.clock.day);
+          if (now.over || !eventsHere(script, now, { placeKey: b.campaign.location_key! }).next)
+            return;
+          await say("I see what’s happening.", said());
+        }
+        throw Error("Could not return to the investigation.");
+      };
+      for (const [stop, steps] of Object.entries(visits)) {
+        const b = await loadLife(CAMPAIGN_ID);
+        const to = script.spots.find((s) => s.id === stop)!.placeKey;
+        if (to !== b.campaign.location_key) {
+          expect(
+            storyCard(b)!.places.some((p) => p.placeKey === to),
+            stop,
+          ).toBe(true);
+          turns = [said()];
+          await goToTheJob({ ...b, to });
+        }
+        for (const id of steps) {
+          await resume();
+          const step = script.steps.find((t) => t.id === id)!;
+          const words = "I " + step.what + ".";
+          if (step.roll) {
+            await say(
+              words,
+              trying(id, { skill: "dv" in step.roll ? "perception" : "persuasion" }),
+            );
+            expect(
+              db.events.filter((e) => e.type === "check_prompt").at(-1)?.data,
+              id,
+            ).toMatchObject({ at_stake: { step: id, lose: step.miss!.risk } });
+            await press(id === miss ? 1 : 10);
+            if (id === miss) {
+              expect(moves().at(-1), id).toMatchObject({ missed: [id] });
+              db = structuredClone(db);
+              const way = (await card()).ways.find((w) => w.via === via);
+              expect(way, id).toBeDefined();
+              await say(way!.words, said());
+              expect(db.events.filter((e) => e.type === "check_prompt").at(-1)?.data).toMatchObject(
+                { at_stake: { step: id, via, win: step.aim, lose: way!.risk } },
+              );
+              expect(await press(10)).toMatchObject({ skillId: way!.skill });
+              expect(moves().at(-1), id).toMatchObject({ via });
+              expect((await card()).ways).toEqual([]);
+            }
+          } else await say(words, doing(id));
+          expect(
+            moves().some((m) => (m["did"] as string[] | undefined)?.includes(id)),
+            id + " " + JSON.stringify(moves().at(-1)),
+          ).toBe(true);
+        }
+      }
+      expect((await card()).over?.title).toBe(script.endings.find((e) => e.id === ending)!.title);
+      const before = db.vitals.eurobucks;
+      await settleOpenJob(CAMPAIGN_ID);
+      await settleOpenJob(CAMPAIGN_ID);
+      const paid = db.events.filter((e) => e.type === "job_settled");
+      expect(paid).toHaveLength(1);
+      const remembered = readJobAfter(paid[0]!.data);
+      const caller = remembered?.contacts.find((p) => p.key === contact);
+      expect(caller?.call, JSON.stringify(remembered)).toBeTruthy();
+      expect(db.vitals.eurobucks).toBe(before + pay);
+      db = structuredClone(db);
+      await returnToLife(await loadPlay(CAMPAIGN_ID));
+      const back = await loadLife(CAMPAIGN_ID);
+      expect(back.campaign.phase).toBe("life");
+      expect(back.story).toBeNull();
+      expect(peopleRemember(back).work).toContainEqual(
+        expect.objectContaining({ who: contact, call: caller!.call }),
+      );
+      expect(db.vitals.eurobucks).toBe(before + pay);
+    }, 30000);
+  },
+);

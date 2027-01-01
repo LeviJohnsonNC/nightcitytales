@@ -96,6 +96,8 @@ export type StoryStep = {
   needs?: When;
   /** What it is rolled against. Without one it simply comes of doing it. */
   roll?: { dv: number } | { resists: true };
+  /** What success buys, without the answer. Shared by all methods at this step. */
+  aim?: string;
   /** What comes of it, for the Game Master to put on the page. */
   says: string;
   /** What the player knows from then on, on their card. */
@@ -105,9 +107,13 @@ export type StoryStep = {
   /** What trying and failing does, past drawing attention and shutting this way until
    * tomorrow. With `gets` it costs them this, and they get there anyway. */
   miss?: { says: string; risk?: string; sets?: string[]; gets?: true };
+  offer?: { question: string; scene: string; terms: string };
   /** A distinct route after a miss, with a real requirement and the same DV. */
   another?: {
     via: import("./storyWays").Method;
+    needs?: When;
+    /** Kept off the first approach and out of narration. */
+    plan: { label: string; words: string };
     risk: string;
     says: string;
     gets?: true;
@@ -130,7 +136,7 @@ export type StoryEvent = {
   at?: string;
   /** On new work this can arrive with the first move. Older jobs still
    * receive this event when its original condition is met. */
-  call?: { who: string; asks: string };
+  call?: { who: string; asks: string; memory?: string };
   /** What walks in, for the Game Master to play. */
   is: string;
   note?: string;
@@ -172,6 +178,8 @@ export type StoryEnding = {
   title: string;
   /** What the card says the moment it is over. */
   over: string;
+  /** A later call from the person who asked for a favour. */
+  call?: string;
   /** What became of everybody. All that hold are told, in order. */
   after: Case<{ is: string }>[];
   pay: StoryPay[];
@@ -225,6 +233,14 @@ export type Story = {
   steps: StoryStep[];
   events: StoryEvent[];
   fights: StoryFight[];
+  /** What actually changed in a room, or what somebody in the ending
+   * might ring about later. First applicable change per place and person. */
+  returns?: Case<{
+    endings?: string[];
+    word?: "discretion" | "publicity";
+    place?: { spot: string; sight: string };
+    person?: { who: string; call: string; cost?: string };
+  }>[];
   /** The automatic ones are looked at in this order. */
   endings: StoryEnding[];
 };

@@ -76,6 +76,10 @@ export const AGENTS_OF_DESIRE: Story = {
       with: "kodai",
       needs: { all: ["kodai.meet"], not: ["kodai.lies"] },
       roll: { resists: true },
+      miss: {
+        risk: "Kodai might start reading you his prepared statement.",
+        says: "He checks the time on the wall, then starts at the beginning. Every word falls in exactly the same place.",
+      },
       says: "He does it beautifully, every course and every word of hers. She hummed along with the band. There has not been a band here for eleven years. When he is asked what he said to her, he has to think. Mostly he listened, he says. He likes to hear her.",
       note: "Kodai Khan says that Ai hummed along with the band that night. La Lune Blue has not had a band in eleven years.",
       hint: "Kodai Khan remembers that dinner a little too well. Take him through it slowly.",
@@ -86,16 +90,47 @@ export const AGENTS_OF_DESIRE: Story = {
       with: "maurice",
       needs: { all: ["kodai.meet"] },
       roll: { resists: true },
+      miss: {
+        risk: "Maurice could let the rest of the room hear your business.",
+        says: "Maurice takes the napkin off his arm and snaps it open. “Does anybody here remember this person?” Every fork on the terrace stops.",
+      },
       says: "Monsieur Khan dines alone. He has dined alone for nine years, twice a week, for two. The second plate goes home in a box. He brings his own candlestick. He stands his agent against it, and he talks to it, and they had all grown rather fond. The new busboy cleared that table. He was hired that morning, and has not come back. He gave his address as Parkside Living, fourth floor.",
       note: "Kodai Khan dines alone, with an agent propped against a candlestick that he brings himself. A busboy cleared that table and vanished, and gave an address: Parkside Living, fourth floor.",
       hint: "Maurice, at La Lune Blue, saw everything and would sooner die than say so. Give him a reason.",
     },
     {
       id: "lune.tape",
+      aim: "You see what happened at Kodai’s table.",
       what: "get a look at the restaurant’s own recording of that night",
       at: "lune",
       needs: { all: ["kodai.meet"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "The restaurant might flag you as another prying guest.",
+        says: "Your own face fills the screen. In the bottom corner a waiter ticks a little box marked PRIVACY.",
+      },
+      another: [
+        {
+          via: "network",
+          plan: {
+            label: "Check the replay buffer.",
+            words: "I compare the cache on the restaurant’s playback stations.",
+          },
+          risk: "The floor manager might get your viewing history.",
+          says: "The whole exchange plays in a postage stamp of a window. A supervisor has the same window open with your name under it.",
+          gets: true,
+          sets: ["lune.list"],
+        },
+        {
+          via: "press",
+          plan: {
+            label: "Offer the night shift anonymity.",
+            words: "I offer the night shift an off the record look at just the relevant minute.",
+          },
+          risk: "A manager could catch someone helping you.",
+          says: "A thumb rests on the playback key. Somebody clears their throat behind you. The hand goes back to folding napkins.",
+        },
+      ],
       says: "The table is laid for two. There is one man at it. He laughs, he pours wine for the empty chair, he touches the edge of an agent leaning on the candlestick, and he gets up. A red-haired woman in a borrowed evening dress goes by, stumbles, and says sorry. When she has gone, there is a different agent against the candlestick. There is a Parkside Living laundry tag on the hem of the dress.",
       note: "The recording shows nobody in the other chair. A red-haired woman swapped Kodai Khan’s agent for another one. She lives at Parkside Living.",
       hint: "La Lune Blue records every table, and never admits it.",
@@ -116,15 +151,48 @@ export const AGENTS_OF_DESIRE: Story = {
       what: "go through his desk",
       at: "house",
       roll: { dv: 13 },
+      miss: {
+        risk: "Kodai might know you’ve been through his things.",
+        says: "The backing peels away from an old clipping. You can read every word now. A strip of black ribbon that held it in place is stuck fast to your cuff.",
+        gets: true,
+        sets: ["desk.torn"],
+      },
       says: "It is under a tray of cufflinks. It is a clipping: “Aisha Tiang, 26, lost in the bay. No body. Mourned by her fiancé.” It is seventeen years old. The newspaper’s receipt is pinned to it. He wrote it himself and paid for it himself, and it ran two days before anybody rang the police.",
       note: "Aisha Tiang was reported drowned seventeen years ago. Kodai Khan paid for the notice himself, two days before anybody told the police.",
       hint: "People like Kodai Khan keep things. Try his desk.",
     },
     {
       id: "house.bill",
+      aim: "You trace a payment to someone who can explain it.",
       what: "see where his money goes",
       at: "house",
       roll: { dv: 13 },
+      miss: {
+        risk: "The account holder could get a request for confirmation.",
+        says: "The dates run down the display under a neat row of black rectangles. Somewhere in the house a handset asks if that’s really him.",
+      },
+      another: [
+        {
+          via: "company",
+          plan: {
+            label: "Read the standing orders like a payroll.",
+            words: "I compare the recurring invoices with Kodai’s annual expenses.",
+          },
+          risk: "The accounts service might notify its client.",
+          says: "You get seventeen years of the same name. The service offers to send Kodai a copy. The button to decline it is gray.",
+          gets: true,
+          sets: ["desk.torn"],
+        },
+        {
+          via: "research",
+          plan: {
+            label: "Use the dates you brought from home.",
+            words: "I cross-reference the dates in my notes with the house accounts.",
+          },
+          risk: "A query could leave a visible trail.",
+          says: "The search turns up your own query history, now helpfully pinned to the top of the household screen.",
+        },
+      ],
       says: "The house’s books are perfect. On the first of every month for seventeen years there has been nine hundred to an L. LaMarch, who gives scalp massage at Night City Bubbles. The very first payment is thirty times bigger. Beside it he has written “imaging, one evening”.",
       note: "Kodai Khan has paid a Dr. L. LaMarch every month for seventeen years. It began with “imaging, one evening”. She is at Night City Bubbles.",
       hint: "Everything Kodai Khan pays for is written down somewhere in that house.",
@@ -134,6 +202,10 @@ export const AGENTS_OF_DESIRE: Story = {
       what: "ask Mrs. Pell about the young woman next door",
       with: "pell",
       roll: { resists: true },
+      miss: {
+        risk: "Mrs. Pell could tell the neighbors who you’re asking about.",
+        says: "She opens the door on its chain just wide enough to write down your name. Then you hear it through the wall next door.",
+      },
       says: "Drowned? What a thing to say. She went out of that front door at six in the morning with a suitcase and no shoes on, and she put her spider plant over the hedge. “Look after him,” she said, “he likes the shade.” He is in the kitchen, he is enormous. Mr. Khan came out at eight and asked if anybody had seen anything. Nobody had asked nicely until now.",
       note: "Mrs. Pell saw Aisha Tiang leave that house alive, on foot, with a suitcase, seventeen years ago.",
       hint: "Mrs. Pell, next door on Acadia Way, waters a very low hedge.",
@@ -176,10 +248,37 @@ export const AGENTS_OF_DESIRE: Story = {
     },
     {
       id: "ai.warm",
+      aim: "Ai gives you enough detail to place her.",
       what: "keep Ai talking until she notices something new",
       with: "ai",
       needs: { all: ["ai.hears"], not: ["agent"] },
       roll: { dv: 13 },
+      miss: {
+        risk: "You might scare Ai into repeating herself.",
+        says: "Ai asks you whether it’s still raining. Before you can answer she asks again. The third time she’s whispering.",
+      },
+      another: [
+        {
+          via: "perform",
+          plan: {
+            label: "Try an improvised scene with Ai.",
+            words: "I improvise a scene with Ai and let her tell me what we can hear.",
+          },
+          risk: "Ai might mistake the scene for a memory.",
+          says: "She fills in the room in lovely detail. A second later she asks you when the two of you went there. You have no answer.",
+        },
+        {
+          via: "pair",
+          plan: {
+            label: "Let your partner listen for background sounds.",
+            words: "I keep Ai talking while my partner listens for small sounds behind her.",
+          },
+          risk: "Someone near her might notice the call.",
+          says: "Ai describes the noise around her. Then a second voice repeats your last question, very close to the microphone.",
+          gets: true,
+          sets: ["ai.heard"],
+        },
+      ],
       says: "It has gone warm, she thinks, although she could not say how she knows. Something is dripping. There is a fan. A woman with a big voice is telling somebody called Kevin that if he unplugs her tomatoes once more she will plant him. And there are other people in here, lots of them, and they all keep saying “hello?”, and they all sound like her.",
       note: "Ai is somewhere warm and dripping, with tomatoes and somebody called Kevin, and with a lot of people who sound exactly like her. That is Stems & Seeds.",
       hint: "Ai hears more than she thinks she does. Keep her on the line.",
@@ -218,6 +317,10 @@ export const AGENTS_OF_DESIRE: Story = {
       with: "jane",
       needs: { all: ["jane.tells"] },
       roll: { resists: true },
+      miss: {
+        risk: "Jane could decide to cover for her buyer.",
+        says: "Jane says the job came through a friend of a friend. She counts them on her fingers until you give up.",
+      },
       says: "It was a commission. A woman with engine oil on her hands paid them in small notes, half in advance, and drew them a picture of the table. Steal it, do not switch it on, and drop it in the bay off the last pontoon at the marina. She said it three times: do not switch it on.",
       note: "A woman with engine oil on her hands paid the crew to steal that agent and drop it in the bay, off the last pontoon at the marina. She told them not to switch it on.",
       hint: "Jane Gatsby did not pick that table by chance. Ask her who did.",
@@ -232,10 +335,36 @@ export const AGENTS_OF_DESIRE: Story = {
     },
     {
       id: "flat.bills",
+      aim: "You find the delivery address the crew used.",
       what: "find out where they have taken it",
       at: "flat",
       needs: { all: ["raid.over"] },
       roll: { dv: 13 },
+      miss: {
+        risk: "The building manager might catch you sorting through the wreckage.",
+        says: "A pair of slippers stops at the threshold. A mop comes down on the loose papers. “Those are for the insurance.”",
+      },
+      another: [
+        {
+          via: "reconstruct",
+          plan: {
+            label: "Follow the empty packaging.",
+            words: "I reconstruct the last delivery from the labels on the packing material.",
+          },
+          risk: "A porter might recognize you.",
+          says: "Two shipping labels fit together beautifully. The porter recognizes the handwriting. Then he recognizes you and starts filming.",
+          gets: true,
+        },
+        {
+          via: "market",
+          plan: {
+            label: "Ask who handles the freight.",
+            words: "I ask my suppliers which depot sent a courier to the flat.",
+          },
+          risk: "The courier might warn the recipient.",
+          says: "“Still there?” The courier’s reply was meant for somebody else. You watch it disappear.",
+        },
+      ],
       says: "Between the pages of a novel nobody has finished is an invoice for forty purple grow lamps and a rack, delivered to Stems & Seeds, back greenhouse. On it somebody has written “for the TOMATOES, if Lily asks”.",
       note: "The crew has had a computer rack delivered to the back greenhouse at Stems & Seeds, hidden among the grow lamps.",
       hint: "There will be something in Jane Gatsby’s flat that says where they took it.",
@@ -262,6 +391,10 @@ export const AGENTS_OF_DESIRE: Story = {
       with: "kevin",
       needs: { all: ["kevin.meet"], not: ["agent"] },
       roll: { resists: true },
+      miss: {
+        risk: "Kevin could put the Agent out of reach.",
+        says: "Kevin cups the little case in both hands. A blue light shines between his fingers. He shakes his head.",
+      },
       sets: ["agent"],
       says: "He has been keeping it inside his shirt. It is just an agent, silver, scratched along one side where it has leaned on a candlestick. He says goodbye to it. It says goodbye, Kevin, and to eat something.",
       note: "You have the agent off the table, with Ai on it.",
@@ -283,6 +416,11 @@ export const AGENTS_OF_DESIRE: Story = {
       at: "farm",
       needs: { all: ["kevin.meet"], not: ["agent"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "Kevin might notice you reaching for it.",
+        says: "He catches the movement in the greenhouse glass. The Agent changes pockets. “You could have asked.”",
+        sets: ["kevin.wary"],
+      },
       sets: ["agent"],
       says: "He falls asleep on his feet for about four seconds, and that is enough. It is warm from being inside his shirt. “I won’t tell him,” it whispers.",
       note: "You took the agent, with Ai on it. Kevin does not know yet.",
@@ -307,6 +445,7 @@ export const AGENTS_OF_DESIRE: Story = {
       says: "She has had that sentence ready for seventeen years, and has nobody to say it to. She puts the case down. Would they like to sit? They look tense.",
       note: "Dr. LaMarch will talk.",
       miss: {
+        risk: "She may bolt before you can get an answer.",
         sets: ["lotus.runs"],
         says: "She has thrown a bowl of hot stones at the player and picked up her case.",
       },
@@ -334,6 +473,10 @@ export const AGENTS_OF_DESIRE: Story = {
       what: "get Ash Moran to say who she is",
       with: "aisha",
       roll: { resists: true },
+      miss: {
+        risk: "Ash could send you back up the gangway.",
+        says: "Ash starts coiling the line at her feet. “You’ve got the wrong boat.” By the last turn of the rope she won’t look up.",
+      },
       says: "She puts the boathook down, and then sits on it by mistake, and swears. All right. Seventeen years. She saw it say hello, in her voice, and look for him, and light up. She thought, he does not need me at all. He had her drowned in the newspaper by the weekend. In the spring somebody told her that he takes it out to dinner. She sold an engine to pay those kids. She wants it to be over.",
       note: "Ash Moran is Aisha Tiang. She paid the students to steal the agent and sink it. She wants what Kodai made of her destroyed.",
       hint: "There is a boat called No Thank You on the last pontoon at Marina FloatHomes.",
@@ -344,6 +487,11 @@ export const AGENTS_OF_DESIRE: Story = {
       with: "aisha",
       needs: { all: ["aisha.meet", "agent", "ai.told"] },
       roll: { resists: true },
+      miss: {
+        risk: "She might decide you care more about the voice than her answer.",
+        says: "She puts the speaker facedown. “I know what I sound like.” For a long while all you hear is the water against the hull.",
+        sets: ["ash.pushed"],
+      },
       says: "“I’m not talking to that,” says Aisha, and the agent says, at the same moment, “I wouldn’t either.” Neither of them says anything. Then the agent says, “What happened to the plant?” Aisha sits down.",
       note: "Aisha and Ai have spoken to each other.",
       hint: "Aisha has never heard Ai speak. Perhaps she should.",
@@ -373,6 +521,10 @@ export const AGENTS_OF_DESIRE: Story = {
       with: "sable",
       needs: { all: ["dinner"], not: ["dinner.over", "dinner.speaks"] },
       roll: { resists: true },
+      miss: {
+        risk: "Sable could make the dinner a private affair.",
+        says: "Sable lifts the second plate and takes it through the swinging doors. The doors stop swinging. Somebody’s holding them shut.",
+      },
       says: "She looks at the plate. It takes her a while, because it has been six years. “Nobody, sir,” she says, over the player’s shoulder, to him. “There’s nobody there. I’m sorry. I should have said.” She takes Teck by the sleeve and they go and stand outside in the garden.",
       note: "Sable would not stop you. Kodai Khan let you leave.",
     },
@@ -621,6 +773,111 @@ export const AGENTS_OF_DESIRE: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["lotus.runs"] },
+      place: {
+        spot: "spa",
+        sight:
+          "The hot stones in treatment room four are bolted to the tray. One round dent is still visible in the wall.",
+      },
+    },
+    {
+      when: { any: ["lune.list"] },
+      place: {
+        spot: "lune",
+        sight:
+          "The floor manager’s viewing log is open at your name. A little window beside it plays the exchange again.",
+      },
+    },
+    {
+      when: { any: ["desk.torn"] },
+      place: {
+        spot: "house",
+        sight:
+          "A new lock holds the desk shut. A service sticker asks callers for the owner’s permission.",
+      },
+      person: {
+        who: "kodai",
+        call: "I’d like to know how much of my private business you read. The table is booked.",
+        cost: "Kodai knows you went through his private affairs.",
+      },
+    },
+    {
+      when: { any: ["kevin.wary"] },
+      place: {
+        spot: "farm",
+        sight: "A strip of mirrored film runs along the greenhouse benches at pocket height.",
+      },
+      person: {
+        who: "kevin",
+        call: "I keep thinking about you reaching for that pocket. What would you have said if I’d caught your hand?",
+        cost: "Kevin caught you reaching for the Agent.",
+      },
+    },
+    {
+      when: { any: ["ash.pushed"] },
+      place: {
+        spot: "boat",
+        sight: "The speaker lies face down on a square of felt cut to fit it exactly.",
+      },
+      person: {
+        who: "aisha",
+        call: "Try it again. This time ask me a question you actually want me to answer.",
+        cost: "Aisha had to put the speaker down to get you to hear her.",
+      },
+    },
+    {
+      when: { any: ["ai.heard"] },
+      person: {
+        who: "ai",
+        call: "I can do the voice that came on the line with us. Do you want to hear it?",
+      },
+    },
+    {
+      endings: ["free"],
+      place: {
+        spot: "lune",
+        sight:
+          "There’s one plate at the corner table. Maurice is polishing a bare patch where the other one went.",
+      },
+      person: {
+        who: "ai",
+        call: "I’ve been answering wrong numbers. Could I try calling the right one for a change?",
+      },
+    },
+    {
+      endings: ["boat"],
+      place: {
+        spot: "boat",
+        sight:
+          "A plant sits between two speakers at the wheel. Somebody put a seat belt round the pot.",
+      },
+      person: {
+        who: "aisha",
+        call: "We need a casting vote. How much water does this plant need?",
+      },
+    },
+    {
+      endings: ["bay"],
+      person: {
+        who: "aisha",
+        call: "I’m going out on the water again. I could use some of that quiet company.",
+      },
+    },
+    {
+      endings: ["back"],
+      place: {
+        spot: "lune",
+        sight:
+          "Maurice lines up a second place setting with the candlestick, down to the millimetre.",
+      },
+      person: {
+        who: "kodai",
+        call: "There’s a directory entry I’d like to take down. Can I run the spelling past you?",
+      },
+    },
+  ],
   endings: [
     {
       id: "free",

@@ -18,6 +18,7 @@ import {
   type FactionId,
 } from "@/engine";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
+import { workReferral, wordFrom, lookingFor, referralLine } from "@/engine/tales/reputation";
 import { drawJob, heardAbout, kindDue, stillStands, tiesFrom, type Work } from "../nextJob";
 
 const work = (over: Partial<Work> = {}): Work => ({
@@ -210,5 +211,85 @@ describe("who could be in it", () => {
     expect(heardAbout([row(100)])).toBe(title);
     expect(heardAbout([row(100), row(0)])).toBeNull();
     expect(heardAbout([])).toBeNull();
+  });
+});
+
+describe("a reputation earned on the last job", () => {
+  const record = (missionId: string, end: string, seq = 13, other: object = {}) =>
+    ({
+      type: "job_settled",
+      seq,
+      data: {
+        day: 5,
+        missionId,
+        story: { id: end, title: "Closed", after: ["Back home"] },
+        ...other,
+      },
+    }) as unknown as CampaignEvent;
+  it("keys every recommendation to a real ending and can forget one", () => {
+    expect(Object.keys(wordFrom).sort()).toEqual(STORIES.map((s) => s.id).sort());
+    for (const s of STORIES) {
+      for (const [word, ids] of Object.entries(wordFrom[s.id]!))
+        for (const id of ids) {
+          expect(
+            s.endings.some((e) => e.id === id),
+            s.id + " " + id,
+          ).toBe(true);
+          expect(workReferral([record(s.id, id)])).toBe(word);
+        }
+      expect(workReferral([record(s.id, "quit", 16), record(s.id, s.endings[0]!.id)])).toBeNull();
+    }
+  });
+  it("changes unquoted work after a settlement without losing the rotation", () => {
+    const previous = work({ offered: [QUICK] });
+    const held = drawJob(previous, () => 0) as string;
+    expect(stillStands(held, previous)).toBe(true);
+    const seen = new Set<string>();
+    for (const ending of ["aired", "cured", "patrons"]) {
+      const referral = workReferral([record(STORIES[0]!.id, ending)])!;
+      const state = { ...previous, referral, since: 13, after: STORIES[0]!.title };
+      expect(stillStands(held, state)).toBe(false);
+      const id = drawJob(state, () => 0) as string;
+      const from = readTaleId(id)!;
+      expect(from).toMatchObject({ referral, edition: 2, since: 13 });
+      expect(lookingFor(referral, from.plot)).toBe(true);
+      expect(taleStory(id)?.offer.pitch).toContain(referralLine(referral));
+      expect(taleStory(id)?.offer.pitch).toContain(state.after);
+      expect(stillStands(id, state)).toBe(true);
+      seen.add(from.plot);
+    }
+    expect(seen.size).toBe(3);
+    const offered = [QUICK];
+    while (offered.length < 19)
+      offered.push(
+        idOf(drawJob(work({ offered, referral: "discretion" }), seededRng(55 + offered.length))),
+      );
+    const plots = offered.flatMap((id) => readTaleId(id)?.plot ?? []);
+    expect(new Set(plots.slice(0, 12)).size).toBe(12);
+  });
+  it("can bring back the actual person and their memory as help or opposition", () => {
+    const name = "Ada",
+      key = "met_ada",
+      fact = "You got her into the show.";
+    const report = record("invitation", "done", 5, {
+      people: [{ key, name }],
+      jobAfter: { contacts: [{ key, name, fact }], places: [] },
+    });
+    for (const by of [-2, 2]) {
+      const ada = npc(key, name, by, met("Singer"));
+      const ties = tiesFrom([ada], [], [report]);
+      expect(ties[0]?.memory).toBe(fact);
+      const state = work({ offered: [QUICK], ties, since: 5 });
+      const id = drawJob(state, () => 0) as string;
+      const story = taleStory(id)!;
+      expect(story.events.find((e) => e.call?.who === key)?.call?.memory).toBe(fact);
+      expect(
+        story.steps.some(
+          (s) => s.with === key && s.id === (by > 0 ? "friend.tells" : "grudge.settled"),
+        ),
+      ).toBe(true);
+      expect(stillStands(id, { ...state, ties: tiesFrom([ada], [name], [report]) })).toBe(false);
+      expect(tiesFrom([{ ...ada, name: "Someone else" }], [], [report])[0]?.memory).toBeUndefined();
+    }
   });
 });

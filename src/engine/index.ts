@@ -104,6 +104,7 @@ export * from "./settlement";
 export * from "./jobApproach";
 export * from "./jobMoves";
 export * from "./openJob";
+export * from "./jobAfter";
 export * from "./stories";
 export * from "./tales";
 export * from "./theirs";

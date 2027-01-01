@@ -16,6 +16,7 @@ import {
   worthGoing,
   type Story,
   type StoryMove,
+  type StoryStep,
   type When,
 } from "@/engine";
 
@@ -120,7 +121,17 @@ export function isWellMade(story: Story) {
 
 /** Campaigns of doing whatever comes to hand, each to its end. What was come across in them,
  * and how often each ending was where it went. */
-export function playedAtRandom(story: Story, campaigns: number, from = 0) {
+export function playedAtRandom(
+  story: Story,
+  campaigns: number,
+  from = 0,
+  tryMiss?: (
+    step: StoryStep,
+    moves: readonly StoryMove[],
+    today: number,
+    at: { placeKey: string },
+  ) => void,
+) {
   const ended = new Map<string, number>();
   const seenSteps = new Set<string>();
   const seenEvents = new Set<string>();
@@ -194,6 +205,7 @@ export function playedAtRandom(story: Story, campaigns: number, from = 0) {
         continue;
       }
       const step = pick(steps);
+      if (step.another) tryMiss?.(step, moves, today, here);
       const worked = !step.roll || rng() < luck;
       if (worked || step.miss?.gets) seenSteps.add(step.id);
       if (worked || step.miss?.gets)

@@ -16,7 +16,8 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
-import { isStranger } from "@/features/campaign/people";
+import { recentWork } from "@/engine/jobAfter";
+import { acquaintanceOf, isStranger } from "@/features/campaign/people";
 import { decideJob } from "./lifeJobOps";
 import { jobCard } from "./lifeJob";
 import { storyCard } from "./lifeStory";
@@ -532,6 +533,7 @@ export function useLife(campaignId: string) {
     );
   })();
 
+  const sharedJobs = useMemo(() => recentWork(bundle?.mapEvents ?? []), [bundle?.mapEvents]);
   const remembers = useMemo(() => (bundle ? peopleRemember(bundle) : null), [bundle]);
   const open = bundle && remembers ? openMatters(remembers, bundle.clock.day) : [];
 
@@ -573,10 +575,20 @@ export function useLife(campaignId: string) {
     people: bundle
       ? lifePeople(bundle.npcs, bundle.clock.day).map((person) => {
           const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === person.key);
+          const job = sharedJobs.get(person.key);
+          const between = betweenYou(open, npc, bundle.clock.day);
+          if (
+            job?.name === person.name &&
+            job.memory !== person.standing &&
+            !between.includes(job.memory)
+          )
+            between.push(job.memory);
+          const met = npc && acquaintanceOf(npc);
           return {
             ...person,
+            ...(met?.look && met.was.who === person.key && { look: met.look }),
             face: npc && (faceOfContact(campaignId, npc) ?? (isStranger(npc) ? null : undefined)),
-            between: betweenYou(open, npc, bundle.clock.day),
+            between,
             page: friendPage(bundle, person.key),
             feud: bundle.feud?.key === person.key ? feudPage(bundle.feud, bundle.clock.day) : null,
           };
