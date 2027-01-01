@@ -268,6 +268,10 @@ A stray cat comes to the door by itself. A robot dog is a thing to buy (Steve's 
 
 ## A Home Together
 
+[Watch one Life turn from the first keystroke to the second cup](home-together/coffee.mp4).
+The clip uses a local campaign and a scripted reply. It shows the game at a fixed frame
+rate with one turn of the camera for a view of both faces.
+
 When someone is in the room with you, try “I make us both coffee and sit down with Yuri.”
 Wait for the reply. A gold play mark on **Your place** means there's something to see.
 Open it and watch the walk to the coffee maker, the second mug changing hands and the
@@ -307,9 +311,11 @@ preparation or disposition.
 
 The existing `home_guests` flag holds household choices and shared visits. A person
 drawn from a passage alone has no invitation privileges. An activity you choose
-with them in the room leaves a short journal entry once you both arrive. Bedtime has a one-in-five
-line. The bed draws on arrival. For sleep typed in Life, the narration records its
-draw and wake time so the apartment can show that same night once.
+with them in the room leaves a short journal entry once you both arrive.
+
+The character has a one-in-five chance of shouting as they get into bed. A direct
+bed command rolls on arrival. For sleep typed in Life, the narration records the
+result and wake time so the apartment can show the same night once.
 
 ## Who comes over
 
