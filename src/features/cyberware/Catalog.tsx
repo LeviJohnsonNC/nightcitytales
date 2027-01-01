@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Check,
   ChevronLeft,
@@ -19,7 +19,7 @@ function status(plan: CyberwarePreview, creation: boolean) {
   if (plan.conflict) return "Conflict";
   if (plan.reason) return "No room";
   if (plan.chip) return "Chipware";
-  if (!creation && plan.needsBase) return "Needs " + plan.next!.item.name;
+  if ((!creation || plan.graft?.short) && plan.needsBase) return "Needs " + plan.next!.item.name;
   if (plan.short) return price(plan.short) + " short";
   if (creation && plan.forecast?.riskChance) return "Humanity too low";
   return null;
@@ -37,10 +37,14 @@ export function Tray({
   pick,
   creation,
   itemId,
+  fitted,
+  shortcuts,
   browse,
   manage,
 }: Shop & {
   itemId: string;
+  fitted: boolean;
+  shortcuts: ReactNode;
   browse: () => void;
   manage?: (() => void) | undefined;
 }) {
@@ -50,7 +54,7 @@ export function Tray({
   const base = current.strips.find((b) => b.targeted && b.existing);
   const slot = base?.slots.find((s) => s.proposed)?.number;
   const label =
-    base && slot && current.procedure.quantity === 1
+    !fitted && base && slot && current.procedure.quantity === 1
       ? "Option slot " + String(slot).padStart(2, "0")
       : partName(partOf(itemId));
   return (
@@ -60,6 +64,7 @@ export function Tray({
           {label}
           <i />
         </h3>
+        {shortcuts}
         {manage && (
           <button type="button" className="cw-link" onClick={manage}>
             <Layers />
@@ -95,6 +100,7 @@ export function Tray({
         {set.map((plan) => {
           const { item } = plan;
           const reason = status(plan, creation);
+          const installed = fitted && itemId === item.id;
           return (
             <button
               type="button"
@@ -103,13 +109,15 @@ export function Tray({
               aria-pressed={item.id === itemId}
               onClick={() => pick(item.id)}
               aria-label={`Preview ${item.name} · ${reason ?? price(plan.cost)}`}
-              data-blocked={!!reason}
+              data-blocked={!installed && !!reason}
             >
               <Art item={item} />
               <span>
                 {item.name}
                 <small>
-                  {reason ? (
+                  {installed ? (
+                    "Fitted"
+                  ) : reason ? (
                     <>
                       <LockKeyhole />
                       {reason}

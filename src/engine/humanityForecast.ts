@@ -71,18 +71,22 @@ export function humanityForecast(
     ];
   });
   const firstDrop = outcomes.find((o) => o.emp < before.emp);
-  const chance = (event: (o: (typeof outcomes)[number]) => boolean) =>
-    outcomes.reduce((sum, o) => sum + (event(o) ? o.ways : 0), 0) / total;
+  const ways = (event: (o: (typeof outcomes)[number]) => boolean) =>
+    outcomes.reduce((sum, o) => sum + (event(o) ? o.ways : 0), 0);
+  const empWays = ways((o) => o.emp < before.emp);
+  const worst = outcomes[outcomes.length - 1]!;
   return {
     before,
     outcomes,
     total,
     firstDrop,
     best: outcomes[0]!,
-    worst: outcomes[outcomes.length - 1]!,
+    worst,
+    empWays,
+    empLost: before.emp - worst.emp,
     likely: outcomes.find((o) => o.ways === peak)!,
-    empChance: chance((o) => o.emp < before.emp),
-    riskChance: chance((o) => o.risk === true),
+    empChance: empWays / total,
+    riskChance: ways((o) => o.risk === true) / total,
   };
 }
 export type HumanityForecast = ReturnType<typeof humanityForecast>;

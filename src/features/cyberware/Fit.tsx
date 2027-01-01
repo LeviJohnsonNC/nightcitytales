@@ -116,7 +116,7 @@ export function Sockets({ studio, plan, chooseBase, browse, before, preview }: P
 function Requirements({ studio, plan, preview, chooseBase, before }: Props) {
   const { item, breakdown, procedure, graft, requires } = plan;
   const chair = !!studio.room.chair;
-  const existing = plan.strips.filter((b) => b.existing);
+  const existing = plan.strips.filter((b) => b.existing && b.itemId !== item.id);
   const selectable = existing.length > 1 && procedure.quantity === 1 && !item.foundational;
   return (
     <section className="cw-needs">
@@ -314,7 +314,7 @@ export function Fit(props: Props & { odds: () => void }) {
   const fight = worthInAFight(item.id);
   const perk = whatItHelps(item.id);
   const text = fight ?? item.notes ?? perk;
-  const missing = !studio.room.chair && plan.needsBase;
+  const missing = (!studio.room.chair || !!plan.graft?.short) && plan.needsBase;
   const status = conflict
     ? "Conflict"
     : plan.reason

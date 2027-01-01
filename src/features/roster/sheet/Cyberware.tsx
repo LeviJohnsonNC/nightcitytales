@@ -238,7 +238,10 @@ export default function Cyberware({
       <Suspense fallback={<p role="status">Loading preview…</p>}>
         <Studio
           mode="sheet"
-          pin={pin}
+          pin={{
+            ...pin,
+            current: pin.current ? bookedPart(pin.current, live?.cyberware ?? implants) : null,
+          }}
           initial={choice}
           photo={<RosterPortrait entry={file.data.character} />}
           who={{

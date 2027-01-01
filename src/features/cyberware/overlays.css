@@ -57,6 +57,9 @@
   min-height: 40px;
 }
 .cw-pop footer .cw-primary {
+  width: auto;
+  min-width: 0;
+  flex: 0 1 auto;
   font-size: 1em;
 }
 .cw-pop footer small {
@@ -479,6 +482,26 @@
   .cw-artwork {
     width: 199%;
     margin-left: -94%;
+  }
+  .cw-desk[data-back="true"] {
+    background: #100d12;
+  }
+  .cw-desk[data-back="true"] .cw-artwork {
+    width: 155%;
+    margin-left: -3%;
+  }
+  .cw-desk[data-back="true"] .cw-paper {
+    left: 8%;
+    top: 94%;
+    width: 52%;
+    height: 32%;
+    transform: rotate(2deg);
+  }
+  .cw-desk .cw-paperprint.cw-note {
+    gap: 0.1em;
+    font-size: 3.66cqw;
+    line-height: 1.09;
+    padding: 1.6cqw 3cqw;
   }
   .cw-pop.cw-review footer .cw-primary {
     flex: 1;

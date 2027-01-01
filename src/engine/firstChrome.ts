@@ -113,14 +113,28 @@ export const fitAll = (items: readonly string[]): CartLine[] =>
 
 /** Take the last one of something out, and everything that cannot stay without it. */
 export function takeChrome(lines: readonly CartLine[], itemId: string): CartLine[] {
+  // fitChrome writes both halves together. Keep their original pairing through
+  // cascades so losing one eye never removes a different, intact pair.
+  const pending = new Map<string, string>();
+  const twin = new Map<string, string>();
+  for (const line of lines) {
+    if (!paired(line.itemId)) continue;
+    const first = pending.get(line.itemId);
+    if (first !== undefined) {
+      twin.set(first, line.lineId);
+      twin.set(line.lineId, first);
+      pending.delete(line.itemId);
+    } else pending.set(line.itemId, line.lineId);
+  }
   const last = lines.map((l) => l.itemId).lastIndexOf(itemId);
-  let left = lines.filter((l, i) => (paired(itemId) ? l.itemId !== itemId : i !== last));
+  let left = lines.filter((_, i) => i !== last);
   for (;;) {
     const ids = left.map((l) => l.itemId);
     const count = (id: string) => left.filter((l) => l.itemId === id).length;
-    const stays = left.filter(({ itemId: id, foundationLineId: at }) => {
-      if (at && !left.some((l) => l.lineId === at)) return false;
-      if (paired(id) && count(id) % 2) return false;
+    const retained = new Set(left.map((l) => l.lineId));
+    const stays = left.filter(({ lineId, itemId: id, foundationLineId: at }) => {
+      if (at && !retained.has(at)) return false;
+      if (paired(id) && !retained.has(twin.get(lineId)!)) return false;
       if (missingGrafts(id, ids)) return false;
       const base = getCyberware(id).requires;
       return !base || !!at || count(base) > 0;

@@ -1,4 +1,5 @@
 @import "@fontsource/anton/latin-400.css";
+@import "@fontsource/caveat-brush/latin-400.css";
 @import "@fontsource/barlow-condensed/latin-500.css";
 @import "@fontsource/barlow-condensed/latin-600.css";
 @import "@fontsource/barlow-condensed/latin-700.css";
@@ -284,12 +285,10 @@
   --q: clamp(7.15px, min(1cqw, 1.02svh), 14px);
   --space: calc(1.75 * var(--q));
   --v-h: calc(var(--q) * 8.4);
-  --spare: calc(var(--q) * 28.5);
+  /* Vitals, the two grid gaps, tray, and bottom inset. */
+  --spare: calc(var(--v-h) + var(--space) * 2 + 6.55em + max(36px, 1.64em) + 2px);
   font-size: clamp(16px, calc(var(--q) * 2.05), 28px);
   padding-bottom: max(env(safe-area-inset-bottom), 0.5em);
-}
-.cw-studio[data-mode="sheet"] .cw-content {
-  --spare: calc(var(--q) * 33);
 }
 .cw-main {
   display: grid;
@@ -351,16 +350,12 @@
 .cw-meter i + i {
   background: var(--cw-ice);
 }
-.cw-return,
 .cw-result {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 0.94em;
   gap: 0.75em;
-}
-.cw-return {
-  margin-top: 0.32em;
 }
 .cw-result {
   position: fixed;
@@ -376,7 +371,7 @@
   max-width: 94vw;
 }
 .cw-result > svg {
-  color: var(--cw-ice);
+  color: var(--cw-gold);
 }
 .cw-result button {
   display: grid;
@@ -528,10 +523,5 @@
   }
   .cw-vitals > div > svg {
     font-size: 0.87em;
-  }
-  .cw-return {
-    margin-top: 0.85em;
-    border-top: 1px solid var(--cw-line);
-    padding: 0.55em 0;
   }
 }

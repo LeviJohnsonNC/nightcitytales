@@ -75,6 +75,26 @@ describe("an estimate without a roll", () => {
     expect(saved).toHaveLength(2);
     expect(plan.target?.rows.map((r) => r.foundationId)).toContain("eye-uuid");
   });
+  it("shows the existing eye alongside a new one when fitting the missing foundation", () => {
+    const plan = previewCyberware(withParts("targeting_scope"), "cybereye");
+    expect(plan.strips).toMatchObject([
+      { id: "chrome-0", targeted: false, used: 1 },
+      { id: "chrome-2", targeted: true, used: 0 },
+    ]);
+    expect(plan.cost).toBe(100);
+  });
+  it("removing a second pair or its foundation keeps the first pair intact", () => {
+    const two = withParts("virtuality", "cybereye", "cybereye", "virtuality");
+    expect(removedWith(two.installed, "virtuality").map((r) => r.id)).toEqual([
+      "chrome-6",
+      "chrome-7",
+    ]);
+    expect(removedWith(two.installed, "cybereye").map((r) => r.id)).toEqual([
+      "chrome-5",
+      "chrome-6",
+      "chrome-7",
+    ]);
+  });
   it("doesn't spend a single loose prerequisite or after-hours invitation twice", () => {
     const plan = previewCyberware(
       { ...room, waiting: true, inventory: [{ item_id: looseId("cybereye"), quantity: 1 }] },

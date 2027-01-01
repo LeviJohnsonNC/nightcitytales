@@ -1,4 +1,5 @@
-import { Eye } from "lucide-react";
+import { useState } from "react";
+import { Activity, Brain, Ear, Eye, Footprints, Hand, ScanFace } from "lucide-react";
 import { asInstalled, type BodyPart } from "@/engine/firstChrome";
 import { useChargenStore } from "@/features/chargen/store";
 import { profileOf } from "@/features/likeness/profile";
@@ -10,6 +11,16 @@ import { chromeNow, putIn, takeOut, weigh } from "./street";
 
 export default function FirstChrome({ part, close }: { part: BodyPart; close: () => void }) {
   const state = useChargenStore();
+  const [area, onPart] = useState(part);
+  const Icon = {
+    mind: Brain,
+    eyes: Eye,
+    ears: Ear,
+    arms: Hand,
+    legs: Footprints,
+    skin: ScanFace,
+    inside: Activity,
+  }[area];
   const { spare, toll } = weigh(state);
   const name = state.handle.trim() || state.name || "First night";
   const chair = { roleId: state.roleId!, way: youOf(state).way };
@@ -22,8 +33,8 @@ export default function FirstChrome({ part, close }: { part: BodyPart; close: ()
       eyebrow={name + " / " + chair.roleId}
       caption={
         <>
-          <Eye />
-          {partName(part)}
+          <Icon />
+          {partName(area)}
         </>
       }
       detail={<p>“I’ll show you the whole set before I touch a thing.”</p>}
@@ -31,6 +42,7 @@ export default function FirstChrome({ part, close }: { part: BodyPart; close: ()
       <Studio
         mode="creation"
         initial={firstChoice(part)}
+        onPart={onPart}
         leave={close}
         who={{
           name,

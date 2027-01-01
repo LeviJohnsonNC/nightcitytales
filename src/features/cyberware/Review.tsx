@@ -1,9 +1,9 @@
 import { ArrowLeft, ArrowRight, AlertTriangle } from "lucide-react";
 import { formatDuration, formatTimeOfDay } from "@/engine/clock";
+import type { CyberwareInstallPlan } from "@/engine/cyberwareInstall";
 import type { CyberwarePreview } from "@/engine/cyberwarePreview";
 import type { RipperdocQuote } from "@/features/life/useRipperdoc";
-import { baseName, days, dosage, price, range, type Clinic, type Choice } from "./model";
-import { riskText } from "./model";
+import { baseName, days, dosage, price, range, riskText, type Clinic, type Choice } from "./model";
 import { Overlay } from "./Overlay";
 
 export function Review({
@@ -19,7 +19,7 @@ export function Review({
   plan: CyberwarePreview;
   quote: RipperdocQuote;
   close: () => void;
-  success: () => void;
+  success: (receipt: CyberwareInstallPlan) => void;
 }) {
   const { room, clock, busy, passesHook, practice, doctor } = studio;
   if (busy)

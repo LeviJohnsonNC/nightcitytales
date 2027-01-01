@@ -3,6 +3,7 @@ import { getCyberware, type CatalogCyberware } from "@/engine/catalog";
 import { BODY_PARTS, partOf, type BodyPart } from "@/engine/firstChrome";
 import type { Placement } from "@/engine/likeness";
 import type { CyberwarePreview, FittingRoom } from "@/engine/cyberwarePreview";
+import type { CyberwareInstallPlan } from "@/engine/cyberwareInstall";
 import type { GameClock } from "@/engine/campaign";
 import type { RipperdocQuote } from "@/features/life/useRipperdoc";
 import { foundationSide } from "@/features/likeness/chrome";
@@ -25,6 +26,7 @@ type Shared = {
 };
 export type Creation = Shared & {
   mode: "creation";
+  onPart: (part: BodyPart) => void;
   put: (choice: Choice) => string | null;
   remove: (id: string) => void;
 };
@@ -44,8 +46,9 @@ export type Clinic = Shared & {
   passesHook: boolean;
   busy: boolean;
   quote: (choice: Choice) => RipperdocQuote;
-  install: (choice: Choice, success: () => void) => void;
+  install: (choice: Choice, success: (plan: CyberwareInstallPlan) => void) => void;
   message: string | null;
+  failed: boolean;
   clearMessage: () => void;
   directions?: ReactNode;
 };
@@ -55,10 +58,14 @@ export const price = (amount: number) => amount.toLocaleString("en-US") + " eb";
 export const days = (n: number) => (n === 1 ? "1 day" : n + " days");
 export const range = (a: number, b: number) => (a === b ? String(a) : a + "–" + b);
 export const pct = (n: number) =>
-  Intl.NumberFormat("en-US", {
-    style: "percent",
-    maximumFractionDigits: (n > 0 && n < 0.01) || (n > 0.99 && n < 1) ? 2 : 0,
-  }).format(n);
+  n > 0 && n < 0.01
+    ? "<1%"
+    : n < 1 && n > 0.99
+      ? ">99%"
+      : Intl.NumberFormat("en-US", {
+          style: "percent",
+          maximumFractionDigits: 0,
+        }).format(n);
 export const partName = (part: BodyPart) => BODY_PARTS.find((p) => p.id === part)!.name;
 export const imagePath = (name: string) => "/images/sheet/chrome/" + name + ".webp";
 export const selectedBase = (c: Choice) => (c.foundationId ? [c.foundationId] : []);
@@ -125,6 +132,11 @@ export function baseName(plan: CyberwarePreview, base: Strip, who: Person) {
 
 export function riskText(forecast: import("@/engine/humanityForecast").HumanityForecast) {
   if (forecast.riskChance) return pct(forecast.riskChance) + " chance of cyberpsychosis";
-  if (forecast.empChance) return pct(forecast.empChance) + " chance of losing Empathy";
+  if (forecast.empChance)
+    return (
+      pct(forecast.empChance) +
+      " chance of losing " +
+      (forecast.empLost === 1 ? "1 Empathy" : "Empathy")
+    );
   return "No Empathy drop";
 }

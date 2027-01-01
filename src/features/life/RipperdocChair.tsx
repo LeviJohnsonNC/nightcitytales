@@ -88,7 +88,7 @@ export default function RipperdocChair({
             placement: savedLikeness(character.lifepath?.general).traits?.placement ?? {},
           }}
           initial={pin.current ? bookedPart(pin.current, cyberware) : firstChoice("mind")}
-          pin={pin}
+          pin={{ ...pin, current: pin.current ? bookedPart(pin.current, cyberware) : null }}
           leave={close}
           room={{
             installed: campaignImplants(inInstallationOrder(cyberware)),
@@ -109,6 +109,7 @@ export default function RipperdocChair({
             clinic.install(choice.itemId, selectedBase(choice), success)
           }
           message={clinic.message}
+          failed={clinic.failed}
           clearMessage={clinic.clearMessage}
           directions={
             !atPractice &&

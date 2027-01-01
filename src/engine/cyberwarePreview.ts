@@ -91,6 +91,7 @@ function optionStrips(
   return capacities(all)
     .filter(
       (base) =>
+        base.itemId === itemId ||
         kinds.includes(base.itemId) ||
         added.some((r) => r.id === base.id || r.foundationId === base.id),
     )

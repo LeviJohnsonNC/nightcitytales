@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronLeft, Dices, Fingerprint } from "lucide-react";
+import { applyCyberwareHumanityLoss } from "@/engine/humanity";
 import type { CyberwarePreview } from "@/engine/cyberwarePreview";
 import { dosage, pct, range, type StudioProps } from "./model";
 
@@ -21,11 +22,17 @@ export function Vitals({
   const worst = example ?? forecast?.worst;
   const after = plan.cashAfter;
   const maximum = who.maximum || humanity || 1;
-  const now = forecast?.before.humanitySheet ?? humanity;
+  const current =
+    forecast?.before ?? (humanity == null ? null : applyCyberwareHumanityLoss(humanity, []));
+  const now = current?.humanitySheet ?? humanity;
   const meter = (n: number | null) => Math.max(0, Math.min(1, (n ?? 0) / maximum)) * 100 + "%";
   const show = !peek && !plan.reason && !plan.chip;
   return (
-    <div className="cw-vitals" role="group" aria-label="Projected vitals">
+    <div
+      className="cw-vitals"
+      role="group"
+      aria-label={show ? "Projected vitals" : "Current vitals"}
+    >
       <div>
         <span>
           <Fingerprint />
@@ -45,7 +52,7 @@ export function Vitals({
       </div>
       <div>
         <span>Empathy</span>
-        <strong>{forecast?.before.emp ?? studio.who.emp ?? "—"}</strong>
+        <strong>{current?.emp ?? studio.who.emp ?? "—"}</strong>
         {show && best && worst && (
           <>
             <ArrowRight />
@@ -90,6 +97,7 @@ export function Forecast({
   const f = plan.forecast!;
   const sample = f.outcomes.find((o) => o.loss === loss) ?? f.likely;
   const drop = f.firstDrop;
+  const odds = f.total <= 1296 ? f.empWays + " of " + f.total : pct(f.empChance) + " of";
   return (
     <section className="cw-odds">
       <button className="cw-link" type="button" onClick={back}>
@@ -105,7 +113,7 @@ export function Forecast({
       </h3>
       <p>
         {drop
-          ? `At ${drop.humanity} Humanity, ${name} drops to ${drop.emp} Empathy. ${pct(f.empChance)} of outcomes reduce Empathy.`
+          ? `At ${drop.humanity} Humanity, ${name} drops to ${drop.emp} Empathy. ${odds} outcomes reduce Empathy.`
           : "Every possible result leaves Empathy unchanged."}
       </p>
       {f.riskChance > 0 && (

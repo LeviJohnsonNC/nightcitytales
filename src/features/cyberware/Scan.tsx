@@ -1,7 +1,16 @@
 import { useState } from "react";
-import { AlertTriangle, ArrowLeftRight, Eye, Maximize, ScanLine } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowLeftRight,
+  CheckCircle2,
+  Eye,
+  Maximize,
+  ScanLine,
+} from "lucide-react";
 import type { CyberwarePreview } from "@/engine/cyberwarePreview";
 import { Overlay } from "./Overlay";
+import type { FittingReceipt } from "./Fitted";
 import { Projection } from "./Projection";
 import { imagePath, type StudioProps } from "./model";
 
@@ -10,28 +19,35 @@ export function Scan({
   plan,
   peek,
   setPeek,
+  receipt,
 }: {
   studio: StudioProps;
+  receipt: FittingReceipt | undefined;
   plan: CyberwarePreview;
   peek: boolean;
   setPeek: (before: boolean) => void;
 }) {
   const [compare, setCompare] = useState<"view" | "scan">();
-  const { room, who } = studio;
-  const issue = plan.reason || (!room.chair && plan.needsBase);
+  const { who } = studio;
+  const room = receipt?.before ?? studio.room;
+  const issue = plan.reason || ((!room.chair || plan.graft?.short) && plan.needsBase);
   const through = plan.item.id === "virtuality";
   const label = peek
-    ? "Current"
-    : plan.conflict
-      ? "Conflict"
-      : plan.reason
-        ? "No room"
-        : issue
-          ? "Missing part"
-          : "Preview";
+    ? receipt
+      ? "Before"
+      : "Current"
+    : receipt
+      ? "Fitted"
+      : plan.conflict
+        ? "Conflict"
+        : plan.reason
+          ? "No room"
+          : issue
+            ? "Missing part"
+            : "Preview";
   const [split, setSplit] = useState(48);
   const view = compare === "view";
-  const layers = { room, who, plan };
+  const layers = { room, who, plan, completed: !!receipt };
   const open = (where: "view" | "scan") => {
     setSplit(where === "view" ? 34 : 51);
     setCompare(where);
@@ -45,12 +61,29 @@ export function Scan({
         {...(studio.mode === "sheet" && { inspect: studio.inspect })}
       />
       <div className="cw-reticle" />
-      <div
-        className={"cw-scan-state " + (peek ? "cw-current" : issue ? "cw-missing" : "cw-proposed")}
-      >
-        {issue && !peek ? <AlertTriangle /> : <ScanLine />}
-        {label}
-      </div>
+      {studio.mode === "sheet" ? (
+        <button
+          type="button"
+          aria-label="Back to installed scan"
+          onClick={studio.leave}
+          className={
+            "cw-scan-state " + (peek ? "cw-current" : issue ? "cw-missing" : "cw-proposed")
+          }
+        >
+          <ArrowLeft />
+          {label}
+        </button>
+      ) : (
+        <div
+          className={
+            "cw-scan-state " +
+            (peek || receipt ? "cw-current" : issue ? "cw-missing" : "cw-proposed")
+          }
+        >
+          {receipt ? <CheckCircle2 /> : issue && !peek ? <AlertTriangle /> : <ScanLine />}
+          {label}
+        </div>
+      )}
       <button
         className="cw-icon cw-enlarge"
         type="button"
@@ -69,7 +102,11 @@ export function Scan({
           <button
             type="button"
             className="cw-mini cw-hold"
-            aria-label="Hold to compare with current hardware"
+            aria-label={
+              receipt
+                ? "Hold to compare with previous hardware"
+                : "Hold to compare with current hardware"
+            }
             aria-pressed={peek}
             onPointerDown={(e) => {
               if (e.button !== 0) return;
@@ -92,7 +129,7 @@ export function Scan({
             }}
           >
             <Eye />
-            {peek ? "Current hardware" : "Hold to compare"}
+            {peek ? (receipt ? "Before fitting" : "Current hardware") : "Hold to compare"}
           </button>
         )}
       </div>
@@ -119,13 +156,19 @@ export function Scan({
             <div className="cw-rule" style={{ left: split + "%" }}>
               <ArrowLeftRight />
             </div>
-            <b>{view ? "Street" : "Current"}</b>
-            <b>{view ? "Virtuality" : plan.reason ? "Blocked" : "Preview"}</b>
+            <b>{view ? "Street" : receipt ? "Before" : "Current"}</b>
+            <b>{view ? "Virtuality" : receipt ? "Fitted" : plan.reason ? "Blocked" : "Preview"}</b>
             <input
               type="range"
               min={0}
               max={100}
-              aria-label={view ? "Street and Virtuality" : "Current and proposed"}
+              aria-label={
+                view
+                  ? "Street and Virtuality"
+                  : receipt
+                    ? "Before and after"
+                    : "Current and proposed"
+              }
               value={split}
               onChange={(e) => setSplit(e.target.valueAsNumber)}
             />

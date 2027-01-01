@@ -52,6 +52,9 @@ test("Zero can try the next slot, inspect the odds and pin an estimate without a
   await page.locator(".cw-catalog .cw-line").click();
   await expect(studio).toContainText("300 eb");
   await expect(studio).toContainText("Targeting Scope");
+  const iris = studio.locator(".cw-iris").first();
+  await expect(iris).toBeVisible();
+  expect(await iris.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(210);
   await button(page, /See through/).click();
   await page.getByRole("slider").press("End");
   await expect(page.getByRole("slider")).toHaveValue("100");
@@ -68,6 +71,9 @@ test("the chair prices both eyes, uses flat Humanity, and previews everything a 
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // The portrait renderer is covered separately. Keep this walk through the
+  // actual creator independent of the availability of a GPU.
+  await page.route(/\/images\/people\/(models|figures)\//, (route) => route.abort());
   await page.goto("/test-create");
   await page.locator(".go").waitFor({ timeout: 60000 });
   await throughActOne(page);
@@ -81,6 +87,8 @@ test("the chair prices both eyes, uses flat Humanity, and previews everything a 
   await expect(dialog.getByText("2 × Cybereye", { exact: false }).first()).toBeVisible();
   await noFaults(page, "first chrome");
   await button(page, /Add set · 400 eb/).click();
+  await expect(dialog.locator(".cw-fitted")).toContainText("Added to your build");
+  await expect(button(page, /Add set/)).toHaveCount(0);
   await button(page, "Your build").click();
   await button(page, "Remove Cybereye").click();
   await expect(page.locator(".cw-build")).toContainText("Virtuality");

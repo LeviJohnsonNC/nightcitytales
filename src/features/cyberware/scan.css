@@ -28,8 +28,8 @@
 .cw-plate,
 .cw-film,
 .cw-marker svg,
-.cw-iris,
-.cw-fibers,
+.cw-plate .cw-iris,
+.cw-plate .cw-fibers,
 .cw-reticle,
 .cw-plate:after {
   width: 100%;

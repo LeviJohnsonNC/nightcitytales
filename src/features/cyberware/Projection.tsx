@@ -81,7 +81,7 @@ const mounts: Record<string, Spot> = {
   neural_link: { x: 68, y: 17, size: 19, labelY: 21 },
   braindance_recorder: { x: 44, y: 14, size: 27, rotate: -25, labelY: 33 },
   kerenzikov: { x: 64, y: 75, size: 32, rotate: 5, labelY: 68 },
-  sandevistan: { x: 64, y: 78, size: 35, rotate: 9, labelY: 75 },
+  sandevistan: { x: 65, y: 75, size: 34, rotate: -34, labelY: 75 },
   skinwatch: { x: 40, y: 22, size: 28, rotate: 12, labelY: 15 },
   techhair: { x: 49, y: 18, size: 41, labelY: 35 },
   nasal_filters: { x: 50, y: 57, size: 18 },
@@ -206,6 +206,7 @@ type ProjectionProps = {
   plan: CyberwarePreview;
   who: Person;
   before: boolean;
+  completed?: boolean;
   labels?: boolean;
   inspect?: (id: string) => void;
 };
@@ -266,7 +267,7 @@ function Eye({ left, tone, id }: { left: boolean; tone: Tone; id: string }) {
   );
 }
 
-function Optics({ plan, who, before, labels, inspect, room }: ProjectionProps) {
+function Optics({ plan, who, before, labels, inspect, room, completed }: ProjectionProps) {
   const showMissing = !room.chair && plan.needsBase;
   return (
     <>
@@ -275,8 +276,9 @@ function Optics({ plan, who, before, labels, inspect, room }: ProjectionProps) {
         if (!side || (!base.existing && before)) return null;
         const left = side === "left";
         const sideLabel = left ? "Left" : "Right";
+        const justFitted = completed && !before && base.targeted;
         const tone: Tone =
-          before || !base.targeted
+          before || !base.targeted || justFitted
             ? "current"
             : showMissing
               ? base.existing
@@ -285,17 +287,21 @@ function Optics({ plan, who, before, labels, inspect, room }: ProjectionProps) {
               : "proposed";
         const existing = base.slots.find((s) => s.row && !s.proposed)?.row;
         const label =
-          tone === "missing"
-            ? sideLabel + " · Missing"
-            : tone === "current" && existing
-              ? sideLabel + " · " + itemName(existing.itemId)
-              : sideLabel + " eye";
+          justFitted && !plan.item.foundational
+            ? sideLabel + " · " + plan.item.name
+            : tone === "missing"
+              ? sideLabel + " · Missing"
+              : tone === "current" && existing
+                ? sideLabel + " · " + itemName(existing.itemId)
+                : sideLabel + " eye";
         return (
-          <div key={base.id}>
+          <div key={base.id} data-eye={side}>
             <Eye
               left={left}
               tone={tone}
-              id={tone === "proposed" ? plan.item.id : (existing?.itemId ?? base.itemId)}
+              id={
+                tone === "proposed" || justFitted ? plan.item.id : (existing?.itemId ?? base.itemId)
+              }
             />
             {labels && (
               <Marker
@@ -325,7 +331,7 @@ export function Projection(props: ProjectionProps) {
   const left = side && sideOf(plan, side, who) === "left";
   const paired = plan.procedure.quantity > 1;
   const missing = !room.chair && plan.needsBase;
-  const tone = missing ? "missing" : "proposed";
+  const tone = props.completed ? "current" : missing ? "missing" : "proposed";
   const focus = legs && left && !paired ? { ...at, x: 69 } : at;
   const active = !before && !plan.reason;
   const fitted = room.installed.filter((row) =>
@@ -373,7 +379,7 @@ export function Projection(props: ProjectionProps) {
           })}
           {active && (
             <>
-              {!missing && region !== "device" && <Fibers at={focus} />}
+              {!props.completed && !missing && region !== "device" && <Fibers at={focus} />}
               <Hardware id={plan.item.id} spot={focus} tone={tone} />
               {legs && paired && <Hardware id={plan.item.id} spot={{ ...at, x: 69 }} tone={tone} />}
               {labels && (

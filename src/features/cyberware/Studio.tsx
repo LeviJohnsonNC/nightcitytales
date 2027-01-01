@@ -4,18 +4,19 @@ import {
   ArrowRight,
   Bookmark,
   BookmarkCheck,
-  Check,
+  AlertTriangle,
   LockKeyhole,
   Plus,
   Search,
   X,
 } from "lucide-react";
 import { CYBERWARE } from "@/engine/catalog";
-import { BODY_PARTS, chromeFor } from "@/engine/firstChrome";
+import { BODY_PARTS, chromeFor, partOf } from "@/engine/firstChrome";
 import { previewCyberware } from "@/engine/cyberwarePreview";
 import { Build, Catalog, Tray } from "./Catalog";
 import { Estimate } from "./Estimate";
 import { Fit, Sockets } from "./Fit";
+import { Fitted, type FittingReceipt } from "./Fitted";
 import { Review } from "./Review";
 import { Scan } from "./Scan";
 import { Vitals, Forecast } from "./Vitals";
@@ -36,6 +37,7 @@ export default function Studio(studio: StudioProps) {
   const [panel, open] = useState<Panel>();
   const [filter, setFilter] = useState<string | null>(null);
   const [message, say] = useState("");
+  const [receipt, fitted] = useState<FittingReceipt>();
   const top = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const catalog = creation ? firstNight : CYBERWARE;
@@ -54,7 +56,12 @@ export default function Studio(studio: StudioProps) {
   const { item, forecast, reason, short } = plan;
   const quote = studio.mode === "life" ? studio.quote(choice) : null;
   const current = studio.mode !== "creation" && studio.pin.current;
-  const pinned = current && current.itemId === choice.itemId;
+  const target = plan.procedure.quantity === 1 && plan.strips.find((b) => b.existing && b.targeted);
+  const selection: Choice = { itemId: item.id, ...(target && { foundationId: target.id }) };
+  const pinned =
+    current &&
+    current.itemId === choice.itemId &&
+    (!current.foundationId || current.foundationId === selection.foundationId);
   const next = plan.needsBase && plan.next;
   const separate = next && (!creation || plan.graft?.short);
   const blocked = !!reason || (!!plan.chip && !next);
@@ -67,6 +74,7 @@ export default function Studio(studio: StudioProps) {
   function reset() {
     setLoss(undefined);
     setPeek(false);
+    fitted(undefined);
     say("");
     if (studio.mode === "life") studio.clearMessage();
     if (pane.current) pane.current.scrollTop = 0;
@@ -75,6 +83,7 @@ export default function Studio(studio: StudioProps) {
     reset();
     close();
     select(value);
+    if (studio.mode === "creation") studio.onPart(partOf(value.itemId));
     setGoal(track);
     top.current?.scrollIntoView({ block: "start" });
   }
@@ -82,24 +91,36 @@ export default function Studio(studio: StudioProps) {
     choose({ ...choice, itemId });
   }
   function preview(itemId: string) {
-    choose({ ...choice, itemId }, goal ?? choice);
+    choose({ itemId }, goal ?? selection);
   }
   function chooseBase(base: Strip) {
     reset();
     select({ ...choice, foundationId: base.id });
   }
-  function done() {
+  function done(surgery?: FittingReceipt["surgery"]) {
+    reset();
     close();
     if (studio.mode === "life" && pinned) studio.pin.save(null);
-    if (goal) {
-      select(goal);
-      setGoal(undefined);
-    }
-    setLoss(undefined);
-    if (pane.current) pane.current.scrollTop = 0;
+    fitted({ plan, before: room, ...(surgery && { surgery }) });
+    requestAnimationFrame(() => pane.current?.scrollIntoView({ block: "nearest" }));
   }
 
   function action() {
+    if (receipt)
+      return (
+        <button
+          type="button"
+          className="cw-primary"
+          onClick={() => (goal ? choose(goal) : studio.leave())}
+        >
+          {goal
+            ? "Preview " + itemName(goal.itemId)
+            : creation
+              ? "Back to the chair"
+              : "Back to Life"}
+          <ArrowRight />
+        </button>
+      );
     if (blocked)
       return (
         <button type="button" className="cw-primary cw-other" onClick={browse}>
@@ -120,7 +141,7 @@ export default function Studio(studio: StudioProps) {
           type="button"
           className="cw-primary"
           onClick={() => {
-            if (!pinned) studio.pin.save(choice);
+            if (!pinned) studio.pin.save(selection);
             open("estimate");
           }}
         >
@@ -151,9 +172,9 @@ export default function Studio(studio: StudioProps) {
           className="cw-primary"
           disabled={!!short || unsafe}
           onClick={() => {
-            const why = studio.put(choice);
-            if (!why) done();
-            say(why ?? item.name + " added to your build.");
+            const why = studio.put(selection);
+            if (why) say(why);
+            else done();
           }}
         >
           {unsafe ? (
@@ -196,6 +217,12 @@ export default function Studio(studio: StudioProps) {
   }
 
   function helper() {
+    if (receipt)
+      return goal
+        ? "Next, check the remaining parts."
+        : creation
+          ? "You can remove parts in Your build."
+          : "Select another implant to preview it.";
     if (blocked) return plan.chip ? "Chips are listed for reference." : "No changes made.";
     if (studio.mode === "sheet")
       return plan.chip
@@ -229,44 +256,47 @@ export default function Studio(studio: StudioProps) {
     },
   };
   const shop = { get, pick, catalog, creation };
-  const result = studio.mode === "life" ? studio.message : message;
+  const result = studio.mode === "life" && studio.failed ? studio.message : message;
   return (
     <div className="cw cw-studio" ref={top} data-mode={mode}>
       <div className="cw-content">
-        <Vitals studio={studio} plan={plan} loss={loss} peek={peek} />
+        <Vitals studio={studio} plan={plan} loss={loss} peek={peek || !!receipt} />
         <div className="cw-main">
-          <Scan studio={studio} plan={plan} peek={peek} setPeek={setPeek} />
+          <Scan
+            studio={studio}
+            plan={receipt?.plan ?? plan}
+            peek={peek}
+            setPeek={setPeek}
+            receipt={receipt}
+          />
           <div className="cw-inspector">
             <div className="cw-reading" ref={pane}>
-              {goal && (
-                <button type="button" className="cw-link cw-goal" onClick={() => choose(goal)}>
-                  <ArrowLeft />
-                  For {itemName(goal.itemId)}
-                </button>
-              )}
-              <Sockets {...controls} />
-              {loss !== undefined && forecast ? (
-                <Forecast
-                  plan={plan}
-                  name={studio.who.name}
-                  loss={loss}
-                  choose={setLoss}
-                  back={() => setLoss(undefined)}
-                />
+              {receipt ? (
+                <Fitted receipt={receipt} who={studio.who} />
               ) : (
-                <Fit {...controls} odds={() => setLoss(forecast?.likely.loss)} />
-              )}
-              {mode === "life" && pinned && (
-                <div className="cw-booked">
-                  <BookmarkCheck />
-                  Pinned for clinic
-                  <button type="button" onClick={() => studio.pin.save(null)}>
-                    Unpin
-                  </button>
-                </div>
-              )}
-              {mode === "life" && plan.chip && !blocked && (
-                <small>Only the supporting hardware can be installed here.</small>
+                <>
+                  {goal && (
+                    <button type="button" className="cw-link cw-goal" onClick={() => choose(goal)}>
+                      <ArrowLeft />
+                      For {itemName(goal.itemId)}
+                    </button>
+                  )}
+                  <Sockets {...controls} />
+                  {loss !== undefined && forecast ? (
+                    <Forecast
+                      plan={plan}
+                      name={studio.who.name}
+                      loss={loss}
+                      choose={setLoss}
+                      back={() => setLoss(undefined)}
+                    />
+                  ) : (
+                    <Fit {...controls} odds={() => setLoss(forecast?.likely.loss)} />
+                  )}
+                  {mode === "life" && plan.chip && !blocked && (
+                    <small>Only the supporting hardware can be installed here.</small>
+                  )}
+                </>
               )}
             </div>
             <div className="cw-actions">
@@ -277,27 +307,50 @@ export default function Studio(studio: StudioProps) {
           <Tray
             {...shop}
             itemId={choice.itemId}
+            fitted={!!receipt}
             browse={browse}
+            shortcuts={
+              <>
+                {mode === "sheet" && (
+                  <button
+                    type="button"
+                    className="cw-link"
+                    onClick={studio.leave}
+                    aria-label="Installed cyberware"
+                  >
+                    <ArrowLeft />
+                    Installed
+                  </button>
+                )}
+                {mode === "life" && pinned && (
+                  <button
+                    type="button"
+                    className="cw-link"
+                    onClick={() => studio.pin.save(null)}
+                    aria-label={"Unpin " + item.name}
+                  >
+                    <BookmarkCheck /> Unpin
+                  </button>
+                )}
+                {current && !pinned && (
+                  <button
+                    type="button"
+                    className="cw-link"
+                    onClick={() => choose(current)}
+                    aria-label={"Pinned · " + itemName(current.itemId)}
+                  >
+                    <Bookmark />
+                    Pinned
+                  </button>
+                )}
+              </>
+            }
             manage={creation ? () => open("build") : undefined}
           />
         </div>
-        {mode === "sheet" && (
-          <div className="cw-return">
-            <button type="button" className="cw-link" onClick={studio.leave}>
-              <ArrowLeft />
-              Installed cyberware
-            </button>
-            {current && !pinned && (
-              <button type="button" className="cw-link" onClick={() => choose(current)}>
-                <Bookmark />
-                {itemName(current.itemId)}
-              </button>
-            )}
-          </div>
-        )}
         {result && panel !== "review" && (
           <div role="status" className="cw-result">
-            <Check />
+            <AlertTriangle />
             {result}
             <button
               type="button"
@@ -311,7 +364,17 @@ export default function Studio(studio: StudioProps) {
       </div>
       {panel === "catalog" && <Catalog {...shop} close={close} filter={filter} />}
       {panel === "build" && studio.mode === "creation" && (
-        <Build studio={studio} close={close} preview={pick} />
+        <Build
+          studio={{
+            ...studio,
+            remove: (id) => {
+              reset();
+              studio.remove(id);
+            },
+          }}
+          close={close}
+          preview={pick}
+        />
       )}
       {panel === "estimate" && studio.mode === "sheet" && (
         <Estimate studio={studio} plan={plan} close={close} />
@@ -319,7 +382,7 @@ export default function Studio(studio: StudioProps) {
       {panel === "review" && studio.mode === "life" && quote && (
         <Review
           studio={studio}
-          choice={choice}
+          choice={selection}
           plan={plan}
           quote={quote}
           close={close}

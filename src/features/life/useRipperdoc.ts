@@ -9,6 +9,8 @@ import {
   looseChrome,
   procedureFor,
   planCyberwarePlacement,
+  type CyberwareInstallPlan,
+  type GameClock,
 } from "@/engine";
 import { castMemberInRole } from "@/features/campaign/castSeeding";
 import { injuryName, MENDING, mendInjury, mendingRefusal } from "@/features/campaign/injury";
@@ -39,7 +41,7 @@ export type RipperdocQuote = {
   brought: boolean;
   quantity: number;
   appointmentDays: number | null;
-  clockAfter: import("@/engine/campaign").GameClock | null;
+  clockAfter: GameClock | null;
   procedureMinutes: number;
   recoveryDays: number;
   /** They have opened up for the player, so it costs no days. */
@@ -106,7 +108,7 @@ export function quoteCyberware(
 export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Promise<boolean>) {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
-  const pendingInstall = useRef<PreparedRipperdocInstall | null>(null);
+  const pendingInstall = useRef<{ key: string; prepared: PreparedRipperdocInstall } | null>(null);
   const ripperdoc = useMemo(() => doctorFor(bundle.npcs), [bundle.npcs]);
   const mutation = useMutation({
     mutationFn: async ({
@@ -117,8 +119,11 @@ export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Pro
       preferredFoundationIds: string[];
     }) => {
       if (!ripperdoc) throw new Error("No ripperdoc is in your standing cast.");
-      if (!pendingInstall.current || pendingInstall.current.itemId !== itemId) {
-        pendingInstall.current = prepareRipperdocInstall({
+      // A deliberate switch to the other mount is a new decision. A retry of
+      // the same one must replay the exact payload, including the original dice.
+      const key = JSON.stringify([bundle.campaign.id, itemId, ...preferredFoundationIds]);
+      if (pendingInstall.current?.key !== key) {
+        const prepared = prepareRipperdocInstall({
           campaign: bundle.campaign,
           vitals: bundle.vitals,
           cyberware: bundle.cyberware,
@@ -132,8 +137,9 @@ export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Pro
           practice: practiceOf(bundle),
           steady: bundle.left.steady?.from,
         });
+        pendingInstall.current = { key, prepared };
       }
-      return commitRipperdocInstall(pendingInstall.current);
+      return commitRipperdocInstall(pendingInstall.current.prepared);
     },
     onSuccess: async (outcome) => {
       pendingInstall.current = null;
@@ -147,7 +153,7 @@ export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Pro
       ]);
       // The mechanics are already durable. A narration failure remains prose-
       // only and never turns this successful mutation into a retryable install.
-      await narrate(outcome.narrationFacts);
+      await narrate(outcome.narrationFacts).catch(() => false);
     },
     onError: (error: Error) => {
       // The plan is kept on a failure so a retry reuses its request id and
@@ -200,7 +206,15 @@ export function useRipperdoc(bundle: LifeBundle, narrate: (facts: string) => Pro
     clearMessage: () => setMessage(null),
     busy: mutation.isPending || mending.isPending,
     waiting: waitsFor(bundle, ripperdoc),
-    install: (itemId: string, preferredFoundationIds: string[], onSuccess: () => void) =>
-      mutation.mutate({ itemId, preferredFoundationIds }, { onSuccess }),
+    failed: mutation.isError || mending.isError,
+    install: (
+      itemId: string,
+      preferredFoundationIds: string[],
+      onSuccess: (plan: CyberwareInstallPlan) => void,
+    ) =>
+      mutation.mutate(
+        { itemId, preferredFoundationIds },
+        { onSuccess: (outcome) => onSuccess(outcome.plan) },
+      ),
   };
 }
