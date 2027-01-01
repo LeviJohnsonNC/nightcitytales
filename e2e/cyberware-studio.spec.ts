@@ -54,11 +54,12 @@ test("Zero can try the next slot, inspect the odds and pin an estimate without a
   await expect(studio).toContainText("Targeting Scope");
   await expect(studio.locator(".cw-about")).toContainText("Needs a second eye");
   const jump = button(page, "Details");
-  if (await jump.isVisible()) {
+  if (test.info().project.name === "phone") {
+    await expect(jump).toBeVisible();
     await jump.click();
     await expect(studio.locator(".cw-reading")).toBeFocused();
     await expect(studio.locator(".cw-heading")).toBeInViewport();
-  }
+  } else await expect(jump).toBeHidden();
   const iris = studio.locator(".cw-iris").first();
   await expect(iris).toBeVisible();
   expect(await iris.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(210);
@@ -68,6 +69,8 @@ test("Zero can try the next slot, inspect the odds and pin an estimate without a
   await page.keyboard.press("Escape");
   await button(page, "Left · Missing").click();
   await expect(studio.locator(".cw-heading")).toHaveText("Cybereye");
+  await expect(studio.locator(".cw-about")).toContainText("1 fitted");
+  await expect(studio.locator(".cw-usage")).toContainText("slots provided");
   await button(page, "All chrome").click();
   await page.getByRole("searchbox").fill("Plastic Covering");
   await page.locator(".cw-catalog .cw-line").click();

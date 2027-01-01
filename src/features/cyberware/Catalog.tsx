@@ -213,6 +213,7 @@ export function Catalog({
               <span>
                 {countName(item, procedure.quantity)}
                 <small className={reason ? "cw-missing" : ""}>
+                  {plan.fittedCount > 0 && plan.fittedCount + " fitted · "}
                   {reason ?? item.install + " · " + item.category}
                 </small>
               </span>

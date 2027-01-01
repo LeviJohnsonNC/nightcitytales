@@ -49,6 +49,14 @@ export function Review({
             <dt>Ripperdoc</dt>
             <dd>{doctor}</dd>
           </div>
+          {plan.fittedCount > 0 && (
+            <div>
+              <dt>Already fitted</dt>
+              <dd>
+                {plan.fittedCount} × {plan.item.name}
+              </dd>
+            </div>
+          )}
           {placement.length > 0 && (
             <div>
               <dt>Fitting</dt>

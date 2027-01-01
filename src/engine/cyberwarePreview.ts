@@ -185,6 +185,7 @@ export function previewCyberware(
   );
   return {
     item,
+    fittedCount: room.installed.filter((row) => row.itemId === item.id).length,
     procedure,
     chip,
     conflict,

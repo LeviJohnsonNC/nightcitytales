@@ -126,6 +126,7 @@ function Requirements({ studio, plan, preview, chooseBase, chooseKind, before }:
   const { item, breakdown, procedure, graft, requires } = plan;
   const chair = !!studio.room.chair;
   const existing = plan.strips.filter((b) => b.existing && b.itemId !== item.id);
+
   const selectable = existing.length > 1 && procedure.quantity === 1 && !item.foundational;
   return (
     <section className="cw-needs">
@@ -250,9 +251,7 @@ function Requirements({ studio, plan, preview, chooseBase, chooseKind, before }:
                 ))}
               </span>
             ))}
-          {item.slotsUsed > 0
-            ? `${item.slotsUsed} slot${item.slotsUsed === 1 ? "" : "s"}${procedure.quantity > 1 ? " each" : ""}`
-            : "No slot needed"}
+          {slotSummary(plan)}
         </div>
       )}
       <div className="cw-total">
@@ -272,6 +271,13 @@ function Requirements({ studio, plan, preview, chooseBase, chooseKind, before }:
   );
 }
 
+function slotSummary({ item, strips, procedure }: CyberwarePreview) {
+  const provided = item.foundational ? strips.find((base) => base.targeted)?.slots.length : 0;
+  if (provided) return provided + (provided === 1 ? " slot provided" : " slots provided");
+  if (!item.slotsUsed) return "No slot needed";
+  return `${item.slotsUsed} slot${item.slotsUsed === 1 ? "" : "s"}${procedure.quantity > 1 ? " each" : ""}`;
+}
+
 function Facts({ plan, creation }: { plan: CyberwarePreview; creation: boolean }) {
   const { item, procedure: p, forecast: f } = plan;
   return (
@@ -283,12 +289,7 @@ function Facts({ plan, creation }: { plan: CyberwarePreview; creation: boolean }
         </dt>
         <dd>
           {item.install}{" "}
-          {item.slotsUsed > 0 && (
-            <small>
-              {" "}
-              · {item.slotsUsed} slot{item.slotsUsed === 1 ? "" : "s"}
-            </small>
-          )}
+          {(item.slotsUsed > 0 || item.foundational) && <small> · {slotSummary(plan)}</small>}
         </dd>
       </div>
       {!creation && (
@@ -378,6 +379,7 @@ export function Fit(props: Props) {
           <b className={plan.reason || missing ? "cw-missing" : "cw-current"}>
             {plan.reason ? <LockKeyhole /> : missing ? <AlertTriangle /> : <CheckCircle2 />}
             {status}
+            {plan.fittedCount > 0 && " · " + plan.fittedCount + " fitted"}
             <Info />
           </b>
           {text}

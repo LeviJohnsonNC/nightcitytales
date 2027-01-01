@@ -218,7 +218,7 @@
   background: var(--cw-ice);
   color: #030407;
 }
-.cw-scan-actions .cw-jump {
+.cw-scan .cw-scan-actions .cw-jump {
   display: none;
 }
 @container (max-width:665px) {
@@ -228,11 +228,11 @@
     gap: 0.4em;
     font-size: clamp(15px, 4.65cqw, 19px);
   }
-  .cw-scan-actions .cw-mini {
+  .cw-scan .cw-scan-actions .cw-mini {
     padding-inline: 0.6em;
     min-height: 42px;
   }
-  .cw-scan-actions .cw-jump {
+  .cw-scan .cw-scan-actions .cw-jump {
     display: flex;
     flex-shrink: 0;
     color: var(--cw-ice);

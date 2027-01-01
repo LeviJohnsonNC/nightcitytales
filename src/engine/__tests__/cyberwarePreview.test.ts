@@ -91,6 +91,7 @@ describe("an estimate without a roll", () => {
 
   it("shows the existing eye alongside a new one when fitting the missing foundation", () => {
     const plan = previewCyberware(withParts("targeting_scope"), "cybereye");
+    expect(plan.fittedCount).toBe(1);
     expect(plan.strips).toMatchObject([
       { id: "chrome-0", targeted: false, used: 1 },
       { id: "chrome-2", targeted: true, used: 0 },
