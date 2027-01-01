@@ -801,7 +801,8 @@ function ItemDetail({
       >
         <DialogTitle className="font-display text-2xl pr-10 font-bold">{item.name}</DialogTitle>
         <DialogDescription>
-          {shop.vendor.label} · Free demonstration · {item.price}eb {item.pickup ? "due" : "to buy"}
+          {shop.vendor.label} · {piece ? "Apartment preview" : "Free demonstration"} · {item.price}
+          eb {item.pickup ? "due" : "to buy"}
         </DialogDescription>
         {piece && shop.room ? (
           <RoomTrial room={shop.room} item={item} outside={shop.outside} />

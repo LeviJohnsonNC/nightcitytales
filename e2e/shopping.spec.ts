@@ -477,6 +477,7 @@ test("a 20eb furniture lead opens on the requested light even in a week with a 1
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(feature).toHaveAccessibleName(/Borrowed Sun · 100eb/);
   await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#life-intent")).toBeVisible({ timeout: 80000 });
   await browse(page);
   await expect(page.locator(".counter-screen")).not.toContainText("Off-duty cab light");
   expect((await brief(page)).money).toBe(0);
@@ -512,6 +513,7 @@ test("Steve remembers a purchased dog on a return visit", async ({ page }) => {
   await button(modal, "Buy · 1000eb").click();
   await expect(modal).toBeHidden();
   await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#life-intent")).toBeVisible({ timeout: 80000 });
   await browse(page);
   await expect(counter).toContainText("How’s the dog?");
   expect((await brief(page)).money).toBe(100);
