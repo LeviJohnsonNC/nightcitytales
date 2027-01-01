@@ -300,6 +300,12 @@ The close camera gives way to manual controls and respects reduced motion.
 
 ### A Home Together, Part 2
 
+[Watch Yuri offer coffee, pass the mug and save your spot on the couch](home-together/your-usual.mp4).
+This 18-second clip uses the live room, a local campaign with a coffee tradition and a
+scripted reply. The camera turns once and the game renders at a fixed frame rate.
+
+[![Yuri hands Zero a mug beside the couch](home-together/your-usual.webp)](home-together/your-usual.mp4)
+
 Once a friend has moved in, try coming home for breakfast. If Yuri is making coffee,
 type “I'll join him on the couch.” Open **Your place** after his answer. This time
 Yuri brings the mug to you. If more than one person is around, use a name, like
@@ -310,7 +316,8 @@ draft. You can edit it before you act.
   catch them watering a plant, reading, making lunch, dancing, watching TV or asking
   about your day. Takeout needs no kitchen. A shower is private.
 - In **Your place**, select their name or figure. Accept the invitation or choose
-  **Not now**. They can finish alone. Take your time while the card is open.
+  **Not now**. You can also join a show by selecting the TV. They can finish
+  alone. Take your time while the card is open or while you're typing.
   An unanswered invitation carries no penalty. The next part of the day brings
   something new.
 - Try joining them in the apartment, then ask them about it in Life. The narrator
