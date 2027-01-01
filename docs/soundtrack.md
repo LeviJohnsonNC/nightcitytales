@@ -536,9 +536,10 @@ title only.
 
 ## Cyberpunk Red New Loves
 
-Two sets from the owner's Suno v6.1 collection. The entries below give the
-intended file names, order, style prompts, exclusions and settings from Suno.
-They describe the arrangements as requested. The original lyrics stay in Suno.
+The owner's 33 Suno v6.1 MP3s play in two sets. Switch Shuffle off in NCAmp
+for the order below. Hazard Pay runs about 60 minutes and The Long Way Home
+about 62 minutes before crossfades. The entries include the original style
+prompts, exclusions and settings from Suno.
 
 ## Hazard Pay
 

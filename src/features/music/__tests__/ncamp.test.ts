@@ -156,6 +156,7 @@ describe("the playlists", () => {
     for (const id of ["hazard-pay", "long-way-home"] as const) {
       const order = playlistDef(id).order!;
       expect(order).toHaveLength(id === "hazard-pay" ? 17 : 16);
+      expect(inPlaylistOrder(id, playlistTracks(id))).toEqual(order);
       expect(inPlaylistOrder(id, [...order].reverse())).toEqual(order);
       for (const song of order) {
         expect(playlistOf(song)).toBe(id);

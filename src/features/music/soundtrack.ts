@@ -108,7 +108,7 @@ export const PLAYLISTS: readonly PlaylistDef[] = [
   {
     id: "long-way-home",
     name: "The Long Way Home",
-    short: "LONG WAY",
+    short: "THE LONG WAY HOME",
     blurb: "New wave and synth-pop for the drive back.",
     prefix: "longway-",
     order: [
