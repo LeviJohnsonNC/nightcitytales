@@ -22,7 +22,8 @@ import { Builder, type Mesh } from "./build";
 import { chrome, curve, enamel, lit, matt, steel } from "./models/kit";
 import { guitarShape, sling } from "./models/having";
 import type { Live } from "./painter";
-import { placed, unit, type V3 } from "./view";
+import { COLORS, cupMesh } from "./models/cup";
+import { unit, type V3 } from "./view";
 
 const PACE = 1.5;
 // Omit everything tucked under the quilt. Even with heavy boots or a
@@ -54,7 +55,6 @@ type Busy = {
   fromPose?: NonNullable<Body["as"]>;
 };
 type Bit = { what: Puff; at: V3; speed: V3; t: number; life: number; size: number };
-const COLORS = ["#ff3d7f", "#35e0ff", "#ffb02e", "#5dff9b"] as const;
 
 function graspWeight(busy: Busy) {
   if (busy.phase === "do") return 1;
@@ -112,40 +112,7 @@ const PROPS: Record<string, (color?: string, empty?: boolean) => Mesh> = {
     }
     return b.done();
   },
-  cup: (color = "#e8e1d1", empty = false) => {
-    const b = new Builder();
-    b.lathe(
-      0,
-      0,
-      -0.045,
-      [
-        [0, 0],
-        [0.034, 0],
-        [0.038, 0.09],
-        [0.034, 0.088],
-        [0.03, 0.012],
-        [0, 0.012],
-      ],
-      enamel(color),
-      16,
-    );
-    if (!empty) b.drum(0, 0, 0.026, 0.033, 0.004, matt("#3a2418"), { sides: 16 });
-    b.tube(
-      curve(
-        [
-          [0.036, 0, 0.025],
-          [0.066, 0, 0.012],
-          [0.062, 0, -0.022],
-          [0.036, 0, -0.03],
-        ],
-        false,
-        4,
-      ),
-      0.006,
-      enamel(color),
-    );
-    return b.done();
-  },
+  cup: cupMesh,
   can: () => {
     const b = new Builder();
     b.lathe(
@@ -284,15 +251,6 @@ export type Dweller = Pick<Part, "look" | "manner"> & {
   injury?: Bearing["injury"];
   hurt?: number;
 };
-
-export function drawMug(live: Live, mug: Spot & { color: number; z: number }) {
-  const color = COLORS[mug.color];
-  live.mesh(
-    `prop/empty/${color}`,
-    () => PROPS["cup"]!(color, true),
-    placed(mug.x, mug.y, mug.z, 0.25),
-  );
-}
 
 export class Person {
   private readonly studio: Studio;

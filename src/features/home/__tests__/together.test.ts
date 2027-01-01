@@ -5,6 +5,10 @@ import {
   goodOf,
   groundOfHome,
   HOME_PLANS,
+  itemBox,
+  overlap,
+  type Belonging,
+  type Routine,
   moveIn,
   onTheMat,
   openAt,
@@ -21,6 +25,9 @@ import { canShow } from "../homeActivity";
 import { servingGrip } from "../stage/grasp";
 import { actFor, hands, TRANSFER } from "../stage/guests/atTable";
 import { mugsOn, planAtHome, type Motion } from "../stage/guests/plan";
+import { thingsOn } from "../stage/guests/things";
+import { personalMesh } from "../stage/models/personal";
+import { onTheirOwn } from "../stage/guests/routine";
 import { alreadyHome, sceneSpot } from "../stage/guests/scene";
 
 function add(home: HomeRoom, good: string, x: number, y: number, turn: 0 | 2 = 0) {
@@ -41,6 +48,134 @@ const spacing = () => 0;
 const forTwo = (home: HomeRoom, activity: "coffee" | "dinner" = "coffee") =>
   planAtHome(home, { activity, with: "yuri" }, here, guest, [], undefined, spacing);
 
+describe("a housemate has started without the player", () => {
+  const solo = (home: HomeRoom, kind: Routine["kind"], item: number) => {
+    const moment: Routine = {
+      name: "Yuri",
+      key: "yuri",
+      kind,
+      item,
+      day: 2,
+      from: 0,
+      regular: false,
+      variant: 0,
+    };
+    return onTheirOwn(moment, home, guest, here, [here], undefined)!;
+  };
+  it.each([
+    ["coffee", "coffee_maker"],
+    ["dinner", "cooker"],
+  ] as const)("passes %s from resident to player only once", (activity, good) => {
+    const room = kitchen();
+    const item = room.items.find((it) => it.good === good)!;
+    const { move, moment } = solo(room, activity, item.id);
+    expect(move.item).toBe(item.id);
+    expect(move.part?.guest).toBe(true);
+    const action = { activity, with: "yuri", hosted: true };
+    const before = planAtHome(room, action, here, guest, [], undefined, spacing);
+    expect(before.map((s) => s.guest?.part?.role)).toEqual([
+      activity === "coffee" ? "brew" : "act",
+      "pass",
+      "share",
+    ]);
+    expect(before[0]?.you.part?.role).toBe("wait");
+    const join = planAtHome(room, action, here, move.stand, [], undefined, spacing, move);
+    expect(join.map((s) => s.guest?.part?.role)).toEqual(["pass", "share"]);
+    expect(join.map((s) => s.you.part?.role)).toEqual(["take", "share"]);
+    const pass = join[0]!;
+    expect(pass.guest?.part?.guest).toBe(true);
+    expect(pass.you.part?.guest).toBeUndefined();
+    for (const elapsed of [0, TRANSFER - 0.01, TRANSFER, TRANSFER + 0.2]) {
+      const count = (motion: Motion) =>
+        Object.values(hands({ ...motion.part!, elapsed })).filter(Boolean).length;
+      expect(count(pass.you)).toBe(elapsed >= TRANSFER ? 1 : 0);
+      expect(count(pass.guest!) + count(pass.you)).toBe(2);
+    }
+    expect(join[1]?.you.at).not.toEqual(join[1]?.guest?.at);
+    const alone = onTheirOwn(moment, room, move.stand, here, [here], undefined, true)!;
+    expect(alone.move.part).toMatchObject({ guest: true, role: "share", meal: activity });
+    expect(Object.values(hands(alone.move.part!)).filter(Boolean)).toHaveLength(1);
+  });
+  it.each([
+    ["watch", "tv"],
+    ["dance", "radio"],
+  ] as const)("continues %s on the same device without saving the switch", (activity, device) => {
+    let room = add(earn(moveIn(), 12000), "table", 4.5, 4.5);
+    room = add(room, device, 4.5, 4.5);
+    room = add(room, "sofa", 4.25, 1.25, 2);
+    const set = room.items.find((it) => it.good === device)!;
+    set.on = false;
+    const { move, power } = solo(room, activity, set.id);
+    expect(power).toBe(set.id);
+    const [join] = planAtHome(
+      room,
+      { activity, with: "yuri", hosted: true },
+      here,
+      move.stand,
+      [],
+      undefined,
+      spacing,
+      move,
+    );
+    expect(join?.guest).toBe(move);
+    expect(join?.you.at).not.toEqual(move.at);
+    expect(join?.power).toBe(set.id);
+    expect(set.on).toBe(false);
+  });
+  const things: Belonging[] = ["clothes", "books", "photo", "camera"];
+  it.each(Object.keys(HOME_PLANS))(
+    "fits the things in %s without taking tiles or overlapping purchases",
+    (plan) => {
+      const room = moveIn(plan);
+      const before = JSON.stringify(room);
+      const spots = thingsOn(room, things, []);
+      expect(spots.map((s) => s.kind)).toEqual(things);
+      expect(JSON.stringify(room)).toBe(before);
+      for (const spot of spots) {
+        expect(spots.some((other) => other !== spot && overlap(spot.area, other.area))).toBe(false);
+        if (spot.on !== undefined) {
+          const item = itemBox(room.items.find((it) => it.id === spot.on)!);
+          expect(spot.area.x).toBeGreaterThanOrEqual(item.x);
+          expect(spot.area.y).toBeGreaterThanOrEqual(item.y);
+          expect(spot.area.x + spot.area.w).toBeLessThanOrEqual(item.x + item.w);
+          expect(spot.area.y + spot.area.d).toBeLessThanOrEqual(item.y + item.d);
+        } else expect(spot.shelf).toBeTruthy();
+      }
+      expect(thingsOn(room, [], [])).toEqual([]);
+    },
+  );
+  it("leaves the coffee maker and mug clear, even after the table moves", () => {
+    const home = kitchen();
+    const people = { yuri: { times: 1, last: 1, likes: [], mug: true as const } };
+    for (const dx of [0, -0.5]) {
+      const room = {
+        ...home,
+        items: home.items.map((it) =>
+          ["table", "coffee_maker"].includes(it.good) ? { ...it, x: it.x + dx } : it,
+        ),
+      };
+      const mugs = mugsOn(room, people);
+      const spots = thingsOn(room, things, mugs);
+      const maker = itemBox(room.items.find((it) => it.good === "coffee_maker")!);
+      for (const { area } of spots) {
+        expect(overlap(area, maker)).toBe(false);
+        expect(
+          mugs.some(({ x, y }) => overlap(area, { x: x - 0.08, y: y - 0.08, w: 0.16, d: 0.16 })),
+        ).toBe(false);
+      }
+    }
+  });
+  it("builds a finite mesh for every personal item on either support", () => {
+    for (const kind of [...things, "headphones", "sprout", "dice"] as Belonging[])
+      for (const shelf of [true, false]) {
+        const mesh = personalMesh(kind, shelf);
+        expect(mesh.index.length).toBeGreaterThan(60);
+        const floats = new Float32Array(mesh.data);
+        for (let i = 0; i < floats.length; i += 8)
+          if (!Number.isFinite(floats[i]! + floats[i + 1]! + floats[i + 2]!)) throw Error(kind);
+      }
+  });
+});
 describe("what the two of them do", () => {
   it.each(["coffee", "dinner"] as const)(
     "walks to the right fixture, passes one serving and occupies two different cushions for %s",

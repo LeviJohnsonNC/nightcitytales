@@ -1,3 +1,4 @@
+import { readHomeMoment } from "@/engine/ledger";
 import { availableCard, workCard } from "./localWork";
 import { currentAgentCall } from "./lifeAgentCall";
 import { newestBrowse } from "./browseIntent";
@@ -118,7 +119,11 @@ export function useLife(campaignId: string) {
   const turn = useMutation({
     mutationFn: ({ input, ...rest }: { input: string } & TurnOptions) => {
       if (!bundle) throw new Error("Still loading.");
-      return liveTurn(bundle, input, rest);
+      // Home flushes pending changes before sending. React can still have
+      // the earlier guest list or room in this callback on that same tick.
+      const latest =
+        bundle.homeRoom && queryClient.getQueryData<typeof bundle>(["life", campaignId]);
+      return liveTurn(latest || bundle, input, rest);
     },
     onMutate: () => hangUp.reset(),
     onSettled: invalidate,
@@ -374,6 +379,12 @@ export function useLife(campaignId: string) {
           },
       );
       await keepPets(campaignId, kept);
+    },
+    answeredAfter: (seq: number) => {
+      const latest = queryClient.getQueryData<typeof bundle>(["life", campaignId]);
+      return latest?.events.some(
+        (e) => e.seq > seq && e.type === "life_narration" && readHomeMoment(e.data),
+      );
     },
     /** Whoever has come round. */
     guests: async (kept: KeptGuests) => {

@@ -594,6 +594,37 @@
   border-bottom: 1px solid var(--hm-line);
 }
 .hm-spare > p:first-child,
+.hm-offer,
+.hm-ours {
+  display: grid;
+  gap: 8px;
+  color: var(--hm-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.hm-offer p,
+.hm-ours p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hm-offer q {
+  font-size: 15px;
+  color: var(--hm-text);
+}
+.hm-ours strong {
+  color: var(--hm-text);
+}
+.hm-ours h3 {
+  font-size: 14px;
+  color: var(--hm-lamp);
+  border-top: 1px solid var(--hm-line);
+  padding-top: 8px;
+}
+.hm-offer .hm-card-do button:first-child {
+  background: var(--hm-lamp);
+  color: #28160e;
+}
 .hm-at-home {
   font-size: 13px;
   color: var(--hm-lamp);

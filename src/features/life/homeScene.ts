@@ -29,6 +29,7 @@ type Person = Omit<Caller, "who"> & { look?: PersonLook | undefined };
 export type HomeScene = {
   seq: number;
   action?: HomeAction;
+  answered?: "shared" | "passed";
   reply?: { key: string; line: string };
   people: (Person & { by: WhereAtHome; speaking: boolean })[];
 };
@@ -253,6 +254,7 @@ export function homeScene(
     const { activity, hosted, key, visit, seat } = together;
     const guest = guests.here.find((g) => g.key === key && g.visit === visit);
     if (!guest || !guests.kept.spare?.lives || guests.kept.spare.key !== key) return scene;
+    scene.answered = activity === "pass" ? "passed" : "shared";
     const line = visitors.some((p) => p.key === key && p.speaking) && spokenLine(row.summary ?? "");
     if (activity !== "pass")
       scene.action = {

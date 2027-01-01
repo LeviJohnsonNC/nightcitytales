@@ -7,6 +7,7 @@ import { MirrorButton } from "../likeness/MirrorButton";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { House } from "lucide-react";
+import { householdNow } from "./housemate";
 import { districtOfPlace, formatLifeClock, formatTimeOfDay } from "@/engine";
 import {
   askedOver,
@@ -123,9 +124,14 @@ export function AtHome({
       ),
     [npcs, clock.day, closer],
   );
+  const routines = !life.held && (!bundle.guests.kept.spare?.lives || !!householdNow(bundle));
   const visiting = useMemo(
     () => ({
       friends,
+      routines,
+      answered: scene?.answered
+        ? { seq: scene.seq, kept: bundle.guests.kept, passed: scene.answered === "passed" }
+        : undefined,
       scene: scene && {
         seq: scene.seq,
         ...(scene.action && { action: scene.action }),
@@ -148,6 +154,8 @@ export function AtHome({
     }),
     [
       friends,
+      routines,
+      bundle.guests.kept,
       scene,
       watched,
       homeVisit,
@@ -379,7 +387,8 @@ export function AtHome({
                     ? `(To ${visitor.name}) ${text}`
                     : text;
                 if (!kept || !(await onSay(said, visitor?.key))) return false;
-                stage?.guests.spokenTo(visitor?.key);
+                if (!life.home.answeredAfter(life.narration?.event.seq ?? -1))
+                  stage?.guests.spokenTo(visitor?.key);
                 setTo(null);
                 return true;
               },

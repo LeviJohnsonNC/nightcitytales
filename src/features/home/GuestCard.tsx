@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { GOOD_EVENING, goodOf, likesOf, tasteWords, type Taste } from "@/engine/homeRoom";
 import { FacePlate } from "@/features/cast/FacePlate";
+import { RoutineIcon } from "./RoutineIcon";
+import { joinWords, personal, routineWords, traditionWords } from "./routineWords";
 import { canShow } from "./homeActivity";
 import { feels, IS, shortName } from "./guestWords";
 import { sharedLabels } from "./stage/guests/plan";
@@ -130,7 +132,10 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   const about = stage.guests.about(guest);
   if (!about) return null;
   const { friend, guest: here, known, scene } = about;
-  const spend = scene?.by !== "door" && (
+  const routine = stage.guests.routine?.key === guest ? stage.guests.routine : undefined;
+  const offer = routine && routineWords(routine);
+  const privateTime = routine?.kind === "shower" || routine?.kind === "doze";
+  const spend = !privateTime && scene?.by !== "door" && (
     <button
       type="button"
       disabled={seen.locked || seen.dark || seen.doing === "sleep"}
@@ -258,6 +263,26 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
             </button>
           </div>
         )}
+        {spare && spare.lives && (
+          <div className="hm-ours">
+            {stage.guests.usual.length > 0 && (
+              <>
+                <h3>Our traditions</h3>
+                {stage.guests.usual.map((k) => (
+                  <p key={k}>
+                    <RoutineIcon kind={k} /> {traditionWords[k]}
+                  </p>
+                ))}
+              </>
+            )}
+            <h3>{name}’s things</h3>
+            {stage.guests.personalItems.map((k) => (
+              <div key={k}>
+                <strong>{personal[k].name}</strong> {personal[k].detail}
+              </div>
+            ))}
+          </div>
+        )}
         {spare && <KeyBack stage={stage} disabled={seen.locked} />}
         <button type="button" className="hm-text" onClick={() => setHouse(false)}>
           Back
@@ -280,24 +305,54 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
           {known?.mug && "Has a mug here."}
         </p>
       )}
-      <div className="hm-feels">
-        <p>
-          <span className="hm-paws" aria-hidden>
-            {Array.from({ length: GOOD_EVENING }, (_, i) => (
-              <Sparkle key={i} data-on={i < so || undefined} />
-            ))}
-          </span>
-          {GOING[so]}
-        </p>
-        <p className="hm-likes">
-          {likes(known?.likes ?? []) ?? "Watch what catches their eye."}
-          {!all && known?.likes.length ? " There's something else, too." : ""}
-        </p>
-      </div>
+      {routine && offer && (
+        <div className="hm-offer">
+          <p>
+            <RoutineIcon kind={routine.kind} /> {name} {offer.doing}.
+          </p>
+          {offer.line && <q>{offer.line}</q>}
+          {routine.invite && (
+            <div className="hm-card-do">
+              <button
+                type="button"
+                disabled={seen.locked || seen.dark || seen.doing === "sleep"}
+                onClick={() => stage.guests.joinRoutine(guest)}
+              >
+                {joinWords[routine.invite]}
+              </button>
+              <button
+                type="button"
+                disabled={seen.locked}
+                onClick={() => stage.guests.passRoutine(guest)}
+              >
+                Not now
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {!(spare && spare.lives) && (
+        <div className="hm-feels">
+          <p>
+            <span className="hm-paws" aria-hidden>
+              {Array.from({ length: GOOD_EVENING }, (_, i) => (
+                <Sparkle key={i} data-on={i < so || undefined} />
+              ))}
+            </span>
+            {GOING[so]}
+          </p>
+          <p className="hm-likes">
+            {likes(known?.likes ?? []) ?? "Watch what catches their eye."}
+            {!all && known?.likes.length ? " There's something else, too." : ""}
+          </p>
+        </div>
+      )}
       <div className="hm-card-do">
-        <button type="button" onClick={() => stage.guests.talkTo(friend.key)}>
-          <MessageSquare aria-hidden /> Talk
-        </button>
+        {!privateTime && (
+          <button type="button" onClick={() => stage.guests.talkTo(friend.key)}>
+            <MessageSquare aria-hidden /> Talk
+          </button>
+        )}
         <button type="button" onClick={() => stage.guests.goodnight(friend.key)}>
           <DoorOpen aria-hidden /> {spare && spare.lives ? "Ask for space" : "Say goodbye"}
         </button>
@@ -311,7 +366,9 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
                 ? "Stay over or give key"
                 : offers.includes("stay")
                   ? "Stay over"
-                  : "Spare key"}
+                  : spare && spare.lives
+                    ? "Life together"
+                    : "Spare key"}
           </button>
         )}
       </div>
@@ -353,10 +410,18 @@ export function GuestRow({
           <button
             key={g.key}
             type="button"
+            data-new={
+              (stage.guests.routine?.key === g.key && !!stage.guests.routine.invite) || undefined
+            }
             aria-expanded={seen.guest === g.key}
             onClick={() => pick(g.key)}
           >
-            <UserRound aria-hidden /> {g.short}
+            {stage.guests.routine?.key === g.key ? (
+              <RoutineIcon kind={stage.guests.routine.kind} />
+            ) : (
+              <UserRound aria-hidden />
+            )}{" "}
+            {g.short}
           </button>
         ))}
       <button type="button" onClick={onAsk} disabled={seen.locked}>

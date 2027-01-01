@@ -1186,6 +1186,43 @@
 .life-scene-heading .life-scene-clock {
   color: #d1d1cb;
 }
+.life-housemate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+  border-left: 2px solid #edbc77;
+  padding: 0.65rem 0.8rem;
+  color: #decbb4;
+  background: #211e1b;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.life-housemate svg,
+.life-housemate strong {
+  color: #ffd088;
+}
+.life-housemate q {
+  display: block;
+  color: #f8ecdd;
+  font: 1.08rem/1.35 var(--font-serif, Georgia, serif);
+}
+.life-housemate button {
+  color: #a4e7e6;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 40px;
+}
+@media (max-width: 520px) {
+  .life-housemate {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .life-housemate button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
 .life-home-switch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

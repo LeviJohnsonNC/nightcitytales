@@ -6,6 +6,7 @@ import {
   finishRoutine,
   routineAt,
   sharedWith,
+  withHousehold,
   traditions,
   type When,
 } from "@/engine/homeRoom";
@@ -41,7 +42,7 @@ export function householdNow(bundle: LifeBundle) {
   if (!ownInterior(lastSceneWhereabouts(events, at, true), owners)) return;
   const when: When = { ...clock, seed: campaign.id, visit: homeVisit };
   // On arrival the resident may have let themselves in without the stage ever opening.
-  const kept = { ...guests.kept, here: [...guests.here] };
+  const kept = withHousehold(guests.kept, when, guests.here);
   const routine = routineAt(homeRoom.room, kept, when);
   return { resident, kept, when, routine, owners, at, room: homeRoom.room };
 }

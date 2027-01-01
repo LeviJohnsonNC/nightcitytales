@@ -15,6 +15,8 @@ import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
 import { canShow } from "@/features/home/homeActivity";
 import { homeScene } from "./homeScene";
+import { householdNow } from "./housemate";
+import { HouseholdMoment } from "./HouseholdMoment";
 import { besideNow } from "./gm/tonight";
 import { keyOf } from "@/features/campaign/people";
 import { LifeSceneContent } from "./LifeSceneContent";
@@ -1379,6 +1381,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     )
       delete roomScene.action;
   }
+  const housemate =
+    myRoom && !inside && !life.fight && !life.held && !canRoll && !roomScene?.action
+      ? householdNow(bundle)?.routine
+      : undefined;
   const homeSwitch = myRoom && !life.fight && (
     <div role="group" aria-label="Home view" className="life-home-switch">
       <button
@@ -1627,6 +1633,22 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     <span className="life-scene-clock">{formatLifeClock(bundle.clock)}</span>
                   </div>
                   {homeSwitch}
+                  {housemate && (
+                    <HouseholdMoment
+                      moment={housemate}
+                      reply={
+                        working && !draft.trim() && !waiting
+                          ? (words) => {
+                              setPicked(undefined);
+                              setDraft(words);
+                              requestAnimationFrame(() =>
+                                document.getElementById("life-intent")?.focus(),
+                              );
+                            }
+                          : undefined
+                      }
+                    />
+                  )}
                   {/* What happened on the job they just finished: the peak, and what it left open. */}
                   {!working && previously && bundle.lastFrame && (
                     <PreviouslyCard

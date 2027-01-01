@@ -680,7 +680,7 @@ export class HomeStage {
   private hired = new WeakMap<HomeRoom, HomeRoom>();
   private litForPlay: { source: HomeRoom; id: number; lit: HomeRoom } | null = null;
   private asLit(home: HomeRoom) {
-    const power = this.seen.playing?.power;
+    const power = this.seen.playing?.power ?? this.guests.power;
     if (power != null && home.items.some((it) => it.id === power && !it.on)) {
       if (this.litForPlay?.source !== home || this.litForPlay.id !== power)
         this.litForPlay = { source: home, id: power, lit: flip(home, power) };
@@ -781,10 +781,16 @@ export class HomeStage {
     const it = this.home.items.find((i) => i.id === id);
     return (it && goodOf(it.good)!.uses) ?? [];
   }
-  use(id: number, use: Use, freely = false): boolean {
+  use(id: number, use: Use, freely = false, preparing = false): boolean {
     if (!this.person) return false;
     this.pick(null);
     this.readying = null;
+    const routine = this.guests.routine;
+    if (routine?.kind === "shower" && routine.item === id) {
+      if (!freely) this.tell("Shower’s occupied. Give them a minute.");
+      return false;
+    }
+    if (!freely && !preparing && this.guests.usingTogether(id, use)) return true;
     const from = this.person.at;
     let doing = doingOf(this.home, from, id, use, this.guests.taken());
     // It is their house.
@@ -811,7 +817,7 @@ export class HomeStage {
   getReady({ ready, how, short }: ReadyChoice, current: Ready | null): boolean {
     if (!how || short || this.seen.locked || this.savingReady || current?.id === ready.id)
       return false;
-    if (!this.use(how.item, how.use)) return false;
+    if (!this.use(how.item, how.use, false, true)) return false;
     this.readying = { ready, request: { ...how, id: ready.id, replaces: current?.id ?? null } };
     return true;
   }
@@ -1733,7 +1739,13 @@ export class HomeStage {
       }
       return;
     }
-    if (person.doing || person.walking || this.still || this.guests.inConversation)
+    if (
+      person.doing ||
+      person.walking ||
+      this.still ||
+      this.guests.inConversation ||
+      this.guests.routine
+    )
       return void (this.bored = 0);
     this.bored += dt;
     if (this.bored < 11) return;
