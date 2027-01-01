@@ -42,6 +42,7 @@ import type { ShopController } from "../useShop";
 import { ItemThumb } from "./ItemThumb";
 import { RoomTrial } from "./RoomTrial";
 import { RangeLane, GunCut } from "./RangeLane";
+import { RabbitDemo } from "./RabbitDemo";
 import { TestBench } from "./TestBench";
 import {
   CounterStory,
@@ -805,7 +806,11 @@ function ItemDetail({
           <RangeLane itemId={item.itemId} shop={shop} />
         ) : (
           <>
-            <TestBench rabbit={item.itemId === "rabbit"} named={!!shop.keeper} />
+            {item.itemId === "rabbit" ? (
+              <RabbitDemo named={!!shop.keeper} />
+            ) : (
+              <TestBench named={!!shop.keeper} />
+            )}
             <p className="text-sm text-cool">{fights || printed}</p>
           </>
         )}
@@ -1230,7 +1235,10 @@ export function CounterView({
     setMode(what);
     setOpen(itemKey(item));
   };
-  const feature = featured(shop.shelf, fromLead);
+  const feature = featured(
+    shop.shelf.filter((i) => i.itemId !== "marrows_mug" || i.pickup || i.itemId === fromLead),
+    fromLead,
+  );
   const [tab, setTab] = useState<"buy" | "sell">("buy");
   const [topic, setTopic] = useState<string | null>(null);
   const [haggling, setHaggling] = useState(false);
@@ -1324,6 +1332,7 @@ export function CounterView({
               topic={topic}
               ask={setTopic}
               covered={!!opened || haggling}
+              delivery={delivery}
               receipt={receipt}
             />
           ) : (

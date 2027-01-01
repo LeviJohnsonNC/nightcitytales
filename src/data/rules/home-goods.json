@@ -3125,6 +3125,19 @@
       "holds": 0.57
     },
     {
+      "id": "marrows_mug",
+      "shop": "k3",
+      "offer": "always",
+      "name": "Marrow’s Mug",
+      "cat": "decor",
+      "price": 20,
+      "size": [0.14, 0.1, 0.1],
+      "on": "top",
+      "line": "Chipped enamel, one dent from Rabbit, and a coffee ring baked into the bottom. Set it on a surface at home.",
+      "colors": ["#e5d4b9"],
+      "second": ["#9c4128"]
+    },
+    {
       "id": "dock",
       "shop": "h3",
       "name": "Robot dog",

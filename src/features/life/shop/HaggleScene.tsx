@@ -10,6 +10,7 @@
  * roll yours, then turn theirs over. Presentational: the roll and its record
  * are `useShop`'s.
  */
+import { ArrowRight, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -75,7 +76,7 @@ function Pitches({
           )}
         </p>
       )}
-      <ul className="space-y-2">
+      <ul className="haggle-pitches space-y-2">
         {HAGGLE_APPROACHES.map((a) => {
           const hint = hintFor(shop, a, name);
           return (
@@ -84,7 +85,7 @@ function Pitches({
                 type="button"
                 onClick={() => onPick(a)}
                 className={cn(
-                  "w-full border p-3 text-left hover:bg-accent/5",
+                  "haggle-pitch w-full border p-3 text-left hover:bg-accent/5",
                   hint?.kind === "warms"
                     ? "border-success/60 hover:border-success"
                     : hint?.kind === "cools"
@@ -93,7 +94,10 @@ function Pitches({
                 )}
               >
                 <span className="block font-display font-bold">{a.label}</span>
-                <span className="text-xs text-text-muted">Free preview · Roll separately</span>
+                <ArrowRight className="haggle-pitch-arrow" size={20} aria-hidden />
+                <span className="haggle-free-preview text-xs text-text-muted">
+                  Free preview · Roll separately
+                </span>
                 <span className="block text-sm italic text-text-muted">{a.line}</span>
                 {hint && (
                   <span
@@ -169,8 +173,8 @@ function Roll({
   const theirCrit = rolled && rolled.theirs.rolls.length > 1 ? rolled.theirs.rolls[1]! : null;
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm italic text-text-muted">{pitch.line}</p>
+    <div className="haggle-roll space-y-4">
+      <p className="haggle-quote text-sm italic text-text-muted">{pitch.line}</p>
       {freeform && !rolled && <p className="text-sm">Discount only. No other terms apply.</p>}
       {!rolled && !shop.haggleSpent && (
         <Button type="button" variant="outline" disabled={shop.busy} onClick={onEdit}>
@@ -200,7 +204,10 @@ function Roll({
       )}
 
       <div
-        className={cn("flex flex-wrap items-center justify-center gap-5", clash && "dice-clash")}
+        className={cn(
+          "haggle-dice flex flex-wrap items-center justify-center gap-5",
+          clash && "dice-clash",
+        )}
       >
         <div className="flex items-center gap-2">
           <span className="clash-left inline-block">
@@ -282,7 +289,7 @@ function Roll({
       )}
 
       {rolled && theirsShown && (
-        <div className="space-y-3">
+        <div className="haggle-result space-y-3">
           <RollMath
             rolls={rolled.yours.rolls}
             modifiers={rolled.yours.modifiers}
@@ -339,6 +346,7 @@ export function HaggleScene({
   const [pitch, setPitch] = useState<HaggleApproach | null>(null);
   const [writing, setWriting] = useState(false);
   const name = shop.keeper?.name ?? shop.vendor.label;
+  const swap = shop.vendor.id === "street@k3";
   const close = (next: boolean) => {
     if (!next) {
       setPitch(null);
@@ -350,13 +358,16 @@ export function HaggleScene({
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent
-        data-swap={shop.vendor.id === "street@k3" || undefined}
+        data-swap={swap || undefined}
         className={cn(
           "max-h-[92vh] max-w-lg gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none",
-          shop.vendor.id === "street@k3" && "counter-sheet swap-haggle",
+          swap && "counter-sheet swap-haggle",
         )}
       >
-        <div className="flex items-center gap-3 border-b border-hairline p-4 pr-12">
+        <header
+          className="haggle-header flex items-center gap-3 border-b border-hairline p-4 pr-12"
+          data-keeper-art={(swap && !!shop.keeper) || undefined}
+        >
           <KeeperFace keeper={shop.keeper} fallback={shop.vendor.label} className="size-14" />
           <div className="min-w-0">
             <DialogTitle className="font-display text-xl font-extrabold">
@@ -367,9 +378,9 @@ export function HaggleScene({
               are {shop.hagglePercent}% cheaper for the rest of today.
             </DialogDescription>
           </div>
-        </div>
+        </header>
 
-        <div className="space-y-3 p-4">
+        <div className="haggle-body space-y-3 p-4">
           {writing && open && (
             <PitchComposer
               shelf={shop.shelf}
@@ -397,10 +408,10 @@ export function HaggleScene({
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full"
+                  className="haggle-write w-full"
                   onClick={() => setWriting(true)}
                 >
-                  Pitch it in my own words
+                  {swap && <Pencil size={17} />} Pitch it in my own words
                 </Button>
                 <Pitches shop={shop} name={name} onPick={setPitch} />
               </>

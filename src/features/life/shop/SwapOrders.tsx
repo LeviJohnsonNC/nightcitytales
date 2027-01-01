@@ -14,13 +14,16 @@ export function SwapReceipt({
   shop,
   ticket,
   inventory,
+  delivery,
 }: {
   shop: ShopController;
   ticket: Receipt;
   inventory: () => void;
+  delivery?: { go: () => void; minutes: number } | undefined;
 }) {
   const { deal, preview, refill } = ticket;
   const { form } = deal.got;
+  const home = deal.kind === "home";
   const incompatible = form && shop.kit && !ammoFits(shop.kit, deal.itemId, form);
   const close = shop.clearMessage;
   if (refill && !preview)
@@ -57,7 +60,9 @@ export function SwapReceipt({
           <DialogDescription>
             {preview
               ? "Counter preview · Nothing was charged or saved."
-              : "Added to your inventory"}
+              : home
+                ? "Waiting in a box at your door"
+                : "Added to your inventory"}
           </DialogDescription>
           <dl>
             {deal.pickup && (
@@ -90,7 +95,19 @@ export function SwapReceipt({
           form === "rounds" && <p>Rounds go in your bag. Reload separately.</p>
         )}
         <div className="swap-bill-actions">
-          {!preview && (
+          {!preview && home && delivery && (
+            <button
+              type="button"
+              className="swap-secondary"
+              onClick={() => {
+                close();
+                delivery.go();
+              }}
+            >
+              {delivery.minutes ? "Go home · " + formatDuration(delivery.minutes) : "Your place"}
+            </button>
+          )}
+          {!preview && !home && (
             <button type="button" className="swap-secondary" onClick={inventory}>
               <Backpack size={19} />
               View inventory

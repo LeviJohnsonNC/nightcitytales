@@ -19,6 +19,14 @@ At K3, try **Talk to Marrow**. Explore an alternative, ask him to watch for stoc
 and look around the shop. Start typing, check **Orders** and come back to your draft.
 Try **Ask Marrow about this** from an item review. Quick questions are free.
 In Life, sending your own words takes one turn. The static preview uses a sample reply.
+Try **What would you recommend?** to switch between escape tools, compatible ammunition
+and something for home. Open the **Mug**, **Bench lamp** and **Parts tray** details.
+Compare the mug on the bench with the **For home** shelf. In Life its receipt should
+send you to a box at home, where you can unpack it and set it on a surface.
+
+Watch Rabbit run, then replay and step through the shots with reduced motion enabled.
+Open **Haggle**, preview a pitch and edit it. Previewing leaves your daily attempt
+available until you roll. Check the odds, dice and final terms at phone width.
 
 Compare **Save** with **Review purchase → Hold for me**. A bookmark
 stays in this browser for this campaign. A deposit reserves one item at the agreed

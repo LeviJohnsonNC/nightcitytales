@@ -104,10 +104,12 @@ test("the Swap still trades after Marrow dies without putting him back behind th
   await expect(tip).not.toContainText("Marrow");
   await follow(page, /Visit The Swap/, /Still here · See Rabbit/);
   await expect(page.locator(".swap")).toBeVisible();
-  await expect(page.locator(".swap")).not.toContainText("Marrow");
+  await expect(page.locator(".swap-stage")).not.toContainText("Marrow");
+  await expect(page.locator(".swap-line")).not.toContainText("Marrow");
   await expect(button(page, /Ask Marrow/)).toHaveCount(0);
   await button(page, "Run it").click();
   const bench = page.getByRole("dialog");
+  await button(bench, "Mind the coffee").click();
   await expect(bench).toContainText(/coffee mug/);
   await expect(bench).not.toContainText("Marrow");
   await button(bench, /Review price/).click();

@@ -4,6 +4,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   Clock3,
+  Coffee,
+  LampDesk,
+  Wrench,
   Handshake,
   MapPin,
   MessageCircle,
@@ -38,6 +41,7 @@ import { useSwapPins } from "./useSwapPins";
 import { Save, SwapShelf } from "./SwapShelf";
 import "./swap.css";
 import "./across.css";
+import "./personal.css";
 
 type Props = {
   shop: ShopController;
@@ -56,6 +60,7 @@ type Props = {
   selling: ReactNode;
   tips: ReactNode;
   receipt: ReactNode;
+  delivery?: { go: () => void; minutes: number } | undefined;
 };
 
 function Refill({ shop, inspect }: { shop: ShopController; inspect: Inspect }) {
@@ -95,6 +100,8 @@ function Window({
   const { keeper, vendor } = shop;
   const rabbit = item.itemId === "rabbit";
   const art = keeper ? (rabbit ? "/images/swap/rabbit.webp" : "/images/swap/marrow.webp") : image;
+  const [detail, setDetail] = useState<"mug" | "lamp" | "tray" | null>(null);
+  const mug = shop.shelf.find((i) => i.itemId === "marrows_mug" && i.available && !i.pickup);
   const district = vendor.place ? districtOfPlace(vendor.place)?.name : null;
   const demo = (el: HTMLElement) => inspect(item, el, "demo");
   const quote = shop.payment.quote(item);
@@ -136,6 +143,47 @@ function Window({
             </button>
           )}
         </div>
+        {keeper && (
+          <div className="swap-bench-details">
+            <div role="group" aria-label="Look around the workbench">
+              {(
+                [
+                  ["mug", Coffee, "Mug"],
+                  ["lamp", LampDesk, "Bench lamp"],
+                  ["tray", Wrench, "Parts tray"],
+                ] as const
+              ).map(([id, Icon, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-expanded={detail === id}
+                  onClick={() => setDetail(detail === id ? null : id)}
+                >
+                  <Icon size={17} /> {label}
+                </button>
+              ))}
+            </div>
+            {detail && (
+              <div className="swap-bench-note">
+                <p>
+                  {detail === "mug" &&
+                    (mug
+                      ? "Chipped enamel. Dented on the side Rabbit always hits. He’s written a price on the tag."
+                      : "A coffee ring and an empty hook. The mug’s off the counter.")}
+                  {detail === "lamp" &&
+                    "The light came off an old loading crane. Marrow tips it toward the bench to check a solder joint."}
+                  {detail === "tray" &&
+                    "Old gears sit in a row, smallest first. Every working spring gets a second life."}
+                </p>
+                {detail === "mug" && mug && (
+                  <button type="button" onClick={(e) => inspect(mug, e.currentTarget)}>
+                    Review {mug.name} · {eb(mug.price)} <ArrowRight size={16} />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <div className="swap-line">
           {keeper && <b>{keeper.name}</b>}
           <span>“{greeting(shop, item)}”</span>
@@ -270,6 +318,7 @@ export function SwapCounter({
   selling,
   tips,
   receipt,
+  delivery,
 }: Props) {
   const [selected, setSelected] = useState<"Browse" | "Sell" | "Orders" | "Saved" | "Inventory">(
     "Browse",
@@ -303,7 +352,10 @@ export function SwapCounter({
   const pickup =
     !subject && held && (justHeld || (view?.id === id ? view.pickup : feature?.pickup));
   const item =
-    subject ?? (feature?.pickup ? featured(shop.shelf.filter((i) => !i.pickup)) : feature);
+    subject ??
+    (feature?.pickup
+      ? featured(shop.shelf.filter((i) => !i.pickup && i.itemId !== "marrows_mug"))
+      : feature);
   const closeSearch = () => {
     const details = root.current?.querySelector<HTMLDetailsElement>(".counter-lookup");
     if (details) details.open = false;
@@ -432,7 +484,11 @@ export function SwapCounter({
           {eb(shop.eurobucks)}
         </span>
       </div>
-      {paid ? !covered && <SwapReceipt shop={shop} ticket={paid} inventory={inventory} /> : receipt}
+      {paid
+        ? !covered && (
+            <SwapReceipt shop={shop} ticket={paid} inventory={inventory} delivery={delivery} />
+          )
+        : receipt}
       {shop.loading ? (
         <p role="status">Looking over the shelves…</p>
       ) : tab === "Sell" ? (

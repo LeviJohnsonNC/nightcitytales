@@ -49,6 +49,7 @@ describe("only across the counter", () => {
       "borrowed_sun",
       "cab_light",
       "last_stop_table",
+      "marrows_mug",
     ]);
     expect(GEAR.filter((i) => ids.has(i.id))).toEqual([]);
     expect(getGear("rabbit").cost).toBe(50);
@@ -69,6 +70,18 @@ describe("only across the counter", () => {
         ).toEqual([]);
     }
     expect(cleanInterests(["home", "pin", "cover"])).toEqual(["home", "pin"]);
+  });
+  it("offers a single mug at The Swap and keeps it off the shelf while owned", () => {
+    const vendor = getVendor("street@k3");
+    const input = { vendor, seed, day: 9 };
+    const mug = shopStock(input).find((row) => row.itemId === "marrows_mug");
+    expect(mug).toMatchObject({ kind: "home", price: 20, left: 1, available: true });
+    expect(shopStock({ ...input, day: 16, had: ["marrows_mug"] })).not.toContainEqual(
+      expect.objectContaining({ itemId: "marrows_mug" }),
+    );
+    expect(shopStock({ ...input, bought: { "home:marrows_mug": 1 } })).not.toContainEqual(
+      expect.objectContaining({ itemId: "marrows_mug" }),
+    );
   });
   it.each(pilot)("%s has its own weeks for %s and no bypass", (seller, id, price, need) => {
     const vendor = getVendor(seller);
