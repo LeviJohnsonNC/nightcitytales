@@ -10,6 +10,43 @@ Base `ab6bede7` on `codex/jobs-that-follow-you-home`. This is the work log for t
 - Give generated jobs distinctive decisions, competing interests and consequences.
 - Validate the campaign loop, saves, UI, existing jobs and release gates. Keep deployment and the merge with the owner.
 
+## What changes for each job
+
+Each rolled step has a stated risk and a specific consequence for missing it.
+Some also offer one different method after a miss. Which methods appear
+depends on the character, their company, their equipment and what they
+actually did. The new method uses the same difficulty and has its own risk.
+
+| Written job                                                                  |   Rolls | Decisions with another approach | Methods | Trust costs | Messages | Place details |
+| ---------------------------------------------------------------------------- | ------: | ------------------------------: | ------: | ----------: | -------: | ------------: |
+| [A Night at the Opera](../../src/engine/stories/aNightAtTheOpera.ts)         |      16 |                               3 |       6 |           1 |        6 |            15 |
+| [Staying Vigilant](../../src/engine/stories/stayingVigilant.ts)              |      20 |                               4 |       9 |           1 |        8 |             6 |
+| [Popcorn-Flavored Kibble](../../src/engine/stories/popcornFlavoredKibble.ts) |      12 |                               3 |       6 |           2 |        8 |             5 |
+| [Reaping the Reaper](../../src/engine/stories/reapingTheReaper.ts)           |      12 |                               3 |       6 |           2 |        8 |             5 |
+| [Haven’t Got a Stitch to Wear](../../src/engine/stories/stitchToWear.ts)     |      11 |                               3 |       7 |           1 |        7 |             5 |
+| [Agents of Desire](../../src/engine/stories/agentsOfDesire.ts)               |      15 |                               4 |       8 |           3 |        8 |             8 |
+| [Drummer and the Whale](../../src/engine/stories/drummerAndTheWhale.ts)      |      15 |                               4 |       8 |           2 |        7 |             6 |
+| [Bathed in Red](../../src/engine/stories/bathedInRed.ts)                     |      15 |                               4 |       8 |           1 |        7 |             4 |
+| [One Red Night](../../src/engine/stories/oneRedNight.ts)                     |       9 |                               4 |       8 |           3 |        8 |             5 |
+| **Total**                                                                    | **125** |                          **32** |  **66** |      **16** |   **67** |        **59** |
+
+These are authored possibilities. A single event can affect both a person
+and a place. A costly mistake can reduce the trust you earn from a person
+once per job. Each place gets at most one detail from that job, and at most
+one person leaves a message about it. A later job with the same person can retire the old
+message. An uneventful delivery can stay quiet.
+
+The [campaign replays](../../src/features/life/gm/__tests__/story.test.ts)
+check all eight follow-ups through the return to Life. The
+[generated story tests](../../src/engine/tales/__tests__/firstMeeting.test.ts)
+check twelve plots with three possible truths and four tiers, including the
+earlier saved versions. The [busy-day tests](../../src/features/life/gm/__tests__/gmTurn.test.ts)
+check that the GM hears the right callback and the unrelated business stays open.
+
+The [apartment checks](../../src/features/life/gm/__tests__/people.test.ts)
+put a fixer’s message and a housemate’s invitation on the same morning.
+They check that returning the call and sharing coffee are separate decisions.
+
 ## Progress
 
 - 2027-01-01 02:09 UTC. Verified the merged tree, isolated checkout and open PRs. Running four local browser scenarios and the two offline One GM probes before edits. No metered GM configured here. The owner will play independently. The two #644 migrations remain listed as pending. No changes to hosted data.
@@ -53,3 +90,5 @@ Base `ab6bede7` on `codex/jobs-that-follow-you-home`. This is the work log for t
 - 2027-01-01 04:14 UTC. 9110acb6 passed both CI jobs. 0fdcfc47 is the local preview fix. Added short, spoiler-safe success text at 32 written decisions and 12 generated decisions. All 138 suggested routes resolve to the intended goal and difficulty. Across four focused suites 212 checks passed after replacing a brittle first-word test. Updated the scripted browser GM to pass through the goal after three previews exposed its old canned response. The three changed scenes passed at 320 pixels. Also confirmed the stakes and button share the actual viewport before tapping. Next full desktop and phone checks, test suite, build and CI on this revision.
 
 - 2027-01-01 04:22 UTC. ce431af9 pushed. Static checks passed with 14 existing warnings and both offline GM visits passed. Chromium passed 53/54. The mobile Opera replay logged a page event during the dev server’s 22:19:04 stylesheet hot update while a test file was being edited. Recheck on a stationary tree. A separate busy-day probe with ten other situations reproduced a missing voicemail in the narrator’s context, a stale message competing for the scene after later work, and the wrong message for two people sharing a first name. Prioritize the person being called and the delivered message within the existing limits. Expiry and supersession now apply before Life selects the scene. Two campaign regressions including the unanswered second message, all 109 related checks, types and scoped lint passed. Next browser checks without edits, full suite, build and CI.
+
+- 2027-01-01 04:28 UTC. c06eaac9 pushed. All 54 Chromium cases passed, including the interrupted Opera test, with the dev server held steady. Main moved to 00e0c098 during the callback work. Integrated #652 with a normal merge, preserving both handoffs. The only conflict was this index. Added tests for returning a job call and accepting a housemate’s invitation at the same time of day. Neither action answers the other. All 382 checks across 13 related suites passed, along with typecheck, scoped lint and local guide links. Next repeat release checks on the combined build and verify the open PR.

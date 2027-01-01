@@ -183,7 +183,8 @@ function Over({
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
   useEffect(() => sound.mute(muted || !!planning), [sound, muted, planning]);
   const playing = seen.home.items.some(
-    (it) => it.good === "radio" && (it.on || seen.playing?.power === it.id),
+    (it) =>
+      it.good === "radio" && (it.on || (seen.playing?.power ?? stage?.guests.power) === it.id),
   );
   useEffect(() => sound.tuned(playing), [sound, playing]);
 
@@ -337,7 +338,9 @@ function Over({
         <div className="hm-tools">
           <RoomBackdrop.Provider value={stage}>{tools(stage, seen)}</RoomBackdrop.Provider>
           {seen.home.items.some(
-            (it) => (it.on || seen.playing?.power === it.id) && television(it.good),
+            (it) =>
+              (it.on || (seen.playing?.power ?? stage?.guests.power) === it.id) &&
+              television(it.good),
           ) && (
             <Broadcast edition={broadcast} stage={stage}>
               {seen.ready &&

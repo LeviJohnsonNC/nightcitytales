@@ -14,8 +14,10 @@ import { jobReceiptTurn, lifeExchange, playerWords, atAgreement } from "./lifeEx
 import { useLifeSound } from "./sound/useLifeSound";
 import { backAtWorkplace, workMessage } from "./jobReturn";
 import { lifeSceneMoment } from "./sceneMoment";
-import { canShow } from "@/features/home/homeActivity";
+import { canShow, unavailableDuring } from "@/features/home/homeActivity";
 import { homeScene } from "./homeScene";
+import { householdNow } from "./housemate";
+import { HouseholdMoment } from "./HouseholdMoment";
 import { besideNow } from "./gm/tonight";
 import { keyOf } from "@/features/campaign/people";
 import { LifeSceneContent } from "./LifeSceneContent";
@@ -1379,6 +1381,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     if (inside) setHomeOpen(false);
     else void goHome();
   };
+  const currentRoutine = myRoom && !life.fight ? householdNow(bundle)?.routine : undefined;
   const roomScene =
     myRoom && !life.fight
       ? homeScene(bundle, locationKey, residents, life.narration?.event, faces, speaker)
@@ -1397,10 +1400,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       life.checkBusy ||
       canRoll ||
       !myRoom ||
+      (!roomScene.answered && unavailableDuring(currentRoutine, roomScene.action)) ||
       !canShow(myRoom.room, roomScene.action.activity)
     )
       delete roomScene.action;
   }
+  const housemate =
+    !inside && !life.held && !canRoll && !roomScene?.action ? currentRoutine : undefined;
   const homeSwitch = myRoom && !life.fight && (
     <div role="group" aria-label="Home view" className="life-home-switch">
       <button
@@ -1663,6 +1669,22 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     <span className="life-scene-clock">{formatLifeClock(bundle.clock)}</span>
                   </div>
                   {homeSwitch}
+                  {housemate && (
+                    <HouseholdMoment
+                      moment={housemate}
+                      reply={
+                        showComposer && !draft.trim() && !waiting && !life.hook
+                          ? (words) => {
+                              setPicked(undefined);
+                              setDraft(words);
+                              requestAnimationFrame(() =>
+                                document.getElementById("life-intent")?.focus(),
+                              );
+                            }
+                          : undefined
+                      }
+                    />
+                  )}
                   {/* What happened on the job they just finished: the peak, and what it left open. */}
                   {!working && previously && bundle.lastFrame && (
                     <PreviouslyCard

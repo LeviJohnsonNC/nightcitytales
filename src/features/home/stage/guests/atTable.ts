@@ -34,7 +34,7 @@ export function laden(p: Part): Stand {
 }
 const serve = (p: Part, t: number, size: number): Stand => {
   const brew = p.role === "brew";
-  const lift = brew ? hold(t, 0.15, 2.25, 0.47) : hold(p.elapsed ?? 0, 0.05, 1.55, 0.55);
+  const lift = brew ? hold(t % 5.8, 0.15, 2.25, 0.47) : hold(p.elapsed ?? 0, 0.05, 1.55, 0.55);
   const amount = (p.role === "take" ? 1 : -1) * (p.meal === "dinner" ? -1 : 1);
   const right = amount > 0;
   const offer: V = [0.22 * amount, 0.41 / size, 1.155 / size];
@@ -120,6 +120,33 @@ function seated(
 export function actFor(d: Motion): Act {
   const p = d.part;
   if (!p || p.role === "act") return ACTS[d.use];
+  if (p.role === "routine") {
+    // The housemate finishes on their own schedule. A partner walking
+    // from the other side of a big flat can still reach them.
+    const { ends: _, ...ongoing } = ACTS[d.use];
+    return ongoing;
+  }
+  if (p.role === "read") {
+    // Keep the two hands on the moving page, in the seated actor's frame.
+    return {
+      ...ACTS.read,
+      pose: (t, z, seat, size = 1) => {
+        const legs = d.item < 0 ? onFloor(t) : ACTS.sit.pose(t, z, seat, size);
+        const reading = ACTS.read.pose(t, z, seat, size);
+        const shift = legs.hip![2] - reading.hip![2];
+        return {
+          ...legs,
+          lean: reading.lean!,
+          head: reading.head!,
+          aim: reading.aim!,
+          leftElbow: reading.leftElbow!,
+          rightElbow: reading.rightElbow!,
+          left: add(reading.left!, [0, 0, shift]),
+          right: add(reading.right!, [0, 0, shift]),
+        };
+      },
+    };
+  }
   if (p.role === "wait") return { pose: ACTS.listen.pose };
   if (p.role === "share" || p.role === "doze") {
     const eat = p.meal === "coffee" ? ACTS.drink : ACTS.eat;

@@ -624,7 +624,12 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     home: homeDoes(full, character, home?.room, pets.here),
     pets,
     homeVisit,
-    guests: guestsNow(guestsIn(full.flags), { ...lives, visit: homeVisit }, clock, cast.npcs),
+    guests: guestsNow(
+      guestsIn(full.campaign.id, full.flags),
+      { ...lives, visit: homeVisit },
+      clock,
+      cast.npcs,
+    ),
     homeRoom:
       home &&
       givenTo(home, {
@@ -778,6 +783,18 @@ export async function onLiveState(bundle: LifeBundle): Promise<LifeBundle> {
   return {
     ...bundle,
     campaign: live.campaign,
+    // A housemate can leave or return the key while the narrator is answering.
+    ...(bundle.guests?.kept.spare?.lives && {
+      guests: guestsNow(
+        guestsIn(live.campaign.id, live.flags),
+        {
+          ...homeOf({ campaign: live.campaign, character: bundle.character }),
+          visit: bundle.homeVisit,
+        },
+        live.campaign,
+        live.npcs,
+      ),
+    }),
     vitals: live.vitals,
     clock: { day: live.campaign.day, minute: live.campaign.minute },
     inventory: live.inventory,

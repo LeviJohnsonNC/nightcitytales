@@ -53,7 +53,7 @@ export function mugsOn(home: HomeRoom, people: KeptGuests["people"]) {
 
 export type Serving = "coffee" | "dinner";
 export type Part = {
-  role: "act" | "wait" | "brew" | "pass" | "take" | "share" | "doze";
+  role: "act" | "routine" | "read" | "wait" | "brew" | "pass" | "take" | "share" | "doze";
   meal?: Serving;
   /** The second mug belongs to the visitor, whichever hand it is in. */
   mug?: number;
@@ -111,10 +111,15 @@ export function planAtHome(
   taken: readonly Spot[],
   favourite: number | undefined,
   separation: (a: Spot, b: Spot) => number,
+  inProgress?: Motion,
 ): Step[] {
   const { activity, with: key } = action;
   if (!!key !== !!guest) return [];
   const meal = activity === "coffee" || activity === "dinner" ? activity : undefined;
+  // Only the person serving should walk up to the pot.
+  const hosted = !!guest && !!action.hosted;
+  const server = hosted && meal ? guest : start;
+  const waiting = hosted && meal ? start : guest;
   const first = (use: Use, goods?: readonly string[]) => {
     const items = home.items.filter(
       (it) => goodOf(it.good)?.uses?.includes(use) && (!goods || goods.includes(it.good)),
@@ -128,7 +133,7 @@ export function planAtHome(
             2 * separation(p, it) + 8 * Math.max(0, Math.hypot(p.x - it.x, p.y - it.y) - 0.75)
         : undefined;
       const d = standing(
-        doingOf(home, start, it.id, use, meal && guest ? [...taken, guest] : taken, cost),
+        doingOf(home, server, it.id, use, meal && waiting ? [...taken, waiting] : taken, cost),
       );
       if (d) return d;
     }
@@ -138,6 +143,7 @@ export function planAtHome(
   const mug = key ? mugOf(key) : 0;
   const steps: Step[] = [];
   let from = start;
+  let companion = guest;
   if (meal) {
     const coffee = meal === "coffee";
     const prep = coffee
@@ -145,35 +151,66 @@ export function planAtHome(
         first("wash", ["sink"]) ??
         first("drink", ["bar", "fridge"]))
       : first("cook");
-    if (prep) {
+    const prepared =
+      hosted &&
+      (inProgress?.part?.meal === meal || (activity === "dinner" && inProgress?.use === "cook"));
+    let servingAt = server;
+    if (prep && !prepared) {
       const instant =
         coffee && home.items.find((it) => it.id === prep.item)?.good !== "coffee_maker";
+      const preparing = act(
+        prep,
+        coffee
+          ? {
+              role: "brew",
+              meal,
+              mug,
+              ...(waiting && { towards: waiting }),
+              ...(hosted && { guest: true }),
+            }
+          : { role: "act" },
+      );
+      const wait = waiting && act(facing(waiting, prep.at), { role: "wait" });
       steps.push({
-        you: act(
-          prep,
-          coffee ? { role: "brew", meal, mug, ...(guest && { towards: guest }) } : { role: "act" },
-        ),
-        ...(guest && { guest: act(facing(guest, prep.at), { role: "wait" }) }),
+        ...(hosted && wait
+          ? { you: wait, guest: preparing }
+          : { you: preparing, ...(wait && { guest: wait }) }),
         seconds: coffee ? 2.35 : 3.65,
         title: coffee ? (instant ? "Making instant coffee" : "Brewing coffee") : "Cooking dinner",
         ...(!coffee && { power: prep.item }),
       });
-      from = prep.stand;
-    } else if (coffee) return [];
-    if (guest) {
-      const meet = meetAtHome(home, from, guest, taken, (p) => separation(p, guest));
+      servingAt = prep.stand;
+      if (!hosted) from = servingAt;
+    } else if (!prep && !prepared && coffee) return [];
+    if (waiting) {
+      const meet = meetAtHome(home, servingAt, waiting, taken, (p) => separation(p, waiting));
       if (!meet) return [];
+      const pass = act(meet.you, {
+        role: "pass",
+        meal,
+        mug,
+        elapsed: 0,
+        ...(hosted && { guest: true }),
+      });
+      const take = act(meet.guest, {
+        role: "take",
+        meal,
+        mug,
+        elapsed: 0,
+        ...(!hosted && { guest: true }),
+      });
+      const pair = hosted ? { you: take, guest: pass } : { you: pass, guest: take };
       steps.push({
-        you: act(meet.you, { role: "pass", meal, mug, elapsed: 0 }),
-        guest: act(meet.guest, { role: "take", meal, mug, guest: true, elapsed: 0 }),
+        ...pair,
         title: coffee ? "Passing a mug" : "Serving dinner",
         seconds: 1.65,
       });
-      from = meet.you.stand;
+      from = pair.you.stand;
+      companion = pair.guest.stand;
     }
   }
   if (activity === "coffee" || activity === "dinner" || activity === "sit" || activity === "talk") {
-    const seats = sitTogether(home, from, guest, taken, {
+    const seats = sitTogether(home, from, companion, taken, {
       ...(favourite !== undefined && { favourite }),
       ...(action.seat && { seat: action.seat }),
       standOut: separation,
@@ -181,9 +218,19 @@ export function planAtHome(
     if (!seats) return [];
     const { you, guest: other } = seats;
     const sharing: Part = { role: "share", ...(meal && { meal, mug }) };
+    const settled =
+      hosted &&
+      !meal &&
+      inProgress?.part?.role === "share" &&
+      !inProgress.part.meal &&
+      other &&
+      inProgress.item === other.item &&
+      Math.hypot(inProgress.at.x - other.at.x, inProgress.at.y - other.at.y) < 0.05;
     steps.push({
       you: act(you, { ...sharing, ...(other && { towards: other.at }) }),
-      ...(other && { guest: act(other, { ...sharing, guest: true, towards: you.at }) }),
+      ...(other && {
+        guest: settled ? inProgress : act(other, { ...sharing, guest: true, towards: you.at }),
+      }),
       seconds: 12,
       title:
         (meal === "coffee"
@@ -195,6 +242,21 @@ export function planAtHome(
               : "Sitting") + (you.item < 0 ? " on the floor" : together ? " together" : ""),
     });
     return steps;
+  }
+  // A housemate already watching or dancing keeps their place.
+  if (hosted && inProgress && (activity === "watch" || activity === "dance")) {
+    const source = inProgress.screen ?? inProgress.item;
+    const join = standing(doingOf(home, start, source, activity, [...taken, inProgress.at]));
+    if (join)
+      return [
+        {
+          you: act(join),
+          guest: inProgress,
+          power: source,
+          seconds: 12,
+          title: activity === "watch" ? "Watching TV together" : "Dancing together",
+        },
+      ];
   }
   const you = first(activity);
   if (!you) return [];

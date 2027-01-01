@@ -3,6 +3,11 @@
  *
  * They never do anything to the room but switch on what they are using. */
 import {
+  belongings,
+  finishRoutine,
+  periodAt,
+  routineAt,
+  traditions,
   bringsToday,
   cameIn,
   cannotCome,
@@ -64,11 +69,16 @@ import {
   TOGETHER,
   TROPHY,
 } from "../../guestWords";
-import type { HomeAction } from "../../homeActivity";
+import { unavailableDuring, type HomeAction } from "../../homeActivity";
+import { handedOver, routineWords } from "../../routineWords";
+import { onTheirOwn, type SoloRoutine } from "./routine";
 import { Performance } from "./perform";
-import { enjoys, mugsOn, planAtHome, type Motion } from "./plan";
+import { enjoys, planAtHome, type Motion } from "./plan";
 import type { Live } from "../painter";
-import { drawMug, Person, type Dweller } from "../person";
+import { Person, type Dweller } from "../person";
+import { drawMug } from "../models/cup";
+import { drawPersonal } from "../models/personal";
+import { possessions } from "./things";
 import type { Company, Host } from "../pets/company";
 import { alreadyHome, sceneSpot, type Conversation, type SceneGuest } from "./scene";
 
@@ -78,6 +88,9 @@ export type Visiting = {
   kept: KeptGuests;
   friends: readonly Friend[];
   scene?: Conversation | undefined;
+  /** A typed reply already saved by Life. Never write it again on playback. */
+  answered?: { seq: number; kept: KeptGuests; passed: boolean } | undefined;
+  routines?: boolean;
   when: When;
   /** Whether anybody would turn up unasked: not in the middle of something. */
   open: boolean;
@@ -174,7 +187,7 @@ export class Guests {
     return [...this.round.values(), ...this.scene.values()];
   }
   get inConversation() {
-    return this.scene.size > 0;
+    return this.scene.size > 0 || !!this.routine?.invite;
   }
   resumeAt(home: HomeRoom) {
     const { scene, kept } = this.house;
@@ -304,7 +317,8 @@ export class Guests {
   now(by: Partial<Omit<Visiting, "kept">>) {
     const was = this.house.when;
     const prior = this.house.scene;
-    this.house = { ...this.house, ...by };
+    const answer = by.answered?.seq !== this.house.answered?.seq ? by.answered : undefined;
+    this.house = { ...this.house, ...by, ...(answer && { kept: answer.kept }) };
     if (!this.opened) return;
     for (const r of this.round.values()) {
       const friend = this.house.friends.find((f) => f.key === r.friend.key);
@@ -312,6 +326,17 @@ export class Guests {
     }
     const { when, scene } = this.house;
     this.household();
+    const moment = this.routine;
+    if (moment) {
+      if (answer?.passed) this.finishAlone(false);
+      else if (
+        scene?.action?.with !== moment.key &&
+        (by.routines === false ||
+          moment.day !== when.day ||
+          moment.from !== periodAt(when.minute).from)
+      )
+        this.stopRoutine();
+    }
     // A caller can pick up or a visitor can arrive without another line
     // of narration. Don't replay gestures on every keystroke in a draft.
     if (
@@ -534,7 +559,13 @@ export class Guests {
     }
     if (this.host.closed || this.round.get(friend.key) !== r) return;
     r.ready = true;
-    if (already && this.spare?.lives && this.spare.key === friend.key) this.settleIn(r);
+    if (
+      already &&
+      this.spare?.lives &&
+      this.spare.key === friend.key &&
+      !this.beginRoutine(r, true)
+    )
+      this.settleIn(r);
     if (!already) {
       const by = this.host.person;
       const way = by && this.beside(mat, by.at, this.taken(r));
@@ -594,6 +625,148 @@ export class Guests {
     this.news(warmer ? "warmer" : "good", r.friend);
   }
 
+  // A resident can be busy before the player walks in. A visit or an
+  // overnight stay alone never entitles somebody to the run of the place.
+  private own: SoloRoutine | null = null;
+  get routine() {
+    return this.own?.moment;
+  }
+  get power() {
+    return this.own?.power;
+  }
+  get personalItems() {
+    return belongings(this.house.kept, this.house.when.day);
+  }
+  get usual() {
+    const key = this.spare?.key;
+    return key && this.spare?.lives ? traditions(this.house.kept.people[key]) : [];
+  }
+  private beginRoutine(r: Round, opening = false) {
+    const { kept, when, scene, routines } = this.house;
+    const { home, person, seen } = this.host;
+    if (
+      routines === false ||
+      this.own ||
+      !kept.spare?.lives ||
+      kept.spare.key !== r.friend.key ||
+      r.phase !== "here" ||
+      !person ||
+      seen.locked ||
+      this.chat ||
+      !this.canChat() ||
+      (scene?.action && scene.seq !== this.played)
+    )
+      return false;
+    const moment = routineAt(home, kept, when);
+    if (!moment || (moment.item !== undefined && person.doing?.item === moment.item)) return false;
+    const own = onTheirOwn(
+      moment,
+      home,
+      r.person.at,
+      person.at,
+      this.taken(r),
+      kept.people[moment.key]?.seat,
+    );
+    if (!own) return false;
+    r.told.add("seat");
+    r.join = r.then = null;
+    r.quiet = 0;
+    this.own = own;
+    if (opening) r.person.already(own.move, home);
+    else r.person.use(own.move);
+    this.host.set({});
+    return true;
+  }
+  private stopRoutine() {
+    if (!this.own) return;
+    const r = this.round.get(this.own.moment.key);
+    this.own = null;
+    if (r) {
+      r.person.stop();
+      r.next = 2;
+      r.saying = 0.01;
+    }
+    this.host.set({});
+  }
+  private finishAlone(save = true) {
+    const own = this.own;
+    if (!own) return;
+    const { moment } = own;
+    const { key, kind } = moment;
+    const { person, home } = this.host;
+    const r = this.round.get(key);
+    this.own = null;
+    if (save) this.keep(finishRoutine(this.house.kept, key, this.house.when));
+    if (!r || !person) return;
+    r.saying = 0.01;
+    r.next = 8;
+    // They go ahead with their own cup even if nobody wants the other.
+    if (kind === "coffee" || kind === "dinner") {
+      const end = onTheirOwn(
+        moment,
+        home,
+        r.person.at,
+        person.at,
+        this.taken(r),
+        this.house.kept.people[key]?.seat,
+        true,
+      );
+      if (end) r.person.use(end.move);
+      else r.person.stop();
+    } else if (!moment.invite || own.power !== undefined) r.person.stop();
+    this.host.set({});
+  }
+  private theirTurn(r: Round, dt: number) {
+    const own = this.own;
+    if (!own || own.moment.key !== r.friend.key) return false;
+    const { seen } = this.host;
+    // Sending with Enter leaves the empty field focused. Only pause while
+    // somebody is actually writing a reply.
+    const input = document.activeElement;
+    if (!r.person.doing) {
+      this.stopRoutine();
+      return false;
+    }
+    if (
+      r.person.using?.part !== own.move.part ||
+      !this.canChat() ||
+      seen.locked ||
+      seen.guest ||
+      this.chat ||
+      (input?.matches("textarea, input") && "value" in input && input.value)
+    )
+      return true;
+    own.elapsed += dt;
+    if (!own.offered && own.elapsed > 0.9 && r.saying <= 0) {
+      own.offered = true;
+      this.speak(r, routineWords(own.moment).line);
+    }
+    if (own.elapsed > (own.moment.invite ? 42 : 22)) this.finishAlone();
+    return true;
+  }
+  joinRoutine(key: string) {
+    const moment = this.routine;
+    return (
+      !!moment?.invite &&
+      moment.key === key &&
+      this.perform({ activity: moment.invite, with: key, hosted: true }, true)
+    );
+  }
+  passRoutine(key: string) {
+    if (this.host.seen.locked || !this.routine?.invite || this.routine.key !== key) return;
+    this.finishAlone();
+    this.host.set({ guest: null });
+    const r = this.round.get(key);
+    if (r) this.speak(r, "Sure. Another time.");
+  }
+  usingTogether(id: number, use: Use) {
+    const own = this.own;
+    if (!own?.moment.invite) return false;
+    const selected =
+      (use === "watch" && own.moment.kind === "watch" && own.moment.item === id) ||
+      ((use === "sit" || use === "dance") && own.move.item === id && own.move.use === use);
+    return selected && this.joinRoutine(own.moment.key);
+  }
   private performance: Performance | null = null;
   private played: number | undefined;
   /** Stop both ends of a handoff, including an action queued behind standing up. */
@@ -626,6 +799,7 @@ export class Guests {
     this.perform(scene.action, false);
   }
   share(key: string, activity: Shared) {
+    if (this.routine?.key === key && this.routine.invite === activity) return this.joinRoutine(key);
     return this.perform({ activity, with: key }, true);
   }
   private perform(action: HomeAction, manual: boolean) {
@@ -642,6 +816,8 @@ export class Guests {
     const guest = key ? this.round.get(key) : undefined;
     const scene = key ? this.scene.get(key) : undefined;
     const actor = guest ?? scene;
+    const current = this.own;
+    if (unavailableDuring(current?.moment, action)) return false;
     if (key && (!actor?.ready || guest?.phase === "out" || scene?.by === "door")) return false;
     const taken = this.everyone
       .filter((r) => r !== actor && r.ready)
@@ -659,11 +835,13 @@ export class Guests {
         const pb = onPage([b.x, b.y, 0]);
         return 4 * Math.max(0, 0.95 - Math.abs(pa.x - pb.x) / pa.metre);
       },
+      current?.moment.key === key && action.hosted ? (actor?.person.using ?? undefined) : undefined,
     );
     if (!plan.length) {
       this.host.tell("There’s nowhere to do that here.", true);
       return false;
     }
+    if (current && current.moment.key === key) this.own = null;
     this.host.busyNow();
     this.chat = null;
     this.host.set({ guest: null, picked: null, pet: null, bubble: null });
@@ -678,7 +856,12 @@ export class Guests {
       if (!actor || !last.guest) return;
       if (action.reply) this.speak(actor, action.reply);
       else if (manual && guest)
-        this.speak(guest, this.oneOf(TOGETHER[enjoys[action.activity as Shared]] ?? TOGETHER.sit!));
+        this.speak(
+          guest,
+          action.hosted
+            ? handedOver[action.activity as Shared]
+            : this.oneOf(TOGETHER[enjoys[action.activity as Shared]] ?? TOGETHER.sit!),
+        );
       // A reply is a picture. Only a deliberate activity with a real
       // visitor can give good-evening credit or change the guest flag.
       if (!manual) return;
@@ -693,6 +876,7 @@ export class Guests {
           guest.friend.key,
           activity,
           last.guest.use === "sit" ? last.guest.item : undefined,
+          this.house.when,
         ),
       );
       this.liked(guest, activity === "talk" ? "talk" : `with:${enjoys[activity]}`);
@@ -743,6 +927,7 @@ export class Guests {
       if (!person.walking && !person.doing) this.gone(r);
       return;
     }
+    if (this.theirTurn(r, dt)) return;
     r.quiet += dt;
     if (person.walking || (person.doing && !person.using)) return;
     if (r.phase === "in") {
@@ -762,7 +947,7 @@ export class Guests {
       return person.stop();
     }
     if (r.quiet > PATIENCE && !r.join && !this.staying(r)) return this.off(r, true);
-    this.think(r);
+    if (!this.beginRoutine(r)) this.think(r);
   }
   /** Something to do next: what the player is doing, what is worth seeing, or a sit down. */
   private think(r: Round) {
@@ -781,7 +966,7 @@ export class Guests {
       go(lookAt(home, from, item.id, this.taken(r)), { words, ...(what && { what }) });
     if (!told.has("seat") && this.settleIn(r)) return;
     // What they like best comes first, and then they would like to sit down.
-    if (!told.has("place")) {
+    if (!told.has("place") && !(this.spare?.lives && this.spare.key === r.friend.key)) {
       told.add("place");
       const { rank } = standingOf(home);
       const words =
@@ -927,7 +1112,9 @@ export class Guests {
   using(d: Doing) {
     if (!JOINS.has(d.use) || d.item < 0) return;
     const free = [...this.round.values()]
-      .filter((r) => r.phase === "here" && this.chat?.with !== r)
+      .filter(
+        (r) => r.phase === "here" && this.chat?.with !== r && this.routine?.key !== r.friend.key,
+      )
       .sort((a, b) => apart(a.person.at, d.at) - apart(b.person.at, d.at));
     free.forEach((r, i) => {
       // Already next to them.
@@ -945,6 +1132,7 @@ export class Guests {
     if ("reason" in you) return null;
     const on = [...this.round.values()].find((r) => r.person.doing?.item === id);
     if (!on) return null;
+    if (this.routine?.key === on.friend.key) this.stopRoutine();
     on.join = null;
     on.then = null;
     on.person.stop();
@@ -969,6 +1157,15 @@ export class Guests {
   }
   /** The player goes over to say something. */
   talkTo(key: string) {
+    if (this.routine?.key === key) {
+      if (this.routine.kind === "shower") return;
+      const r = this.round.get(key);
+      if (r && this.talking) {
+        this.host.set({ guest: null });
+        return this.talking(r.friend);
+      }
+      this.stopRoutine();
+    }
     const actor = this.scene.get(key);
     if (actor) {
       this.host.set({ guest: null, picked: null, pet: null });
@@ -1064,7 +1261,8 @@ export class Guests {
   spokenTo(key?: string) {
     if (this.scene.size && !key) return;
     for (const r of this.round.values()) {
-      if (r.phase !== "here" || (key && r.friend.key !== key)) continue;
+      if (r.phase !== "here" || this.routine?.key === r.friend.key || (key && r.friend.key !== key))
+        continue;
       r.quiet = 0;
       if (this.performance?.partner !== r.person && (!r.person.using || r.person.using.item < 0))
         this.face(r, 9, "talk");
@@ -1090,6 +1288,7 @@ export class Guests {
   }
   /** The player has gone to bed. */
   bed() {
+    this.stopRoutine();
     for (const r of this.round.values())
       if (r.phase !== "out") {
         if (this.staying(r)) {
@@ -1143,6 +1342,7 @@ export class Guests {
   }
   private off(r: Round, words: boolean) {
     if (r.phase === "out") return;
+    if (this.routine?.key === r.friend.key) this.stopRoutine();
     if (this.performance?.partner === r.person) this.interrupt();
     const guest = this.house.kept.here.find((g) => g.key === r.friend.key);
     const good = !!guest && isGood(guest);
@@ -1166,6 +1366,19 @@ export class Guests {
   // --- where they are ------------------------------------------------------------------------
   /** The room is not what it was. */
   changed(home: HomeRoom) {
+    if (
+      this.own?.fixtures.some((old) => {
+        const current = home.items.find((it) => it.id === old.id);
+        return (
+          !current ||
+          current.x !== old.x ||
+          current.y !== old.y ||
+          current.turn !== old.turn ||
+          current.z !== old.z
+        );
+      })
+    )
+      this.stopRoutine();
     for (const { person } of this.everyone) {
       person.check(home);
       person.shove(home);
@@ -1225,16 +1438,27 @@ export class Guests {
     const { at, head } = r.person.tall;
     return [at.x, at.y, head + 0.22];
   }
-  private cups?: { room: HomeRoom; people: KeptGuests["people"]; mugs: ReturnType<typeof mugsOn> };
+  private decor?: { room: HomeRoom; kept: KeptGuests; day: number } & ReturnType<
+    typeof possessions
+  >;
   draw(live: Live, now: number) {
     const { home, seen } = this.host;
-    const { people } = this.house.kept;
-    if (this.cups?.room !== home || this.cups.people !== people)
-      this.cups = { room: home, people, mugs: mugsOn(home, people) };
+    const {
+      kept,
+      when: { day },
+    } = this.house;
+    if (this.decor?.room !== home || this.decor.kept !== kept || this.decor.day !== day)
+      this.decor = { room: home, kept, day, ...possessions(home, kept, day) };
     const action = this.performance?.action;
-    if (seen.mode === "live")
-      for (const mug of this.cups.mugs)
-        if (!(action?.activity === "coffee" && action.with === mug.key)) drawMug(live, mug);
+    if (seen.mode === "live") {
+      drawPersonal(live, this.decor.things);
+      for (const mug of this.decor.mugs)
+        if (
+          !(action?.activity === "coffee" && action.with === mug.key) &&
+          this.round.get(mug.key)?.person.doing?.part?.meal !== "coffee"
+        )
+          drawMug(live, mug);
+    }
     for (const r of this.everyone) if (r.ready) r.person.draw(live, this.host.home, now);
   }
 }

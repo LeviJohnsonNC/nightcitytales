@@ -20,6 +20,22 @@
     "keyFrom": 2,
     "moveAfterVisits": 2
   },
+  "household": {
+    "note": "Minutes after midnight. A housemate picks one of the first choices they have the equipment for. The rest are fallbacks. A routine shared on two different days becomes a tradition. Only one invitation per stretch of the game clock. Belongings arrive with the person, then over the next few days.",
+    "supper": 1020,
+    "unpack": { "clothes": 0, "books": 1, "photo": 2, "favourite": 3 },
+    "periods": [
+      { "from": 0, "usual": ["doze"], "other": [] },
+      { "from": 300, "usual": ["shower"], "other": ["water", "sit"] },
+      { "from": 420, "usual": ["coffee"], "other": ["dinner", "talk"] },
+      { "from": 600, "usual": ["water", "read"], "other": ["shower", "sit"] },
+      { "from": 720, "usual": ["dinner", "coffee"], "other": ["talk"] },
+      { "from": 840, "usual": ["read", "dance", "water"], "other": ["watch", "sit"] },
+      { "from": 1020, "usual": ["dinner"], "other": ["watch", "talk"] },
+      { "from": 1200, "usual": ["watch", "dance"], "other": ["read", "talk"] },
+      { "from": 1380, "usual": ["talk", "sit"], "other": [] }
+    ]
+  },
   "tastes": {
     "music": {
       "words": "something to put on",
