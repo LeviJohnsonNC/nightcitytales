@@ -720,6 +720,9 @@ export class Guests {
     const own = this.own;
     if (!own || own.moment.key !== r.friend.key) return false;
     const { seen } = this.host;
+    // Sending with Enter leaves the empty field focused. Only pause while
+    // somebody is actually writing a reply.
+    const input = document.activeElement;
     if (!r.person.doing) {
       this.stopRoutine();
       return false;
@@ -730,7 +733,7 @@ export class Guests {
       seen.locked ||
       seen.guest ||
       this.chat ||
-      document.activeElement?.matches("textarea, input")
+      (input?.matches("textarea, input") && "value" in input && input.value)
     )
       return true;
     own.elapsed += dt;

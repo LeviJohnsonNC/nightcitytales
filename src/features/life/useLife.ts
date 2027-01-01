@@ -76,7 +76,13 @@ import type {
   Shared,
   Writing,
 } from "@/engine/homeRoom";
-import { guestsNow, keepGuests, noteSharedScene, noteVisit } from "@/features/campaign/homeGuests";
+import {
+  flushGuests,
+  guestsNow,
+  keepGuests,
+  noteSharedScene,
+  noteVisit,
+} from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
 import { pickDoor } from "@/features/campaign/wants";
 import { keepPets, petsNow } from "@/features/campaign/homePet";
@@ -117,14 +123,14 @@ export function useLife(campaignId: string) {
   const vehicleRule = bundle ? liveVehicleRule(bundle.campaign, bundle.character) : null;
 
   const turn = useMutation({
-    mutationFn: ({ input, ...rest }: { input: string } & TurnOptions) => {
+    mutationFn: async ({ input, ...rest }: { input: string } & TurnOptions) => {
       if (!bundle) throw new Error("Still loading.");
-      // Home flushes pending changes before sending. React can still have
-      // the earlier guest list or room in this callback on that same tick.
-      const latest =
-        bundle.homeRoom &&
-        homeOf(bundle).here &&
-        queryClient.getQueryData<typeof bundle>(["life", campaignId]);
+      // The player can switch back to Life while the room is still saving.
+      // Wait for the guest list and read the latest room on that same tick.
+      const here = bundle.homeRoom && homeOf(bundle).here;
+      if (here && !(await flushGuests(campaignId)))
+        throw new Error("The apartment hasn’t saved yet. Try again.");
+      const latest = here && queryClient.getQueryData<typeof bundle>(["life", campaignId]);
       return liveTurn(latest || bundle, input, rest);
     },
     onMutate: () => hangUp.reset(),
@@ -389,7 +395,7 @@ export function useLife(campaignId: string) {
       );
     },
     /** Whoever has come round. */
-    guests: async (kept: KeptGuests) => {
+    guests: (kept: KeptGuests) => {
       queryClient.setQueryData<typeof bundle>(
         ["life", campaignId],
         (was) =>
@@ -398,7 +404,7 @@ export function useLife(campaignId: string) {
             guests: guestsNow(kept, { ...homeOf(was), visit: was.homeVisit }, was.clock, was.npcs),
           },
       );
-      await keepGuests(campaignId, kept);
+      keepGuests(campaignId, kept);
     },
     visit: async (key: string, what: "came" | "good" | "warmer") => {
       const was = queryClient.getQueryData<typeof bundle>(["life", campaignId]);

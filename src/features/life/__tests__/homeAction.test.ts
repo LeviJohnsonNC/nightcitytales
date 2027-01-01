@@ -92,6 +92,11 @@ describe("answering the person who lives here", () => {
     "I'll join them for coffee.",
     "I take the mug.",
     "I take the mug from Yuri and sit down on the couch.",
+    "Yeah, pour me a cup.",
+    "Yuri, I'd love a mug.",
+    "I’ll have one, please.",
+    "Sure, Yuri.",
+    "Yuri, I'll join you on the sofa.",
     "Sure, I'd love some, Yuri.",
     "Yes please, Yuri Pastrana.",
     "I sit down beside him.",
@@ -105,6 +110,9 @@ describe("answering the person who lives here", () => {
     "I join Sal.",
     "I take the mug from Sal.",
     "I take the mug from a stranger.",
+    "Yeah, I'll have one if the job pays.",
+    "Yuri says yes.",
+    "Sure, Sal.",
     "No, I won't.",
     "I join him for a movie.",
     "I join his gang.",
@@ -117,6 +125,14 @@ describe("answering the person who lives here", () => {
     "I'll join him if the job pays.",
     "I join him outside.",
   ])("doesn't accept on %s", (text) => expect(take(text)).toBeUndefined());
+  it("accepts a portion only when food or coffee is on offer", () => {
+    const answer = (kind: "dinner" | "watch") =>
+      householdAnswer("Save me some.", "Here.", yuri, [yuri], { ...coffee, kind, invite: kind });
+    expect(answer("dinner")?.activity).toBe("dinner");
+    expect(answer("watch")).toBeUndefined();
+    expect(take("Yuri, not right now.")?.activity).toBe("pass");
+    expect(take("I'm good, thanks.")?.activity).toBe("pass");
+  });
   it("lets a full name disambiguate two Yuris", () => {
     const here = [yuri, { key: "bell", name: "Yuri Bell" }];
     const join = (name: string) => householdAnswer("I join " + name, "OK.", yuri, here, coffee);

@@ -115,6 +115,10 @@ describe("the resident's side of an invitation", () => {
     seen.locked = true;
     guests.live(60);
     seen.locked = false;
+    const box = { matches: () => true, value: "I’ll join" };
+    vi.stubGlobal("document", { activeElement: box });
+    guests.live(60);
+    box.value = "";
     expect(all).toEqual([]);
     expect(guests.routine?.invite).toBe("coffee");
     guests.live(45);

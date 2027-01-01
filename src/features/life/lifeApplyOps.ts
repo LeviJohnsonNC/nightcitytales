@@ -4,7 +4,7 @@
  * the new day. Split out of lifeOps.ts. No React and no TanStack Query in here.
  */
 
-import { keepGuests } from "@/features/campaign/homeGuests";
+import { flushGuests, keepGuests } from "@/features/campaign/homeGuests";
 import { householdTurn } from "./housemate";
 import { homeMomentEventData, homeSleepEventData, type GmNotes } from "@/engine/ledger";
 import { bedtimeShout } from "@/engine/homeRoom/night";
@@ -461,7 +461,10 @@ export async function applyResponse(
     });
   }
 
-  if (shared) await keepGuests(campaignId, shared.kept);
+  if (shared) {
+    keepGuests(campaignId, shared.kept);
+    await flushGuests(campaignId);
+  }
 
   if (gm?.showed)
     await noteCloser(

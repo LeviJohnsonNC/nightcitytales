@@ -213,13 +213,15 @@ export function householdAnswer(
   if (mentionsOther) return;
   const named = names.some((name) => mentions(words, name));
   const clear = !other.length || named || !!target;
-  // A name at the end can make a short spoken answer unambiguous.
-  const name = names.find((n) => n && words.endsWith(" " + n));
-  const reply = name ? words.slice(0, -name.length - 1) : words;
+  // A direct address can make a short spoken answer unambiguous.
+  const opening = names.find((n) => n && words.startsWith(n + " "));
+  const closing = names.find((n) => n && words.endsWith(" " + n));
+  const request = opening ? words.slice(opening.length + 1) : words;
+  const reply = closing ? request.slice(0, -closing.length - 1) : request;
   if (
     invite &&
     clear &&
-    /^(?:no thank(?:s| you)|not (?:now|tonight)|maybe later|i'll pass|i pass|no thanks maybe later|i politely decline|i decline(?: the offer)?)(?: thanks)?$/.test(
+    /^(?:no thank(?:s| you)|not (?:right now|now|tonight|today)|maybe later|another time|i'll pass|i pass|no thanks maybe later|(?:no )?i'm good thanks|i politely decline|i decline(?: the offer)?)(?: thanks)?$/.test(
       reply,
     )
   )
@@ -227,8 +229,8 @@ export function householdAnswer(
   if (refused(narration) || declines(spokenLine(narration) ?? "")) return;
   if (routine && !routine.invite && (routine.kind === "shower" || routine.kind === "doze")) return;
   if (invite && clear) {
-    const verb = words.replace(
-      /^(?:(?:yes|sure|okay|ok|thanks|i|i'll|let me|i will|i go and) )+/,
+    const verb = request.replace(
+      /^(?:(?:yes|yeah|sure|okay|ok|thanks|i|i'll|let me|i will|i go and) )+/,
       "",
     );
     // Match the whole companion phrase. "I join Kit" never means Yuri.
@@ -253,9 +255,10 @@ export function householdAnswer(
             ? invite !== "dance"
             : /\bchat\b/.test(tail) && invite !== "talk";
     const accept =
-      /^(?:yes please|sure thing|(?:sure |yes )?i'd love (?:some|to|that)|count me in|sounds good|i'm in|i accept (?:the offer|the invitation))$/.test(
+      /^(?:(?:yes|yeah|sure) please|sure thing|(?:sure |yes )?i'd love (?:some|to|that)|count me in|sounds good|i'm in|i accept (?:the offer|the invitation))$/.test(
         reply,
-      );
+      ) ||
+      (!!(opening || closing || target) && /^(?:sure|yeah|yes|okay|ok)$/.test(reply));
     const take = verb.replace(
       / (?:and |then |and then )sit(?: down)?(?: on the (?:sofa|couch|floor|rug))?$/,
       "",
@@ -264,8 +267,11 @@ export function householdAnswer(
       .map((n) => " from " + n)
       .find((suffix) => take.endsWith(suffix));
     const offered = giver ? take.slice(0, -giver.length) : take;
+    const portion = /^(?:take|have|grab|pass me|save me) (?:one|some)(?: please| too)?$/.test(
+      offered,
+    );
     const takes =
-      /^(?:take|accept|grab|reach for) (?:the |a |my |that |the offered |the other )?(?:cup|mug|coffee)(?: of coffee)?$/.test(
+      /^(?:take|accept|grab|reach for|have|pass me|pour me|i'd love) (?:the |a |my |that |the offered |the other )?(?:cup|mug|coffee)(?: of coffee)?$/.test(
         offered,
       );
     const eats = /^(?:take|accept|grab) (?:the |a |my |the offered )?(?:bowl|plate|food)$/.test(
@@ -278,6 +284,7 @@ export function householdAnswer(
     if (
       (joining && !mismatch) ||
       accept ||
+      (portion && (invite === "coffee" || invite === "dinner")) ||
       (takes && invite === "coffee") ||
       (eats && invite === "dinner") ||
       (sits && invite !== "dance")
