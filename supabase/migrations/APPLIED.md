@@ -178,6 +178,12 @@ once it has actually been run.
   in `b8fdbc1b`. Verified the hosted `save_net_action(jsonb)` body against this
   migration and confirmed authenticated execution and anonymous denial on 2027-01-01.
 
+- `20270101030000_life_net_action.sql` — applied through Lovable on 2027-01-01
+  as [Drizzle 0045](../../drizzle/migrations/0045_life_net_action.sql) in `525fefa1`.
+  Verified identical SQL and live function body. Authenticated players can
+  execute as invoker. Anonymous and PUBLIC execute are revoked. Anonymous REST
+  returned 401. [Signed-in checks](../../docs/netrun.md#release-and-verification).
+
 ## Pending
 
 - `20261220010000_evening_recovery.sql` — pending. Apply after Life
@@ -296,9 +302,3 @@ these tables must tolerate their absence until the line moves up to Applied.
   `20261231020000_job_action.sql` and before publishing Jobs. Verify
   authenticated access to `save_job_offer(payload)` and anonymous denial.
   Run `supabase/replay/job-offer.test.sql` on a disposable database only.
-
-- `20270101030000_life_net_action.sql` — pending deployment. Apply before
-  publishing Life NET access. Verify authenticated execution of
-  `save_life_net_action(payload)` and anonymous denial. Test the daily gate,
-  retries and rollback with `supabase/replay/life-net-action.test.sql` on a
-  disposable database only.

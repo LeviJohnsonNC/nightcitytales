@@ -127,13 +127,16 @@ HP. There is no job progress or payout here.
 
 ### Release and verification
 
-Apply [the Life NET migration](../supabase/migrations/20270101030000_life_net_action.sql)
-through the project's Lovable migration workflow **before publishing the client**.
-Check the deployed body against the migration. Confirm that authenticated players
-can call `save_life_net_action(jsonb)` for their own campaigns and anonymous
-callers cannot execute it. Record the deployment in [APPLIED.md](../supabase/migrations/APPLIED.md).
-Leave [the existing retrieval migration](../drizzle/migrations/0042_net_action.sql)
-in place. Retrievals keep their existing `save_net_action` and v1
+Lovable applied [the Life NET migration](../supabase/migrations/20270101030000_life_net_action.sql)
+on 2027-01-01 as [Drizzle 0045](../drizzle/migrations/0045_life_net_action.sql)
+in `525fefa1`. Do not run it again on the hosted database. Both SQL files
+match byte for byte. The live `save_life_net_action(jsonb)` body matches all
+4,960 bytes. It checks campaign ownership as the caller with `search_path=public`.
+Authenticated players and the platform service role have execute permission.
+PUBLIC and anonymous access are revoked. An anonymous request returned HTTP
+401. Campaign, vitals and event counts were unchanged across the migration.
+The [retrieval function](../drizzle/migrations/0042_net_action.sql) was unchanged.
+Retrievals keep their existing `save_net_action` and v1
 receipts. A separate v2 `life_net_action` receipt holds the day, place, device,
 initial HP, Rank, programs, commands, exit and crossing. The campaign, day and
 device at this location determine the dice. Replaying commands recovers the
