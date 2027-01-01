@@ -1,3 +1,4 @@
+import { readHomeMoment } from "@/engine/ledger";
 import { availableCard, workCard } from "./localWork";
 import { currentAgentCall } from "./lifeAgentCall";
 import { newestBrowse } from "./browseIntent";
@@ -15,7 +16,8 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
-import { isStranger } from "@/features/campaign/people";
+import { recentWork } from "@/engine/jobAfter";
+import { acquaintanceOf, isStranger } from "@/features/campaign/people";
 import { decideJob } from "./lifeJobOps";
 import { jobCard } from "./lifeJob";
 import { storyCard } from "./lifeStory";
@@ -75,7 +77,13 @@ import type {
   Shared,
   Writing,
 } from "@/engine/homeRoom";
-import { guestsNow, keepGuests, noteSharedScene, noteVisit } from "@/features/campaign/homeGuests";
+import {
+  flushGuests,
+  guestsNow,
+  keepGuests,
+  noteSharedScene,
+  noteVisit,
+} from "@/features/campaign/homeGuests";
 import { homeOf } from "@/features/campaign/home";
 import { pickDoor } from "@/features/campaign/wants";
 import { keepPets, petsNow } from "@/features/campaign/homePet";
@@ -118,13 +126,20 @@ export function useLife(campaignId: string) {
   const turn = useMutation({
     mutationFn: async ({ input, ...rest }: { input: string } & TurnOptions) => {
       if (!bundle) throw new Error("Still loading.");
-      const result = await liveTurn(bundle, input, rest);
+      // The player can switch back to Life while the room is still saving.
+      // Wait for the guest list and read the latest room on that same tick.
+      const here = bundle.homeRoom && homeOf(bundle).here;
+      if (here && !(await flushGuests(campaignId)))
+        throw new Error("The apartment hasn’t saved yet. Try again.");
+      const latest = here && queryClient.getQueryData<typeof bundle>(["life", campaignId]);
+      const current = latest || bundle;
+      const result = await liveTurn(current, input, rest);
       return (
         result && {
           ...result,
-          place: bundle.campaign.location_key,
-          day: bundle.clock.day,
-          phase: bundle.phase,
+          place: current.campaign.location_key,
+          day: current.clock.day,
+          phase: current.phase,
         }
       );
     },
@@ -383,8 +398,14 @@ export function useLife(campaignId: string) {
       );
       await keepPets(campaignId, kept);
     },
+    answeredAfter: (seq: number) => {
+      const latest = queryClient.getQueryData<typeof bundle>(["life", campaignId]);
+      return latest?.events.some(
+        (e) => e.seq > seq && e.type === "life_narration" && readHomeMoment(e.data),
+      );
+    },
     /** Whoever has come round. */
-    guests: async (kept: KeptGuests) => {
+    guests: (kept: KeptGuests) => {
       queryClient.setQueryData<typeof bundle>(
         ["life", campaignId],
         (was) =>
@@ -393,7 +414,7 @@ export function useLife(campaignId: string) {
             guests: guestsNow(kept, { ...homeOf(was), visit: was.homeVisit }, was.clock, was.npcs),
           },
       );
-      await keepGuests(campaignId, kept);
+      keepGuests(campaignId, kept);
     },
     visit: async (key: string, what: "came" | "good" | "warmer") => {
       const was = queryClient.getQueryData<typeof bundle>(["life", campaignId]);
@@ -499,6 +520,7 @@ export function useLife(campaignId: string) {
     );
   })();
 
+  const sharedJobs = useMemo(() => recentWork(bundle?.mapEvents ?? []), [bundle?.mapEvents]);
   const remembers = useMemo(() => (bundle ? peopleRemember(bundle) : null), [bundle]);
   const open = bundle && remembers ? openMatters(remembers, bundle.clock.day) : [];
 
@@ -540,10 +562,20 @@ export function useLife(campaignId: string) {
     people: bundle
       ? lifePeople(bundle.npcs, bundle.clock.day).map((person) => {
           const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === person.key);
+          const job = sharedJobs.get(person.key);
+          const between = betweenYou(open, npc, bundle.clock.day);
+          if (
+            job?.name === person.name &&
+            job.memory !== person.standing &&
+            !between.includes(job.memory)
+          )
+            between.push(job.memory);
+          const met = npc && acquaintanceOf(npc);
           return {
             ...person,
+            ...(met?.look && met.was.who === person.key && { look: met.look }),
             face: npc && (faceOfContact(campaignId, npc) ?? (isStranger(npc) ? null : undefined)),
-            between: betweenYou(open, npc, bundle.clock.day),
+            between,
             page: friendPage(bundle, person.key),
             feud: bundle.feud?.key === person.key ? feudPage(bundle.feud, bundle.clock.day) : null,
           };

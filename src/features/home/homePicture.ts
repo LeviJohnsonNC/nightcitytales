@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { districtOfPlace, hashed } from "@/engine";
 import { lightAt, viewOver, type CityView, type HomeRoom } from "@/engine/homeRoom";
+import { possessions } from "./stage/guests/things";
 import { homeOf } from "@/features/campaign/home";
 import { gunsOf } from "@/features/campaign/homeGiven";
 import type { LifeBundle } from "@/features/life/lifeBundleOps";
@@ -15,11 +16,12 @@ export type RoomPicture = {
   outside: CityView;
   hour: "day" | "night";
   arms: string[];
+  decor?: ReturnType<typeof possessions>;
 };
 
 /** A price change or a new shirt doesn't change the room. Earned
  * decorations can change it even when the saved revision is the same. */
-export function pictureKey(at: string, { room, outside, hour, arms }: RoomPicture) {
+export function pictureKey(at: string, { room, outside, hour, arms, decor }: RoomPicture) {
   const { plan, look, floors, walls, items, boxes, mess } = room;
   const frame = JSON.stringify([
     2,
@@ -34,6 +36,7 @@ export function pictureKey(at: string, { room, outside, hour, arms }: RoomPictur
     outside,
     hour,
     arms,
+    decor,
   ]);
   // Only the image and an invalidation key belong in browser storage.
   // Keep the contents of boxes and lettering on trophies out of the key.
@@ -48,15 +51,23 @@ export function useHomePicture(bundle: LifeBundle | undefined | null) {
   const outside = viewOver(address ? districtOfPlace(address)?.key : undefined);
   const { name, handle } = bundle?.character.character ?? {};
   const events = bundle?.events;
+  const guests = bundle?.guests.kept;
+  const day = bundle?.clock.day;
   const key = `home-picture/${bundle?.campaign.id}`;
   const source = useMemo(() => {
     if (!found || !inventory || !events || !address) return null;
     if (!ownInterior(lastSceneWhereabouts(events, address, true), [name ?? "", handle ?? ""]))
       return null;
     const arms = gunsOf(inventory).map((gun) => gun.id);
-    const input = { room: found.room, hour, outside, arms };
+    const input = {
+      room: found.room,
+      hour,
+      outside,
+      arms,
+      ...(guests && day !== undefined && { decor: possessions(found.room, guests, day) }),
+    };
     return { input, stamp: pictureKey(found.at, input) };
-  }, [found, inventory, hour, outside, events, address, name, handle]);
+  }, [found, inventory, hour, outside, events, address, name, handle, guests, day]);
   const picture = useQuery({
     queryKey: [key, source?.stamp],
     enabled: !!source,

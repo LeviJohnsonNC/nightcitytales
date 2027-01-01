@@ -579,6 +579,7 @@ export function secondNight(d: Deal, pal: Pal, drawn: string, before: Before): N
     endings: [
       {
         id: "even",
+        call: "I’d like a night where the biggest argument we have is what to eat. Hungry?",
         title: "Three Goes at the Hook",
         over: `You and ${P} are all right.`,
         after: [
@@ -610,6 +611,7 @@ export function secondNight(d: Deal, pal: Pal, drawn: string, before: Before): N
       },
       {
         id: "cut",
+        call: "You said you were done. Can we arrange to give each other our things back?",
         title: "All the Way Down",
         over: `You told ${P} that you were done.`,
         after: [

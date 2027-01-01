@@ -21,6 +21,8 @@ import {
   describeSettlement,
   jobPayment,
   jobAccount,
+  jobAfter,
+  type JobAfter,
   payloadOf,
   type JobAccount,
   settlementTransfer,
@@ -98,6 +100,7 @@ export type AftermathReport = {
   findings: SettlementFinding[];
   payment: PaymentOutcome;
   account?: JobAccount;
+  jobAfter?: JobAfter;
   brokerName?: string;
   outcome?: string;
   mechanical: JobMechanicalCost;
@@ -221,7 +224,9 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   // Whoever they came out of a story knowing, who is somebody to ring from now on.
   for (const { id, name, by, is, look, at } of story?.keeps ?? []) {
     const existing = full.npcs.find((npc) => npc.npc_id === id);
-    if (existing?.status === "dead") continue;
+    // A story ID can overlap an older save's contact. Don't change that
+    // person's standing or let them speak for someone they never were.
+    if (existing && (existing.status === "dead" || existing.name !== name)) continue;
     const after = clampDisposition((existing?.disposition ?? 0) + by);
     npcPlans.set(id, {
       ...(existing ? { id: existing.id } : {}),
@@ -320,7 +325,18 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const tally = { ...before, jobsFinished: before.jobsFinished + 1 };
   const transfer = settlementTransfer(payment, sold?.eb ?? 0);
   const brokerName = payloadOf(jobStart)["brokerName"];
+  const broker = brokerKey ? full.npcs.find((p) => p.npc_id === brokerKey) : null;
+  const after = jobAfter({
+    closing: input.closing,
+    item: input.item,
+    broker:
+      brokerKey && broker && broker.status !== "dead" && brokerName === broker.name
+        ? { key: brokerKey, name: broker.name }
+        : null,
+    people,
+  });
   const receipt: AftermathReport = {
+    ...(after && { jobAfter: after }),
     account: jobAccount(live, full.vitals.eurobucks, transfer.paid),
     ...(typeof brokerName === "string" && brokerName && { brokerName }),
     outcome: input.completion.summary,
@@ -361,7 +377,10 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       playerName: input.playerName,
       thread: {
         clocks: frameClocks,
-        people,
+        people: people.map((p) => {
+          const memory = after?.contacts.find((c) => c.key === p.key && c.name === p.name);
+          return memory ? { ...p, shared: memory.fact } : p;
+        }),
         brokerKey,
         known: story?.keeps.map((p) => p.id) ?? [],
         wasThere: !!story?.there,
@@ -373,7 +392,14 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     campaign_id: input.campaignId,
     job_event_id: jobStart.id,
     mission_id: input.missionId,
-    summary: `${describePayment(payment)} ${sold ? `${sold.eb}eb more for the story of it. ` : ""}${describeSettlement(findings)}`,
+    summary: [
+      describePayment(payment),
+      sold && `${sold.eb}eb more for the story of it.`,
+      after?.contacts.find((p) => p.cost)?.cost,
+      describeSettlement(findings),
+    ]
+      .filter(Boolean)
+      .join(" "),
     roll: (payment.roll?.roll ?? null) as unknown as Json,
     receipt: receipt as unknown as Json,
     completion: {

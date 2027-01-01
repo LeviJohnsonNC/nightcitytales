@@ -304,6 +304,10 @@ Whale", "Bathed in Red" and "One Red Night". No spoilers here: the owner plays t
    something at a price. Some approaches close for the day. A different method can open for
    someone with the right role, equipment, preparation or company. The engine checks that
    method again at the roll and preserves its risk and use in the ledger.
+   All nine jobs have these choices. Where the first miss leaves another
+   approach open, there is one further attempt that day. It keeps the original
+   difficulty and requires a different method. Free answers, endings and
+   contested rolls give no extra attempt.
 3. **An idea nobody wrote down can still work.** Broad investigation can earn a lead.
    A focused question stays on its subject. An unrelated search remains an ordinary check.
 4. **The GM only sees what is available here** (`storyForGm` in `life/lifeStory.ts`).
@@ -367,11 +371,37 @@ come round first when the player is ready.
    something else behind it. Nobody shares a name with somebody the player knows, when there is a
    choice, and nobody hostile hires them.
 
+A new draw carries its edition in the seed. The first meeting can now
+put two interests in conflict. Taking the shortcut earns one specific clue.
+Protecting someone can earn their help on a later check. The player can
+also leave it alone. These options expire as the investigation moves on.
+A previous job can break a tie between plots already due, and the person
+who comes back can remember a specific event from it. An offer already
+made, including one on an older save, keeps its original terms and story.
+
 A new plot is a file there and a row in `plots/index.ts`. `tales.test.ts` holds every plot and every
 truth to what the missions are held to: it plays them at random until they end, and fails if one
 gets stuck or if anything in it can never be reached. `tale.test.ts` plays one of each through the
 real turns, from the call to the money. Keep what is true in them out of docs, commits and pull
 requests, as with the missions.
+
+### What follows them home
+
+[Settlement](../src/features/campaign/aftermath.ts) writes the job’s
+[lasting details](../src/engine/jobAfter.ts) with the money. A mistake
+can reduce a grateful contact’s trust gain by one. The job can still pay in
+full. A quiet delivery can simply become something the broker remembers.
+Names and keys have to agree. A later job with that person supersedes an
+older invitation, even when they have nothing to say this time.
+
+On a later day, a contact may leave a message. Life gives urgent business
+priority and uses its usual opportunity to move somebody’s story along.
+The [house rules](../src/data/rules/people-remember.json) allow fourteen
+days for the call to come in. The usual deadline for an answer applies
+once it arrives. Opening the message or drafting a call commits nothing.
+Only an actual conversation can answer it. The map can also remember a
+place. On the trip back, one detail from the last job that marked the
+place appears on arrival.
 
 ## When it turns violent
 

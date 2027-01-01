@@ -120,6 +120,8 @@ import {
   tiesFrom,
   type Work,
 } from "./nextJob";
+import { workReferral } from "@/engine/tales/reputation";
+import { workMessage } from "./jobReturn";
 import { canStillAsk, nextTheirNight } from "./theirNight";
 import { castMemberInRole, ensureCast } from "@/features/campaign/castSeeding";
 import { readTheDead, type Dead } from "@/features/campaign/theDead";
@@ -413,7 +415,16 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     const from = situation.data?.["availableFromDay"];
     return typeof from !== "number" || clock.day >= from;
   });
-  const persisted = ageSituations(visibleSituations, clock.day);
+  // Retire an obsolete call before selecting the scene, the day's move
+  // or the GM context. Like expiry, this follows from existing rows
+  // without writing anything back to an old campaign on load.
+  const persisted = ageSituations(visibleSituations, clock.day).map((s) =>
+    s.status === "live" &&
+    s.data?.["why"] === "calls" &&
+    !workMessage([s], settledJobs, cast.npcs, clock.day)
+      ? { ...s, status: "resolved" as const }
+      : s,
+  );
   const merged = mergeSituations(persisted, derivedSituations({ ...input, places }));
   const changed = merged.filter((s) => {
     const prior = persisted.find((p) => p.key === s.key);
@@ -461,7 +472,9 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     payer,
     known: knownDistrictsOf(full.campaign),
     filter,
-    ties: tiesFrom(cast.npcs, gone),
+    ties: tiesFrom(cast.npcs, gone, settledJobs),
+    referral: workReferral(settledJobs),
+    ...(settledJobs.length && { since: settledJobs.at(-1)!.seq }),
     after: heardAbout(settledJobs),
     taken: [
       character.character.name,
@@ -471,7 +484,12 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ],
   };
   const next = await ensureNextJob(campaignId, full.flags, work);
+  // A day tick records calls in people_remember. Never bring back a call
+  // from before the oldest change we can still see. The full receipts
+  // remain available for contact history and the map.
+  const floor = memoryRows.length < MEMORIES_READ ? -1 : Math.min(...memoryRows.map((r) => r.seq));
   const memories = [
+    ...settledJobs.filter((r) => r.seq > floor),
     ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
     ...memoryRows,
   ];
@@ -614,7 +632,12 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     home: homeDoes(full, character, home?.room, pets.here),
     pets,
     homeVisit,
-    guests: guestsNow(guestsIn(full.flags), { ...lives, visit: homeVisit }, clock, cast.npcs),
+    guests: guestsNow(
+      guestsIn(full.campaign.id, full.flags),
+      { ...lives, visit: homeVisit },
+      clock,
+      cast.npcs,
+    ),
     homeRoom:
       home &&
       givenTo(home, {
@@ -769,6 +792,18 @@ export async function onLiveState(bundle: LifeBundle): Promise<LifeBundle> {
   return {
     ...bundle,
     campaign: live.campaign,
+    // A housemate can leave or return the key while the narrator is answering.
+    ...(bundle.guests?.kept.spare?.lives && {
+      guests: guestsNow(
+        guestsIn(live.campaign.id, live.flags),
+        {
+          ...homeOf({ campaign: live.campaign, character: bundle.character }),
+          visit: bundle.homeVisit,
+        },
+        live.campaign,
+        live.npcs,
+      ),
+    }),
     vitals: live.vitals,
     clock: { day: live.campaign.day, minute: live.campaign.minute },
     inventory: live.inventory,

@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { generateJob, getMission, goodAt, storyOf, taleId, theirId, type GoodAt } from "@/engine";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
+import { peopleRemember } from "@/features/campaign/people";
+import { runWorldTick } from "@/features/campaign/worldTick";
 import { goodAtOf } from "@/features/campaign/fromBefore";
+import { departInLife } from "@/features/life/mapDeparture";
 import { loadLife } from "@/features/life/lifeBundleOps";
 import { LifeScreen } from "@/features/life/LifeScreen";
 import { PlayScreen } from "@/features/play/PlayScreen";
@@ -10,6 +13,35 @@ import { CAMPAIGN_ID as id, equipNetrunner } from "@/features/life/__tests__/lif
 import { chooseOpening, loadOpeningBundle } from "@/features/opening/openingOps";
 import { postHookOffer } from "@/features/life/postHookOffer";
 import { db, api } from "./jobsCampaign";
+
+// Advance the clock between visits with a fixed 'somebody moves' die.
+// No staged message, receipt or person. The campaign decides who calls.
+async function tomorrow() {
+  await api.setCampaignClock(id, { day: db.campaign.day + 1, minute: 600 });
+  const b = await loadLife(id);
+  const random = Math.random;
+  try {
+    Math.random = () => 0.93;
+    return await runWorldTick({
+      campaignId: id,
+      day: b.clock.day,
+      minute: b.clock.minute,
+      npcs: b.npcs,
+      situations: b.situations,
+      people: peopleRemember(b),
+      eurobucks: b.vitals.eurobucks,
+      closer: b.closer,
+      memories: b.memories,
+      ties: b.ties,
+    });
+  } finally {
+    Math.random = random;
+  }
+}
+Object.assign(window, {
+  jobsTomorrow: tomorrow,
+  jobsTravel: async (place: string) => departInLife(await loadLife(id), place),
+});
 
 async function seed() {
   if (db.events.length) return;
@@ -23,6 +55,30 @@ async function seed() {
       summary: "The floodlights catch the south turnstiles. A cable hangs beside the gate.",
       data: { at: "x3", day: db.campaign.day, title: "Eagle Rock", actions: [] },
     });
+    return;
+  }
+  if (pilot === "hotel" || pilot === "studio") {
+    const studio = pilot === "studio";
+    if (studio) {
+      db.inventory.push({
+        id: "camera",
+        campaign_id: id,
+        item_id: "agent",
+        quantity: 1,
+        equipped: true,
+        kind: "gear",
+        condition: "good",
+        notes: null,
+        ammo_loaded: null,
+        current_sp: null,
+        slot: null,
+      });
+    }
+    await loadLife(id);
+    const code = studio
+      ? "story-popcorn-flavored-kibble"
+      : taleId({ plot: "sickness", tier: 0, seed: 8421, edition: 2 });
+    await postHookOffer(id, "life", getMission(code));
     return;
   }
   if (pilot === "personal" || pilot === "tale") {

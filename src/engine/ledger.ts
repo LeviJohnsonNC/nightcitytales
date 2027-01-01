@@ -1,3 +1,4 @@
+import { SHARED, type Shared } from "./homeRoom/activities";
 import type { LifeNetTrace, Trace } from "./netrun/live";
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import type { IdeaEnd, StandoffIdea, StandoffRoll } from "./standoff";
@@ -1187,6 +1188,40 @@ export function readNarrationPlace(raw: unknown): string | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const at = str((raw as RawPayload)["at"]);
   return at && at.length > 0 ? at : null;
+}
+
+/** A deliberate answer to a housemate. The time of day can change in
+ * this turn. An apartment opened later should play what the player answered. */
+export type HomeMoment = {
+  key: string;
+  visit: number;
+  activity: Shared | "pass";
+  hosted: boolean;
+  seat?: "sofa" | "floor" | "chair";
+};
+export const homeMomentEventData = (moment: HomeMoment) => ({ homeMoment: moment });
+export function readHomeMoment(data: unknown): HomeMoment | null {
+  const { key, visit, activity, hosted, seat } = payloadOf({
+    data: payloadOf({ data })["homeMoment"],
+  });
+  const kind = activity === "pass" ? "pass" : SHARED.find((s) => s === activity);
+  if (
+    !kind ||
+    typeof key !== "string" ||
+    !key ||
+    typeof hosted !== "boolean" ||
+    typeof visit !== "number" ||
+    !Number.isSafeInteger(visit) ||
+    visit < 0
+  )
+    return null;
+  return {
+    key,
+    visit,
+    activity: kind,
+    hosted,
+    ...((seat === "sofa" || seat === "floor" || seat === "chair") && { seat }),
+  };
 }
 
 /** A night's sleep in the player's own bed in Life. The apartment can

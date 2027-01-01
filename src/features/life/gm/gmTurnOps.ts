@@ -20,6 +20,7 @@ import {
   describePosition,
   FACEDOWN_CHECK_ID,
   flagMeaning,
+  workAt,
   formatLifeClock,
   getPlace,
   isRoomNamed,
@@ -70,6 +71,7 @@ import type { LifeContext } from "../lifeContext";
 import { localForGm } from "../localWork";
 import { feeInWords, jobForGm } from "../lifeJob";
 import { housemateHere } from "@/features/campaign/homeGuests";
+import { usableForJob } from "@/engine/inventorySlot";
 import { callsBy, partnerNow, storyForGm } from "../lifeStory";
 import { closenessForGm, stateForGm } from "../friendOps";
 import { feudForGm } from "@/features/campaign/feud";
@@ -165,6 +167,23 @@ async function askFor(
     context.people.flatMap((p) => knownIn(rows, p.key)),
     clock.day,
   );
+  // A reply to a job voicemail needs both the person and their actual
+  // question, even when the day is full. Leave the active scene intact.
+  const other = context.otherSituations.filter(live);
+  const messages =
+    !story && !job && player
+      ? [situation, ...other].flatMap((s) => {
+          if (!s?.npcKey || s.data?.["why"] !== "calls") return [];
+          const caller = rows.get(s.npcKey);
+          return caller && isNamed(player, caller.name) ? [{ s, name: caller.name }] : [];
+        })
+      : [];
+  // A shared first name isn't enough to choose between two messages.
+  const answering = (
+    messages.length === 1
+      ? messages[0]
+      : messages.find(({ name }) => player.toLowerCase().includes(name.toLowerCase()))
+  )?.s;
   // The ones this turn could be about come first, since only so many of them fit.
   const matters = ({ key, name }: LifeContext["people"][number]) =>
     [
@@ -174,8 +193,13 @@ async function askFor(
       isNamed(player, name),
       open.some((b) => b.who === key && !/^(?:in|no) /.test(b.when)),
     ].some(Boolean);
+  const relevant = context.people.filter(matters);
+  if (answering)
+    relevant.sort(
+      (a, b) => Number(b.key === answering.npcKey) - Number(a.key === answering.npcKey),
+    );
   const contacts = withinBudget(
-    [...context.people.filter(matters), ...context.people.filter((p) => !matters(p))],
+    [...relevant, ...context.people.filter((p) => !matters(p))],
     PACKET_BUDGET.people,
   );
   // Somebody newly come to trust them shows it the next time the two are together, in a scene
@@ -194,10 +218,12 @@ async function askFor(
       bundle.guests.here.some((g) => g.key === key));
   const inTouch = contacts.flatMap((p) => knownIn(rows, p.key));
   const familiar = place?.familiarity;
+  const carried =
+    bundle.campaign.phase === "job" ? bundle.inventory.filter(usableForJob) : bundle.inventory;
   const kit = buildCapabilitySnapshot({
     character,
     vitals,
-    inventory: bundle.inventory,
+    inventory: carried,
     cyberware: bundle.cyberware,
     roleState: bundle.campaign.role_state,
   });
@@ -220,10 +246,14 @@ async function askFor(
       const seen = e.type === "life_narration" ? (e.data as Record<string, unknown> | null) : null;
       return !!seen && seen["situationKey"] === situation?.key && seen["day"] === clock.day;
     });
-  const mind = [
-    ...(situation && shown ? [situation] : []),
-    ...withinBudget(context.otherSituations.filter(live), PACKET_BUDGET.otherSituations),
-  ].map((s) => `${s.title}: ${s.summary}`);
+  const mind = some(
+    [
+      ...(situation && shown ? [situation] : []),
+      ...(answering && answering !== situation ? [answering] : []),
+      ...other.filter((s) => s !== answering),
+    ],
+    PACKET_BUDGET.otherSituations,
+  )?.map((s) => `${s.title}: ${s.summary}`);
   // The ones they are talking about first, and then the ones they were in last.
   const rooms = [
     ...(story?.rooms ?? []),
@@ -255,7 +285,10 @@ async function askFor(
       theyKnow: some(familiar?.known, PACKET_BUDGET.placeKnown),
       theyFound: some(place?.discovered, PACKET_BUDGET.placeKnown),
       changed: some(
-        (bundle.places[here]?.flags ?? []).flatMap((flag) => flagMeaning(flag) ?? []),
+        [
+          ...(!job && !story ? [workAt(bundle.mapEvents, here)].flatMap((s) => s ?? []) : []),
+          ...(bundle.places[here]?.flags ?? []).flatMap((flag) => flagMeaning(flag) ?? []),
+        ],
         PACKET_BUDGET.placeKnown,
       ),
       wrecked: wreckedHere(events, here, clock.day)?.line,
@@ -319,7 +352,7 @@ async function askFor(
       cash: vitals.eurobucks,
       skills: Object.fromEntries(actor.skills.map((s) => [s.skillId, s.level])),
       carrying: withinBudget(
-        bundle.inventory
+        carried
           .filter((row) => row.quantity > 0 && row.kind !== "cyberware")
           .map(
             (row) =>
@@ -356,7 +389,9 @@ async function askFor(
             ...withinBudget(
               [
                 ...(together(p.key) || isNamed(player, p.name)
-                  ? [lastWorkTogether(bundle.mapEvents, p.key)].flatMap((memory) => memory ?? [])
+                  ? [lastWorkTogether(bundle.mapEvents, p.key, p.name)].flatMap(
+                      (memory) => memory ?? [],
+                    )
                   : []),
                 ...(p.known ?? []),
               ],
@@ -445,7 +480,7 @@ async function askFor(
         ? `${situation.title}: ${situation.summary}${situation.npcKey ? ` (${situation.npcKey})` : ""}`
         : undefined,
     coming: (player && lived && comingForGm(bundle)) || undefined,
-    onTheirMind: some(mind, PACKET_BUDGET.otherSituations),
+    onTheirMind: mind,
     behindIt: (player && troubled && arcTruthFor(troubled, bundle.campaign.id)) || undefined,
     tonightIs: context.street ?? undefined,
     record: some(

@@ -43,6 +43,74 @@ export function decisionWords(input: string): string {
   return first;
 }
 
+/** Alternate ways to say what a particular offer does. Keep recipient and
+ * object together. "Send" on its own says nothing about who will see it. */
+const meetingPhrases: Record<string, RegExp> = {
+  "send night roster to payroll":
+    /^(?:send|forward|give|hand over|upload) (?:night|night shift) (?:roster|list) to payroll$/,
+  "black out borrowed names":
+    /^(?:redact|cross out|remove|hide|black out) borrowed names(?: (?:on|from) night roster)?$/,
+  "trade shortcut for dispatch tip":
+    /^(?:swap|trade|exchange) (?:private )?shortcut for dispatch (?:lead|tip)$/,
+  "tear shortcut off route sheet": /^(?:rip|tear|cut|remove) shortcut (?:off|from) route sheet$/,
+  "give rent book to reporter":
+    /^(?:give|send|hand|pass) (?:reporter rent book|rent book to reporter)$/,
+  "lock rent book in cashbox": /^(?:lock|secure) rent book (?:away )?in cash ?box$/,
+  "send pain recording to warranty":
+    /^(?:send|forward|upload) pain recording to warranty(?: office)?$/,
+  "wipe voice from pain recording": /^(?:erase|remove|scrub|strip|wipe) voice from pain recording$/,
+  "give bootlegger sound check":
+    /^(?:give|send|pass|hand) (?:bootlegger sound ?check|sound ?check to bootlegger)$/,
+  "erase bad take from sound check": /^(?:erase|delete|cut|remove) bad take from sound ?check$/,
+  "pass weigh-in card to odds clerk":
+    /^(?:give|pass|hand|send) (?:weigh[ -]in card to odds clerk|odds clerk weigh[ -]in card)$/,
+  "shred private weigh-in card": /^(?:shred|destroy|tear up) (?:private )?weigh[ -]in card$/,
+  "trade blackmail sample to dealer":
+    /^(?:trade|give|send|pass|hand) (?:blackmail sample to dealer|dealer blackmail sample)$/,
+  "blank faces in sample":
+    /^(?:blur|mask|blank|hide|redact) faces (?:in|on) (?:blackmail )?sample$/,
+  "upload guest register to insurance":
+    /^(?:upload|send|give|forward|submit) (?:full |whole |complete )?guest (?:list|register) to (?:insurance(?: company| clerk)?|insurer|claims office)$/,
+  "cut names off guest register":
+    /^(?:cut|redact|strip|remove|cross) (?:out )?names (?:off|from|on) guest (?:list|register)$/,
+  "send portrait to stringer":
+    /^(?:give|pass|send|forward) (?:witness )?(?:portrait|photo) to stringer$/,
+  "delete witness portrait": /^(?:erase|delete|destroy|wipe) witness(?:'s)? (?:portrait|photo)$/,
+  "give lock plan to salvage crew":
+    /^(?:give|pass|send|hand) (?:salvage crew lock plan|lock plan to salvage crew)$/,
+  "paint over locks on plan": /^(?:black out|paint over|redact|obscure) locks (?:on|in) plan$/,
+  "give mourners' addresses to undertaker":
+    /^(?:give|send|pass|hand) mourners'? addresses to undertaker$/,
+  "seal addresses inside guest book":
+    /^(?:seal|hide) (?:mourners'? )?addresses (?:inside|in) guest ?book$/,
+  "send seating plan to columnist":
+    /^(?:send|give|pass|forward) seating (?:plan|chart) to (?:society )?columnist$/,
+  "shred private seating plan": /^(?:shred|destroy|tear up) (?:private )?seating (?:plan|chart)$/,
+};
+
+/** Agree on a specific object and what happens to it. Neither “go ahead”
+ * nor the right verb with the other party's terms is a decision. */
+export function meetingDecision(input: string, what: string) {
+  const words = (s: string) =>
+    plain(s)
+      .toLowerCase()
+      .replace(/[.!]+$/, "")
+      .replace(/^(?:i(?:'ll| will)? |please )/, "")
+      .replace(/^(?:quietly|carefully|now) /, "")
+      .replace(/\b(?:the|a|an) /g, "")
+      .trim();
+  // A full match already requires one direct action, its object and
+  // recipient, with no surrounding question or condition. Don't run the
+  // general "plan to" hedge over the noun in "send the seating plan to…".
+  if (input.includes("?") || quoted.test(plain(input))) return false;
+  const action = words(input),
+    offer = words(what);
+  return (
+    action === offer ||
+    (Object.hasOwn(meetingPhrases, offer) && meetingPhrases[offer]!.test(action))
+  );
+}
+
 export function acceptsWork(input: string) {
   if (simpleAgreement(input)) return true;
   const s = decisionWords(input);
@@ -114,8 +182,39 @@ const common = new Set(
 );
 const objectWords = (s: string) => words(s).filter((w) => w.length > 2 && !common.has(w));
 
-/** A different object stays an ordinary interaction even at the exact address. */
-export function unrelatedObject(s: string) {
+// Only the complete, affirmative instruction printed for this scene. Never
+// strip a question mark, a qualification, a quote or a second instruction.
+function instruction(s: string) {
+  return plain(s)
+    .toLowerCase()
+    .replace(/^i(?:'ll| will)? /, "")
+    .replace(/[.!]$/, "")
+    .replace(/, and /g, " and ");
+}
+
+/** A different object stays an ordinary interaction even at the exact address.
+ * In two investigations the apparent errand IS the subject of the check.
+ * Require the person and purpose as well, and only for that open step. */
+export function unrelatedObject(s: string, what?: string) {
+  if (what) {
+    const move = instruction(s);
+    const subject = instruction(what);
+    if (
+      subject === "get magnus haggard to open the bathroom door" &&
+      /^(?:ask|get|persuade|convince|talk) (?:magnus )?haggard (?:to open|into opening) the bathroom door$/.test(
+        move,
+      )
+    )
+      return false;
+    if (
+      subject.startsWith("buy a record from ") &&
+      move.replace(
+        / and (?:ask|talk) about (?:(?:his|her|their) )?family$/,
+        " and talk about family",
+      ) === subject
+    )
+      return false;
+  }
   return /\b(?:borrow|lend|rent|order (?:a|some|another)|buy (?:a|some|another)|trade|pick up my|find my|lost my|where(?:'s| is) my|look(?:ing)? for my|search(?:ing)? (?:\w+ ){0,3}for my|check my (?:phone|agent)|bathroom|restroom)\b/i.test(
     s,
   );
@@ -262,7 +361,20 @@ export function transfersCargo(
 
 /** When the story could end in more than one way, a vague "go ahead"
  * never chooses a person or an outcome for the player. */
-export function choosesEnding(input: string, what: string, names: string[], who?: string) {
+export function choosesEnding(
+  input: string,
+  what: string,
+  names: string[],
+  who?: string,
+  available: readonly { what: string }[] = [],
+) {
+  // A complete printed choice can itself include "say", "never" or
+  // "instead". A competing ending with a shared noun can't claim it.
+  const command = instruction(input);
+  if (command && !command.includes("?")) {
+    if (command === instruction(what)) return true;
+    if (available.some((s) => command === instruction(s.what))) return false;
+  }
   // Interpret the command, not a dependent clause ("I tell her that she
   // isn't alone"). Nicknames in the middle of a person's name aren't speech.
   const said = plain(input).replace(/(\p{L}) ["“](\p{L}+)["”] (?=\p{L})/gu, "$1 $2 ");

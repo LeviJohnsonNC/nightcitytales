@@ -153,4 +153,68 @@ BEGIN
      (SELECT phase FROM public.campaigns WHERE id=cid)<>'job'
      THEN RAISE EXCEPTION 'incomplete start'; END IF;
 END $$;
+
+-- Follow that accepted story through payment and back into Life. A late
+-- ledger failure must roll back the new contact with the cash. Replaying
+-- with a different plan must return the actual first receipt unchanged.
+DO $return_to_life$
+DECLARE
+  cid uuid := '00000000-0000-0000-0000-000000000003';
+  start_id uuid;
+  plan jsonb;
+  saved jsonb;
+  replayed jsonb;
+  receipt jsonb := '{
+    "missionId":"story","day":3,"brokerKey":"b","brokerName":"B",
+    "payment":{"agreed":800,"paid":800},
+    "people":[{"key":"crew","name":"Ari","before":null,"after":1}],
+    "jobAfter":{
+      "contacts":[{"key":"crew","name":"Ari","fact":"You brought back the van.",
+                   "cost":"Ari had to work late.","call":"Where did you park?"}],
+      "places":[{"at":"c3","sight":"There is new paint on the loading bay."}]
+    }
+  }';
+BEGIN
+  SELECT id INTO STRICT start_id FROM public.campaign_events
+    WHERE campaign_id=cid AND type='mission_started';
+  plan := jsonb_build_object(
+    'campaign_id',cid, 'job_event_id',start_id, 'mission_id','story',
+    'summary','Paid in full.', 'receipt',receipt, 'payment',receipt->'payment',
+    'npcs','[{"npc_key":"crew","name":"Ari","disposition":1}]'::jsonb,
+    'completion','{"summary":"Back by dawn.","beat_id":"close","data":{"missionId":"story"}}'::jsonb,
+    'tally','{"jobsTaken":1,"jobsFinished":1}'::jsonb
+  );
+
+  BEGIN
+    PERFORM public.settle_job(plan || '{"summary":"forced interruption"}');
+    RAISE EXCEPTION 'settlement interruption missing';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'test interruption' THEN RAISE; END IF;
+  END;
+  IF (SELECT eurobucks FROM public.campaign_vitals WHERE campaign_id=cid) IS DISTINCT FROM 425
+    OR EXISTS (SELECT FROM public.campaign_npcs WHERE campaign_id=cid AND npc_id='crew')
+    OR EXISTS (SELECT FROM public.campaign_events WHERE campaign_id=cid AND type IN ('mission_completed','job_settled'))
+    OR (SELECT phase FROM public.campaigns WHERE id=cid) IS DISTINCT FROM 'job'
+    THEN RAISE EXCEPTION 'partial effects after interrupted settlement'; END IF;
+
+  saved := public.settle_job(plan);
+  replayed := public.settle_job(plan || '{
+    "receipt":{},"payment":{"agreed":800,"paid":400},
+    "npcs":[{"npc_key":"crew","name":"Ari","disposition":-2}]
+  }');
+  IF saved->'already_settled' IS DISTINCT FROM 'false'::jsonb
+    OR replayed->'already_settled' IS DISTINCT FROM 'true'::jsonb
+    OR replayed->'event_id' IS DISTINCT FROM saved->'event_id'
+    OR saved->'receipt' IS DISTINCT FROM receipt OR replayed->'receipt' IS DISTINCT FROM receipt
+    THEN RAISE EXCEPTION 'a replay changed the consequences'; END IF;
+
+  PERFORM public.close_aftermath(jsonb_build_object('campaign_id',cid,'luck_current',5));
+  PERFORM public.close_aftermath(jsonb_build_object('campaign_id',cid,'luck_current',5));
+  IF NOT EXISTS (SELECT FROM public.campaigns WHERE id=cid AND phase='life' AND current_mission_id IS NULL)
+    OR (SELECT eurobucks FROM public.campaign_vitals WHERE campaign_id=cid) IS DISTINCT FROM 1225
+    OR (SELECT disposition FROM public.campaign_npcs WHERE campaign_id=cid AND npc_id='crew') IS DISTINCT FROM 1
+    OR (SELECT data FROM public.campaign_events WHERE campaign_id=cid AND type='job_settled') IS DISTINCT FROM receipt
+    THEN RAISE EXCEPTION 'missing or repeated payment, contact or receipt back in Life'; END IF;
+END $return_to_life$;
+
 ROLLBACK;

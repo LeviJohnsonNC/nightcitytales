@@ -4,6 +4,7 @@
  * writes, and the apply step resolves the faces it tags against the same
  * answer. They share a seed (`campaign:location`) so they cannot disagree.
  */
+import { jobFace, jobFaceKey } from "@/features/play/people/jobFace";
 import { shopsAt } from "@/engine";
 import { acquaintanceOf } from "@/features/campaign/people";
 import { deadHere, keeperOf, type Dead } from "@/features/campaign/theDead";
@@ -44,6 +45,11 @@ export function keeperOfContact(npc: CampaignNpc) {
 }
 
 export function faceOfContact(campaignId: string, npc: CampaignNpc): string | undefined {
+  const met = acquaintanceOf(npc);
+  if (met?.look && met.was.who === npc.npc_id) {
+    const face = jobFace(jobFaceKey(npc.npc_id, npc.name, met.look));
+    if (face) return face;
+  }
   return (
     pilotContact(npc)?.artwork.src.replace(".webp", "-512.webp") ??
     artOfContact(campaignId, npc)?.faceSrc ??

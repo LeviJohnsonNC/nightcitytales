@@ -359,6 +359,7 @@ const inAStory = z
             id: key,
             what: line,
             dv: int.optional(),
+            aim: line.optional(),
             risk: line.optional(),
             retry: z.literal(true).optional(),
             ways: z

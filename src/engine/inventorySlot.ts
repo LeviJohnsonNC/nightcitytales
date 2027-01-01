@@ -16,6 +16,12 @@
 import { ammoFormOf, type AmmoForm } from "./ammoTypes";
 import { AMMUNITION, ARMOR, CYBERWARE, GEAR, WEAPONS, getArmor, type ItemKind } from "./catalog";
 
+/** A damaged item can still be carried and repaired. A broken one cannot
+ * provide a method on a job. Some older inventory summaries omit condition. */
+export function usableForJob(row: { quantity: number; condition?: string }) {
+  return row.quantity > 0 && row.condition !== "broken";
+}
+
 /**
  * The slot a given catalog item occupies.
  *

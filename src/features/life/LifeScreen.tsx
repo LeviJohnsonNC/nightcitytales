@@ -12,13 +12,18 @@ import { neighborhoodContext } from "./neighborhoodOps";
 import { LifeMast } from "./LifeStatus";
 import { jobReceiptTurn, lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
+import { backAtWorkplace, workMessage } from "./jobReturn";
 import { lifeSceneMoment } from "./sceneMoment";
-import { canShow } from "@/features/home/homeActivity";
+import { canShow, unavailableDuring } from "@/features/home/homeActivity";
 import { homeScene } from "./homeScene";
+import { householdNow } from "./housemate";
+import { HouseholdMoment } from "./HouseholdMoment";
 import { besideNow } from "./gm/tonight";
 import { keyOf } from "@/features/campaign/people";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { askTagFrom, negotiationStakes } from "./hookOffer";
+import { FacePlate } from "@/features/cast/FacePlate";
+import { useDrawnFace } from "@/features/play/people/drawnFace";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
 import { sceneArt } from "./sceneArt";
@@ -755,6 +760,24 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     }
   };
   const call = life.agentCall;
+  const unheard = useMemo(
+    () =>
+      bundle && !call && bundle.phase === "life"
+        ? workMessage(bundle.situations, bundle.mapEvents, bundle.npcs, bundle.clock.day)
+        : null,
+    [bundle, call],
+  );
+  const caller = life.people.find(
+    (p) => p.key === (call?.contactKey ?? unheard?.key) && p.name === (call?.name ?? unheard?.name),
+  );
+  const knownPortrait = caller && faceOnFile(caller)?.src;
+  const drawnPortrait = useDrawnFace(
+    caller?.key ?? "",
+    caller?.name ?? "",
+    caller?.look ?? {},
+    !!caller?.look && !knownPortrait,
+  );
+  const portrait = knownPortrait ?? drawnPortrait ?? caller?.face;
   const hangUp = async (keyboard: boolean) => {
     if (!call || sending.current || life.busy) return;
     sending.current = true;
@@ -1038,7 +1061,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // Who is in the scene, as faces: the people this passage names (when the
   // engine has them here) and the walk-ons it tagged. A place's usual roles
   // that the passage never brings in are not shown.
-  const sharedJob = call && !working ? lastWorkTogether(bundle.mapEvents, call.contactKey) : null;
+  const sharedJob =
+    call && !working ? lastWorkTogether(bundle.mapEvents, call.contactKey, call.name) : null;
   const speaker = call?.name ?? readAgentCallEventData(life.narration?.event.data)?.name;
   const localPerson = castHere(bundle);
   const site = onTheJob(bundle);
@@ -1363,6 +1387,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     if (inside) setHomeOpen(false);
     else void goHome();
   };
+  const currentRoutine = myRoom && !life.fight ? householdNow(bundle)?.routine : undefined;
   const roomScene =
     myRoom && !life.fight
       ? homeScene(bundle, locationKey, residents, life.narration?.event, faces, speaker)
@@ -1381,10 +1406,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       life.checkBusy ||
       canRoll ||
       !myRoom ||
+      (!roomScene.answered && unavailableDuring(currentRoutine, roomScene.action)) ||
       !canShow(myRoom.room, roomScene.action.activity)
     )
       delete roomScene.action;
   }
+  const housemate =
+    !inside && !life.held && !canRoll && !roomScene?.action ? currentRoutine : undefined;
   const homeSwitch = myRoom && !life.fight && (
     <div role="group" aria-label="Home view" className="life-home-switch">
       <button
@@ -1446,7 +1474,21 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       : null;
   // A new lead can appear once the roll is saved. Keep that below its
   // receipt so it never displaces the die just as the player reads it.
+  const ordinary =
+    life.phase === "life" &&
+    !working &&
+    !first &&
+    showComposer &&
+    !call &&
+    !inside &&
+    !life.atNeighborhoodScene &&
+    !life.held;
+  const message = ordinary ? unheard : null;
+  const sight =
+    ordinary && standing ? backAtWorkplace(bundle.events, bundle.mapEvents, standing) : null;
   const shopLead = life.phase === "life" &&
+    !message &&
+    !sight &&
     !first &&
     !life.fight &&
     !life.atNeighborhoodScene &&
@@ -1633,6 +1675,22 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     <span className="life-scene-clock">{formatLifeClock(bundle.clock)}</span>
                   </div>
                   {homeSwitch}
+                  {housemate && (
+                    <HouseholdMoment
+                      moment={housemate}
+                      reply={
+                        showComposer && !draft.trim() && !waiting && !life.hook
+                          ? (words) => {
+                              setPicked(undefined);
+                              setDraft(words);
+                              requestAnimationFrame(() =>
+                                document.getElementById("life-intent")?.focus(),
+                              );
+                            }
+                          : undefined
+                      }
+                    />
+                  )}
                   {/* What happened on the job they just finished: the peak, and what it left open. */}
                   {!working && previously && bundle.lastFrame && (
                     <PreviouslyCard
@@ -1671,12 +1729,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                           <AgentCallStrip
                             player={bundle.character.character}
                             call={call}
-                            contactFace={
-                              life.people.find((person) => person.key === call.contactKey)?.face
-                            }
+                            contactFace={portrait}
                           />
                         )}
                         {sharedJob && <p className="text-sm text-muted-foreground">{sharedJob}</p>}
+                        {sight && !passage?.text.includes(sight) && (
+                          <p className="life-return-sight">{sight}</p>
+                        )}
                         {agreement && broker && !openingCaller && (
                           <div className="job-speaker">
                             <DoorArt
@@ -1756,6 +1815,38 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       (!outcome || working) && !life.checkBusy ? (
                         <>
                           {!deciding && <ReceiptBar receipts={receipts} />}
+                          {message && (
+                            <div className="life-voicemail">
+                              <div className="flex items-center gap-3">
+                                {portrait && (
+                                  <FacePlate
+                                    name={message.name}
+                                    src={portrait}
+                                    className="size-12 shrink-0"
+                                  />
+                                )}
+                                <p>
+                                  <strong>{message.name}</strong> · Voice message
+                                </p>
+                              </div>
+                              {!passage?.text.includes(message.words) && <p>“{message.words}”</p>}
+                              {!draft && (
+                                <button
+                                  type="button"
+                                  className="life-link"
+                                  disabled={waiting || life.travelBusy}
+                                  onClick={() => {
+                                    setDraft((previous) => previous || message.draft);
+                                    setPicked(undefined);
+                                    document.getElementById("life-intent")?.focus();
+                                  }}
+                                >
+                                  Draft a call back
+                                  <span className="sr-only"> to {message.name}</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
                           {life.warned.map((w) => (
                             <WarnedCard key={w.key} of={w} />
                           ))}

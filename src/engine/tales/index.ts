@@ -11,8 +11,10 @@ import type { Case, Story, StoryPerson, When } from "../stories/storyTypes";
 import { stableKey } from "../mission";
 import type { RNG } from "../types";
 import { complicate } from "./complications";
+import { firstMeeting } from "./firstMeeting";
 import { dealer, type TaleTier } from "./deal";
 import { PLOTS } from "./plots";
+import { isReferral, lookingFor, referralLine, type Referral } from "./reputation";
 import type { Tale } from "./tale";
 
 export type { TaleTier } from "./deal";
@@ -26,8 +28,14 @@ export type TaleTie = {
   /** Who they are to the player, in a few words. */
   is: string;
   gender?: "male" | "female";
+  memory?: string;
 };
 export type TaleSeed = {
+  /** Saved in the optional tail of a new id. An offer made on the old
+   * graph always plays out on that graph. */
+  edition?: 2;
+  since?: number;
+  referral?: Referral;
   plot: string;
   seed: number;
   tier: TaleTier;
@@ -56,11 +64,22 @@ export function unpacked(text: string): unknown {
   }
 }
 
-export function taleId({ plot, seed, tier, tie, foe, after }: TaleSeed): string {
+export function taleId({
+  plot,
+  seed,
+  tier,
+  tie,
+  foe,
+  after,
+  edition,
+  referral,
+  since,
+}: TaleSeed): string {
   const past = [
     tie && [tie.feels === "sour" ? 0 : 1, tie.key, tie.name, tie.is, tie.gender],
     foe,
     after,
+    ...(edition === 2 ? [[2, referral ?? 0, tie?.memory ?? 0, since ?? 0]] : []),
   ];
   const rest = past.some(Boolean) ? `-${packed(past.map((x) => x ?? 0))}` : "";
   return `${TALE_PREFIX}${plot}-${(seed >>> 0).toString(16).padStart(8, "0")}-${tier}${rest}`;
@@ -73,11 +92,30 @@ export function readTaleId(id: string): TaleSeed | null {
   if (!plot || !PLOTS.some((p) => p.id === plot)) return null;
   const past = rest ? unpacked(rest) : [];
   if (!Array.isArray(past)) return null;
-  const [who, foe, after] = past as unknown[];
+  const [who, foe, after, options] = past as unknown[];
+  if (
+    options !== undefined &&
+    (!Array.isArray(options) || options.length !== 4 || options[0] !== 2)
+  )
+    return null;
+  const [edition, referral, memory, since] = (options ?? []) as unknown[];
+  if (edition === 2 && (typeof since !== "number" || !Number.isSafeInteger(since) || since < 0))
+    return null;
+  if (
+    edition === 2 &&
+    ((referral !== 0 && !isReferral(referral)) ||
+      (memory !== 0 && (typeof memory !== "string" || !memory || memory.length > 160)))
+  )
+    return null;
   const [warm, key, name, is, gender] = Array.isArray(who) ? (who as unknown[]) : [];
   const known = words(key) && words(name);
+  if (memory && !known) return null;
+  if (isReferral(referral) && !lookingFor(referral, plot)) return null;
   return {
     plot,
+    ...(edition === 2 && { edition: 2 as const }),
+    ...(typeof since === "number" && since > 0 && { since }),
+    ...(isReferral(referral) && { referral }),
     seed: parseInt(seed!, 16) >>> 0,
     tier: Number(tier) as TaleTier,
     ...(known && {
@@ -85,6 +123,7 @@ export function readTaleId(id: string): TaleSeed | null {
         feels: warm ? ("warm" as const) : ("sour" as const),
         key: words(key)!,
         name: words(name)!,
+        ...(typeof memory === "string" && { memory }),
         is: words(is) ?? "somebody the player knows",
         ...((gender === "male" || gender === "female") && { gender }),
       },
@@ -132,6 +171,11 @@ export function named(story: Story, ids: ReadonlyMap<string, string>): Story {
     ...s,
     ...(s.brings && { brings: as(s.brings) }),
     people: s.people.map((p) => ({ ...p, id: as(p.id) })),
+    ...(s.returns && {
+      returns: s.returns.map((r) =>
+        r.person ? { ...r, person: { ...r.person, who: as(r.person.who) } } : r,
+      ),
+    }),
     steps: s.steps.map((x) => (x.with ? { ...x, with: as(x.with) } : x)),
     events: s.events.map((e) =>
       e.threat ? { ...e, threat: { ...e.threat, who: as(e.threat.who) } } : e,
@@ -162,8 +206,8 @@ export function named(story: Story, ids: ReadonlyMap<string, string>): Story {
 }
 
 const QUIT = "quit";
-function told(id: string, tale: Tale, pays: number, from: TaleSeed): Story {
-  const { offer, left, crew: _, mid: __, main: ___, gift: ____, ...rest } = tale;
+function told(id: string, tale: Tale, pays: number, from: TaleSeed, truth: string): Story {
+  const { offer, left, crew: _, mid: __, main: ___, gift: ____, details: _____, ...rest } = tale;
   const { client, org, ...said } = offer;
   const story: Story = {
     ...rest,
@@ -175,9 +219,11 @@ function told(id: string, tale: Tale, pays: number, from: TaleSeed): Story {
       ...said,
       client: client.name,
       clientOrg: org,
-      pitch: from.after
-        ? `They asked for you. They had heard about “${from.after}”. ${said.pitch}`
-        : said.pitch,
+      pitch: from.referral
+        ? `${from.after ? `Word got around about “${from.after}”. ` : ""}${referralLine(from.referral)} ${said.pitch}`
+        : from.after
+          ? `They asked for you. They had heard about “${from.after}”. ${said.pitch}`
+          : said.pitch,
     },
     endings: [
       ...rest.endings,
@@ -197,7 +243,8 @@ function told(id: string, tale: Tale, pays: number, from: TaleSeed): Story {
       : p.name.startsWith("The ")
         ? `${id.slice(0, 40).replace(/[^a-z0-9]+/g, "_")}_${stableKey(p.name)}`
         : `met_${stableKey(p.name)}`;
-  return named(story, new Map(story.people.map((p) => [p.id, known(p)])));
+  const played = from.edition === 2 ? firstMeeting(from.plot, truth, story, tale) : story;
+  return named(played, new Map(story.people.map((p) => [p.id, known(p)])));
 }
 
 const made = new Map<string, Story>();
@@ -210,7 +257,13 @@ export function taleStory(id: string): Story | null {
   const plot = PLOTS.find((p) => p.id === from.plot)!;
   const deal = dealer(from.seed, from.tier, from.foe);
   const truth = deal.pick(plot.truths);
-  const story = told(id, complicate(plot.tell(deal, truth), deal, from.tie), deal.pays, from);
+  const story = told(
+    id,
+    complicate(plot.tell(deal, truth), deal, from.tie),
+    deal.pays,
+    from,
+    truth,
+  );
   // A few at a time is all anybody ever has open.
   if (made.size > 200) made.clear();
   made.set(id, story);
@@ -226,6 +279,8 @@ export function truthIn(id: string): string | null {
 
 /** What the player's life has in it that a job could be made of. */
 export type Past = {
+  since?: number;
+  referral?: Referral | null;
   tier: TaleTier;
   /** Every job there has been, the oldest first. */
   offered: readonly string[];
@@ -267,18 +322,27 @@ export function nextTale(
       rival && hasTheir(taleId({ plot: id, seed: 1, tier: past.tier, foe: rival }), rival),
   );
   const plots = about.length ? about : due;
-  const plot = plots[Math.floor(rng() * plots.length)]!;
+  const preferred = past.referral ? plots.filter((p) => lookingFor(past.referral!, p.id)) : [];
+  const pool = preferred.length ? preferred : plots;
+  const plot = pool[Math.floor(rng() * pool.length)]!;
   const before = [...past.offered].reverse().find((id) => readTaleId(id)?.plot === plot.id);
   const was = before ? truthIn(before) : null;
   // Their past is in some of them and not in all of them.
   const one = <T>(list: readonly T[], odds: number): T | undefined =>
     list.length && rng() < odds ? list[Math.floor(rng() * list.length)] : undefined;
-  const tie = one(past.ties, data.past.tie);
+  const ties = past.ties.flatMap((t) =>
+    t.memory ? Array.from({ length: data.past.extraChancesForWork }, () => t) : [],
+  );
+  const tie = one([...past.ties, ...ties], data.past.tie);
   const foe = rival ?? one(past.foes, data.past.foe);
-  const after = past.after && rng() < data.past.after ? past.after : undefined;
+  const referral = preferred.length ? past.referral : undefined;
+  const after = past.after && (referral || rng() < data.past.after) ? past.after : undefined;
   const drawn = Array.from({ length: LOOKS }, () =>
     taleId({
       plot: plot.id,
+      edition: 2,
+      ...(past.since && { since: past.since }),
+      ...(referral && { referral }),
       seed: rollJobSeed(rng),
       tier: past.tier,
       ...(tie && { tie }),

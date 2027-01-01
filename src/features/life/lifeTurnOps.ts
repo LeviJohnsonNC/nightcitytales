@@ -50,6 +50,7 @@ import {
   recordTruthDiscovery,
   recordLifeCheck,
   resolveTimedHook,
+  setSituationStatus,
   type CampaignEventInsert,
   type Json,
 } from "@/lib/backend";
@@ -470,6 +471,15 @@ async function dealtWith(bundle: LifeBundle, { met, call, people }: GmAnswer): P
     const row = await findCampaignNpc(bundle.campaign.id, key);
     if (!row) continue;
     const npc = await markDealtWith(bundle.campaign.id, row, bundle.clock.day);
+    // A returned call can be about a message other than the primary
+    // situation. Keep the grudge, appointment or other caller intact.
+    const message = bundle.situations.find(
+      (s) => s.status === "live" && s.key === `moved_${key}` && s.data?.["why"] === "calls",
+    );
+    if (message && call === key) {
+      await setSituationStatus(bundle.campaign.id, message.key, "resolved");
+      continue;
+    }
     if (bundle.current?.npcKey !== key) continue;
     await settleMoves(bundle.campaign.id, key);
     if (bundle.current.key === arcSituationKey(key))

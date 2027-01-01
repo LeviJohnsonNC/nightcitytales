@@ -25,6 +25,7 @@ test("the same container, two people and a draft survive switching views", async
   });
   await expect(button("A cat at your door")).toBeVisible();
   expect(await page.evaluate(() => window.homeStage.read().bubble)).toBeNull();
+  await expect(page.locator(".hm-said")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("apartment.png") });
   const foot = page.locator(".hm-foot");
   await expect(foot).toContainText("did you touch the building line?");

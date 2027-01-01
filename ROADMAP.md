@@ -131,7 +131,9 @@ is not a gun. In order, each on the owner's word:
    ~~A stray cat and a robot dog.~~ Merged, not yet played. ~~Visitors.~~ Built, not yet played.
    [A Home Together](docs/home.md#a-home-together) stages answered Life turns and shared
    activities in the furnished apartment. Guests remember seats and mugs. Staying overnight,
-   a spare key and moving in are separate invitations. Awaiting player review in #650.
+   a spare key and moving in are separate invitations. Merged in #650, awaiting play.
+   [Part 2](docs/home.md#a-home-together-part-2) gives a housemate daily routines,
+   invitations in both views, personal belongings and shared traditions. In review in #652.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
 ## Now · One GM for all of Life
@@ -191,14 +193,21 @@ ready to commit to this." In order:
        last four missions: "Haven't Got a Stitch to Wear", "Drummer and the Whale", "Bathed in
        Red" and "One Red Night".~~ Built, not yet played.
 
-14. [Jobs in Life](docs/jobs-in-life/REVIEW.md) · 31 December 2026. Implemented on the
-    review branch, starting with _A Night at the Opera_ and a quick retrieval.
-    Both run through the same scene, job file, check correction, receipt and return.
-    Generated and personal work use the same controls. The next decision depends
-    on fresh play with a live GM, a real phone and desktop. Try a new story and
-    a call from a friend without coaching. Track repeated instructions, missed
-    stakes and what the player remembers the next morning before adding missions.
-    Apply the two save migrations in order before serving the new client.
+14. [Jobs in Life](docs/jobs-in-life/REVIEW.md) · 31 December 2026. Merged in
+    [#644](https://github.com/LeviJohnsonNC/nightcitytales/pull/644), starting
+    with _A Night at the Opera_ and a quick retrieval. Written, generated and
+    personal work share Life’s scene, job file, check correction and receipt.
+    The two save migrations are recorded on main in `e640d91f`.
+15. [Jobs that follow you home](docs/jobs-in-life/CONSEQUENCES.md) · 1 January 2027.
+    Implemented on the review branch. The other eight written jobs now have
+    specific setbacks and new ways through them. All twelve generated plots
+    have a decision with competing interests. What the player actually did
+    can change trust, a conversation days later, a familiar place or who
+    asks for them next. No additional migration.
+    Next, compare [uncoached play](docs/jobs-in-life/REVIEW.md#a-fresh-run-without-coaching)
+    on desktop and a phone against the scripted runs. Track repeated instructions,
+    missed stakes, whether a player can tell why a contact reacted, and what
+    they remember the next morning. Use this to tune how often a job resurfaces.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).
