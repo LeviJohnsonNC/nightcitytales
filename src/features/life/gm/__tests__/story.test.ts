@@ -39,7 +39,10 @@ vi.mock("@/engine", async (original) => ({
 vi.mock("@/lib/backend", () => backend());
 vi.mock("@/lib/backend/campaigns", () => backend());
 vi.mock("@/lib/backend/life", () => backend());
-vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }));
+vi.mock("@/lib/backend/chatInventory", () => ({
+  listSceneItems: async () => [],
+  putSceneItems: vi.fn(async () => {}),
+}));
 vi.mock("../../lifeTurn.server", () => ({ lifeTurnFn: vi.fn() }));
 vi.mock("../gmTurn.server", async () => {
   const { answerGm } = await import("../answer.server");
@@ -453,6 +456,34 @@ describe("playing it", () => {
   });
 });
 
+const push = {
+  because: "defied" as const,
+  words: "I walk past",
+  wants: "rob" as const,
+  crowd: "few" as const,
+  against: [
+    {
+      who: "wick",
+      kind: "fists" as const,
+      as: "street" as const,
+      gender: "" as const,
+      color: "" as const,
+      hair: "" as const,
+      hair_color: "" as const,
+      by: "",
+    },
+  ],
+  others: [],
+  ground: {
+    at: "here" as const,
+    light: "lamps" as const,
+    walls: "brick" as const,
+    state: "worn" as const,
+    weather: "dry" as const,
+    things: [],
+  },
+};
+
 describe("somebody in the way", () => {
   beforeEach(async () => {
     await onIt();
@@ -500,33 +531,6 @@ describe("somebody in the way", () => {
     expect(told().simply!.map((s) => s.id)).toContain("tents.trust");
   });
 
-  const push = {
-    because: "defied" as const,
-    words: "I walk past",
-    wants: "rob" as const,
-    crowd: "few" as const,
-    against: [
-      {
-        who: "wick",
-        kind: "fists" as const,
-        as: "street" as const,
-        gender: "" as const,
-        color: "" as const,
-        hair: "" as const,
-        hair_color: "" as const,
-        by: "",
-      },
-    ],
-    others: [],
-    ground: {
-      at: "here" as const,
-      light: "lamps" as const,
-      walls: "brick" as const,
-      state: "worn" as const,
-      weather: "dry" as const,
-      things: [],
-    },
-  };
   async function crossed() {
     at("tents");
     await say("I walk down to the tents", said());
@@ -873,6 +877,43 @@ describe("A Night at the Opera from the opening", () => {
     expect(back.story).toBeNull();
     expect(db.events.filter((e) => e.type === "job_settled")).toHaveLength(1);
   }, 30000);
+
+  it.each(["a fight", "an attack", "a promise"])(
+    "keeps the submitted method when the narrator adds %s",
+    async (mistake) => {
+      await stage();
+      const way = await campus();
+      const { putSceneItems } = await import("@/lib/backend/chatInventory");
+      vi.mocked(putSceneItems).mockClear();
+      const first = db.events.length;
+      const before = db.vitals.eurobucks;
+      await say(
+        way.words,
+        said({
+          fight:
+            mistake === "a fight"
+              ? push
+              : mistake === "an attack"
+                ? { ...push, because: "attacked", words: way.words }
+                : null,
+          scene: "They made you promise to pay for the car.",
+          remember: [{ who: "harrow", what: "promise", fact: "Pay for the car.", days: 1 }],
+          hands: [{ who: "harrow", way: "got", item: "car keys" }],
+          pays: [{ to: "harrow", amount: 5 }],
+        }),
+      );
+      const saved = db.events.slice(first);
+      expect(saved.filter((r) => r.type === "check_prompt").map((r) => r.data)).toMatchObject([
+        { dv: 13, at_stake: { step: "campus.ask", via: way.via, lose: way.risk } },
+      ]);
+      expect(putSceneItems).not.toHaveBeenCalled();
+      expect(JSON.stringify(saved)).not.toMatch(/pay for the car|car keys/i);
+      expect(db.vitals.eurobucks).toBe(before);
+      expect(pendingFight(db.events)).toBeFalsy();
+      expect(await press(10)).toMatchObject({ skillId: "conversation", dv: 13 });
+      expect(moves().at(-1)).toMatchObject({ did: ["campus.ask"], via: way.via });
+    },
+  );
 
   it("persists the changed method, does not reopen a third time and resets the following day", async () => {
     await stage();
