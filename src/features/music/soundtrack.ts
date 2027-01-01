@@ -1,5 +1,5 @@
 /**
- * The soundtrack: two playlists, each one shuffled.
+ * The soundtrack: switchable playlists with optional running orders.
  *
  * It used to give each part of the creator its own cue — a track for the
  * meet, one for the interview, one for the build — and it did not survive
@@ -11,9 +11,9 @@
  * They are told apart by file name, so a new track joins one by being
  * uploaded. `music-…` is NIGHT SHIFT, the original score, all of it
  * instrumental, and the one NCAmp opens on. `radio-…` is RADIO FREE NIGHT CITY,
- * the songs with vocals. `quiet-…` is NO QUIET HOURS, an album: it is the one
- * playlist with a running order (`order`), which its window lists and which
- * plays front to back whenever shuffle is off. A `-v2`, `-v3` on the end is
+ * the first songs with vocals. Albums with a running order (`order`) are
+ * listed and played front to back whenever shuffle is off.
+ * A `-v2`, `-v3` on the end is
  * another take of the same song (`songOf`).
  *
  * Pure apart from reading which files exist. What plays it is `musicDirector.ts`.
@@ -23,7 +23,8 @@ import { uploadedAssetNames } from "@/features/chargen/art";
 /** The file-name prefix that puts a track in the original, instrumental playlist. */
 export const TRACK_PREFIX = "music-";
 
-export type PlaylistId = "night-shift" | "radio-free" | "no-quiet-hours";
+export type PlaylistId =
+  "night-shift" | "radio-free" | "no-quiet-hours" | "hazard-pay" | "long-way-home";
 
 export type PlaylistDef = {
   id: PlaylistId;
@@ -78,13 +79,67 @@ export const PLAYLISTS: readonly PlaylistDef[] = [
       "quiet-the-city-can-wait",
     ],
   },
+  {
+    id: "hazard-pay",
+    name: "Hazard Pay",
+    short: "HAZARD PAY",
+    blurb: "Dark disco and French house on the company dime.",
+    prefix: "hazard-",
+    order: [
+      "hazard-i-know-a-guy",
+      "hazard-the-good-glass",
+      "hazard-on-the-payroll",
+      "hazard-company-time",
+      "hazard-one-drink",
+      "hazard-make-it-look-good",
+      "hazard-kiss-it-better",
+      "hazard-lowlife-in-high-heels",
+      "hazard-spend-it-on-me",
+      "hazard-careful-with-my-heart",
+      "hazard-good-with-your-hands",
+      "hazard-im-with-her",
+      "hazard-keep-up",
+      "hazard-take-it-outside",
+      "hazard-let-me-drive",
+      "hazard-cant-switch-you-off",
+      "hazard-everywhere-but-here",
+    ],
+  },
+  {
+    id: "long-way-home",
+    name: "The Long Way Home",
+    short: "LONG WAY",
+    blurb: "New wave and synth-pop for the drive back.",
+    prefix: "longway-",
+    order: [
+      "longway-getaway-car",
+      "longway-every-red-light",
+      "longway-pacifica",
+      "longway-nobody-knows-me",
+      "longway-five-in-five-out",
+      "longway-put-it-back-on",
+      "longway-never-again",
+      "longway-eight-hours-apart",
+      "longway-i-miss-missing-you",
+      "longway-keep-talking",
+      "longway-still-you",
+      "longway-everybody-comes-back",
+      "longway-where-we-gonna-dance",
+      "longway-walk-me-home",
+      "longway-if-youre-still-awake",
+      "longway-goodnight-night-city",
+    ],
+  },
 ];
 
 /** The one everybody starts on: the original, instrumental score. */
 export const DEFAULT_PLAYLIST: PlaylistId = "night-shift";
 
-export function isPlaylistId(value: unknown): value is PlaylistId {
-  return PLAYLISTS.some((p) => p.id === value);
+// The asset list is fixed at build time. Never offer or restore an empty playlist.
+export const AVAILABLE_PLAYLISTS = PLAYLISTS.filter((p) => playlistTracks(p.id).length > 0);
+
+export function isAvailablePlaylist(value: unknown): value is PlaylistId {
+  return AVAILABLE_PLAYLISTS.some((p) => p.id === value);
 }
 
 export function playlistDef(id: PlaylistId): PlaylistDef {
@@ -101,7 +156,7 @@ export function playlist(): string[] {
   return playlistTracks(DEFAULT_PLAYLIST);
 }
 
-/** Every track in either playlist. */
+/** Every track in every playlist. */
 export function allTracks(): string[] {
   return PLAYLISTS.flatMap((p) => playlistTracks(p.id));
 }
