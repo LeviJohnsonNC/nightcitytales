@@ -47,6 +47,37 @@ The [apartment checks](../../src/features/life/gm/__tests__/people.test.ts)
 put a fixer’s message and a housemate’s invitation on the same morning.
 They check that returning the call and sharing coffee are separate decisions.
 
+## Review and limits
+
+[PR #653](https://github.com/LeviJohnsonNC/nightcitytales/pull/653)
+includes main `00e0c098`. The implementation checked is `d5a2b327`.
+There is no additional migration or deployment.
+
+- All 8,451 tests in 557 files passed, along with typecheck, formatting and
+  the production build. Lint reported 14 existing Fast Refresh warnings and
+  no errors. The [database replay](../../supabase/replay/job-offer.test.sql)
+  interrupts settlement and retries it with a different payment and
+  disposition. The original receipt, cash and contact standing must still
+  agree on return to Life. [CI for the implementation](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/53089504878)
+  passed both jobs, including the replay on a fresh database.
+- The integrated build at `f821f2cb` passed 54 desktop and phone cases in
+  Chromium, 27 phone cases in Mac WebKit and both offline GM pilots. After
+  the correction to four generated details, the affected browser cases passed
+  again in both engines. On `d5a2b327`, two household checks in Chromium
+  and nine cases at 320 pixels passed. Additional checks in both browsers
+  confirmed that the fixed header left the draft, stakes, roll button and
+  connected call visible. The recovered draft still accepted keyboard edits.
+- A production build of main with the same dependencies put the compressed
+  story bundle at 395 kB. With these changes it is 439 kB. Both builds warn
+  about large chunks and an ignored inline imports option. This is a size
+  comparison. Loading time on the player’s phone remains unmeasured.
+- The [uncoached playtest](REVIEW.md#a-fresh-run-without-coaching) belongs
+  to the owner. Play on a physical phone and desktop, including a return
+  after a break. The scripted visits use isolated saves and controlled dice.
+  They cannot measure real GM dialogue, live service delays, signed-in save
+  recovery or how the sound comes across on a phone. Private review images
+  and notes stay outside the repository.
+
 ## Progress
 
 - 2027-01-01 02:09 UTC. Verified the merged tree, isolated checkout and open PRs. Running four local browser scenarios and the two offline One GM probes before edits. No metered GM configured here. The owner will play independently. The two #644 migrations remain listed as pending. No changes to hosted data.
@@ -94,3 +125,5 @@ They check that returning the call and sharing coffee are separate decisions.
 - 2027-01-01 04:28 UTC. c06eaac9 pushed. All 54 Chromium cases passed, including the interrupted Opera test, with the dev server held steady. Main moved to 00e0c098 during the callback work. Integrated #652 with a normal merge, preserving both handoffs. The only conflict was this index. Added tests for returning a job call and accepting a housemate’s invitation at the same time of day. Neither action answers the other. All 382 checks across 13 related suites passed, along with typecheck, scoped lint and local guide links. Next repeat release checks on the combined build and verify the open PR.
 
 - 2027-01-01 04:37 UTC. f821f2cb passed CI including database replay, all 54 Chromium and 27 Mac WebKit Jobs cases, both offline GM visits, formatting and lint with 14 existing warnings. A comparison of 400 generated offers and later scenes exposed four inconsistent details. The hearing day, walker, hotel and clinic part now reuse the plot’s own draw. Four new regressions failed before this change and passed afterward. The same 400 comparisons now agree, along with all 138 approach previews, 464 checks in 11 suites, typecheck and scoped lint. Next recheck the affected browser cases, household integration, narrow layouts, full tests and production build.
+
+- 2027-01-01 04:47 UTC. d5a2b327 pushed. Full suite, production build, types, the changed browser cases and the fresh database replay passed. Checked the 27 local captures and their private review page at 320, 390 and 1366 pixels. See the [verification summary](#review-and-limits). Both CI jobs passed. Next check the final PR status and compare the owner’s playtest notes with these scripted runs.
