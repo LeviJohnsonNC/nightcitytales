@@ -5,11 +5,22 @@ import { getWeapon, type AmmoForm, type ShopQuote } from "@/engine";
 import { ammoFits, roundWeapons } from "@/engine/skirmish/counter";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
+import type { Inspect } from "./CounterTop";
 import { ItemThumb } from "./ItemThumb";
 import { findCard, eb, packLabel } from "./shopViewModel";
 import { DepositSlip, Risk, Spend } from "./SwapTicket";
 
-function Fits({ shop, id, form }: { shop: ShopController; id: string; form: AmmoForm }) {
+function Fits({
+  shop,
+  id,
+  form,
+  other,
+}: {
+  shop: ShopController;
+  id: string;
+  form: AmmoForm;
+  other: Inspect;
+}) {
   if (!shop.kit) return null;
   const weapons = form === "rounds" ? roundWeapons(shop.kit, id) : [];
   if (weapons.length)
@@ -25,16 +36,39 @@ function Fits({ shop, id, form }: { shop: ShopController; id: string; form: Ammo
         </div>
       </div>
     );
-  return ammoFits(shop.kit, id, form) ? (
+  const kit = shop.kit;
+  const alternative = shop.shelf.find(
+    (i) =>
+      i.available &&
+      !i.pickup &&
+      i.kind === "ammunition" &&
+      i.itemId !== id &&
+      ammoFits(kit, i.itemId, form),
+  );
+  return ammoFits(kit, id, form) ? (
     <p className="swap-cool">
       {form === "grenade" ? "You can throw this by hand." : "Fits your rocket tube."}
     </p>
   ) : (
-    <p className="swap-warning">Your combat loadout can’t use this ammunition.</p>
+    <div className="swap-incompatible">
+      <p className="swap-warning">Your combat loadout can’t use this ammunition.</p>
+      <p>You can keep it for later.{alternative && " Or try a compatible option."}</p>
+      {alternative && (
+        <button
+          type="button"
+          className="swap-secondary"
+          onClick={(e) => other(alternative, e.currentTarget)}
+        >
+          Compare {alternative.name} · {eb(alternative.price)} <ArrowRight size={18} />
+        </button>
+      )}
+    </div>
   );
 }
 
 type Props = {
+  ask: () => void;
+  other: Inspect;
   shop: ShopController;
   item: StockedItem;
   quote: ShopQuote;
@@ -52,6 +86,8 @@ type Props = {
 };
 
 export function SwapReview({
+  ask,
+  other,
   shop,
   item,
   quote,
@@ -103,8 +139,26 @@ export function SwapReview({
                 Run it
               </button>
             )}
-            {!repeat && <p>{rabbit ? description : (card?.contract ?? description)}</p>}
-            {!rabbit && effect && <p>{effect}</p>}
+            {!repeat &&
+              (form && effect ? (
+                <>
+                  <p>{effect}</p>
+                  <details>
+                    <summary>Rules &amp; effects</summary>
+                    <p>{description}</p>
+                  </details>
+                </>
+              ) : (
+                <>
+                  <p>{rabbit ? description : (card?.contract ?? description)}</p>
+                  {!rabbit && effect && <p>{effect}</p>}
+                </>
+              ))}
+            {!repeat && (
+              <button type="button" className="swap-question" onClick={ask}>
+                Ask {shop.keeper?.name ?? "the seller"} about this <ArrowRight size={18} />
+              </button>
+            )}
             {card && (
               <details>
                 <summary>Provenance & quirks</summary>
@@ -130,7 +184,7 @@ export function SwapReview({
                     ))}
                   </div>
                 )}
-                <Fits shop={shop} id={item.itemId} form={form} />
+                <Fits other={other} shop={shop} id={item.itemId} form={form} />
                 <div className="swap-row">
                   <span>
                     {packLabel(form)}

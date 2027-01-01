@@ -78,6 +78,9 @@ test("follow a genuine Swap lead, ask what helps a friend, play Rabbit and leave
   await button(modal, /Review price/).click();
   expect(await brief(page)).toEqual(before);
   await button(modal, "Buy · 50eb").click();
+  await expect(modal).toContainText("Added to your inventory");
+  await expect(modal).toContainText("50 eb");
+  await button(modal, /Keep shopping/i).click();
   await expect(modal).toBeHidden();
   await expect(lookup.getByRole("searchbox")).toHaveValue(/gunner/);
   await expect(lookup.locator("li")).toHaveCount(1);
@@ -87,6 +90,8 @@ test("follow a genuine Swap lead, ask what helps a friend, play Rabbit and leave
   await browse(page);
   expect((await state(page)).inventory.filter((i) => i.item_id === "rabbit")).toHaveLength(1);
   await expect(page.locator(".counter-feature")).not.toContainText("Rabbit");
+  await button(page, "Orders").click();
+  await expect(page.locator(".swap-orders article")).toContainText("Rabbit");
   await done();
 });
 
@@ -322,6 +327,7 @@ for (const item of ["panel", "rabbit"] as const)
     await buyFromSearch(page, panel ? "last stop" : "rabbit");
     const modal = page.getByRole("dialog");
     await button(modal, panel ? "Buy · 100eb" : "Buy · 50eb").click();
+    if (!panel) await button(modal, /Keep shopping/i).click();
     await expect(modal).toBeHidden();
     const owned = await brief(page);
     const id = panel ? "last_stop" : "rabbit";

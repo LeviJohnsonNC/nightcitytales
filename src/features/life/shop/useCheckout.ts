@@ -12,6 +12,7 @@ type Ticket = {
   visitId: string;
   isFixer: boolean;
   expected: ShopQuote;
+  refill?: boolean;
 };
 const key = (id: string) => "nct:counter:" + id;
 function unfinished(id?: string): Ticket | null {
@@ -34,8 +35,10 @@ function remember(id: string, ticket: Ticket | null) {
   }
 }
 
-function receiptMessage(q: ShopQuote, text?: string | null): ShopMessage {
+function receiptMessage(ticket: Ticket, text?: string | null): ShopMessage {
+  const q = ticket.expected;
   return {
+    receipt: { deal: q, refill: !!ticket.refill },
     tone: "bought",
     text: text ?? "Payment received.",
     delivery: !q.hold && q.kind === "home",
@@ -45,7 +48,7 @@ async function settle(ticket: Ticket, recovering: boolean): Promise<ShopMessage>
   const { campaignId, requestId, expected: q } = ticket;
   const receipt = async (): Promise<ShopMessage | null> => {
     const saved = await shopReceipt(campaignId, requestId);
-    return saved ? receiptMessage(q, saved.summary) : null;
+    return saved ? receiptMessage(ticket, saved.summary) : null;
   };
   if (recovering) {
     const found = await receipt();
@@ -63,16 +66,15 @@ async function settle(ticket: Ticket, recovering: boolean): Promise<ShopMessage>
   try {
     const out = q.hold ? await placeHold(input) : await purchase(input);
     if (!out.ok) return (recovering && (await receipt())) || { tone: "refused", text: out.reason };
-    return {
-      tone: "bought",
-      delivery: !q.hold && q.kind === "home",
-      text: q.hold
+    return receiptMessage(
+      ticket,
+      q.hold
         ? `${q.hold.name} held through day ${q.hold.until}. ${q.cost}eb down.`
         : `${q.what} · ${q.cost}eb` +
-          (q.saved ? `, ${q.saved}eb off` : "") +
-          (q.stockKey === "reach" ? ", sourced on Reach" : "") +
-          (q.kind === "home" ? ". It's in a box by your door." : "."),
-    };
+            (q.saved ? `, ${q.saved}eb off` : "") +
+            (q.stockKey === "reach" ? ", sourced on Reach" : "") +
+            (q.kind === "home" ? ". It's in a box by your door." : "."),
+    );
   } catch (err) {
     const found = await receipt();
     if (found) return found;
@@ -127,7 +129,7 @@ export function useCheckout(
       return false;
     }
   };
-  const submit = async (expected: ShopQuote) => {
+  const submit = async (expected: ShopQuote, refill = false) => {
     if (!campaignId || active.current || pending) return false;
     active.current = true;
     setMessage(null);
@@ -137,6 +139,7 @@ export function useCheckout(
       visitId: visit,
       isFixer,
       expected,
+      refill,
     };
     remember(campaignId, ticket);
     try {
@@ -153,7 +156,7 @@ export function useCheckout(
     void shopReceipt(pending.campaignId, pending.requestId)
       .then((saved) => {
         if (!saved || ignore || active.current) return;
-        setMessage(receiptMessage(pending.expected, saved.summary));
+        setMessage(receiptMessage(pending, saved.summary));
         if (!pending.expected.hold && pending.visitId === visit)
           setPaid((ids) => [...ids, pending.expected.vendorId]);
         remember(pending.campaignId, null);

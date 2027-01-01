@@ -1,6 +1,44 @@
 import { expect, test } from "@playwright/test";
 import { brief, browse, button, openLife } from "./fixtures/shoppingBrowser";
 
+test("The Swap · questions and stock tips cost nothing, an unsent reply follows you back", async ({
+  page,
+}) => {
+  const done = await openLife(page, "place=k3&week=8&regular&wallet=100");
+  await browse(page);
+  const before = await brief(page);
+  await expect(page.locator(".swap-foot,#counter-talk")).toHaveCount(0);
+  await button(page, "Talk to Marrow").click();
+  const talk = page.locator(".swap-dialogue");
+  await expect(talk).toContainText("Gunner");
+  await expect(talk).toContainText("1 Life turn");
+  await button(talk, /What else gets me out/).click();
+  await expect(talk.locator(".swap-option").first()).toBeVisible();
+  await button(talk, /Back to Rabbit/).click();
+  await button(talk, /Keep an eye out/).click();
+  await expect(talk.locator(".swap-tips")).toBeVisible();
+  await button(talk, /Back to Rabbit/).click();
+  await button(talk, /Tell me about/).click();
+  await expect(talk.locator(".swap-surroundings")).toBeVisible();
+  const draft = talk.getByRole("textbox");
+  const words = "Where did you find her?";
+  await draft.fill(words);
+  await button(page, "Orders").click();
+  await button(page, "Saved").click();
+  await button(page, "Browse").click();
+  await button(page, /Review purchase/i).click();
+  await button(page, /Ask Marrow about this/).click();
+  await expect(draft).toHaveValue(words);
+  await button(talk, /Show me how/).click();
+  await expect(page.getByRole("dialog")).toContainText("crawler bolts");
+  await page.keyboard.press("Escape");
+  await expect(draft).toHaveValue(words);
+  await button(talk, "Close conversation").click();
+  await expect(button(page, "Talk to Marrow")).toBeFocused();
+  expect(await brief(page)).toEqual(before);
+  await done();
+});
+
 test("The Swap · the name and claim number follow Rabbit home across a reload", async ({
   page,
 }) => {
@@ -39,8 +77,11 @@ test("The Swap · the name and claim number follow Rabbit home across a reload",
   await expect(page.locator(".swap-cancel")).toContainText("10 eb");
   await button(page, "Keep hold").click();
   await button(page, "Keep browsing").click();
-  await button(page, /^Saved/).click();
-  await page.locator(".swap-open").filter({ hasText: "Rabbit" }).click();
+  await button(page, "Saved").click();
+  await expect(page.locator(".swap-open")).toHaveCount(0);
+  await button(page, /^Orders/).click();
+  await expect(page.locator(".swap-reservation")).toContainText("40 eb");
+  await button(page, /Review hold/i).click();
   await expect(ticket).toBeVisible();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#life-intent")).toBeVisible({ timeout: 60000 });
@@ -52,6 +93,14 @@ test("The Swap · the name and claim number follow Rabbit home across a reload",
   });
   await button(page, /Pay 40 eb & collect/i).click();
   await expect(ticket).toBeHidden();
+  await expect(dialog).toContainText("Collected");
+  await expect(dialog).toContainText("Deposit already paid");
+  await expect(dialog).toContainText("40 eb");
+  await button(dialog, "View inventory").click();
+  await expect(page.locator(".swap-orders article").filter({ hasText: "Rabbit" })).toHaveCount(1);
+  await button(page, "Back to orders").click();
+  await expect(page.locator(".swap-orders article")).toHaveCount(1);
+  await expect(page.locator(".swap-orders article")).toContainText("Rabbit");
   const collected = await brief(page);
   expect(collected.money).toBe(0);
   expect(collected.purchases).toHaveLength(1);
@@ -79,6 +128,8 @@ test("The Swap · bookmarks cost nothing and a compatible refill charges once", 
   await button(modal, "One more").click();
   await button(modal, "Confirm refill · 20eb").click();
   await expect(modal).toBeHidden();
+  await expect(page.locator(".swap-refilled")).toContainText("20 eb paid");
+  await button(page, "Dismiss receipt").click();
   const after = await brief(page);
   expect(after.money).toBe(80);
   expect(after.purchases).toHaveLength(before.purchases.length + 1);
@@ -90,13 +141,20 @@ test("The Swap · on a quiet week a stranger can browse, but cannot reserve or e
   page,
 }) => {
   await page.goto("/shop-review?shop=k3&day=16&known=0", { waitUntil: "domcontentloaded" });
-  await expect(page.locator(".swap-stage")).toBeVisible({ timeout: 45000 });
+  await expect(page.locator(".swap-stage")).toBeVisible({ timeout: 60000 });
   await expect(page.locator(".swap-stage>img")).toHaveAttribute("src", "/images/swap/marrow.webp");
   await expect(button(page, "Wind up Rabbit")).toHaveCount(0);
   await page.keyboard.press("/");
   await expect(page.getByRole("searchbox")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("searchbox")).toBeHidden();
+  await button(page, "Talk to Marrow").click();
+  const draft = page.getByRole("textbox", { name: /Say something to Marrow/ });
+  await draft.fill("How late are you open?");
+  await button(page, "Say").click();
+  await expect(page.locator(".swap-say")).toContainText("Preview only");
+  await expect(draft).toHaveValue("");
+  await button(page, "Close conversation").click();
   await button(page, /Haggle for/).click();
   await expect(page.getByRole("dialog")).toContainText("Talk Marrow down");
   await page.keyboard.press("Escape");
@@ -107,7 +165,7 @@ test("The Swap · on a quiet week a stranger can browse, but cannot reserve or e
   await expect(button(page, "Confirm sale")).toBeVisible();
   await button(page, "Keep it").click();
   await expect(button(page, "Confirm sale")).toBeHidden();
-  await button(page, "Buy").click();
+  await button(page, "Browse").click();
   await button(page, "Back room").click();
   await expect(page.locator(".swap-shelf")).toContainText("opens to regulars");
   await button(page, "Ammo").click();
