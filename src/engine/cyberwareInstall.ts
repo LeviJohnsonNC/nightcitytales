@@ -7,7 +7,7 @@ import {
   type InstallLevel,
 } from "./catalog";
 import { missingGrafts } from "./bodyChrome";
-import { advanceClock } from "./clock";
+import { advanceClock, MINUTES_PER_DAY } from "./clock";
 import { districtOfPlace, getPlace, placeKeyOf, travelMinutes, type TravelMode } from "./geography";
 import type { GameClock } from "./campaign";
 import { rollDice } from "./dice";
@@ -35,13 +35,15 @@ export type CyberwarePlacementPlan =
       reason: string;
     };
 
-type FoundationCapacity = {
+export type FoundationCapacity = {
   id: string;
   itemId: string;
+  slots: number;
+  used: number;
   free: number;
 };
 
-function capacities(installed: InstalledCyberware[]): FoundationCapacity[] {
+export function capacities(installed: InstalledCyberware[]): FoundationCapacity[] {
   return installed
     .filter((row) => getCyberware(row.itemId).foundational)
     .map((foundation) => {
@@ -50,17 +52,25 @@ function capacities(installed: InstalledCyberware[]): FoundationCapacity[] {
       const used = installed
         .filter((row) => row.foundationId === foundation.id)
         .reduce((sum, row) => sum + getCyberware(row.itemId).slotsUsed, 0);
-      return { id: foundation.id, itemId: foundation.itemId, free: slots - used };
+      return { id: foundation.id, itemId: foundation.itemId, slots, used, free: slots - used };
     });
 }
 
-function exclusiveConflict(installed: InstalledCyberware[], itemId: string): string | null {
+export function exclusiveSystem(installed: InstalledCyberware[], itemId: string) {
   for (const [label, members] of Object.entries(RIPPERDOC_RULES.exclusiveGroups)) {
     if (!members.includes(itemId)) continue;
     const conflict = installed.find((row) => members.includes(row.itemId));
-    if (conflict) return `Only one ${label} system can be installed at a time.`;
+    if (conflict) return { label, conflict };
   }
   return null;
+}
+
+export function foundationKindsFor(itemId: string) {
+  const { requires } = getCyberware(itemId);
+  return (
+    RIPPERDOC_RULES.requiresAnyFoundation[itemId] ??
+    (requires && getCyberware(requires).foundational ? [requires] : [])
+  );
 }
 
 /** Physical implants bought by one click. Paired options are purchased twice. */
@@ -80,8 +90,9 @@ export function planCyberwarePlacement(
 ): CyberwarePlacementPlan {
   const item = getCyberware(itemId);
   const count = Math.max(1, Math.trunc(quantity));
-  const conflict = exclusiveConflict(installed, itemId);
-  if (conflict) return { ok: false, reason: conflict };
+  const conflict = exclusiveSystem(installed, itemId);
+  if (conflict)
+    return { ok: false, reason: `Only one ${conflict.label} system can be installed at a time.` };
   const weak = missingGrafts(
     itemId,
     installed.map((row) => row.itemId),
@@ -101,7 +112,6 @@ export function planCyberwarePlacement(
     return { ok: true, placements: Array.from({ length: count }, () => ({ foundationId: null })) };
   }
 
-  const anyOf = RIPPERDOC_RULES.requiresAnyFoundation[itemId] ?? null;
   const required = item.requires;
   if (required && !getCyberware(required).foundational) {
     if (!installed.some((row) => row.itemId === required)) {
@@ -110,7 +120,7 @@ export function planCyberwarePlacement(
     return { ok: true, placements: Array.from({ length: count }, () => ({ foundationId: null })) };
   }
 
-  const foundationKinds = anyOf ?? (required ? [required] : []);
+  const foundationKinds = foundationKindsFor(itemId);
   if (foundationKinds.length > 0) {
     const available = capacities(installed).filter((row) => foundationKinds.includes(row.itemId));
     const placements: CyberwarePlacement[] = [];
@@ -169,14 +179,21 @@ export type HumanityRoll = {
   heavier?: number;
 };
 
+/** One reading of the catalog expression for both the forecast and the roll. */
+export function humanityDice(expression: string) {
+  const match = /^(\d+)d(\d+)(?:\/(\d+))?$/.exec(expression.trim());
+  if (!match) throw new Error(`Unsupported Humanity Loss expression "${expression}".`);
+  return {
+    count: Number(match[1]),
+    sides: Number(match[2]),
+    divisor: match[3] ? Number(match[3]) : 1,
+  };
+}
+
 /** Post-creation Humanity Loss, including RED's round-up `1d6/2` form. */
 export function rollHumanityLoss(expression: string | null, rng: RNG): HumanityRoll {
   if (!expression) return { expression, rolls: [], divisor: 1, total: 0 };
-  const match = /^(\d+)d(\d+)(?:\/(\d+))?$/.exec(expression.trim());
-  if (!match) throw new Error(`Unsupported Humanity Loss expression "${expression}".`);
-  const count = Number(match[1]);
-  const sides = Number(match[2]);
-  const divisor = match[3] ? Number(match[3]) : 1;
+  const { count, sides, divisor } = humanityDice(expression);
   const rolls = rollDice(count, sides, rng);
   return {
     expression,
@@ -212,6 +229,34 @@ export const looseChrome = <T extends { item_id: string; quantity: number }>(
 export const partsCost = (itemId: string, brought: number): number =>
   getCyberware(itemId).cost * Math.max(0, installQuantity(itemId) - brought);
 
+/** A price and the time on the table do not require a roll, or even a visit. */
+export function procedureFor(itemId: string, owned = 0, waiting = false) {
+  const item = getCyberware(itemId);
+  const quantity = installQuantity(itemId);
+  const brought = Math.min(quantity, Math.max(0, owned));
+  const level = item.install as InstallLevel;
+  const installLevel = level in RIPPERDOC_RULES.recoveryDays ? level : null;
+  return {
+    quantity,
+    brought,
+    cost: partsCost(itemId, brought),
+    installLevel,
+    procedureMinutes: installLevel ? RIPPERDOC_RULES.procedureMinutesPerInstall * quantity : 0,
+    recoveryDays: installLevel && !waiting ? RIPPERDOC_RULES.recoveryDays[installLevel] : 0,
+  };
+}
+
+export function afterProcedure(
+  clock: GameClock,
+  delay: number,
+  procedure: { procedureMinutes: number; recoveryDays: number },
+) {
+  return advanceClock(
+    clock,
+    (delay + procedure.recoveryDays) * MINUTES_PER_DAY + procedure.procedureMinutes,
+  );
+}
+
 export type CyberwareInstallPlan = {
   itemId: string;
   itemName: string;
@@ -233,6 +278,7 @@ export type CyberwareInstallPlan = {
 
 export type PlanCyberwareInstallInput = {
   installed: InstalledCyberware[];
+  preferredFoundationIds?: string[];
   itemId: string;
   humanityCurrent: number;
   eurobucks: number;
@@ -253,19 +299,22 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
     throw new Error("Cyberware installation is only available between jobs.");
   }
   const item = getCyberware(input.itemId);
-  const quantity = installQuantity(item.id);
-  const placement = planCyberwarePlacement(input.installed, item.id, quantity);
+  const procedure = procedureFor(item.id, input.brought, input.waiting);
+  const { quantity, brought, cost, installLevel, procedureMinutes, recoveryDays } = procedure;
+  const placement = planCyberwarePlacement(
+    input.installed,
+    item.id,
+    quantity,
+    input.preferredFoundationIds,
+  );
   if (!placement.ok) throw new Error(placement.reason);
-  const brought = Math.min(quantity, input.brought ?? 0);
-  const cost = partsCost(item.id, brought);
   if (cost > input.eurobucks) {
     throw new Error(`${item.name} costs ${cost}eb and you have ${input.eurobucks}eb.`);
   }
   const wait = appointmentDelayDays(input.disposition);
   const delay = wait && input.waiting ? 0 : wait;
   if (delay === null) throw new Error("Your ripperdoc will not put you on the table.");
-  const installLevel = item.install as InstallLevel;
-  if (!(installLevel in RIPPERDOC_RULES.recoveryDays)) {
+  if (!installLevel) {
     throw new Error(`${item.name} has an unsupported installation level: ${item.install}.`);
   }
   const humanityRolls = Array.from({ length: quantity }, () =>
@@ -275,9 +324,6 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
     input.humanityCurrent,
     humanityRolls.map((roll) => roll.total),
   );
-  const procedureMinutes = RIPPERDOC_RULES.procedureMinutesPerInstall * quantity;
-  const recoveryDays = input.waiting ? 0 : RIPPERDOC_RULES.recoveryDays[installLevel];
-  const totalMinutes = (delay + recoveryDays) * 24 * 60 + procedureMinutes;
   return {
     itemId: item.id,
     itemName: item.name,
@@ -292,7 +338,7 @@ export function planCyberwareInstall(input: PlanCyberwareInstallInput): Cyberwar
     procedureMinutes,
     recoveryDays,
     clockBefore: input.clock,
-    clockAfter: advanceClock(input.clock, totalMinutes),
+    clockAfter: afterProcedure(input.clock, delay, procedure),
     passesHook: input.phase === "hook",
   };
 }

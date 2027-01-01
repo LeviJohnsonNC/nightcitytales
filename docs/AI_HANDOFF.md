@@ -1,3 +1,9 @@
+**Cyberware previews · 2027-01-01 03:52 UTC** · /workspace/nightcitytales, codex/cyberware-studio from verified main e640d91f (includes Role tabs #651). The owner approved a shared anatomical fitting view in the sheet, the creator's chair and Life.
+
+- First local implementation in src/engine/{bodyChrome,firstChrome,cyberwareInstall,cyberwarePreview,humanityForecast}.ts and engine tests, features/{creator,campaign,cyberware,life,likeness,roster/sheet}, e2e/cyberware-studio.spec.ts and public/images/sheet/chrome. Approved art plus two new cyan scan atlases. Previews reuse placement and chair fitting. Life rolls and writes one procedure on confirmation.
+- Initial focused checks passed 45/46. Corrected a floating point test expectation to compare whole counts, then all 9 forecast tests passed. Typecheck passed after four fixes. Chrome desktop walkthrough with intercepted Zero rows reached the receipt and Virtuality with no writes. Fixed the resulting eye overlay, layout and one axe finding. These changes still need verification. The Vite browser run was affected by reloads from trace files. Local logs in /workspace/scratch/cyberware.
+- Local checkpoint only. No hosted writes. Next, test the production sheet and creator on desktop and phone, exercise a clinic visit with intercepted transactions, then run the full gates. Publication requires authorization.
+
 **Job action & offer migrations applied · 2027-01-01 02:10 UTC** · production, from main `924bd6e3` (#644). `20261231020000_job_action.sql` applied unchanged as `drizzle/migrations/0043_job_action.sql` followed by `20261231030000_job_offer.sql` unchanged as `drizzle/migrations/0044_job_offer.sql`; types regenerated. Live `save_job_action(jsonb)` (`653dade2…`, 15,071 bytes, returns `bigint`) and `save_job_offer(jsonb)` (`fa5f8d0e…`, 10,451 bytes, returns `boolean`) both match their sources byte-for-byte: invoker, `search_path=public`, `authenticated` and platform-default `service_role` execute (`anon` and `PUBLIC` revoked; anonymous REST calls return 401). Row counts are unchanged (106 campaigns, 106 vitals, 4,245 events, max seq 9,569, 98 mission_progress, 559 inventory). Both deployed SQL files are byte-identical. 300 focused tests in 6 files passed (`/tmp/job-migrations-tests.log`); preview `build OK` at 02:09 UTC. Not run: `supabase/replay/job-action.test.sql` / `job-offer.test.sql` on a disposable database, or signed-in hosted job play. `APPLIED.md` remains pending because it is edit-protected; this entry records deployment. Next: publish, then run the [review guide](jobs-in-life/REVIEW.md) in hosted play.
 
 **Jobs in Life · 2027-01-01 01:34:45 UTC** · Night City Tales `codex/jobs-in-life` from main `6d8bd57a`, integrated `e927f0d8`. [Progress and verification](jobs-in-life/PROGRESS.md). [#644](https://github.com/LeviJohnsonNC/nightcitytales/pull/644) Implementation 9518bdae passed 8,187 tests and both GitHub checks. Integrated #651 at a47f3ebf with 30 browser checks. This ordinary merge of #650 preserves home scenes, bedtime, Job offers and travel protections. Typecheck, focused lint, formatting and 1,099 tests passed on the combined code. See #644 for the integrated build, browser runs and final CI. Next follow the [review guide](jobs-in-life/REVIEW.md) for uncoached play on phone and desktop. Live GM, speakers and hosted saves remain unverified. Apply 20261231020000_job_action.sql then 20261231030000_job_offer.sql before publishing. No deployment. Owner reviews and merges.
@@ -103,23 +109,4 @@
 
 - [Replay guide and frames](combat-cinematography.md) · [#587](https://github.com/LeviJohnsonNC/nightcitytales/pull/587). Both boards in src/features/{play,skirmish}, e2e and tools/scenes. Implementation 90eb348f passed [CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/52041032353), all 14 comparison jobs, 8,256 tests, build and 27 Chromium cases with one keyboard phone skip. Local silent reels and logs in /Users/levijohnson/.codex/visualizations/2026/12/27/01a2b4df-94b5-7052-ad1e-93aa34cd283d. Check live sound, physical phone and a signed-in fight before tuning.
 
-# Night City map · milestones 4 and 5
-
-- [Your Night City](your-night-city.md) in [#586](https://github.com/LeviJohnsonNC/nightcitytales/pull/586) shipped campaign stars, personal records, Surprise me and apartment holograms. Implementation 295aa057 passed 8,208 tests, build and 60 Chromium cases. Local campaigns only. CI passed on fd8af432 including migration replay on retry after a public registry limit.
-- [Six layers](map-layers.md) shipped in [PR #584](https://github.com/LeviJohnsonNC/nightcitytales/pull/584). The first four milestones share the Life and Play map. All 8,157 tests, migration replay, production build and 26 map browser cases passed. Local campaigns and simulated phones only.
-
-# Earlier map work · milestones 1–3 merged in #583
-
-- [PR #583](https://github.com/LeviJohnsonNC/nightcitytales/pull/583) merged at 849cd1a4. Its 3D map, directory and trip planner are in `src/features/atlas`. See [controls, testing and screenshots](city-map.md).
-- The original checkout contains the owner's untracked `public/models/night-city/night-city-complete.glb`. Leave it alone. The optimized scene and importer are in the repository. The atlas determines actual addresses.
-- Earlier browser review limitations, including unrelated combat-acting cases reproduced on the #583 base, are recorded in the guide.
-
-**Night City After Dark** · [#578](https://github.com/LeviJohnsonNC/nightcitytales/pull/578) · [Review](after-dark.md). Seven homes and combat rooms. No hosted campaign, audio check or physical phone.
-
-# Faces of Night City · 27 December 2026
-
-- [Wave 2 progress](faces-of-night-city/wave-two/PROGRESS.md) · codex/faces-of-night-city-wave-2 from e1928373. 28 Dec · 01:33 UTC · [Wave 2 review](faces-of-night-city/wave-two/README.md) · [#596](https://github.com/LeviJohnsonNC/nightcitytales/pull/596). Tested f37b3e13, 8,515 tests, build and all 140 release browser cases passed. Check the PR for final CI. Owner reviews and merges.
-
-**Player motion and style** · [#577](https://github.com/LeviJohnsonNC/nightcitytales/pull/577) · [Review](player-style.md). Next check a character at the mirror and in a fight on a physical phone.
-
-[Earlier checkpoints and verification](https://github.com/LeviJohnsonNC/nightcitytales/blob/4d5aedd0/docs/AI_HANDOFF.md#what-a-live-run-of-a-big-job-found--28-december-2026) · The owner plays the big jobs unspoiled. No further paid runs approved.
+[Earlier handoff entries](https://github.com/LeviJohnsonNC/nightcitytales/blob/e640d91f4ad9714a16700666b2217205fb7a5a14/docs/AI_HANDOFF.md)

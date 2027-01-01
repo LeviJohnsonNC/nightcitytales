@@ -20,6 +20,8 @@ import {
   skillLineKey,
   type FactionStanding,
 } from "@/engine";
+import { leftBy } from "@/features/campaign/closer";
+import { castMemberInRole } from "@/features/campaign/castSeeding";
 import { campaignHome, hasMoved } from "@/features/campaign/home";
 import { roomPicture } from "@/features/campaign/homeArt";
 import type { LastingInjury } from "@/features/campaign/injury";
@@ -47,6 +49,7 @@ export type Adventure = Pick<FullCampaign, "campaign" | "inventory" | "cyberware
   events: CampaignEvent[];
   dead?: Dead[];
   known?: string | null;
+  chairWaits?: string | null;
 };
 
 function carried(rows: CampaignInventoryItem[]): KitLine[] {
@@ -199,6 +202,8 @@ export function livingSheet(saved: SavedSheet, run: Adventure) {
       raised,
       luck: luckRemaining(vitals.luck_current, stats),
       inventory: run.inventory,
+      waiting: !!run.chairWaits && castMemberInRole(npcs, "ripperdoc")?.key === run.chairWaits,
+      steady: !!leftBy(jobs).steady,
       vitals,
       reputation,
       cyberware,

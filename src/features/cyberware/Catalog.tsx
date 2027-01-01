@@ -1,0 +1,306 @@
+import { useState } from "react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+  LockKeyhole,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { getCyberware, type CatalogCyberware } from "@/engine/catalog";
+import { partOf } from "@/engine/firstChrome";
+import { removedWith, type CyberwarePreview } from "@/engine/cyberwarePreview";
+import { Overlay } from "./Overlay";
+import { Art } from "./Fit";
+import { countName, itemName, partName, price, spreadFor, type Creation } from "./model";
+
+function status(plan: CyberwarePreview, creation: boolean) {
+  if (plan.conflict) return "Conflict";
+  if (plan.reason) return "No room";
+  if (plan.chip) return "Chipware";
+  if (!creation && plan.needsBase) return "Needs " + plan.next!.item.name;
+  if (plan.short) return price(plan.short) + " short";
+  if (creation && plan.forecast?.riskChance) return "Humanity too low";
+  return null;
+}
+type Shop = {
+  catalog: CatalogCyberware[];
+  creation: boolean;
+  get: (id: string) => CyberwarePreview;
+  pick: (id: string) => void;
+};
+
+export function Tray({
+  catalog,
+  get,
+  pick,
+  creation,
+  itemId,
+  browse,
+  manage,
+}: Shop & {
+  itemId: string;
+  browse: () => void;
+  manage?: (() => void) | undefined;
+}) {
+  const { items, before, after, multiple } = spreadFor(itemId, catalog);
+  const set = items.map(get);
+  const current = get(itemId);
+  const base = current.strips.find((b) => b.targeted && b.existing);
+  const slot = base?.slots.find((s) => s.proposed)?.number;
+  const label =
+    base && slot && current.procedure.quantity === 1
+      ? "Option slot " + String(slot).padStart(2, "0")
+      : partName(partOf(itemId));
+  return (
+    <section className="cw-tray" aria-label="Nearby options">
+      <div className="cw-tray-nav">
+        <h3 className="cw-kicker">
+          {label}
+          <i />
+        </h3>
+        {manage && (
+          <button type="button" className="cw-link" onClick={manage}>
+            <Layers />
+            Your build
+          </button>
+        )}
+        <button type="button" className="cw-link" onClick={browse}>
+          <Search />
+          All chrome
+        </button>
+        {multiple && (
+          <div>
+            <button
+              className="cw-icon"
+              aria-label="Previous options"
+              type="button"
+              onClick={() => pick(before)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              className="cw-icon"
+              aria-label="Next options"
+              type="button"
+              onClick={() => pick(after)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="cw-tiles">
+        {set.map((plan) => {
+          const { item } = plan;
+          const reason = status(plan, creation);
+          return (
+            <button
+              type="button"
+              key={item.id}
+              className="cw-tile"
+              aria-pressed={item.id === itemId}
+              onClick={() => pick(item.id)}
+              aria-label={`Preview ${item.name} · ${reason ?? price(plan.cost)}`}
+              data-blocked={!!reason}
+            >
+              <Art item={item} />
+              <span>
+                {item.name}
+                <small>
+                  {reason ? (
+                    <>
+                      <LockKeyhole />
+                      {reason}
+                    </>
+                  ) : (
+                    price(plan.cost) + (plan.needsBase || plan.procedure.quantity > 1 ? " set" : "")
+                  )}
+                </small>
+              </span>
+              {item.id === itemId && (
+                <i>
+                  <Check />
+                </i>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function Catalog({
+  catalog,
+  get,
+  pick,
+  creation,
+  close,
+  filter,
+}: Shop & { close: () => void; filter: string | null }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState(filter ?? "");
+  const [available, setAvailable] = useState(false);
+  const needle = query.trim().toLocaleLowerCase();
+  const rows = catalog
+    .filter(
+      (c) =>
+        (!category || c.category === category) &&
+        [c.name, c.category, c.id.replaceAll("_", " "), c.requires && itemName(c.requires)].some(
+          (label) => label?.toLowerCase().includes(needle),
+        ),
+    )
+    .map((c) => get(c.id))
+    .filter((p) => !available || !status(p, creation));
+  return (
+    <Overlay
+      kind="cw-catalog"
+      kicker={creation ? "The chair" : "Cyberware"}
+      title="All chrome"
+      close={close}
+    >
+      <div className="cw-filters">
+        <label>
+          <Search />
+          <input
+            type="search"
+            aria-label="Search cyberware"
+            placeholder={`Search ${catalog.length} items…`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <select
+          aria-label="Category"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        >
+          <option value="">All categories</option>
+          {[...new Set(catalog.map((i) => i.category))].sort().map((cat) => (
+            <option value={cat} key={cat}>
+              {cat}
+            </option>
+          ))}
+        </select>
+        <label>
+          <input
+            type="checkbox"
+            checked={available}
+            onChange={(e) => setAvailable(e.target.checked)}
+          />{" "}
+          Fits now
+        </label>
+      </div>
+      <div className="cw-list" key={query + category + String(available)}>
+        {!rows.length && <p>No matches. Try another name or category.</p>}
+        {rows.map((plan) => {
+          const { item, procedure } = plan;
+          const reason = status(plan, creation);
+          return (
+            <button key={item.id} type="button" className="cw-line" onClick={() => pick(item.id)}>
+              <Art item={item} />
+              <span>
+                {countName(item, procedure.quantity)}
+                <small className={reason ? "cw-missing" : ""}>
+                  {reason ?? item.install + " · " + item.category}
+                </small>
+              </span>
+              <b>
+                {price(plan.reason ? procedure.cost : plan.cost)}
+                {plan.needsBase && <small>full set</small>}
+              </b>
+              <ChevronRight />
+            </button>
+          );
+        })}
+      </div>
+    </Overlay>
+  );
+}
+
+export function Build({
+  studio,
+  close,
+  preview,
+}: {
+  studio: Creation;
+  close: () => void;
+  preview: (id: string) => void;
+}) {
+  const [taking, setTaking] = useState<string>();
+  const rows = studio.room.installed;
+  const remove = taking ? removedWith(rows, taking) : [];
+  return (
+    <Overlay
+      title={taking ? "Take this out?" : "Your build"}
+      kicker="First chrome"
+      close={close}
+      kind="cw-build"
+    >
+      <div className="cw-list">
+        {!rows.length && <p>Nothing fitted yet. Choose an implant to preview its full set.</p>}
+        {taking ? (
+          <>
+            <p>
+              Everything below will come out together, including any options that need the missing
+              hardware.
+            </p>
+            {remove.map((r) => (
+              <div className="cw-line" key={r.id}>
+                <Art item={getCyberware(r.itemId)} />
+                {itemName(r.itemId)}
+              </div>
+            ))}
+          </>
+        ) : (
+          [...new Set(rows.map((r) => r.itemId))].map((id) => {
+            const item = getCyberware(id);
+            const count = rows.filter((r) => r.itemId === id).length;
+            return (
+              <div className="cw-line" key={id}>
+                <Art item={item} />
+                <button type="button" className="cw-link" onClick={() => preview(id)}>
+                  {countName(item, count)}
+                </button>
+                <button
+                  type="button"
+                  className="cw-mini"
+                  onClick={() => setTaking(id)}
+                  aria-label={"Remove " + item.name}
+                >
+                  <Trash2 />
+                  Remove
+                </button>
+              </div>
+            );
+          })
+        )}
+      </div>
+      <footer>
+        {taking ? (
+          <>
+            <button className="cw-mini" type="button" onClick={() => setTaking(undefined)}>
+              Keep it
+            </button>
+            <button
+              className="cw-primary"
+              type="button"
+              onClick={() => {
+                studio.remove(taking);
+                setTaking(undefined);
+              }}
+            >
+              Remove {remove.length} {remove.length === 1 ? "piece" : "pieces"}
+            </button>
+          </>
+        ) : (
+          <button type="button" className="cw-mini" onClick={close}>
+            Back to preview
+          </button>
+        )}
+      </footer>
+    </Overlay>
+  );
+}

@@ -28,6 +28,17 @@ import {
   type Json,
 } from "@/lib/backend";
 
+/** The quote, preview and transaction must see the very same rows. A legacy
+ * printed label cannot be used as a catalog id. */
+export const campaignImplants = (rows: CampaignCyberware[]) =>
+  rows
+    .filter((row) => hasCyberware(row.item_id))
+    .map((row) => ({
+      id: row.id,
+      itemId: row.item_id,
+      foundationId: row.foundational_for,
+    }));
+
 export type RipperdocInstallInput = {
   campaign: Campaign;
   vitals: CampaignVitals;
@@ -38,6 +49,7 @@ export type RipperdocInstallInput = {
   phase: GamePhase;
   hookSituationKey: string | null;
   itemId: string;
+  preferredFoundationIds?: string[];
   /**
    * The places the ripperdoc works out of. The character has to be standing in
    * one; omitted, the place is not checked (a caller with no atlas to ask).
@@ -142,14 +154,8 @@ export function prepareRipperdocInstall(input: RipperdocInstallInput): PreparedR
   const loose = looseChrome(input.inventory ?? [], input.itemId);
   const plan = planCyberwareInstall({
     brought: loose?.quantity ?? 0,
-    installed: input.cyberware
-      .filter((row) => hasCyberware(row.item_id))
-      .map((row) => ({
-        id: row.id,
-        itemId: row.item_id,
-        foundationId: row.foundational_for,
-      })),
-
+    installed: campaignImplants(input.cyberware),
+    preferredFoundationIds: input.preferredFoundationIds ?? [],
     itemId: input.itemId,
     humanityCurrent: input.vitals.humanity_current,
     eurobucks: input.vitals.eurobucks,

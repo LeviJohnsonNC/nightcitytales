@@ -80,10 +80,12 @@ export function weigh(state: ChargenState, chrome: readonly CartLine[] = chromeN
   const { all, clothes, shelf } = belongings(state).purse;
   const toll = chromeToll(humanityMax, chrome);
   const cost = chromeCost(chrome);
-  const kept = all - clothes - kitFloor(packing(state, chrome)) - cost;
+  const reserve = kitFloor(packing(state, chrome));
+  const kept = all - clothes - reserve - cost;
   return {
     toll,
     cold: isCold(toll),
+    reserve,
     cost,
     /** What is still theirs to put in themselves, with a gun, armor and their tools kept back. */
     spare: kept - shelf,
@@ -119,8 +121,12 @@ export const haveDone = (state: ChargenState, job: Offer): Patch => sitting(stat
 export const haveNone = (state: ChargenState): Patch => sitting(state, []);
 
 /** Put one piece in, or why not. */
-export function putIn(state: ChargenState, itemId: string): { patch: Patch } | { why: string } {
-  const fitted = fitChrome(chromeNow(state), itemId);
+export function putIn(
+  state: ChargenState,
+  itemId: string,
+  preferredFoundationIds: string[] = [],
+): { patch: Patch } | { why: string } {
+  const fitted = fitChrome(chromeNow(state), itemId, preferredFoundationIds);
   if (!fitted.ok) return { why: fitted.reason };
   const { toll, spare } = weigh(state, fitted.lines);
   if (toll.cyberpsychosisRisk) return { why: "There isn't enough of you left for it." };

@@ -79,6 +79,15 @@ export function inInstallationOrder<T extends Implant>(input: readonly T[]) {
     );
 }
 
+/** The same first-side preference on the saved figure and a dry fitting.
+ * Additional mounts have no named side. */
+export function foundationSide(itemId: string, index: number, placement: Placement = {}) {
+  const site = foundations.get(itemId);
+  if (!site || index < 0 || index > 1) return undefined;
+  const first = placement[site] ?? FIRST[site];
+  return index ? otherSide(first) : first;
+}
+
 export function installedParts(input: readonly Implant[], placement: Placement = {}) {
   const rows = inInstallationOrder(input);
   const sites: Limb[] = [];
@@ -88,8 +97,8 @@ export function installedParts(input: readonly Implant[], placement: Placement =
     const site = foundations.get(r.item_id);
     if (!site) continue;
     const count = sites.filter((l) => l.site === site).length;
-    if (count >= 2) continue;
-    const side = count ? otherSide(first(site)) : first(site);
+    const side = foundationSide(r.item_id, count, placement);
+    if (!side) continue;
     const limb: Limb = { site, side, options: [], finish: "alloy" };
     sites.push(limb);
     attached.set(r.id, limb);

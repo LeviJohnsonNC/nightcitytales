@@ -9,6 +9,7 @@
 import data from "@/data/rules/first-chrome.json";
 import { CYBERWARE, getCyberware, RIPPERDOC_RULES } from "./catalog";
 import { planCyberwarePlacement } from "./cyberwareInstall";
+import { missingGrafts } from "./bodyChrome";
 import { applyCyberwareHumanityLoss } from "./humanity";
 import { humanityLossRolls, lineCost, type CartLine } from "./loadout";
 
@@ -49,7 +50,7 @@ export const chromeFor = (part: BodyPart) =>
     (a, b) => Number(!!b.foundational) - Number(!!a.foundational) || a.cost - b.cost,
   );
 
-const installed = (lines: readonly CartLine[]) =>
+export const asInstalled = (lines: readonly CartLine[]) =>
   lines.map((l) => ({
     id: l.lineId,
     itemId: l.itemId,
@@ -63,13 +64,26 @@ const paired = (itemId: string) => RIPPERDOC_RULES.paired.includes(itemId);
 const MOST_UNDER = 2;
 export type Fitting = { ok: true; lines: CartLine[] } | { ok: false; reason: string };
 /** Put one thing in, with whatever it has to sit in if there is no room for it yet. */
-export function fitChrome(lines: readonly CartLine[], itemId: string): Fitting {
+export function fitChrome(
+  lines: readonly CartLine[],
+  itemId: string,
+  preferredFoundationIds: string[] = [],
+): Fitting {
   const base = needed(itemId);
   let now = [...lines];
   for (let under = 0; ; under += 1) {
-    const placed = planCyberwarePlacement(installed(now), itemId);
+    const placed = planCyberwarePlacement(
+      asInstalled(now),
+      itemId,
+      undefined,
+      preferredFoundationIds,
+    );
     if (placed.ok) {
-      const last = Math.max(-1, ...now.map((l) => Number(l.lineId.split("-")[1])));
+      // A preview may start with real campaign UUIDs instead of cart line numbers.
+      const last = Math.max(
+        -1,
+        ...now.map((l) => Number(/^chrome-(\d+)$/.exec(l.lineId)?.[1] ?? -1)),
+      );
       return {
         ok: true,
         lines: [
@@ -102,10 +116,12 @@ export function takeChrome(lines: readonly CartLine[], itemId: string): CartLine
   const last = lines.map((l) => l.itemId).lastIndexOf(itemId);
   let left = lines.filter((l, i) => (paired(itemId) ? l.itemId !== itemId : i !== last));
   for (;;) {
+    const ids = left.map((l) => l.itemId);
     const count = (id: string) => left.filter((l) => l.itemId === id).length;
     const stays = left.filter(({ itemId: id, foundationLineId: at }) => {
       if (at && !left.some((l) => l.lineId === at)) return false;
       if (paired(id) && count(id) % 2) return false;
+      if (missingGrafts(id, ids)) return false;
       const base = getCyberware(id).requires;
       return !base || !!at || count(base) > 0;
     });
