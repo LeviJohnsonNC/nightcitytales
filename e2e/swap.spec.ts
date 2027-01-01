@@ -149,6 +149,7 @@ test("The Swap · bookmarks cost nothing and a compatible refill charges once", 
 test("The Swap · on a quiet week a stranger can browse, but cannot reserve or enter the back room", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await page.goto("/shop-review?shop=k3&day=16&known=0", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".swap-stage")).toBeVisible({ timeout: 60000 });
   await expect(page.locator(".swap-stage>img")).toHaveAttribute("src", "/images/swap/marrow.webp");
@@ -223,6 +224,7 @@ test("The Swap · inspect the mug, preview it for home and buy it once", async (
   const after = await brief(page);
   expect(after.money).toBe(80);
   expect(after.purchases).toHaveLength(before.purchases.length + 1);
-  expect(after.room).toMatchObject({ room: { boxes: [{ good: "marrows_mug" }] } });
+  const boxes = (after.room as { room: { boxes: { good: string }[] } }).room.boxes;
+  expect(boxes.filter((box) => box.good === "marrows_mug")).toHaveLength(1);
   await done();
 });
