@@ -191,6 +191,15 @@ ready to commit to this." In order:
        last four missions: "Haven't Got a Stitch to Wear", "Drummer and the Whale", "Bathed in
        Red" and "One Red Night".~~ Built, not yet played.
 
+14. [Jobs in Life](docs/jobs-in-life/REVIEW.md) · 31 December 2026. Implemented on the
+    review branch, starting with _A Night at the Opera_ and a quick retrieval.
+    Both run through the same scene, job file, check correction, receipt and return.
+    Generated and personal work use the same controls. The next decision depends
+    on fresh play with a live GM, a real phone and desktop. Try a new story and
+    a call from a friend without coaching. Track repeated instructions, missed
+    stakes and what the player remembers the next morning before adding missions.
+    Apply the two save migrations in order before serving the new client.
+
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).
 
@@ -308,7 +317,11 @@ Player trials remain the next step in assessing coverage and pacing.
 [Night City art refresh](docs/life-screen/art-refresh.md).
 [Earlier redesign](docs/life-screen/README.md).
 
-## Campaign opening pilot
+## Campaign opening pilot · historical
+
+The earlier scene and route experiments below predate the current version of
+Opera. Use the [current review and rollout](docs/jobs-in-life/REVIEW.md) for
+the shared Life screen and both save functions.
 
 Start with _A Night at the Opera_, from accepting the offer through confirming a
 way into the party. Use Life's scene-first presentation, radio, and free-text

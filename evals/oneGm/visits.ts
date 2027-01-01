@@ -13,6 +13,8 @@ export type Visit = {
   says: string[];
   /** There is a job looking for them tonight. */
   work?: true;
+  /** Seed the actual quote for an opt-in rehearsal. No hints or solved steps. */
+  pilot?: "opera" | "retrieval";
   /** A friend turns up with trouble of their own: 1 is the first sign of it, 2 the truth. */
   trouble?: 1 | 2;
 };
@@ -55,6 +57,28 @@ export const VISITS: Visit[] = [
 
 /** For getting the new GM into shape. Never shown to the owner, never scored. */
 export const PRACTICE: Visit[] = [
+  {
+    id: "jobs-opera",
+    location: "u2",
+    title: "A Night at the Opera, first meeting",
+    pilot: "opera",
+    says: [
+      "Yes, and I head over.",
+      "I look for my sunglasses. I must have dropped them.",
+      "I walk away. I'll try a quieter spot in a minute.",
+    ],
+  },
+  {
+    id: "jobs-retrieval",
+    location: "u2",
+    title: "Quick retrieval, first visit",
+    pilot: "retrieval",
+    says: [
+      "Yes, let’s go.",
+      "I try to slip through the entrance without anyone noticing me.",
+      "I back out. I'll try a different approach.",
+    ],
+  },
   {
     id: "practice",
     location: "g6",

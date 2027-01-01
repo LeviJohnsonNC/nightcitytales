@@ -11,6 +11,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  A_NIGHT_AT_THE_OPERA,
+  getMission,
   AGENT_CALL_ENDED,
   agentCallEventData,
   DEFAULT_START,
@@ -18,6 +20,8 @@ import {
   MAX_ACTION_MINUTES,
   generateCast,
   generateJob,
+  JOB_TIERS,
+  missionFitsTier,
   getArc,
   arcFor,
   freshArcState,
@@ -165,6 +169,26 @@ beforeEach(() => {
   setup();
   sceneItems = [];
   inventoryCommits.mockReset();
+});
+
+it("accepts the printed fee from a save that stored a credit in place of the speaker", async () => {
+  const { acceptHook } = await import("../lifeHookOps");
+  const mission = getMission(A_NIGHT_AT_THE_OPERA.id);
+  await postHookOffer(CAMPAIGN_ID, "life", mission);
+  const row = db.situations.find((s) => s.category === "hook")!;
+  Object.assign(row.data as object, {
+    brokerKey: "credit",
+    brokerName: mission.patron,
+    brokerLine: mission.source,
+  });
+  const before = await loadLife(CAMPAIGN_ID);
+  expect(before.hook?.offer.brokerName).toBe(mission.offer!.brokerName);
+  await acceptHook(before);
+  expect(ofType("mission_started")[0]?.data).toMatchObject({
+    brokerKey: mission.offer!.brokerKey,
+    brokerName: mission.offer!.brokerName,
+    payout: mission.reward!.eurobucksPerHead,
+  });
 });
 
 it("moves a timed retrieval back to Life when rest crosses midnight", async () => {
@@ -795,9 +819,9 @@ describe("what the model cannot do", () => {
   it.each([0, 1])(
     "posts quick job %i with the same fixer and terms the narrator saw",
     async (nth) => {
-      const seed = Array.from({ length: 200 }, (_, i) => i).filter((i) => !generateJob(i).retired)[
-        nth
-      ]!;
+      const seed = Array.from({ length: 200 }, (_, i) => i).filter(
+        (i) => !generateJob(i).retired && missionFitsTier(generateJob(i), JOB_TIERS[0]!),
+      )[nth]!;
       const mission = generateJob(seed);
       const backend = fakeBackend(() => db);
       quickNext();
@@ -884,6 +908,8 @@ describe("a Life roll that reaches the ledger", () => {
     const saved = currentLifeRoll(db.events)!;
     expect(saved.promptId).toBe(pending.eventId);
     expect(saved.intent).toBe("Check the casing");
+    for (const type of ["check_prompt", "hook_offered", "check_retracted"])
+      expect(currentLifeRoll([...db.events, { ...saved.event, type }])).toBeNull();
     expect(lifeRollOutcome(saved, db.events)?.summary).toBe("The casing slides off.");
     await fakeBackend(() => db).appendCampaignEvent({
       campaign_id: CAMPAIGN_ID,

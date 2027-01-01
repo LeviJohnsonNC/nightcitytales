@@ -1,7 +1,9 @@
 /** Reading a turn of a story job: what the Game Master is shown of it, and what its reply
  * is allowed to have done. Everything it may do was on the list the engine sent
  * (`storyForGm`), and nothing off the list happens. Pure. */
-import { isSearchSkill } from "@/engine";
+import { usingMethod } from "@/engine/stories/storyWays";
+import { choosesEnding, decisionWords, storyInquiry, unrelatedObject } from "../jobIntent";
+import { offers } from "./words";
 import { readFighters, type LifeFight, type LifeFighter } from "@/engine/lifeFight";
 import { isRoomNamed, readRoom, roomKey, type MadeUpRoom } from "@/engine/indoors";
 import { LEARN_DV } from "@/engine/openJob";
@@ -14,6 +16,14 @@ import type { GmAnswer, GmAsk, GmTurn } from "./schema";
 
 type InStory = NonNullable<GmAsk["story"]>;
 type Fight = InStory["fights"][number];
+
+/** An available contact is not permission to return a call. A mistaken
+ * suggestion cannot turn an ignored message into help or a confrontation. */
+function defersPhone(player: string) {
+  return /\b(?:(?:ignore|dismiss|mute|reject|decline|silence|delete|screen|skip)(?: the| this| that| my)? (?:incoming |voice )?(?:call|message|voicemail|agent|phone|ringing|it)|hang up|let (?:it|the phone|my agent) ring|go to (?:voice ?mail|messages)|(?:do not|don['’]?t|won['’]?t|without) (?:(?:answer|reply|respond|return|call)(?:ing)?|pick(?:ing)? up)|(?:call|ring|answer|reply).{0,24}\b(?:later|tomorrow))\b/i.test(
+    player,
+  );
+}
 
 /** Whoever it has here, among everybody else who is. */
 export const storyPeople = (story: InStory) =>
@@ -34,7 +44,7 @@ export const storyPeople = (story: InStory) =>
 export function storyShown(story: InStory) {
   const { people, extras: _, fights: __, partner: ____, places: _____, ...other } = story;
   const { simply, rolls, happens, goingOn, ...rest } = other;
-  const { notAgainToday, knows, here, brokerId: ___, ...top } = rest;
+  const { notAgainToday, blocked: ______, knows, here, brokerId: ___, ...top } = rest;
   const phone = people.filter((p) => p.where === "phone");
   return {
     ...top,
@@ -54,7 +64,13 @@ export function storyShown(story: InStory) {
     ...(goingOn.length && { goingOn }),
     ...(simply.length && { simply }),
     ...(rolls.length && {
-      rolls: rolls.map(({ id, what, against }) => ({ id, what, ...(against && { against }) })),
+      rolls: rolls.map(({ id, what, against, retry, ways, risk }) => ({
+        id,
+        what,
+        ...(against && { against }),
+        ...(risk && { risk }),
+        ...(retry && { onlyWith: ways?.map((w) => w.reason) }),
+      })),
     }),
     ...(notAgainToday.length && { notAgainToday }),
   };
@@ -157,64 +173,208 @@ export function storyFightRoom(ask: GmAsk, fight: LifeFight | null): MadeUpRoom 
 /** What a roll is for in the story, and what it is against. Null for one that is nothing to
  * do with it. */
 export function storyStakes(
-  { story }: GmAsk,
+  { story, player }: GmAsk,
   roll: NonNullable<GmTurn["roll"]>,
   /** Whoever it is against, by id. */
   against: string | undefined,
-): { step: string; dv?: number; against?: string } | null {
+): {
+  step: string;
+  lead?: string;
+  dv?: number;
+  against?: string;
+  risk?: string;
+  via?: string;
+  skill?: string;
+} | null {
   if (!story || stops(story)) return null;
   const said = roll.step.trim();
-  const theirs = story.rolls.filter((s) => s.against && s.against === against);
-  const step =
-    story.rolls.find((s) => s.id === said) ??
-    // Working on somebody who has one thing to give is working on them for that.
-    (said !== "any" && theirs.length === 1 ? theirs[0] : undefined);
-  if (step)
-    return step.against
-      ? { step: step.id, against: step.against }
-      : { step: step.id, dv: step.dv ?? LEARN_DV };
-  // Going over the place carefully is going over it for this.
-  const looking = said === "any" || (story.here.length > 0 && isSearchSkill(roll.skill.trim()));
-  if (!looking) return null;
-  return { step: "any", ...(!against && { dv: Math.max(LEARN_DV, snapDv(roll.dv)) }) };
+  if (!said || !player.trim() || roll.item.trim() || unrelatedObject(player)) return null;
+  const names = story.people.map((p) => p.name);
+  const step = story.rolls.find((s) => s.id === said);
+  if (step) {
+    const who = story.people.find((p) => p.id === (step.who ?? step.against));
+    // A person isn't a shortcut to a particular request. A named target
+    // that disagrees with the proposed step is an ordinary interaction.
+    if (who?.where === "phone" && defersPhone(player)) return null;
+    if (roll.against.trim() && against !== (step.against ?? step.who)) return null;
+    if (
+      who &&
+      !callsBy(player, who.name, names) &&
+      story.people.some(
+        (p) =>
+          p.id !== who.id && callsBy(player, p.name, names) && !callsBy(step.what, p.name, names),
+      )
+    )
+      return null;
+    if (step.final && !choosesEnding(player, step.what, names, who?.name)) return null;
+    const used = usingMethod(player, step.ways ?? []);
+    if (step.retry && !used) return null;
+    const risk = used?.risk ?? step.risk;
+    return {
+      step: step.id,
+      ...(risk && { risk }),
+      ...(used && { via: used.via, skill: used.skill }),
+      ...(step.against ? { against: step.against } : { dv: step.dv ?? LEARN_DV }),
+    };
+  }
+  // Only the explicit, open investigation proposal can go off script.
+  // The Skill alone says nothing about what is being sought.
+  if (
+    said !== "any" ||
+    !/\b(?:look|check|search|case|investigate|footage|research|leads?|evidence|clues?|ask around|trace|watch|study|examine|analy[sz]e|listen|follow|records?|find out|figure out|dig|work out|track|deduce|investigation|job)\b/i.test(
+      player,
+    )
+  )
+    return null;
+  const lead = storyInquiry(player, story.rolls);
+  if (!lead) return null;
+  return {
+    step: "any",
+    ...(lead !== "any" && { lead }),
+    ...(!against && { dv: Math.max(LEARN_DV, snapDv(roll.dv)) }),
+  };
 }
 
-const LONG = /[\p{L}\p{N}]{5,}/gu;
-const longWords = (text: string) => [...new Set(text.toLowerCase().match(LONG) ?? [])];
-/** Whether a passage has plainly told them this, whatever its other fields say. A fact the
- * player has read is one they know. */
-function toldIn(scene: string, gives: string): boolean {
-  const said = new Set(longWords(scene));
-  const all = longWords(gives);
-  const hit = all.filter((w) => said.has(w)).length;
-  return hit >= 6 && hit / all.length >= 0.55;
+/** An author's price is the only price. An amount the player actually
+ * names must agree, including when the model proposes a payment too. */
+function pays(
+  player: string,
+  amount: number,
+  who: string | undefined,
+  what: string,
+  transfers: GmTurn["pays"],
+) {
+  const s = decisionWords(player);
+  const sums = offers(s);
+  // Ordinary purchases and bills do not pay off another obligation just
+  // because a proposed price happens to match.
+  const interest = s.match(
+    /\b(?:buy|cover|pay for|order|pay the|(?:[\d,]+(?: ?eb| eddies)?|fifty|hundred|cash|money) (?:for|on))\s+(.+?)(?:[.,!]| (?:at|for|with|to)\b|$)/iu,
+  )?.[1];
+  if (
+    interest &&
+    !/^(?:it|him|her|them|tab|price|fee|toll|fare|cost|bill|what they ask)$/i.test(interest)
+  ) {
+    const relevant = new Set(
+      [what, who ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .match(/[\p{L}]+/gu),
+    );
+    if (
+      !interest
+        .toLowerCase()
+        .match(/[\p{L}]+/gu)
+        ?.some(
+          (w) =>
+            w.length > 2 &&
+            !["the", "for", "his", "her", "and", "from", "that"].includes(w) &&
+            relevant.has(w),
+        )
+    )
+      return false;
+  }
+  const relates = (to: string) => {
+    const word = to
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}' -]/gu, "");
+    if (
+      !word ||
+      /^(?:the|them|him|her|you|it|me|these|those|our|my|your|here|up|for|what|a|an|this|that|his|their|somebody|pay|buy|bid|give|hand|cover|stand)$/i.test(
+        word,
+      )
+    )
+      return true;
+    return [what, who].some(
+      (x) =>
+        x &&
+        (x.toLowerCase() === word ||
+          x
+            .toLowerCase()
+            .split(/[^\p{L}'-]+/u)
+            .includes(word)),
+    );
+  };
+  // A beneficiary and amount inconsistent with this story price cannot be
+  // quietly rewritten into the one price the storyteller recognises.
+  if (transfers.some((t) => t.amount !== amount || (t.to && !relates(t.to)))) return false;
+  const target =
+    s.match(
+      /\b(?:pay|give|hand|wire|send|transfer|slide) (?:the |my )?([\p{L}'-]+)(?= (?:\d|fifty|a hundred|the (?:money|cash|eddies)))/iu,
+    )?.[1] ??
+    s.match(
+      /\b(?:\d+(?:eb| eddies)?|fifty|hundred|money|cash) to (?:the |my )?([\p{L}'-]+)/iu,
+    )?.[1];
+  if (target && !relates(target)) return false;
+  return (
+    !!s &&
+    (sums.length
+      ? sums.every((sum) => sum === amount) &&
+        /\b(?:pay|here|hand|give|slide|transfer|send|buy|cover|spend|wire)\b/i.test(s)
+      : /\b(?:pay (?:the|it|him|her|them|up|what)|buy|cover the|pick up the tab)\b/i.test(s))
+  );
 }
 
 /** What the scene itself did to the story, held to what could be done from where they are. */
 export function storyDone(
   ask: GmAsk,
   turn: GmTurn,
-  { rolling, fighting }: { rolling: boolean; fighting: boolean },
+  {
+    rolling,
+    fighting,
+    nameOf,
+  }: { rolling: boolean; fighting: boolean; nameOf: (who: string) => string },
 ): GmAnswer["story"] {
   const { story } = ask;
   if (!story) return null;
   const said = turn.story?.did.map((id) => id.trim()) ?? [];
+  const names = story.people.map((p) => p.name);
   const open = !!ask.player.trim() && !fighting && !stops(story);
   const did = open
-    ? story.simply.filter(
-        (s) =>
-          // What a roll led to may tell them this as well. It never spends or ends anything.
-          !(ask.rolled && (s.final || s.costs)) &&
-          ((said.includes(s.id) && !(s.final && rolling)) ||
-            (!s.final && !s.costs && toldIn(turn.scene, s.gives))),
-      )
+    ? story.simply.filter((s) => {
+        // Similar prose, including a denial, never grants a fact. The move
+        // must be on this scene's list and explicitly selected as completed.
+        if (!said.includes(s.id)) return false;
+        if ((s.costs || s.final) && (ask.rolled || rolling)) return false;
+        const person = story.people.find((p) => p.id === s.who);
+        if (person?.where === "phone" && defersPhone(ask.player)) return false;
+        const who = person?.name;
+        if (
+          s.costs &&
+          !pays(
+            ask.player,
+            s.costs,
+            who,
+            s.what,
+            turn.pays.map((t) => ({ ...t, to: nameOf(t.to) })),
+          )
+        )
+          return false;
+        // Resolving dice cannot pick up an additional free scene by id.
+        // A separately spoken introduction must actually be on the page.
+        if ((ask.rolled || rolling) && (!who || !turn.scene.includes(s.gives))) return false;
+        if (
+          who &&
+          !callsBy(ask.player, who, names) &&
+          story.people.some(
+            (p) =>
+              p.name !== who &&
+              callsBy(ask.player, p.name, names) &&
+              !callsBy(s.what, p.name, names),
+          )
+        )
+          return false;
+        if (s.final && !choosesEnding(ask.player, s.what, names, who)) return false;
+        if (!s.costs && !s.final && unrelatedObject(ask.player)) return false;
+        return true;
+      })
     : [];
-  // Something that cannot be undone is done alone, and by them.
-  const last = did.find((s) => s.final);
-  const taken = last ? [last] : did;
-  const names = story.people.map((p) => p.name);
+  const decisions = story.simply.filter((s) => said.includes(s.id) && (s.final || s.costs));
+  const taken =
+    decisions.length > 1 ? [] : decisions.length ? did.filter((s) => s === decisions[0]) : did;
   const met = story.people.filter((p) => callsBy(turn.scene, p.name, names));
-  const quits = !ask.rolled && !!turn.story?.quits && droppedIt(ask.player);
+  const quits = open && !rolling && !ask.rolled && !!turn.story?.quits && droppedIt(ask.player);
   const costs = taken.reduce((sum, s) => sum + (s.costs ?? 0), 0);
   return {
     did: quits ? [] : taken.map((s) => s.id),

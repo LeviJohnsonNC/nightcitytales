@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { venueProfile } from "@/engine/venueProfile";
-import { getPlace } from "@/engine";
+import { getPlace, resolveDestination, travelMinutes } from "@/engine";
 import { plannedSceneAreas, savedPilotArea } from "../../sceneArea";
 import { ONE_GM } from "../prompt";
 import { answerGm, gmPacket, type Reply } from "../answer.server";
@@ -413,6 +413,53 @@ describe("what the game does for it", () => {
     expect(await trip({})).toEqual([]);
   });
 
+  it("quotes both journey times for a named place and never confirms a place only the model named", async () => {
+    const trip = { go: { ...go, to: "Afterlife" }, scene: "You get out of the cab." };
+    const place = resolveDestination("Afterlife")!;
+    const asked = { offered, player: "How long to the Afterlife?" };
+    const info = await answer(trip, asked);
+    expect(info).toMatchObject({ minutes: 0, does: [], costs: [], offer: "none" });
+    expect(info.scene).toContain(travelMinutes(ask().location, place, "cab") + " min by cab");
+    expect(info.scene).toContain(travelMinutes(ask().location, place, "foot") + " min on foot");
+    const unrevealed = await answer(trip, {
+      offered,
+      player: "How long would it take to find the client?",
+    });
+    expect(unrevealed.does).toEqual([]);
+    expect(unrevealed.scene).not.toMatch(/Afterlife|get out of the cab|[0-9]/i);
+    const agreed = await answer(
+      { ...trip, offer: "yes" },
+      { offered, player: "I accept. How far to the Afterlife?" },
+    );
+    expect(agreed).toMatchObject({ offer: "yes", minutes: 0, does: [] });
+    const next = await answer(
+      { ...trip, offer: "yes" },
+      { offered, player: "I accept. I ask how I get to the Afterlife." },
+    );
+    expect(next).toMatchObject({ offer: "yes", minutes: 0, does: [] });
+    expect(next.scene).toContain(travelMinutes(ask().location, place, "foot") + " min on foot");
+    const handoff = await answer(trip, { offered, player: "I ask where I hand it over." });
+    expect(handoff).toMatchObject({ minutes: 0, does: [], costs: [], offer: "none" });
+    expect(handoff.scene).not.toContain("get out of the cab");
+  });
+
+  it.each([
+    "Please take me to the Afterlife.",
+    "Can you drive us to the Afterlife?",
+    "I take a cab to the Afterlife. Who is there?",
+    "I head to the Afterlife without calling ahead.",
+    "I walk to the Afterlife and say hello.",
+    "I ask the driver to take me to the Afterlife.",
+    "I check the route, then drive to the Afterlife.",
+    "Find me a bar and take me there.",
+    "I'm going to the Afterlife on foot.",
+    "I take the cab and ask what they know about this neighborhood.",
+  ])("keeps a clear instruction to leave · %s", async (player) => {
+    expect(
+      (await answer({ go: { ...go, to: "Afterlife" } }, { offered, player })).does,
+    ).toMatchObject([{ kind: "travel" }]);
+  });
+
   it("keeps them where they are until the dice, or the door, are done with them", async () => {
     const leave = {
       go: { ...go, to: "Xanadu" },
@@ -450,9 +497,35 @@ describe("what the game does for it", () => {
     const offer = async (over: Partial<GmTurn>, asked: Partial<GmAsk> = {}) => answer(over, asked);
     for (const said of ["made", "yes", "no", "pay"] as const)
       expect((await offer({ offer: said })).offer).toBe("none");
-    expect((await offer({ offer: "yes" }, { offered })).offer).toBe("yes");
+    expect((await offer({ offer: "yes" }, { offered, player: "Yes, I'm in" })).offer).toBe("yes");
+    for (const player of [
+      "What if I say yes?",
+      "I accept for 1,500eb.",
+      "I accept for 500k.",
+      "I ask the guard to find someone else.",
+      "I pass him a drink.",
+      "I take this photo.",
+      "I don't accept",
+      "Is this a good deal?",
+      "She says yes.",
+      "No more questions",
+    ]) {
+      expect((await offer({ offer: "yes" }, { offered, player })).offer, player).toBe("none");
+      expect((await offer({ offer: "no" }, { offered, player })).offer, player).toBe("none");
+    }
     expect((await offer({ offer: "yes", roll }, { offered })).offer).toBe("none");
-    const push = await offer({ offer: "pay", roll }, { offered });
+    for (const player of [
+      "Hey Gio",
+      "I pay the rent.",
+      "I pay 300 eb for rent.",
+      "What does this pay?",
+      "I don’t want more money.",
+    ])
+      expect((await offer({ offer: "pay" }, { offered, player })).offer).toBe("none");
+    const quote = await offer({ offer: "pay", roll }, { offered, player: "What does this pay?" });
+    expect(quote).toMatchObject({ offer: "none", check: null, costs: [], minutes: 0 });
+    expect(quote.scene).toContain(offered.pays);
+    const push = await offer({ offer: "pay", roll }, { offered, player: "Double it" });
     expect(push).toMatchObject({ offer: "pay", check: null });
     // They already asked who is behind it.
     expect((await offer({ offer: "patron" }, { offered })).offer).toBe("none");

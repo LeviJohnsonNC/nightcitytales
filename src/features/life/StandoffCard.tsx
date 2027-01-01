@@ -15,7 +15,7 @@ import { MOST_WORDS, type IdeaRead } from "./gm/ideaSchema";
 import type { Facing } from "./gm/standoffOps";
 import { useRollDetails } from "@/features/life/useRollDetails";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
-import { howLong, isChoice, isRoll, moveWords, theyWant } from "./standoffWords";
+import { howLong, isChoice, isRoll, moveWords, stakesOf, theyWant } from "./standoffWords";
 
 export type StandoffRolled = {
   move: StandoffRoll;
@@ -35,6 +35,7 @@ const worth = (edges: CheckPreview["helps"] = []) =>
 /** The scene stopped on the first blow, and there is still everything to do about it. */
 export function StandoffCard({
   facing,
+  job = false,
   beside,
   about,
   theirs,
@@ -57,6 +58,7 @@ export function StandoffCard({
   onFight,
 }: {
   facing: Facing;
+  job?: boolean;
   /** Whoever is about to step in on their side. */
   beside: string[];
   /** What a fight in a story would be about, and which of their own does as they say in it. */
@@ -117,13 +119,27 @@ export function StandoffCard({
   const saving = !!landed && landed.n === tries.length;
   const line = tries.length ? standoffLine(standoffAfter(fight, tries.slice(0, -1)), standoff) : "";
 
-  if (chosen && pending && !saving)
+  if (chosen && pending && !saving) {
+    const stakes = stakesOf(
+      chosen.move,
+      listed([standoff.against[0]!.name]),
+      chosen.own?.idea ?? chosen.idea,
+    );
+    const directly = (s: string) =>
+      s
+        .replace(/^the player gets/, "you get")
+        .replace(
+          /, and there is less patience left$/,
+          standoff.left === 1 ? " and they swing first" : " and lose patience",
+        );
     return (
       <div>
         <LifeCheckCard
           disclosure={detailsFor(pending.eventId + pending.skillId + tries.length)}
           key={pending.eventId + pending.skillId}
           pending={pending}
+          job={job}
+          stakes={{ win: directly(stakes.win), lose: directly(stakes.lose) }}
           focusHeading
           busy={waiting}
           luckRemaining={luckRemaining}
@@ -131,13 +147,21 @@ export function StandoffCard({
           roll={(luck) => roll(pending, luck)}
           onLanded={(rolled) => {
             const now = { ...chosen, pending, roll: rolled };
+            // A fast save can advance tries before the effect clears the
+            // choice. Keep the receipt mounted through both dice.
+            setChosen(null);
             setLanded({ ...now, n: tries.length });
             onRolled(now);
           }}
-          onBack={() => setChosen(null)}
+          backLabel={job ? "Not what I meant" : "Something else"}
+          onBack={() => {
+            setChosen(null);
+            requestAnimationFrame(() => heading.current?.focus());
+          }}
         />
       </div>
     );
+  }
 
   const try_ = async () => {
     const said = words.trim();
@@ -194,17 +218,56 @@ export function StandoffCard({
   // What only they could do comes first, and then whatever is most likely to work.
   const likely = (o: (typeof usual)[number]) => (o.can ? (o.percent ?? 100) : -1);
   const offers = [...coming, ...mine, ...usual.sort((a, b) => likely(b) - likely(a))];
-  const hidden = offers.length > SHOWN + 1 && !all ? offers.length - SHOWN : 0;
+  const limit = job ? 2 : SHOWN;
+  const hidden = offers.length > limit + 1 && !all ? offers.length - limit : 0;
   const quiet = moves.filter((move) => move === "leave" || move === "undo");
   const picked = asked && moveWords(asked, facing, cash, "");
   const last = landed && (saving || landed.n === tries.length - 1) ? landed : null;
 
+  const choices = (
+    <div className="life-standoff-foot">
+      <button type="button" className="life-check-button" disabled={waiting} onClick={onFight}>
+        Fight
+      </button>
+      {job && !edge && (
+        <button
+          type="button"
+          className="life-link"
+          disabled={waiting}
+          onClick={() => document.getElementById("life-standoff-words")?.focus()}
+        >
+          My own idea
+        </button>
+      )}
+      {quiet.map((move) => {
+        const { name, says } = moveWords(move, facing, cash, "");
+        return (
+          <button
+            key={move}
+            type="button"
+            className="life-link"
+            disabled={waiting}
+            title={says}
+            onClick={() => isChoice(move) && onEnd({ move })}
+          >
+            {name}
+          </button>
+        );
+      })}
+    </div>
+  );
   return (
-    <section className="life-check life-standoff" aria-labelledby="life-standoff">
+    <section
+      className="life-check life-standoff"
+      aria-labelledby={!saving ? "life-standoff" : undefined}
+      aria-label={saving ? "Saving the roll" : undefined}
+    >
       {last && (
         <LifeCheckResult
           disclosure={detailsFor(last.pending.eventId + last.pending.skillId + last.n)}
           roll={last.roll}
+          compact={job}
+          live={job}
           skillName={last.pending.skillName}
           intent={last.pending.intent}
           luckLeft={saving ? undefined : luckRemaining}
@@ -228,6 +291,9 @@ export function StandoffCard({
       {!saving && (
         <>
           <div className="life-check-heading">
+            {job && (facing.room?.name || facing.where) && (
+              <p className="job-fight-place">{facing.room?.name || facing.where}</p>
+            )}
             <h2 id="life-standoff" ref={heading} tabIndex={-1}>
               You against {listed(against.map((f) => f.name))}
             </h2>
@@ -243,11 +309,12 @@ export function StandoffCard({
             )}
             {about && (
               <p>
-                If it comes to it: <strong>{about}</strong>.
+                <strong>{about.replace(/([^.?!])$/, "$1.")}</strong>
               </p>
             )}
             {!last && line && <p className="life-check-outcome">{line}</p>}
           </div>
+          {job && choices}
           {!edge && (
             <>
               <p className="life-standoff-patience">
@@ -289,7 +356,7 @@ export function StandoffCard({
                     setAll(true);
                     // The button is about to go, and the first of what it brought is next.
                     requestAnimationFrame(() =>
-                      more.current?.children[SHOWN]?.querySelector("button")?.focus(),
+                      more.current?.children[limit]?.querySelector("button")?.focus(),
                     );
                   }}
                 >
@@ -339,31 +406,7 @@ export function StandoffCard({
               </button>
             </div>
           )}
-          <div className="life-standoff-foot">
-            <button
-              type="button"
-              className="life-check-button"
-              disabled={waiting}
-              onClick={onFight}
-            >
-              Fight
-            </button>
-            {quiet.map((move) => {
-              const { name, says } = moveWords(move, facing, cash, "");
-              return (
-                <button
-                  key={move}
-                  type="button"
-                  className="life-link"
-                  disabled={waiting}
-                  title={says}
-                  onClick={() => isChoice(move) && onEnd({ move })}
-                >
-                  {name}
-                </button>
-              );
-            })}
-          </div>
+          {!job && choices}
         </>
       )}
     </section>

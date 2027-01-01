@@ -73,7 +73,7 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
         when: { all: ["pal.sat"] },
         is: `Go with ${P} to where it happened.`,
       },
-      { is: `${P} has asked you to come over, and not why.` },
+      { is: own.ask + "." },
     ],
     turns: [
       { id: "got", when: { any: over } },
@@ -296,6 +296,7 @@ export function firstNight(d: Deal, pal: Pal, drawn: string): Night {
       },
       {
         id: "old.searched",
+        gain: "evidence",
         what: `go over every inch of it`,
         at: "old",
         needs: { all: ["old.seen"], not: ["end", "got"] },

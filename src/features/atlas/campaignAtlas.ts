@@ -32,7 +32,7 @@ export type MapCampaign = Pick<
   PlayBundle,
   "campaign" | "character" | "places" | "neighborhood" | "events" | "npcs"
 > &
-  Partial<Pick<LifeBundle, "job" | "memories" | "dead" | "situations" | "feud">> &
+  Partial<Pick<LifeBundle, "job" | "story" | "memories" | "dead" | "situations" | "feud">> &
   Partial<Pick<PlayBundle, "favoritePlaces" | "mapEvents">>;
 export type MapSession = {
   campaignId: string;

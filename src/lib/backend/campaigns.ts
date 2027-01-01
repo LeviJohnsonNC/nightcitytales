@@ -528,6 +528,31 @@ export async function commitIpAward(payload: AwardImprovementPointsPayload): Pro
   return data as number;
 }
 
+/** A Life encounter keeps its initiating narration ID, even when the fight
+ * has outgrown the turn history. Both reads stay scoped to the same campaign. */
+export async function readFightOpening(campaignId: string, id: string): Promise<CampaignEvent[]> {
+  const [scene, help] = await Promise.all([
+    backendClient
+      .from("campaign_events")
+      .select("*")
+      .eq("campaign_id", campaignId)
+      .eq("type", "life_narration")
+      .eq("id", id)
+      .maybeSingle(),
+    backendClient
+      .from("campaign_events")
+      .select("*")
+      .eq("campaign_id", campaignId)
+      .eq("type", "friend_came")
+      .eq("data->>fight", id)
+      .order("seq")
+      .limit(1),
+  ]);
+  const from = unwrap(scene);
+  const called = unwrap(help);
+  return from ? [from, ...called] : [];
+}
+
 /** The newest event of one type, or null. Reads one row through the seq index. */
 export async function lastCampaignEventOfType(
   campaignId: string,
@@ -830,4 +855,67 @@ export async function shopReceipt(campaignId: string, requestId: string) {
 
 export async function saveNetAction(payload: Json): Promise<number> {
   return unwrap(await backendClient.rpc("save_net_action", { payload }));
+}
+
+/** The last job move guards the mission. "seen" also catches a reply racing a
+ * correction or a fight that changed the scene without moving the mission. */
+export type JobActionSave = {
+  campaign: string;
+  mission: string;
+  place: string | null;
+  day: number;
+  minute: number;
+  seq: number;
+  seen: number;
+  expected_luck: number | null;
+  expected_cash: number;
+} & JobAction;
+
+type Transfer = { cash?: number; receipt?: string };
+export type JobAction =
+  | ({
+      kind: "scene";
+      scene: CampaignEventInsert;
+      request: string;
+      move?: CampaignEventInsert;
+      prompt?: CampaignEventInsert;
+    } & Transfer)
+  | {
+      kind: "check";
+      check: CampaignEventInsert;
+      prompt?: CampaignEventInsert;
+      move?: CampaignEventInsert;
+      ready?: string;
+    }
+  | { kind: "retract"; retract: string }
+  | {
+      kind: "trip";
+      request: string;
+      trip: CampaignEventInsert;
+      after: { day: number; minute: number; place: string };
+      known: string[];
+      /** Button travel writes the command with the trip. Typed travel has a saved scene. */
+      input?: string;
+      fromScene?: { request: string; seq: number };
+    }
+  | {
+      kind: "fight";
+      /** The narration that put them face to face. */
+      source: string;
+      resolution: CampaignEventInsert;
+      move?: CampaignEventInsert;
+      actions: CampaignEventInsert[];
+      after: { day: number; minute: number; place: string | null };
+      morning?: CampaignEventInsert;
+      expected_hp: number;
+      recovered?: { hp_current: number; wound_state: string; mortal_save_failures: number };
+      adjustment: number;
+    }
+  | ({ kind: "recruit"; move: CampaignEventInsert } & Transfer);
+
+/** Returns the job move sequence, or zero when already committed. */
+export async function saveJobAction(payload: JobActionSave): Promise<number> {
+  return unwrap(
+    await backendClient.rpc("save_job_action", { payload: payload as unknown as Json }),
+  );
 }

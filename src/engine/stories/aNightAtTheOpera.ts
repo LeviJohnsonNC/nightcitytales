@@ -15,6 +15,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     line: "somebody with a client in a hurry and a story that is all over the news",
     client: "Mr. Harrow",
     clientOrg: "for the Rhinemeyer family",
+    introduced: true,
     pitch:
       "“You’ve seen it. Seven gone in five weeks, all from round the university, and the news has started saying ‘vampires’ with a straight face. The last one is Lucy Rhinemeyer, a nursing student. The family has a man called Harrow doing its talking. He wants her found, quietly, by the weekend. Eight hundred. He is on campus now, by the noodle truck.”",
     ask: "Find Lucy Rhinemeyer",
@@ -29,26 +30,32 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
   goal: [
     {
       when: { all: ["clear"] },
+      short: "Get help for the seven",
       is: "All seven are alive, and none of them will be for long without help. Decide who hears about it.",
     },
     {
       when: { all: ["chapel.see"] },
+      short: "Free the seven",
       is: "The seven are under the Union Chapel, and so is the man who took them there. Get them out of his hands.",
     },
     {
       when: { any: WHERE },
+      short: "Reach the chapel cellar",
       is: "They are being kept in the cellar of the Union Chapel in South Night City. Get down there.",
     },
     {
       when: { any: [...NOTES, "carm.tells"] },
+      short: "Find the missing volunteers",
       is: "It was not vampires. It was Professor Huntver’s study. Find out where he has taken the people who were in it.",
     },
     {
       when: { all: ["harrow.meet"] },
+      short: "Find Lucy Rhinemeyer",
       is: "Find Lucy Rhinemeyer. Start with where she lived, who else is missing, and that show at the Symphony Hall.",
     },
     {
-      is: "Mr. Harrow is waiting by the noodle truck at Night City University. Go and hear it from him.",
+      short: "Find Lucy Rhinemeyer",
+      is: "The family wants Lucy found quietly. Mr. Harrow speaks for them.",
     },
   ],
 
@@ -85,6 +92,11 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       with: "harrow",
       needs: { all: ["harrow.meet"], not: ["harrow.truth"] },
       roll: { resists: true },
+      miss: {
+        risk: "He could put you on record for asking.",
+        says: "Harrow takes his Agent out. “Start that question again. I want them to hear who asked.” He leaves the recorder running.",
+        sets: ["harrow.tape"],
+      },
       says: "Asked what Lucy’s mother is called, he takes out a folder and looks it up. It is a Rocklin Augmentics folder. He puts it away again without hurry and says that grief takes people differently.",
       note: "Harrow had to look up Lucy’s mother’s name, and the folder he looked it up in was Rocklin Augmentics’.",
       hint: "Mr. Harrow says that he speaks for the family. Ask him something the family would know.",
@@ -101,6 +113,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     // The campus.
     {
       id: "campus.board",
+      gain: "evidence",
       what: "look at the seven faces on the notice board",
       at: "campus",
       needs: { all: ["harrow.meet"] },
@@ -114,6 +127,26 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       at: "campus",
       needs: { all: ["harrow.meet"] },
       roll: { dv: 13 },
+      another: [
+        {
+          via: "press",
+          risk: "Someone might post your number on the public feed.",
+          says: "By the time you get back to the truck, your number is on the side of it. The first three calls are all the same kid asking if your fridge is running.",
+          sets: ["campus.number"],
+        },
+        {
+          via: "research",
+          risk: "The archive can send a copy of your request to campus security.",
+          says: "There it is in the student paper, below a column on cheap eats. The archive sends the page to your Agent and a read receipt to campus security.",
+          gets: true,
+          sets: ["campus.receipt"],
+        },
+      ],
+      miss: {
+        risk: "You could end up in the student alert feed.",
+        says: "A chirp goes round the queue. On six screens there’s a picture of you from behind, asking the girl in the yellow jacket a question. She steps out of line.",
+        sets: ["campus.alert"],
+      },
       says: "Everybody says the Vampyres, because everybody saw it on the news, and five of the seven did go to the show. Half the campus goes to the show. What all seven did, says a girl with a noodle on her chin, was answer the green notice: PAID VOLUNTEERS, 400eb, Dr. A. Huntver, Hematology. She was going to. She missed the bus.",
       note: "Five of the seven had been to the Vampyres’ show. All seven had answered a green notice: “Paid volunteers, 400eb, Dr. A. Huntver, Hematology”.",
       hint: "Ask round the university what those seven had in common, besides a night out.",
@@ -130,9 +163,16 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "cube.card",
+      gain: "evidence",
       what: "search Lucy’s cube for something she would not have wanted found",
       at: "cubes",
       roll: { dv: 13 },
+      miss: {
+        risk: "The hall camera could catch you taking something.",
+        says: "The spine gives way in your hand. A green slip flutters into the hall. The security camera follows your hand all the way down. It gets a clean shot of both sides before you can fold it up.",
+        sets: ["cube.seen"],
+        gets: true,
+      },
       says: "Inside a textbook on wards and how to run them is a green notice for Dr. Huntver’s study. On the back, in her own handwriting, is a list of six names. June Abbott is at the top. There is a tick by every one of them, and a sum: 6 × 50.",
       note: "Lucy had a list of the other six who are missing, all ticked, with “6 × 50” beside it, on the back of a notice for Dr. Huntver’s study.",
       hint: "Lucy was tidy. If she was hiding something, it will be somewhere tidy in that cube.",
@@ -142,6 +182,11 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       what: "get Tamsin to say where Lucy’s money was coming from",
       with: "tamsin",
       roll: { resists: true },
+      miss: {
+        risk: "She might shut you out and warn the floor.",
+        says: "Tamsin puts her bowl down. The door slides shut. Then you hear her knock three times on the wall, and somebody knocks back.",
+        sets: ["tamsin.warned"],
+      },
       says: "It was a blood study. Four hundred for lying down, and fifty more for every friend you brought. Lucy brought six. She paid her rent to the end of term and bought Tamsin a coat. Tamsin tried to get in as well and was turned away for being anemic, and she did not speak to Lucy for a week, and it was that week.",
       note: "Lucy was in Dr. Huntver’s blood study, and was paid 50eb a head for bringing the other six into it. Her neighbor Tamsin was turned away.",
       hint: "Tamsin, in the next cube to Lucy’s, knows more about Lucy’s money than she is saying.",
@@ -150,6 +195,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     // The show.
     {
       id: "hall.paper",
+      gain: "evidence",
       what: "look at what the people who broke up the show left behind",
       at: "hall",
       needs: { all: ["opera.over"] },
@@ -220,6 +266,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "office.notes",
+      gain: "evidence",
       what: "read what was on the professor’s computer",
       at: "office",
       needs: { any: ["office.done", "office.calm"] },
@@ -229,6 +276,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "office.ash",
+      gain: "evidence",
       what: "put the shredded paper back together",
       at: "office",
       needs: { all: ["office.over"], not: ["office.done", "office.calm"] },
@@ -242,12 +290,37 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       at: "office",
       needs: { all: ["office.over"] },
       roll: { dv: 13 },
+      another: [
+        {
+          via: "picks",
+          risk: "A snapped pick could give away the break-in.",
+          says: "The tip comes off inside the lock. Half a centimeter of steel sticks out of the keyhole.",
+        },
+        {
+          via: "partner",
+          risk: "Your partner could get caught on camera helping you.",
+          says: "The door comes off. In the dark glass behind it you see a green square snap into focus around your partner’s face.",
+          sets: ["office.print"],
+          gets: true,
+        },
+        {
+          via: "tool",
+          risk: "Drilling through the casing could ruin the evidence.",
+          says: "A jet of coolant whites out the glass. You pull back before the bit goes through a second wall. The drill mark is plain to see.",
+        },
+      ],
+      miss: {
+        risk: "Forcing it could trip the fridge alarm.",
+        says: "A red light starts blinking over the seal. A little thermal printer spits out the time and the words TAMPER ATTEMPT.",
+        sets: ["office.alarm"],
+      },
       says: "Eight racks of little glass tubes, each with a name on it. The eighth name is his own, and that one goes back a year further than the rest. Somebody has been keeping the tubes upright in a paper cone that says “CHAPEL STEPS”. It has had onions in it.",
       note: "Huntver tested it on himself first, a year before anybody else. He has been eating at the Chapel Steps in South Night City.",
       hint: "There is a small locked fridge in the professor’s office. Whoever was clearing up had not got to it.",
     },
     {
       id: "office.photo",
+      gain: "evidence",
       what: "look at the framed picture on his desk",
       at: "office",
       needs: { all: ["office.over"] },
@@ -307,6 +380,12 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       what: "get Auntie Peg to say who comes out of that door",
       with: "onion",
       roll: { resists: true },
+      miss: {
+        risk: "You may have to ask in front of the whole queue.",
+        says: "Peg turns the burner off to hear you better. By the time she’s answered, the spoons have stopped scraping all the way down the steps.",
+        sets: ["carts.heard"],
+        gets: true,
+      },
       says: "An old gentleman with white hair and doctor’s hands, every night at closing. He buys six bowls of broth and nothing for himself. He says please. The ones who go in with the big sacks do not say please, and the sacks are not empty, and she would like that to stop. The door is behind the third cart. It is never locked.",
       note: "An old man with white hair and a doctor’s hands buys six bowls of broth every night and takes them down under the Union Chapel. Others take people down in sacks.",
       hint: "Auntie Peg’s cart on the Chapel Steps looks straight at the chapel door.",
@@ -316,6 +395,18 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       what: "sit on the Chapel Steps and watch those boarded-up doors",
       at: "steps",
       roll: { dv: 13 },
+      another: [
+        {
+          via: "distance",
+          risk: "The glass could catch the light and give away your new position.",
+          says: "A neon sign pops on behind you. A second later the mirror flashes pink in answer, and somebody draws the blinds.",
+        },
+      ],
+      miss: {
+        risk: "Somebody could spot you watching the door.",
+        says: "A hand reaches through the boards and angles a little mirror until your face sits square in it. The hand stays there.",
+        sets: ["carts.mirror"],
+      },
       says: "It takes two bowls. Then a big man in face paint goes round behind the third cart with a sack over his shoulder, and the boards swing in as if they had been oiled. The sack has a boot sticking out of it, and the boot is kicking.",
       note: "People are being carried down under the Union Chapel in sacks, through a door behind the third cart.",
       hint: "Get a bowl of something on the Chapel Steps and keep an eye on the doors.",
@@ -328,11 +419,17 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       with: "bell",
       needs: { all: ["watch"], not: ["down", "watch.over"] },
       roll: { resists: true },
+      miss: {
+        risk: "She could let the people downstairs know you’re here.",
+        says: "Bell keeps a boot on the top stair. She brings her wrist up to her mouth. “We’ve got company.”",
+        sets: ["watch.called"],
+      },
       says: "She thinks about it for a long time. Nobody has ever told her what the sacks are for. She stands to one side. If the player finds out, she says, she would like to be told, love.",
       note: "Bell let you by. She has asked to be told what is really going on down there.",
     },
     {
       id: "watch.past",
+      gain: "access",
       what: "find some other way down, or slip by her",
       at: "chapel",
       needs: { all: ["watch"], not: ["down", "watch.over"] },
@@ -342,6 +439,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
     {
       id: "watch.cloak",
+      gain: "access",
       what: "walk straight past her in Lord Ruthven’s cloak",
       at: "chapel",
       needs: { all: ["watch", "master.cloak"], not: ["down", "watch.over"] },

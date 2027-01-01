@@ -436,14 +436,18 @@ export function readPlayerCheckData(raw: unknown) {
 }
 
 /** Only the half settlement reads: which Skill, and whether it landed. */
-export type SkillCheckEventData = { skillId: string; success: boolean | null };
+export type SkillCheckEventData = { skillId: string; success: boolean | null; wiped?: true };
 
 export function readSkillCheckEventData(raw: unknown): SkillCheckEventData | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const d = raw as RawPayload;
   const skillId = str(d["skill_id"]) ?? str(d["skillId"]);
   if (skillId === null) return null;
-  return { skillId, success: typeof d["success"] === "boolean" ? d["success"] : null };
+  return {
+    skillId,
+    success: typeof d["success"] === "boolean" ? d["success"] : null,
+    ...(d["wiped"] === true && { wiped: true as const }),
+  };
 }
 
 /**
@@ -678,7 +682,7 @@ export function readJobSettledEventData(raw: unknown): JobSettledEventData | nul
 // ---------------------------------------------------------------------------
 
 export type PeakKind = "death_save" | "close_call" | "critical" | "hardest_check" | "big_hit";
-export type ThreadKind = "survivor" | "clock" | "cold";
+export type ThreadKind = "survivor" | "clock" | "cold" | "contact";
 
 export type ClosingFrame = {
   /** The job it closes, as the offer called it. Null when the registry cannot say. */
@@ -696,7 +700,7 @@ const PEAK_KINDS: readonly string[] = [
   "hardest_check",
   "big_hit",
 ];
-const THREAD_KINDS: readonly string[] = ["survivor", "clock", "cold"];
+const THREAD_KINDS: readonly string[] = ["survivor", "clock", "cold", "contact"];
 
 /** The frame stored in a settlement receipt, or null when there is none to read. */
 export function readClosingFrameEventData(raw: unknown): ClosingFrame | null {
@@ -955,8 +959,7 @@ export function readGrewCloser(raw: unknown): GrewCloser | null {
   return isStep(shown) ? { who, day, shown } : null;
 }
 
-/** What a finished job says was done beside the player, by id: whoever they brought. Anybody
- * else a story leaves in their life is on the same list, under an id the story made up. */
+/** Who finished a job beside the player. Older stories can also include new contacts. */
 export function readFinishedWith(raw: unknown): string[] {
   const { keeps } = payloadOf({ data: payloadOf({ data: raw })["story"] });
   return Array.isArray(keeps) ? keeps.flatMap((k) => str(payloadOf({ data: k })["id"]) ?? []) : [];
@@ -1807,7 +1810,7 @@ export type GmSceneView = {
   area?: { id: string; name: string };
   /** A previously established room for the illustration only. */
   room?: MadeUpRoom;
-  speaker?: { id: string; kind: "contact" | "person" | "walkon" };
+  speaker?: { id: string; kind: "contact" | "person" | "walkon" | "story" };
 };
 
 function readSceneView(raw: unknown): GmSceneView | undefined {
@@ -1834,7 +1837,7 @@ function readSceneView(raw: unknown): GmSceneView | undefined {
     ...(room && { room }),
     ...(id &&
       id.length <= 120 &&
-      (kind === "contact" || kind === "person" || kind === "walkon") && {
+      (kind === "contact" || kind === "person" || kind === "walkon" || kind === "story") && {
         speaker: { id, kind },
       }),
   };
@@ -1921,6 +1924,7 @@ export function readJobMoved(data: unknown): JobMove | null {
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
   const past = list(d["past"]).filter(isJobPart);
   const learned = list(d["learned"]).filter(isJobPart);
+  const saw = list(d["saw"]).filter(isJobPart);
   const out = list(d["out"]).filter((id): id is string => typeof id === "string");
   const told = list(d["told"]).filter((t): t is JobTold => JOB_TOLD.includes(t as JobTold));
   return {
@@ -1929,6 +1933,7 @@ export function readJobMoved(data: unknown): JobMove | null {
     ...(told.length && { told }),
     ...(past.length && { past }),
     ...(learned.length && { learned }),
+    ...(saw.length && { saw }),
     ...(alarm && { alarm }),
     ...(d["wiped"] === true && { wiped: true as const }),
     ...(out.length && { out }),
@@ -2204,8 +2209,16 @@ export type GmStakes = {
   /** What success gets them past on a job, and whether it finds something out about it. */
   past?: JobPart[];
   learns?: true;
+  /** A named subject stays bound to the check through reload and resolution. */
+  focus?: JobPart;
+  /** A risk to the job itself, as opposed to an ordinary Life check on site. */
+  exposed?: true;
   /** Which step of a story it is, or "any" for a way at it nobody had thought of. */
   step?: string;
+  /** A particular line of inquiry for an improvised story check. */
+  lead?: string;
+  /** A concrete method used on this step, checked against live means on commit. */
+  via?: string;
 };
 
 export function gmStakesEventData(stakes: GmStakes): { at_stake: GmStakes } {
@@ -2227,7 +2240,11 @@ export function readGmStakes(data: unknown): GmStakes | null {
     ...(incomeMinutes !== null && { incomeMinutes }),
     ...(past.length && { past }),
     ...(d["learns"] === true && { learns: true as const }),
+    ...(isJobPart(d["focus"]) && { focus: d["focus"] }),
+    ...(d["exposed"] === true && { exposed: true as const }),
     ...(str(d["step"]) && { step: str(d["step"])! }),
+    ...(str(d["lead"]) && { lead: str(d["lead"])! }),
+    ...(str(d["via"]) && { via: str(d["via"])! }),
     win,
     lose,
     cash: cash === "small" || cash === "decent" ? cash : "none",

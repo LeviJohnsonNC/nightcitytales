@@ -24,29 +24,36 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
   goal: [
     {
       when: { all: ["canned"] },
+      short: "Decide what Fanta hears",
       is: "The last shot is in the can. Fanta still does not know about any of it. Decide what she hears, and from whom.",
     },
     {
       when: { all: ["called"] },
+      short: "Give Fanta the all clear",
       is: "Softly Bose has called his people off. Tell Fanta that she can roll.",
     },
     {
       when: { any: STAR },
+      short: "Keep Mael alive through the last shot",
       is: "Somebody means Mael Cartaret to die in the last shot, for real. Stop it, or be there when Fanta rolls.",
     },
     {
       when: { any: ["rustle.tells", "teresa.tells"] },
+      short: "Investigate the last shot",
       is: "The accidents were meant to close the film down before the last shot. Find out what is so bad about the last shot.",
     },
     {
       when: { any: STUNTS },
+      short: "Look into the Understudies",
       is: "The accidents are the work of stunt people. The Understudies have a school under the stands at Eagle Rock Stadium.",
     },
     {
       when: { all: ["fanta.meet"] },
+      short: "Find out who’s sabotaging the shoot",
       is: "Find out who keeps breaking Fanta’s film, before she shoots the last scene. Everybody on that set has seen something, and everybody wants something.",
     },
     {
+      short: "Meet Fanta on set",
       is: "Fanta Senait is shooting a film in Minimallism, the dead mall in Rancho Coronado. Go and see.",
     },
   ],
@@ -71,6 +78,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
     },
     {
       id: "set.light",
+      gain: "evidence",
       what: "look at the light that fell",
       at: "set",
       needs: { all: ["fanta.meet"] },
@@ -174,6 +182,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
     },
     {
       id: "set.guns",
+      gain: "evidence",
       what: "go through the prop guns with Lazar",
       with: "lazar",
       roll: { dv: 15 },

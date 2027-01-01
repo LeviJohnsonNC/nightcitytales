@@ -16,21 +16,21 @@ Open **Map** in Life or the location pin in Play. Pick any combination of **Stre
 
 ## What each layer can show
 
-| Layer       | Evidence                                                                                                                                                                                     |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Street life | Active markets, events and opportunities from the same budget the ordinary map uses. At most three live signals across town, one per district and at most one about a person.                |
-| Contacts    | A reported sighting, a living contact’s regular haunts at known addresses and your ripperdoc’s practice. Looking up distant dossiers cannot reveal everyone’s current position.              |
-| Security    | The public provider and combat zone designation. Familiarity with a venue or Local Expert can reveal the district’s turf and response. The map never turns those facts into a safety rating. |
-| Business    | Services, sellers and items they regularly carry. Check limited, rotating and back-room stock in person. Search for an item to highlight it under **Regular stock**.                         |
-| Personal    | Home, regular stops, holds and open matters. [Your Night City](your-night-city.md) adds favorites, personal history and intel. A conversation stays pinned where it took place.              |
-| Jobs        | The public job card or active objectives, with only disclosed addresses. A hand-in without a confirmed location stays readable without a pin.                                                |
+| Layer       | Evidence                                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Street life | Active markets, events and opportunities from the same budget the ordinary map uses. At most three live signals across town, one per district and at most one about a person.                                                         |
+| Contacts    | A reported sighting, a living contact’s regular haunts at known addresses and your ripperdoc’s practice. Looking up distant dossiers cannot reveal everyone’s current position.                                                       |
+| Security    | The public provider and combat zone designation. Familiarity with a venue or Local Expert can reveal the district’s turf and response. The map never turns those facts into a safety rating.                                          |
+| Business    | Services, sellers and items they regularly carry. Check limited, rotating and back-room stock in person. Search for an item to highlight it under **Regular stock**.                                                                  |
+| Personal    | Home, regular stops, holds and open matters. [Your Night City](your-night-city.md) adds favorites, personal history and intel. A conversation stays pinned where it took place.                                                       |
+| Jobs        | The public job card or active objectives, with only disclosed addresses. Retrieval pins move to the arranged meeting after pickup. Each earned story destination gets a pin. An objective without a confirmed address stays readable. |
 
 ![Comparing ammunition suppliers in combat zones](map-layers/supplies.webp)
 
 ## Implementation notes
 
 - `campaignAtlas.ts` builds the directory from the current campaign when the map opens. `placeSignals` budgets live situations, city beats and sightings together. Remote beats and sightings come from known districts. A closed market or haunt cannot advertise live activity.
-- `mapLayers.ts` indexes player-visible facts on demand. Search only includes the terms for enabled layers. `effectiveRungs`, `regularOf`, `activeHold`, `openMatters` and the shop’s own staple classification supply the answers. Open matters require the memory records available in Life. `mapJob.ts` uses the current job card, offer or objective, with a separate disclosure check for the Opera investigation.
+- `mapLayers.ts` indexes player-visible facts on demand. Search only includes the terms for enabled layers. `effectiveRungs`, `regularOf`, `activeHold`, `openMatters` and the shop’s own staple classification supply the answers. Open matters require the memory records available in Life. `mapJob.ts` reads the same public pickup and story cards as the file. An unaccepted offer, a stale run and completed work show no pins.
 - `mapSecurity.ts` warps the atlas district grid once on demand. The renderer recolors the matching districts when filters change. The camera transforms that plane during movement. It works without the 3D model, a second WebGL context or a new texture download.
 - Browsing never advances time, rolls shop stock, calls the GM or writes events. Saving a favorite updates one campaign flag. [Trip planning and travel](city-map.md) use the same engine paths as before. No schema, save format, model or atlas change is required.
 

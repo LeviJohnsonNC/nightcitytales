@@ -38,6 +38,7 @@ export const TAPE: Plot = {
       main: ["end", "end.back"],
       left: `It went out on a Sunday, on every screen in the district at once. ${client.name} was at dinner. They say that ${client.he} finished the soup.`,
       gift: {
+        asks: "That recording. Before I say a word, who’s listening?",
         says: on({
           fake: `They were sold one like it, once. Starring themselves. They paid for a year before somebody told them to look at the rain.`,
           kin: `They play cards with ${crew.name}, and one of them has been boasting. Somebody owes them more than they could ever pay, and is ${client.first}’s own flesh and blood.`,
@@ -293,6 +294,7 @@ export const TAPE: Plot = {
         },
         {
           id: "tape.felt",
+          gain: "evidence",
           what: `put the wreath on, and sit through it`,
           at: "office",
           needs: { all: ["client.meet"] },
@@ -407,6 +409,7 @@ export const TAPE: Plot = {
         },
         {
           id: "give.back",
+          gain: "transfer",
           what: `hand the recording over to ${client.first}, and say nothing`,
           at: "office",
           with: "client",

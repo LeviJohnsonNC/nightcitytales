@@ -9,7 +9,7 @@
     "slots": "{room} is the room it is kept in, {the} is the thing, {lead} is whoever is in charge of keeping it."
   },
   "title": "The {place} Job",
-  "pitch": "A client who would sooner not be named wants {target} out of {place} and in their hands inside {days} days. {why} How you do it is your own business.",
+  "pitch": "A client who would sooner not be named wants {target}. Pick it up at {place} within {days} days. You get paid when you bring it back. {why} How you do it is your own business.",
   "days": 4,
   "most": 2,
   "learn": 13,

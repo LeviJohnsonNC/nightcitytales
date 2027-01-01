@@ -10,6 +10,7 @@ import {
   PLOTS,
   readTaleId,
   seededRng,
+  seedFromJobId,
   STORIES,
   taleId,
   taleStory,
@@ -52,6 +53,59 @@ describe("which job comes next", () => {
     );
   });
 
+  it("revalidates a candidate when a character changes tier, needs a reader or has already heard about it", () => {
+    const first = drawJob(work(), seededRng(28)) as number;
+    const higher = work({ filter: { tier: JOB_TIERS.at(-1)!, hostile: new Set() } });
+    expect(stillStands(first, higher)).toBe(false);
+    expect(stillStands(drawJob(higher, seededRng(3)), higher)).toBe(true);
+    const reader = work({ filter: { ...higher.filter, reader: true } });
+    expect(
+      stillStands(
+        drawJob(reader, () => 0),
+        reader,
+      ),
+    ).toBe(true);
+    const posted = work({
+      offered: [
+        idOf(first),
+        taleId({ plot: PLOTS[0]!.id, seed: 1, tier: 0 }),
+        taleId({ plot: PLOTS[1]!.id, seed: 2, tier: 0 }),
+      ],
+    });
+    expect(stillStands(first, posted)).toBe(false);
+    const previous = drawJob(work(), () => 0);
+    const next = drawJob({ ...posted, offered: [idOf(previous), ...posted.offered] }, () => 0);
+    expect(next).not.toBe(previous);
+  });
+
+  it("grounds the backer, the relationship and the past in current history", () => {
+    const tie = { key: "kid", name: "Kid Zero", is: "Met at work", feels: "warm" } as const;
+    const at = work({ offered: [QUICK], ties: [tie], after: "That time" });
+    const age = { plot: PLOTS[0]!.id, seed: 4, tier: 0 as const, tie, after: "That time" };
+    const id = taleId(age);
+    expect(stillStands(id, at)).toBe(true);
+    expect(stillStands(id, { ...at, after: null })).toBe(false);
+    expect(stillStands(id, { ...at, ties: [{ ...tie, feels: "sour" }] })).toBe(false);
+    expect(stillStands(id, { ...at, filter: { tier: JOB_TIERS[1]!, hostile: new Set() } })).toBe(
+      false,
+    );
+    expect(stillStands(taleId({ ...age, foe: "arasaka" }), at)).toBe(false);
+    const jobs = Array.from({ length: 900 }, (_, seed) => generateJob(seed));
+    const q = jobs.find(
+      (m) =>
+        isOpenJob(m) &&
+        stillStands(seedFromJobId(m.id)!, work()) &&
+        findFactionIn(m.offer?.patronOrg),
+    )!;
+    const employer = findFactionIn(q.offer?.patronOrg)!;
+    expect(
+      stillStands(
+        seedFromJobId(q.id)!,
+        work({ filter: { ...at.filter, hostile: new Set([employer]) } }),
+      ),
+    ).toBe(false);
+  });
+
   it("does not count the big ones, which come round when they are ready to", () => {
     const [a, b] = PLOTS.map((p, seed) => taleId({ plot: p.id, seed, tier: 0 }));
     expect(kindDue({ offered: [a!, STORIES[0]!.id] })).toBe("tale");
@@ -88,13 +142,13 @@ describe("which job comes next", () => {
     const hostile = new Set<FactionId>(["arasaka", "militech"]);
     const taken = ["Yusuf Tarkovic", "Petra Zapata"];
     for (let i = 0; i < 18; i++) {
-      const filter = { tier: JOB_TIERS[i % 3]!, hostile };
+      const filter = { tier: JOB_TIERS[i % JOB_TIERS.length]!, hostile };
       const story = taleStory(drawJob(work({ offered: [QUICK], filter, taken }), rng) as string)!;
       const employer = findFactionIn(story.offer.clientOrg);
       expect(employer && hostile.has(employer)).toBeFalsy();
       for (const { name } of story.people)
         expect(name).not.toMatch(/\b(Yusuf|Tarkovic|Petra|Zapata)\b/);
-      expect(readTaleId(story.id)!.tier).toBe(i % 3);
+      expect(readTaleId(story.id)!.tier).toBe(i % JOB_TIERS.length);
     }
   });
 

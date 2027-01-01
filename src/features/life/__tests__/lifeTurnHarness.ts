@@ -32,6 +32,8 @@ import type {
   CampaignFlag,
   CampaignInventoryItem,
   LifeIncomeSave,
+  JobActionSave,
+  OfferSave,
   CampaignNpc,
   CampaignPlace,
   CampaignSituation,
@@ -169,7 +171,7 @@ export function freshDb(over: { location?: string; day?: number; eurobucks?: num
 }
 
 /** The fake adapter, bound to whatever `db()` returns at call time. */
-export function fakeBackend(db: () => Db) {
+export function fakeBackend(db: () => Db, eventTime: () => string = at) {
   const clone = <T>(value: T): T => structuredClone(value);
   const event = (row: Record<string, unknown>): CampaignEvent => {
     // A browser fixture can resume the same ledger in a fresh page.
@@ -179,7 +181,7 @@ export function fakeBackend(db: () => Db) {
       seq,
       beat_id: null,
       roll: null,
-      created_at: at(),
+      created_at: eventTime(),
       summary: null,
       data: {},
       ...row,
@@ -365,6 +367,12 @@ export function fakeBackend(db: () => Db) {
       const over = { phase: "life", current_mission_id: null, ip_awarded: null };
       Object.assign(db().campaign, over);
       db().vitals.luck_current = luck;
+      event({
+        campaign_id: CAMPAIGN_ID,
+        type: "phase_changed",
+        summary: "Back on the street.",
+        data: { phase: "life" },
+      });
     },
     listCurrentJobEvents: async () =>
       clone(
@@ -560,14 +568,194 @@ export function fakeBackend(db: () => Db) {
       return true;
     },
     recordLifeCheck,
+    saveJobAction: async (p: JobActionSave) => {
+      const { events, vitals, campaign } = db();
+      let seen = p.seen;
+      if (p.kind === "trip") {
+        if (
+          events.some(
+            (e) => e.type === "travelled" && (e.data as { jobTrip?: string }).jobTrip === p.request,
+          )
+        )
+          return 0;
+        if (p.fromScene) {
+          const scene = events.find(
+            (e) =>
+              e.type === "life_narration" &&
+              e.seq > seen &&
+              (e.data as { jobRequest?: string }).jobRequest === p.request,
+          );
+          if (!scene) throw new Error("departure scene changed");
+          seen = scene.seq;
+        }
+      }
+      if (
+        p.kind === "fight" &&
+        events.some(
+          (e) =>
+            e.type === "life_fight_settled" &&
+            (e.data as { encounterId: string }).encounterId ===
+              (p.resolution.data as { encounterId: string }).encounterId,
+        )
+      )
+        return 0;
+      const row = p.kind === "check" ? p.check : null;
+      const data = row?.data as
+        | { prompt_event_id?: string; luck_spent?: number; standoff?: { fight: string; n: number } }
+        | undefined;
+      const pid = p.kind === "retract" ? p.retract : data?.prompt_event_id;
+      if (
+        p.kind === "scene" &&
+        events.some(
+          (e) =>
+            e.type === "life_narration" &&
+            (e.data as { jobRequest?: string })?.jobRequest === p.request,
+        )
+      )
+        return 0;
+      if (
+        pid &&
+        events.some(
+          (e) =>
+            ["skill_check", "check_retracted"].includes(e.type) &&
+            (e.data as { prompt_event_id?: string })?.prompt_event_id === pid,
+        )
+      )
+        return 0;
+      if (
+        data?.standoff &&
+        events.some((e) => {
+          const prev = (e.data as typeof data)?.standoff;
+          return (
+            e.type === "skill_check" &&
+            prev &&
+            prev.fight === data.standoff?.fight &&
+            prev.n === data.standoff.n
+          );
+        })
+      )
+        return 0;
+      const last = events
+        .filter((e) =>
+          ["mission_started", "job_moved", "story_moved", "net_action"].includes(e.type),
+        )
+        .at(-1);
+      if (
+        campaign.phase !== "job" ||
+        campaign.current_mission_id !== p.mission ||
+        p.seq !== last?.seq ||
+        p.place !== campaign.location_key ||
+        p.day !== campaign.day ||
+        p.minute !== campaign.minute ||
+        events.some(
+          (e) =>
+            e.seq > seen &&
+            [
+              "life_narration",
+              "skill_check",
+              "check_retracted",
+              "check_prompt",
+              "travelled",
+              "encounter_started",
+              "encounter_ended",
+              "life_fight_settled",
+            ].includes(e.type),
+        )
+      )
+        throw new Error("job changed, refresh before continuing");
+      if (
+        "cash" in p &&
+        p.cash &&
+        (vitals.eurobucks !== p.expected_cash || vitals.eurobucks + p.cash < 0)
+      )
+        throw new Error("invalid job payment or changed balance");
+      if (p.kind === "trip") {
+        Object.assign(campaign, {
+          day: p.after.day,
+          minute: p.after.minute,
+          location_key: p.after.place,
+          known_places: clone(p.known),
+        });
+        if (p.input) event({ campaign_id: p.campaign, type: "player_input", summary: p.input });
+        return event({ ...p.trip, data: { ...(p.trip.data as object), jobTrip: p.request } }).seq;
+      }
+      if (p.kind === "check") {
+        const before = flagValue("home_ready")?.value as { id?: string; on?: string } | undefined;
+        if (p.ready && (before?.id !== p.ready || before.on))
+          throw new Error("preparation changed");
+        const pool = vitals.luck_current ?? db().character.stats?.luck ?? 0;
+        if (vitals.luck_current !== p.expected_luck || (data?.luck_spent ?? 0) > pool)
+          throw new Error("invalid roll or changed Luck");
+        if (data?.luck_spent) vitals.luck_current = pool - data.luck_spent;
+        if (p.ready) setFlag("home_ready", { id: p.ready, on: p.mission });
+      }
+      if (p.kind === "scene")
+        event({ ...p.scene, data: { ...(p.scene.data as object), jobRequest: p.request } });
+      if ("prompt" in p && p.prompt) event(p.prompt);
+      if (p.kind === "retract")
+        event({
+          campaign_id: p.campaign,
+          type: "check_retracted",
+          summary: "Took back the unrolled check.",
+          data: { prompt_event_id: pid },
+        });
+      if (row) event(row);
+      if (p.kind === "fight") {
+        if (
+          vitals.hp_current !== p.expected_hp ||
+          vitals.eurobucks !== p.expected_cash ||
+          vitals.eurobucks + p.adjustment < 0
+        )
+          throw new Error("fight changed");
+        Object.assign(vitals, p.recovered ?? {}, { eurobucks: vitals.eurobucks + p.adjustment });
+        Object.assign(campaign, {
+          day: p.after.day,
+          minute: p.after.minute,
+          location_key: p.after.place,
+        });
+        event(p.resolution);
+        for (const action of p.actions) event(action);
+        if (p.move) event(p.move);
+        if (p.morning) event(p.morning);
+        return events.at(-1)!.seq;
+      }
+      const seq = "move" in p && p.move ? event(p.move).seq : p.seq;
+      if ("cash" in p && p.cash) {
+        vitals.eurobucks += p.cash;
+        event({
+          campaign_id: p.campaign,
+          type: "life_action",
+          summary: p.receipt,
+          data: { amount: Math.abs(p.cash), jobCash: p.cash, moveSeq: seq },
+        });
+      }
+      return seq;
+    },
     appendCampaignEvent: async (row: Record<string, unknown>) => clone(event(row)),
     listCampaignEvents: async (_id: string, limit = 200) => clone(db().events.slice(-limit)),
+    readFightOpening: async (_id: string, id: string) =>
+      clone(
+        db().events.filter(
+          (e) =>
+            e.id === id ||
+            (e.type === "friend_came" && (e.data as { fight?: string }).fight === id),
+        ),
+      ),
     lastCampaignEventOfType: async (_id: string, type: string) =>
       clone([...db().events].reverse().find((e) => e.type === type) ?? null),
     listCampaignEventsOfTypes: async (_id: string, types: readonly string[]) =>
       clone(db().events.filter((e) => types.includes(e.type))),
-    listLatestCampaignEventsOfTypes: async (_id: string, types: readonly string[]) =>
-      clone(db().events.filter((e) => types.includes(e.type))),
+    listLatestCampaignEventsOfTypes: async (
+      _id: string,
+      types: readonly string[],
+      limit = 400,
+      before: number | null = null,
+    ) =>
+      clone(
+        db()
+          .events.filter((e) => types.includes(e.type) && (before === null || e.seq < before))
+          .slice(-limit),
+      ),
     listCampaignEventsAfter: async (_id: string, after: number | null) =>
       clone(db().events.filter((e) => after === null || e.seq > after)),
     // --- situations, clocks, factions ------------------------------------
@@ -593,6 +781,146 @@ export function fakeBackend(db: () => Db) {
     setSituationStatus: async (_id: string, key: string, status: string) => {
       const row = db().situations.find((s) => s.situation_key === key);
       if (row) row.status = status;
+    },
+    saveJobOffer: async (p: OfferSave) => {
+      const { campaign, vitals, situations, events, missions } = db();
+      const row = situations.find((s) => s.situation_key === p.key && s.status === "live");
+      if (campaign.phase !== "hook" || !row) return false;
+      const terms = row.data as {
+        missionId: string;
+        payout?: number;
+        asked?: string[];
+        learned?: string[];
+        brokerName?: string;
+        brokerKey?: string;
+        brokerLine?: string;
+      };
+      if (terms.missionId !== p.mission) return false;
+      const add = (type: string, summary: string, data: object) =>
+        event({ campaign_id: campaign.id, type, summary, data });
+      if (row.due_day != null && campaign.day >= row.due_day) {
+        row.status = "expired";
+        campaign.phase = "life";
+        add("hook_expired", row.title + " offer expired.", { missionId: p.mission });
+        return false;
+      }
+      if (
+        campaign.day !== p.day ||
+        (terms.payout ?? p.payout) !== p.payout ||
+        JSON.stringify(terms.asked ?? []) !== JSON.stringify(p.asked) ||
+        JSON.stringify(terms.learned ?? []) !== JSON.stringify(p.learned) ||
+        events.some((e) => e.type === "hook_offered" && e.seq > p.seen)
+      )
+        throw new Error("The offer changed. Review the current terms.");
+      const between = events.slice(events.map((e) => e.type).lastIndexOf("hook_offered") + 1);
+      const pending = between
+        .slice()
+        .reverse()
+        .find(
+          (e) =>
+            e.type === "check_prompt" &&
+            (e.data as { negotiation?: { situationKey: string } })?.negotiation?.situationKey ===
+              p.key &&
+            !between.some(
+              (r) =>
+                ["skill_check", "check_retracted"].includes(r.type) &&
+                (r.data as { prompt_event_id?: string })?.prompt_event_id === e.id,
+            ),
+        );
+      if (p.kind === "retract") {
+        if (!pending || pending.id !== p.id) return false;
+        add("check_retracted", "Took back the question.", { prompt_event_id: p.id });
+        return true;
+      }
+      if (p.kind === "ask") {
+        if (pending) return false;
+        event(p.prompt);
+        return true;
+      }
+      const change = "person" in p ? p.person : null;
+      const npc =
+        change && db().npcs.find((n) => n.id === change.id && n.disposition === change.before);
+      if (change && !npc) throw new Error("Your contact changed. Review the offer.");
+      if (p.kind === "revise") {
+        if (
+          !pending ||
+          pending.id !== (p.check.data as { prompt_event_id: string }).prompt_event_id
+        )
+          return false;
+        if (campaign.minute !== p.minute) throw new Error("The question changed.");
+        if (!(await recordLifeCheck(p.check, p.expected_luck))) return false;
+        Object.assign(terms, {
+          asked: p.terms.asked,
+          learned: p.terms.learned,
+          payout: p.terms.payout,
+        });
+        if (change && npc) npc.disposition = change.after;
+        Object.assign(campaign, p.until);
+        add("hook_negotiated", p.summary, {
+          ask: p.terms.asked.at(-1),
+          success: p.success,
+          payout: p.terms.payout,
+          situationKey: p.key,
+          prompt_event_id: pending.id,
+        });
+        if (p.morning) event(p.morning);
+        return true;
+      }
+      if (pending) throw new Error("Finish or take back the question first.");
+      if (p.kind === "accept") {
+        if (
+          (p.credit && terms.brokerLine !== p.credit.standing) ||
+          (terms.brokerKey && terms.brokerKey !== (p.credit?.key ?? p.brokerKey)) ||
+          (terms.brokerName && terms.brokerName !== (p.credit?.name ?? p.brokerName))
+        )
+          throw new Error("invalid job opening");
+        if (p.ready) {
+          const held = flagValue("home_ready")?.value as
+            { id: string; on: string | null } | undefined;
+          if (held?.id !== p.ready || held.on) throw new Error("Your preparation changed.");
+          setFlag("home_ready", { id: p.ready, on: p.mission });
+        }
+        Object.assign(campaign, { current_mission_id: p.mission, phase: "job", ip_awarded: null });
+        const old = missions.find((m) => m.mission_id === p.mission);
+        if (old) Object.assign(old, p.runtime);
+        else missions.push(clone(p.runtime) as MissionProgress);
+        setFlag("current_job_payout", p.payout);
+        vitals.luck_current = p.luck;
+        row.status = "resolved";
+        add("mission_started", p.summary, {
+          missionId: p.mission,
+          payout: p.payout,
+          brokerKey: p.brokerKey,
+          brokerName: p.brokerName,
+          learned: p.learned,
+          day: p.day,
+          openingCash: vitals.eurobucks,
+        });
+        event(p.opening);
+        for (const e of p.preparation) event(e);
+      } else {
+        campaign.phase = "life";
+        row.status = "expired";
+        add("hook_declined", "Passed on " + row.title + ".", {
+          reason: p.reason,
+          title: row.title,
+          missionId: p.mission,
+          day: p.day,
+        });
+        if (change && npc) npc.disposition = change.after;
+        if (p.remember) {
+          const cold = (flagValue("declined_gigs")?.value ?? []) as {
+            title: string;
+            day: number;
+          }[];
+          if (!cold.some((g) => g.title === row.title))
+            setFlag("declined_gigs", [...cold, { title: row.title, day: p.day }]);
+        }
+      }
+      const key = p.kind === "accept" ? "jobsTaken" : "jobsDeclined";
+      const tally = (flagValue("campaign_tally")?.value ?? {}) as Record<string, number>;
+      setFlag("campaign_tally", { ...tally, [key]: (tally[key] ?? 0) + 1 });
+      return true;
     },
     resolveTimedHook: async (_id: string, key: string) => {
       const row = db().situations.find((s) => s.situation_key === key && s.status === "live");

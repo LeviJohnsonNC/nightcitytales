@@ -251,14 +251,17 @@ async function theNight(n: number, wants: (id: string) => boolean, duel?: "spare
     if (!from.length) continue;
     const step = pick(from);
     if (step.roll) {
-      await say("I try it", {
+      await say(`I ${step.what}`, {
         roll: {
           ...{ skill: "persuasion", against: step.with ?? "", dv: 9, win: "Yes.", lose: "No." },
           ...{ cash: "none", bet: 0, item: "", past: [], learns: false, step: step.id },
         } as never,
       });
       if (!pendingFight(db.events)) await press(9);
-    } else await say("I go ahead", { story: { did: [step.id], quits: false } });
+    } else
+      await say(step.costs ? `I pay ${step.costs}eb to ${step.what}` : `I ${step.what}`, {
+        story: { did: [step.id], quits: false },
+      });
   }
   const { story, moves } = (await load()).story!;
   expect(storyNow(story, moves, db.campaign.day).over).toBeTruthy();

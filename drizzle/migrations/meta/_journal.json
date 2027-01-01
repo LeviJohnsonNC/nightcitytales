@@ -302,6 +302,20 @@
       "when": 1798666445270,
       "tag": "0042_net_action",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798769348836,
+      "tag": "0043_job_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798769369666,
+      "tag": "0044_job_offer",
+      "breakpoints": true
     }
   ]
 }

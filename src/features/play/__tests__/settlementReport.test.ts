@@ -32,6 +32,25 @@ const FULL = {
 };
 
 describe("settlementFrom", () => {
+  it("keeps agreement, transfer and separate posts with the right job", () => {
+    const account = { transfer: 1200, sale: 0, spent: 300, change: 900, other: 0 };
+    const paid = settled({
+      ...FULL,
+      account,
+      brokerName: "Lee",
+      brokerKey: "l",
+      outcome: "Done.",
+      payment: { key: "forgone", paid: 1200, agreed: 600, text: "Another party paid." },
+    });
+    expect(settlementFrom([paid])).toMatchObject({
+      broker: "Lee",
+      brokerKey: "l",
+      outcome: "Done.",
+      account,
+      payment: { key: "paid", paid: 1200, agreed: 600, text: "Another party paid." },
+    });
+    expect(settlementFrom([paid, ev("mission_started")])).toBeNull();
+  });
   it("reads personal credit after refresh without attributing scene totals on old receipts", () => {
     expect(settlementFrom([settled(FULL)])?.approach).toBeNull();
     const approach = "You made no attacks.";
@@ -112,6 +131,22 @@ describe("settlementFrom", () => {
     expect(view.lines[0]!.count).toBe(1);
   });
 
+  it("shows actual proceeds on older alternate payments and ignores fights after delivery", () => {
+    const delivery = ev("job_moved", { job: { missionId: "quick", day: 3, ended: "delivered" } });
+    const receipt = settled({
+      payment: { key: "forgone", agreed: 900, paid: 900, text: "Paid elsewhere." },
+    });
+    const shown = settlementFrom([
+      ev("mission_started"),
+      delivery,
+      ev("life_fight_settled"),
+      receipt,
+    ]);
+    expect(shown).toMatchObject({
+      fought: false,
+      payment: { key: "paid", paid: 900, text: "Paid elsewhere." },
+    });
+  });
   it("reports no payment when the row carries none", () => {
     expect(settlementFrom([settled({ findings: [] })])!.payment).toBeNull();
   });

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
+import type { GmStakes } from "@/engine/ledger";
 import type { CheckResult } from "@/engine/dice";
 import { clampLuckSpend } from "@/engine/luck";
 import { GlassDie } from "@/features/dice/GlassDie";
@@ -26,6 +27,7 @@ function Plate({
   status,
   children,
   landed = false,
+  compact = false,
 }: {
   skillName: string;
   intent?: string | undefined;
@@ -38,6 +40,7 @@ function Plate({
   status?: string | null;
   children: ReactNode;
   landed?: boolean;
+  compact?: boolean;
 }) {
   const id = useId();
   const card = useRef<HTMLElement>(null);
@@ -58,7 +61,7 @@ function Plate({
   return (
     <section
       ref={card}
-      className={`life-check gc-card${landed ? " life-check-result" : ""}`}
+      className={`life-check gc-card${landed ? " life-check-result" : ""}${landed && compact ? " job-result" : ""}`}
       aria-label={landed ? `${skillName} check result` : "Required check"}
       data-state={landed ? "landed" : "pending"}
     >
@@ -104,7 +107,7 @@ function Plate({
                 </svg>
               </button>
             </div>
-            <h2 ref={heading} tabIndex={-1}>
+            <h2 ref={heading} tabIndex={-1} className={compact ? "sr-only" : undefined}>
               {title ? title[0]!.toUpperCase() + title.slice(1) : `${skillName} check`}
             </h2>
             {note}
@@ -185,6 +188,9 @@ type Reveal =
 export function LifeCheckCard({
   disclosure,
   pending,
+  job = false,
+  stakes,
+  backLabel = "Something else",
   focusHeading = false,
   busy,
   luckRemaining,
@@ -195,6 +201,9 @@ export function LifeCheckCard({
 }: {
   disclosure: RollDetails;
   pending: PendingCheck;
+  job?: boolean;
+  stakes?: Pick<GmStakes, "win" | "lose"> | null;
+  backLabel?: string;
   focusHeading?: boolean;
   busy: boolean;
   luckRemaining: number;
@@ -212,6 +221,7 @@ export function LifeCheckCard({
   const preview = odds(luck);
   const next = luck < luckRemaining ? odds(luck + 1) : null;
   const opposition = pending.opposition;
+  const risks = job && (stakes?.win || stakes?.lose) ? stakes : null;
   const rolling = reveal?.stage === "actor" || reveal?.stage === "opponent";
   const actor = reveal?.roll.kind === "opposed" ? reveal.roll.result.actor : reveal?.roll.result;
   const theirs = reveal && reveal.stage !== "actor" ? reveal : null;
@@ -262,6 +272,12 @@ export function LifeCheckCard({
     if (busy || rolling || locked.current) return;
     unlockDiceSound();
     locked.current = true;
+    // Jobs commit both sides and the Luck spend at the first press.
+    // The receipt plays those faces, even if the narration is still loading.
+    if (job) {
+      onLanded(roll(luck), document.activeElement === button.current);
+      return;
+    }
     if (theirs) setReveal({ ...theirs, stage: "opponent" });
     else if (!reveal) setReveal({ stage: "actor", roll: roll(luck) });
   };
@@ -279,6 +295,7 @@ export function LifeCheckCard({
   return (
     <Plate
       disclosure={disclosure}
+      compact={!!risks}
       skillName={pending.skillName}
       intent={pending.intent}
       base={base}
@@ -286,6 +303,20 @@ export function LifeCheckCard({
       heading={heading}
       note={
         <>
+          {risks && (
+            <div className="job-stakes">
+              {risks.win && (
+                <p>
+                  <strong>Success</strong> {risks.win}
+                </p>
+              )}
+              {risks.lose && (
+                <p>
+                  <strong className="job-risk">Risk</strong> {risks.lose}
+                </p>
+              )}
+            </div>
+          )}
           {!!preview?.helps.length && (
             <p className="gc-helps">
               On your side · {preview.helps.map((e) => `${e.label} ${signed(e.value)}`).join(", ")}
@@ -300,11 +331,17 @@ export function LifeCheckCard({
               {pending.reads.costsTrust && "They will be more guarded, win or lose."}
             </p>
           )}
-          {opposition && <p>Roll yours first, then theirs. Ties go to the defender.</p>}
+          {opposition && (
+            <p>
+              {job ? "One throw rolls both sides." : "Roll yours first, then theirs."} Ties go to
+              the defender.
+            </p>
+          )}
         </>
       }
       details={
         <>
+          {risks && pending.intent && <p>{pending.intent}</p>}
           <Formula
             terms={[
               { label: pending.stat.toUpperCase(), value: pending.statValue },
@@ -408,7 +445,7 @@ export function LifeCheckCard({
       </span>
       {onBack && !reveal && (
         <button type="button" className="life-link gc-back" onClick={onBack} disabled={busy}>
-          Something else
+          {backLabel}
         </button>
       )}
     </Plate>
@@ -425,6 +462,9 @@ export function LifeCheckResult({
   recovery,
   summaryRef,
   luckLeft,
+  compact = false,
+  live = false,
+  setup,
 }: {
   disclosure: RollDetails;
   roll: CheckRoll;
@@ -435,6 +475,9 @@ export function LifeCheckResult({
   recovery: ReactNode;
   summaryRef: Ref<HTMLDivElement>;
   luckLeft?: number | undefined;
+  compact?: boolean;
+  live?: boolean;
+  setup?: string | undefined;
 }) {
   const actor = roll.kind === "opposed" ? roll.result.actor : roll.result;
   const rival = roll.kind === "opposed" ? roll.result.opponent : null;
@@ -445,17 +488,25 @@ export function LifeCheckResult({
       : (name ?? "Opponent")
     : `DV ${actor.dv}`;
   const verdict = lifeCheckVerdict(roll);
+  // A newly committed Job throw arrives here immediately. A reloaded
+  // receipt, or a Life die already shown on the prompt, is always quiet.
+  const [showing, setShowing] = useState<"actor" | "rival" | null>(
+    compact && live ? "actor" : null,
+  );
   return (
     <Plate
       disclosure={disclosure}
       status={status}
       landed
+      compact={compact}
       skillName={skillName}
       intent={intent}
       base={actor.modifier}
       target={target}
       details={
         <>
+          {compact && intent && <p>{intent}</p>}
+          {setup && <p>{setup}</p>}
           <Formula
             {...(rival ? { label: "You" } : {})}
             die={actor.rolls[0]}
@@ -473,8 +524,12 @@ export function LifeCheckResult({
         </>
       }
     >
-      <div className={`gc-stripe${rival ? " gc-versus" : ""}`}>
-        <RollFace result={actor} />
+      <div className={`gc-stripe${rival ? " gc-versus" : ""}`} data-showing={showing ?? undefined}>
+        <RollFace
+          result={actor}
+          animate={showing === "actor"}
+          onSettled={() => setShowing(rival ? "rival" : null)}
+        />
         <div className="gc-readout">
           <div className="gc-digits">
             <strong className="gc-number">{actor.total}</strong>
@@ -486,7 +541,11 @@ export function LifeCheckResult({
         </div>
         {rival && (
           <>
-            <RollFace result={rival} />
+            <RollFace
+              result={rival}
+              animate={showing === "rival"}
+              onSettled={() => setShowing(null)}
+            />
             <div className="gc-readout">
               <div className="gc-digits">
                 <strong className="gc-number">{rival.total}</strong>

@@ -257,3 +257,20 @@ export function lifeLoss(
     line: (outside && cost.outside) || cost.line,
   };
 }
+
+/** Apply the cost of losing OR every earned award to the same opening
+ * balance. A second award must not overwrite the first. */
+export function fightBalance(cash: number, spent: number, guns = 0, alive = 0) {
+  const parts = guns * climb.cards.for_parts.each;
+  const reward = alive * climb.cards.reward_money.each;
+  const earned = parts + reward;
+  const adjustment = earned - spent;
+  return { parts, reward, earned, spent, adjustment, after: cash + adjustment };
+}
+
+/** A stitch only returns health this encounter took. */
+export function recoverAfterFight(hp: number, lost: boolean, before?: number) {
+  const took = lost || before === undefined ? 0 : Math.max(0, before - hp);
+  const sewn = Math.ceil(took * climb.cards.stitches.share);
+  return { hp: lost ? Math.max(1, hp) : hp + sewn, sewn };
+}

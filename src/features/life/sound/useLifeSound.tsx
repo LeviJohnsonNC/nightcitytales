@@ -33,7 +33,9 @@ export function useLifeSound(life: ReturnType<typeof useLife>, away = false) {
     visible &&
     !away &&
     !fight &&
-    (life.phase === "life" || life.phase === "hook");
+    (life.phase === "life" ||
+      life.phase === "hook" ||
+      (life.phase === "job" && !!(bundle.story || bundle.job)));
   useEffect(() => {
     const player = mixer.current!;
     if (!active) {

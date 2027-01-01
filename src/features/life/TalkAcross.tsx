@@ -1,8 +1,9 @@
 /** The story's own text box, on a screen that has taken the scene's place: the shop, or home. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useReplyKeys } from "./useReplyKeys";
 import { cn } from "@/lib/utils";
 
 /** What a screen over the scene needs to let the player say something without leaving it. */
@@ -10,8 +11,10 @@ export type Talk = {
   /** At home both views edit the same unsent turn. */
   draft?: { value: string; change: (text: string) => void };
   /** Send what they said as an ordinary turn. False keeps the text in the box. */
-  onSay: (text: string) => Promise<boolean>;
+  onSay: (text: string, replyTo?: string) => Promise<boolean>;
   busy: boolean;
+  limit?: (text: string) => string | null;
+  error?: string;
   /** The latest narration, which is what they said back. */
   last: string | null;
   /** The turn called for dice, which are rolled in the scene. */
@@ -47,14 +50,23 @@ export function TalkAcross({
     paragraph.length <= 180 ? paragraph : "…" + paragraph.slice(-175).replace(/^\S*\s/, "");
   const more = talk.draft ? excerpt !== last : last.length > 320;
   const box = useRef<HTMLTextAreaElement>(null);
+  const sending = useRef(false);
+  const unavailable = talk.limit?.(text);
+  const note = useId();
   useEffect(() => {
     if (to) box.current?.focus();
   }, [to]);
   const send = async () => {
     const said = text.trim();
-    if (!said || talk.busy) return;
-    if (await talk.onSay(said)) setText("");
+    if (!said || talk.busy || unavailable || sending.current) return;
+    sending.current = true;
+    try {
+      if (await talk.onSay(said)) setText("");
+    } finally {
+      sending.current = false;
+    }
   };
+  const keys = useReplyKeys(() => void send());
   return (
     <section className="space-y-2 border border-hairline bg-surface/60 p-3">
       {talk.last && (
@@ -89,6 +101,16 @@ export function TalkAcross({
           There is work on the table. See the terms.
         </button>
       )}
+      {talk.error && (
+        <p role="alert" className="text-sm text-amber">
+          {talk.error}
+        </p>
+      )}
+      {!talk.waitingOnRoll && unavailable && (
+        <p role="status" id={note} className="text-sm text-amber">
+          {unavailable}
+        </p>
+      )}
       {talk.waitingOnRoll ? (
         <button
           type="button"
@@ -104,19 +126,15 @@ export function TalkAcross({
             ref={box}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void send();
-              }
-            }}
+            aria-describedby={unavailable ? note : undefined}
+            {...keys}
             placeholder={to ? `Say something to ${to.name}…` : ask}
             aria-label={label}
             rows={1}
             className="min-h-9 flex-1 resize-none"
             disabled={talk.busy}
           />
-          <Button onClick={() => void send()} disabled={talk.busy || !text.trim()}>
+          <Button onClick={() => void send()} disabled={talk.busy || !!unavailable || !text.trim()}>
             {talk.busy ? "…" : "Say"}
           </Button>
         </div>

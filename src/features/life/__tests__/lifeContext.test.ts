@@ -60,6 +60,23 @@ describe("the Life prompt", () => {
     expect(prompt).toContain("has not agreed to anything");
   });
 
+  it("keeps an accepted job and an offer separate on an ideas request", () => {
+    const job = renderLifeUserPrompt(
+      { ...BASE, job: ["Keep the package safe."], wire: WIRE, optionsRequested: true },
+      "",
+    );
+    expect(job).toContain("JOB IN PROGRESS");
+    expect(job).toContain("Keep the package safe.");
+    expect(job).not.toMatch(/between jobs|WORK ON THE WIRE|charged exactly/);
+    expect(job).toContain("real kit");
+    const offer = renderLifeUserPrompt(
+      { ...BASE, hookOnTable: { ...WIRE, learned: [] }, optionsRequested: true },
+      "",
+    );
+    expect(offer).toContain("OFFER PENDING");
+    expect(offer).not.toContain("JOB IN PROGRESS");
+  });
+
   it("says nothing about options unless the player asked", () => {
     expect(renderLifeUserPrompt(BASE, "I pick the lock.")).not.toContain(
       "THEY ARE ASKING WHAT THEY COULD DO",

@@ -72,6 +72,7 @@ function receipt(event: CampaignEvent, location: string): Cue | undefined {
       break;
     case "life_action":
       if (readCashFound(data) || Number(data?.["repaid"]) > 0) return "credit";
+      if (typeof data?.["jobCash"] === "number" && data["jobCash"] < 0) return "debit";
       // A bare amount can also be a job sale. Its typed job receipt decides that case.
       break;
     case "downtime_bills":

@@ -45,6 +45,7 @@ import {
   type Json,
 } from "@/lib/backend";
 import { listSceneItems } from "@/lib/backend/chatInventory";
+import { lastWorkTogether } from "@/features/campaign/previously";
 import { arcSituationKey, arcTruthFor } from "@/features/campaign/arcs";
 import { receiveItem } from "@/features/campaign/chatInventory";
 import { flavorSubjectLabel } from "@/features/cast/flavorArt";
@@ -73,7 +74,7 @@ import { closenessForGm, stateForGm } from "../friendOps";
 import { feudForGm } from "@/features/campaign/feud";
 import { comingForGm } from "./feudTurn";
 import { tiesForGm } from "@/features/campaign/ties";
-import { settleJobRoll } from "../lifeJobOps";
+import type { RolledOnJob } from "../lifeJobOps";
 import type { LifeProposedAction } from "../lifeResponse";
 import type { LifeTurnResult } from "../lifeTurn.server";
 import { gmLifeTurnFn } from "./gmTurn.server";
@@ -349,7 +350,15 @@ async function askFor(
         tie: p.tie,
         known: some(
           [
-            ...withinBudget(p.known ?? [], PACKET_BUDGET.npcKnown),
+            ...withinBudget(
+              [
+                ...(together(p.key) || isNamed(player, p.name)
+                  ? [lastWorkTogether(bundle.mapEvents, p.key)].flatMap((memory) => memory ?? [])
+                  : []),
+                ...(p.known ?? []),
+              ],
+              PACKET_BUDGET.npcKnown,
+            ),
             ...tiesForGm(
               bundle.ties,
               bundle.npcs.find((n) => keyOf(n) === p.key),
@@ -479,7 +488,9 @@ async function askFor(
               ? `midnight, as day ${hookOnTable.dueDay} begins`
               : undefined,
           learned: some(hookOnTable.learned, PACKET_BUDGET.placeKnown),
-          stillToPush: bundle.hook ? openAsks(bundle.hook.terms).map((a) => a.ask) : [],
+          stillToPush: bundle.hook
+            ? openAsks(bundle.hook.terms, bundle.hook.offer).map((a) => a.ask)
+            : [],
         })
       : undefined,
     tonight: tonightFrom(settled?.before ?? events, here, clock.day),
@@ -549,7 +560,10 @@ function asLifeTurn(
     timeSpent: answer.minutes,
     resolution: scene,
     proposedActions: [
-      ...answer.costs.map(({ what, amount }) => ({ kind: "spend" as const, amount, reason: what })),
+      // The first cost for a paid story step travels with its move.
+      ...answer.costs
+        .slice(answer.story?.costs ? 1 : 0)
+        .map(({ what, amount }) => ({ kind: "spend" as const, amount, reason: what })),
       ...answer.does,
       ...rolls,
       ...(answer.offer === "made" ? [{ kind: "hook_offer" as const }] : []),
@@ -604,6 +618,7 @@ export async function settleGmCheck(
   /** What the engine says they learned by it: a fact of the place, a tell. */
   also: string[],
   money: LifeIncome | null = null,
+  onJob: RolledOnJob | null = null,
 ): Promise<{ bundle: LifeBundle; turn: TurnOptions }> {
   const campaignId = bundle.campaign.id;
   const here = bundle.campaign.location_key ?? DEFAULT_START;
@@ -615,7 +630,6 @@ export async function settleGmCheck(
   if (!stakes) throw new Error("The roll could not be matched to its scene.");
   const live: LifeBundle = { ...(await onLiveState(bundle)), events };
   const worked = roll.result.success === true;
-  const onJob = await settleJobRoll(live, stakes, worked);
   const learnt = [...also, ...(onJob?.also ?? [])];
   const rolled: NonNullable<GmAsk["rolled"]> = {
     skill: pending.skillName,

@@ -24,45 +24,58 @@ export const STITCH_TO_WEAR: Story = {
   goal: [
     {
       when: { all: ["safe"] },
+      short: "Decide what happens to the shipment",
       is: "Nobody is going to wear it. The ship, the parcels and Harry Depuy are all still there, and somebody has to say what happens to them.",
     },
     {
       when: { all: ["trap"] },
+      short: "Stop the attack at the market",
       is: "Go to the market at Minimallism, and stop whoever has come to set it off.",
     },
     {
       when: { any: LINED, all: ["harry.told"] },
+      short: "Find out who ordered the suit",
       is: "Harry is safe, but whoever had that suit made is still out there. Ms. Mynah has a market, a stage, and an idea.",
     },
     {
       when: { any: LINED },
+      short: "Warn Harry before Saturday",
       is: "The twelfth suit is lined with explosive and cut to fit Harry Depuy. He is to wear it at the market on Saturday, and does not know. Somebody should tell him.",
     },
     {
       when: { all: ["box.open"] },
+      short: "Account for the extra suit",
       is: "Shears asked for eleven suits, and there are twelve in the box. Find out about the other one, or just take them home.",
     },
     {
       when: { all: ["box"] },
+      short: "Return the box by Saturday",
       is: "You have the box. Shears would like it back by Saturday.",
     },
     {
       when: { any: PAST },
+      short: "Find the box on the Rambling Rose",
       is: "The box is somewhere aboard the Rambling Rose, with nine thousand others.",
     },
     {
       when: { all: ["fixie.meet"] },
+      short: "Board the Rambling Rose",
       is: "Get through the box flats at the old Ironworks, and aboard the Rambling Rose.",
     },
     {
       when: { any: ["mynah.tells", "shears.docket"] },
+      short: "Find Fixie at the Shift Change",
       is: "The couriers have been put out of their ship, and are camping at the Shift Change. Talk to Fixie.",
     },
     {
       when: { all: ["shears.meet"] },
+      short: "Track down the couriers",
       is: "The box was with Fixie’s couriers. The market at Minimallism lives by them, and Ms. Mynah will know what has gone wrong.",
     },
-    { is: "Shears is at Torrell and Chiang’s in Little Europe, with a packed lunch." },
+    {
+      short: "Meet Shears in Little Europe",
+      is: "Shears is at Torrell and Chiang’s in Little Europe, with a packed lunch.",
+    },
   ],
 
   turns: [
@@ -289,6 +302,7 @@ export const STITCH_TO_WEAR: Story = {
     },
     {
       id: "lining.reads",
+      gain: "evidence",
       what: "unpick the lining of the gray suit",
       needs: { all: ["box.open"], not: ["safe"] },
       roll: { dv: 15 },

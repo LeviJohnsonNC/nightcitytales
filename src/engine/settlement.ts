@@ -30,6 +30,7 @@ import {
   payloadOf,
   readAttackEventData,
   readJobMoved,
+  readStoryMoved,
   readDeathSaveEventData,
   readSkillCheckEventData,
   readThingWent,
@@ -65,7 +66,16 @@ export const LOUD_SHOT_THRESHOLD = 3;
  */
 export function eventsForThisJob<T extends SettlementEvent>(events: T[]): T[] {
   const startedAt = events.map((e) => e.type).lastIndexOf("mission_started");
-  return startedAt === -1 ? events : events.slice(startedAt + 1);
+  const job = startedAt === -1 ? events : events.slice(startedAt + 1);
+  // There can be ordinary Life turns between delivery and collecting the
+  // money. They belong to the campaign, but cannot change the finished job.
+  const end = job.findIndex(
+    (e) =>
+      (e.type === LEDGER_EVENTS.jobMoved && readJobMoved(e.data)?.ended) ||
+      (e.type === LEDGER_EVENTS.storyMoved && readStoryMoved(e.data)?.ended) ||
+      e.type === "mission_completed",
+  );
+  return end < 0 ? job : job.slice(0, end + 1);
 }
 
 export type SettlementFinding = {
@@ -250,7 +260,7 @@ export function readSettlement(input: SettlementReadInput): SettlementFinding[] 
   const blownStealth = events.filter((e) => {
     if (e.type !== LEDGER_EVENTS.skillCheck) return false;
     const check = readSkillCheckEventData(payloadOf(e));
-    return check?.success === false && check.skillId === "stealth";
+    return check?.success === false && !check.wiped && check.skillId === "stealth";
   }).length;
   add(
     "seen",

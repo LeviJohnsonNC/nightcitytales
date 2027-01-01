@@ -7,6 +7,7 @@ import { backendClient } from "./client";
 import type {
   Campaign,
   CampaignClock,
+  CampaignEventInsert,
   CampaignFaction,
   CampaignSituation,
   Json,
@@ -126,6 +127,53 @@ export async function setSituationStatus(
     .eq("campaign_id", campaignId)
     .eq("situation_key", situationKey);
   if (error) throw new Error(error.message);
+}
+
+type OfferPerson = { id: string; key: string; before: number; after: number };
+export type OfferResponse =
+  | {
+      kind: "accept";
+      runtime: MissionProgressInsert;
+      luck: number;
+      summary: string;
+      brokerKey: string;
+      brokerName: string;
+      credit?: { key: string; name: string; standing: string };
+      opening: CampaignEventInsert;
+      preparation: CampaignEventInsert[];
+      ready?: string;
+    }
+  | { kind: "decline"; reason: string; remember: boolean; person?: OfferPerson }
+  | { kind: "ask"; prompt: CampaignEventInsert }
+  | { kind: "retract"; id: string }
+  | {
+      kind: "revise";
+      check: CampaignEventInsert;
+      expected_luck: number | null;
+      success: boolean;
+      terms: { asked: string[]; learned: string[]; payout: number };
+      summary: string;
+      until: { day: number; minute: number };
+      morning?: CampaignEventInsert;
+      person?: OfferPerson;
+    };
+
+export type OfferSave = OfferResponse & {
+  campaign: string;
+  key: string;
+  mission: string;
+  payout: number;
+  day: number;
+  minute: number;
+  seen: number;
+  asked: string[];
+  learned: string[];
+};
+
+/** Resolve only the terms they actually read. False means the offer or
+ * question is no longer live. A lost response can be reloaded as-is. */
+export async function saveJobOffer(payload: OfferSave): Promise<boolean> {
+  return unwrap(await backendClient.rpc("save_job_offer", { payload: payload as unknown as Json }));
 }
 
 type TimedHookAction =

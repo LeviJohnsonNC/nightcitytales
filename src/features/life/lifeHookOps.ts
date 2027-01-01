@@ -36,33 +36,42 @@ import {
   storyNow,
   storyOf,
 } from "@/engine";
-import { startTheStory } from "./lifeStoryOps";
+import { storyOpening } from "./lifeStoryOps";
 import {
-  appendCampaignEvent,
+  saveJobOffer,
+  type OfferResponse,
+  type CampaignEventInsert,
   findCampaignNpc,
   resolveTimedHook,
-  setCampaignPhase,
-  setNpcDisposition,
-  setCampaignFlag,
-  setSituationStatus,
-  updateCampaign,
-  updateCampaignVitals,
   type Json,
 } from "@/lib/backend";
-import { runtimeToUpsert, saveMissionRuntime } from "@/features/campaign/missionState";
+import { runtimeToUpsert } from "@/features/campaign/missionState";
 import { statsRecord } from "@/features/play/playModel";
-import { JOB_PAYOUT_FLAG, type LifeHook } from "./hookOffer";
+import type { LifeHook } from "./hookOffer";
 import {
   oppositionProfileOf,
   reconcileOpposition,
   rememberOpposition,
 } from "@/features/campaign/npcOpposition";
-import { rememberDeclined } from "@/features/campaign/worldTick";
-import { spendReady } from "@/features/campaign/homeReady";
-import { addToTally } from "@/features/campaign/tally";
 import { hasTurned } from "@/features/campaign/friendState";
 import { keyOf } from "@/features/campaign/people";
 import type { LifeBundle } from "./lifeBundleOps";
+
+export function commitOffer(bundle: LifeBundle, action: OfferResponse) {
+  const hook = bundle.hook;
+  if (!hook) throw new Error("There is no offer on the table.");
+  return saveJobOffer({
+    campaign: bundle.campaign.id,
+    key: hook.situationKey,
+    mission: hook.missionId,
+    ...bundle.clock,
+    seen: bundle.events.reduce((last, e) => Math.max(e.seq, last), 0),
+    payout: hook.terms.payout,
+    asked: hook.terms.asked,
+    learned: hook.terms.learned,
+    ...action,
+  });
+}
 
 /**
  * The ONLY door into a job. The player's, never the narrator's: they press it, or say
@@ -78,61 +87,30 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
 
   // THE job, not A job: the mission that was pitched, generated before the offer
   // was ever made and carried on the hook ever since.
-  const { missionId, mission } = hook;
+  const { mission } = hook;
   // Accepting the offer has already answered "Take the job" in the background beat.
   const runtime = openTheJob(mission, startMission(mission));
-  if (hook.dueDay !== undefined) {
-    const result = await resolveTimedHook(campaignId, hook.situationKey, {
-      command: "accept",
-      runtime: runtimeToUpsert(campaignId, runtime),
-      expected_payout: hook.terms.payout,
-    });
-    if (result !== "accepted") throw new Error("This offer is no longer available.");
-    await startTheClock(bundle, hook);
-    return;
-  }
-  await saveMissionRuntime(campaignId, runtime);
-  await updateCampaign(campaignId, {
-    current_mission_id: missionId,
-    ip_awarded: null,
-    status: "active",
-  });
-  // A fee that was argued upwards is carried on the campaign, so the job pays
-  // what was agreed rather than what was printed.
-  await setCampaignFlag(campaignId, JOB_PAYOUT_FLAG, hook.terms.payout as unknown as Json);
-  // A job is a session: the Luck Pool refills on the same boundary IP is awarded on.
-  await updateCampaignVitals(campaignId, {
-    luck_current: luckPoolMax(statsRecord(bundle.character)),
-  });
-  await setSituationStatus(campaignId, hook.situationKey, "resolved");
   const negotiated = !hook.terms.basePayout
     ? ""
     : hook.terms.payout !== hook.terms.basePayout
       ? ` at ${hook.terms.payout}eb, up from ${hook.terms.basePayout}eb`
       : ` at ${hook.terms.payout}eb`;
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "mission_started",
+  const saved = await commitOffer(bundle, {
+    kind: "accept",
+    runtime: runtimeToUpsert(campaignId, runtime),
+    luck: luckPoolMax(statsRecord(bundle.character)),
     summary: `${hook.terms.basePayout ? "Took the job" : "Said yes"}: ${mission.title} — ${hook.offer.brokerName}${negotiated}`,
-    // The broker rides on the event, so settlement can find the person who owes
-    // the money without having to reconstruct who offered the job.
-    data: {
-      missionId,
-      payout: hook.terms.payout,
-      brokerKey: hook.offer.brokerKey,
-      brokerName: hook.offer.brokerName,
-    } as unknown as Json,
+    brokerKey: hook.offer.brokerKey,
+    brokerName: hook.offer.brokerName,
+    ...(hook.credit && { credit: hook.credit }),
+    ...openingFor(bundle, hook),
   });
-  // Counted rather than re-derived: the record has to remember fifty sessions
-  // and a turn only reads the last 200 rows.
-  await addToTally(campaignId, { jobsTaken: 1 });
-  await startTheClock(bundle, hook);
-  await setCampaignPhase(campaignId, to);
+  if (!saved) throw new Error("This offer is no longer available.");
 }
 
 /** The first row of a job Life's own Game Master runs: the day it was taken, which is what
  * the client's patience is counted from, and what the player got out of the broker. */
-async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> {
+function openingFor(bundle: LifeBundle, hook: LifeHook) {
   const { campaign, clock } = bundle;
   const story = storyOf(hook.missionId);
   const { ready } = bundle.home;
@@ -143,9 +121,10 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
   const most = (ahead ? 1 : 0) + calls + (ready?.learn ? 1 : 0);
   /** What they set out knowing, for as long as there is anything to know. */
   const knows: string[] = [];
-  const used = async () => {
+  const used = (opening: CampaignEventInsert) => {
+    const preparation: CampaignEventInsert[] = [];
     if (ahead && knows.length)
-      await appendCampaignEvent({
+      preparation.push({
         campaign_id: campaign.id,
         type: "life_action",
         summary: `${calledBy(ahead.name)} had already asked around. ${knows[0]}`,
@@ -153,13 +132,17 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
       });
     const heard = knows.slice(ahead ? 1 : 0, (ahead ? 1 : 0) + calls);
     if (heard.length)
-      await appendCampaignEvent({
+      preparation.push({
         campaign_id: campaign.id,
         type: "life_action",
         summary: `You made some calls first. ${heard.join(" ")}`,
         data: { card: "made_calls", day: clock.day },
       });
-    if (ready?.learn && knows.length === most) await spendReady(campaign.id, ready, hook.missionId);
+    return {
+      opening,
+      preparation,
+      ...(ready?.learn && knows.length === most && { ready: ready.id }),
+    };
   };
   if (story) {
     const hinted: string[] = [];
@@ -170,8 +153,7 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
       hinted.push(lead.step.id);
       knows.push(lead.step.hint);
     }
-    await startTheStory(campaign.id, story, clock.day, hinted);
-    return used();
+    return used(storyOpening(campaign.id, story, clock.day, hinted, campaign.location_key));
   }
   const told = JOB_TOLD.filter((ask) => hook.terms.learned.includes(ask));
   const file = jobFile(hook.mission);
@@ -183,10 +165,10 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
     learned.push(word.part);
     knows.push(word.knack);
   }
-  await appendCampaignEvent({
+  return used({
     campaign_id: campaign.id,
     type: LEDGER_EVENTS.jobMoved,
-    summary: `The client wants it by the end of day ${clock.day + JOB_DAYS}.`,
+    summary: `Pick it up by the end of day ${clock.day + JOB_DAYS}.`,
     data: jobMovedEventData({
       missionId: hook.missionId,
       day: clock.day,
@@ -194,7 +176,6 @@ async function startTheClock(bundle: LifeBundle, hook: LifeHook): Promise<void> 
       ...(learned.length && { learned }),
     }) as unknown as Json,
   });
-  await used();
 }
 /** The fixer, once they are family and nothing is wrong between them (`people-closer.json`'s
  * `stays`). */
@@ -215,42 +196,22 @@ const troubledBy = (bundle: LifeBundle, key: string) => {
 export async function passOnHook(bundle: LifeBundle, reason: string): Promise<boolean> {
   if (!bundle.hook) return false;
   const hook = bundle.hook;
-  const campaignId = bundle.campaign.id;
-  const title = hook.mission.title;
-  if (hook.dueDay !== undefined) {
-    const result = await resolveTimedHook(campaignId, hook.situationKey, {
-      command: "decline",
-      reason,
-    });
-    if (result !== "declined") return false;
-  } else {
-    await setSituationStatus(campaignId, hook.situationKey, "expired");
-    await appendCampaignEvent({
-      campaign_id: campaignId,
-      type: "hook_declined",
-      summary: `Passed on ${title}.`,
-      // The title and the day ride along so the world tick can have somebody else
-      // take the job later. A gig you passed on that nobody ever does was never a
-      // choice, just a reroll.
-      data: {
-        reason,
-        title,
-        missionId: hook.missionId,
-        day: bundle.clock.day,
-      } as unknown as Json,
-    });
-    await addToTally(campaignId, { jobsDeclined: 1 });
-    const to = nextPhase(bundle.phase, "decline_hook");
-    if (to) await setCampaignPhase(campaignId, to);
-  }
-  // Written down rather than left to be re-derived: the world tick used to scan
-  // the whole campaign for declines on every day that passed.
+  if (!nextPhase(bundle.phase, "decline_hook")) return false;
   const theirs = readTheirId(hook.missionId)?.friend.key;
-  if (!theirs) await rememberDeclined(campaignId, { title, day: bundle.clock.day });
-  // Nobody else is going to do this one, and it was a friend who asked.
   const npc = theirs && bundle.npcs.find((n) => keyOf(n) === theirs);
-  if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + THEIR_NIGHTS.passed));
-  return true;
+  return commitOffer(bundle, {
+    kind: "decline",
+    reason,
+    remember: !theirs,
+    ...(npc && {
+      person: {
+        id: npc.id,
+        key: keyOf(npc),
+        before: npc.disposition,
+        after: clampDisposition(npc.disposition + THEIR_NIGHTS.passed),
+      },
+    }),
+  });
 }
 
 /**
@@ -264,7 +225,9 @@ export async function passOnHook(bundle: LifeBundle, reason: string): Promise<bo
 export async function pushHook(bundle: LifeBundle, ask: HookAsk): Promise<void> {
   const hook = bundle.hook;
   if (!hook) throw new Error("There is no offer on the table.");
-  if (!canAsk(hook.terms, ask)) throw new Error("You have already pushed on that.");
+  if (ask === "patron" && hook.offer.introduced)
+    throw new Error("The client was named in the offer.");
+  if (!canAsk(hook.terms, ask, hook.offer)) throw new Error("You have already pushed on that.");
 
   const campaignId = bundle.campaign.id;
   if (hook.dueDay !== undefined) {
@@ -276,9 +239,13 @@ export async function pushHook(bundle: LifeBundle, ask: HookAsk): Promise<void> 
   if (!skillId) throw new Error(`No printed Skill named "${spec.skillId}".`);
   const skillName = getSkill(skillId).name;
   const negotiation = { ask, situationKey: hook.situationKey };
+  const submit = async (prompt: CampaignEventInsert) => {
+    if (!(await commitOffer(bundle, { kind: "ask", prompt })))
+      throw new Error("The offer changed. Check the current question.");
+  };
 
   if (!spec.opposedBy) {
-    await appendCampaignEvent({
+    await submit({
       campaign_id: campaignId,
       type: "check_prompt",
       summary: `${skillName} check — DV ${spec.dv}`,
@@ -309,7 +276,7 @@ export async function pushHook(bundle: LifeBundle, ask: HookAsk): Promise<void> 
     opposition,
   });
 
-  await appendCampaignEvent({
+  await submit({
     campaign_id: campaignId,
     type: "check_prompt",
     summary: `${skillName} check — opposed by ${hook.offer.brokerName}`,

@@ -289,6 +289,7 @@ export function fixerNight(d: Deal, pal: Pal<OwnFixer>, drawn: string): Night {
       },
       {
         id: "page",
+        gain: "evidence",
         what: `go through what’s left: the scraps, the copies, the first page`,
         at: "home",
         needs: before,

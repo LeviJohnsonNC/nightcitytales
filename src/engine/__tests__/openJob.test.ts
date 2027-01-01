@@ -122,6 +122,9 @@ describe("where a job stands", () => {
     expect(nextToLearn(at([move({})]), false)!.part).toBe("eyes");
     const known = at([move({ learned: ["way"], past: ["hold"] })]);
     expect(nextToLearn(known, true)!.part).toBe("eyes");
+    expect(nextToLearn(known, true, "hold")).toBeNull();
+    expect(nextToLearn(at([move({})]), true, "hold")!.part).toBe("hold");
+    expect(nextToLearn(known, true, "way")).toBeNull();
     expect(nextToLearn(at([move({ learned: ["way", "eyes", "hold"] })]), true)).toBeNull();
   });
 
@@ -189,7 +192,8 @@ describe("a job from the beat graph’s side", () => {
   it("has something to say about every way it can end", () => {
     for (const over of [...JOB_ENDINGS, "late"] as const) {
       const said = jobClosing(file, over, "Padre");
-      expect(said.summary === null).toBe(over === "delivered");
+      expect(said.summary).toBeTruthy();
+      if (over === "delivered") expect(said.summary).toContain(`Padre has ${file.item}`);
       expect(JSON.stringify(said)).not.toMatch(/[{}]\w|undefined/);
       expect(said.brokerStanding).toBeLessThanOrEqual(0);
     }

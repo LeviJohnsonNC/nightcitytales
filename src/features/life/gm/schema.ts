@@ -4,6 +4,7 @@
  * the campaign knows, and gets prose plus things the engine can act on. */
 import type { CloserStep } from "@/engine/closer";
 import { z } from "zod";
+import { METHODS } from "@/engine/stories/storyWays";
 import type { GmNotes, GmStakes, TurnProvenance } from "@/engine/ledger";
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS } from "@/engine/lifeFight";
 import {
@@ -217,6 +218,7 @@ const madeUp = z
 const onAJob = z
   .object({
     after: line,
+    target: line.optional(),
     the: line,
     from: line,
     broker: line,
@@ -226,9 +228,18 @@ const onAJob = z
     told: lines.optional(),
     here: z.literal(true).optional(),
     keptIn: line.optional(),
+    lastSeen: z.literal(true).optional(),
     inTheWay: z
       .array(
-        z.object({ id: z.enum(JOB_PARTS), what: line, dv: int, easyWay: line.optional() }).strict(),
+        z
+          .object({
+            id: z.enum(JOB_PARTS),
+            what: line,
+            dv: int,
+            easyWay: line.optional(),
+            outOfSight: z.literal(true).optional(),
+          })
+          .strict(),
       )
       .max(3)
       .optional(),
@@ -252,8 +263,10 @@ const onAJob = z
     /** The one thing somebody who would know may simply tell them. */
     word: line.optional(),
     inHand: z.literal(true).optional(),
+    meeting: z.object({ at: line, here: z.boolean() }).strict().optional(),
     worth: int.optional(),
     wrong: line.optional(),
+    problem: key.optional(),
   })
   .strict();
 
@@ -295,6 +308,7 @@ const inAStory = z
   .object({
     title: line,
     goal: line,
+    waiting: line.optional(),
     broker: line,
     brokerId: line,
     pays: line,
@@ -330,6 +344,7 @@ const inAStory = z
             id: key,
             what: line,
             gives: passage,
+            who: key.optional(),
             costs: int.optional(),
             final: z.literal(true).optional(),
           })
@@ -338,9 +353,35 @@ const inAStory = z
       .max(20),
     rolls: z
       .array(
-        z.object({ id: key, what: line, dv: int.optional(), against: key.optional() }).strict(),
+        z
+          .object({
+            id: key,
+            what: line,
+            dv: int.optional(),
+            risk: line.optional(),
+            retry: z.literal(true).optional(),
+            ways: z
+              .array(
+                z
+                  .object({
+                    via: z.enum(METHODS),
+                    risk: line,
+                    reason: line,
+                    words: line,
+                    skill: key,
+                  })
+                  .strict(),
+              )
+              .max(METHODS.length)
+              .optional(),
+            against: key.optional(),
+            final: z.literal(true).optional(),
+            who: key.optional(),
+          })
+          .strict(),
       )
       .max(20),
+    blocked: lines.optional(),
     notAgainToday: lines,
     happens: z
       .object({ id: key, is: passage, threat: threat.optional(), fight: key.optional() })
@@ -597,6 +638,7 @@ export type GmAnswer = {
   job: {
     past: JobPart[];
     heard: boolean;
+    saw?: JobPart[];
     thing: JobThing;
     fixed: boolean;
     quits: "quit" | "gone" | null;

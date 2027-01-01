@@ -368,6 +368,7 @@ export function landlordNight(d: Deal, pal: Pal<OwnLandlord>, drawn: string): Ni
       },
       {
         id: "list.seen",
+        gain: "evidence",
         what: `get a look at what’s in the folder`,
         at: "office",
         needs: { all: ["told"], ...before },

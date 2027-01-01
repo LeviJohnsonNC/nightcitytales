@@ -43,15 +43,16 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   22 speakers brief, silent performances, including [all six fixers and all
   six ripperdocs](docs/faces-of-night-city/wave-two/README.md). You can type
   while they move or expand the original portrait.
-- **Hook** is an offer. `accept_hook` is the only door into a job, and only the
-  player opens it: with the button, or by saying yes out loud.
-- **Job** is played [in Life, with the same Game Master](docs/one-gm.md). A quick one is
-  bringing something back from somewhere: case the place, talk your way in,
-  break in or fight for it, over as many days as the client will wait. The
-  [big jobs](docs/one-gm.md#the-big-jobs) are small worlds with something true in them
-  that nobody says at the start, and several ways to end. Nine are written by hand, and most of
-  the work on offer is [put together by the game](docs/one-gm.md#the-ones-the-game-puts-together),
-  partly out of who the character already knows.
+- **Hook** is an offer. Ask about the terms, press for a better deal, pass or
+  say yes. You can head out in the same breath or stay where you are.
+- **Job** keeps [Life's Game Master](docs/one-gm.md), room, radio and reply field.
+  The current goal and travel time stay in view. The **Job file** keeps your
+  notes, people and destinations. On a quick retrieval, the deadline is for
+  picking up the item. The broker gives you a meeting place for the handoff.
+  Nine [written stories](docs/one-gm.md#the-big-jobs) include _A Night at the Opera_.
+  Others grow out of [twelve plots](docs/one-gm.md#the-ones-the-game-puts-together)
+  and people you know. A friend can also call for help.
+  [Review the new flow and save requirements](docs/jobs-in-life/REVIEW.md).
 - Every fight is on [one board](docs/skirmish.md): two actions a turn, the chance shown before the shot,
   moving figures, and one injury that lasts until a ripperdoc sees to it. What is standing about can be shot,
   set alight or pushed over on people, by either side. Luck can go on a shot, somebody quiet can slip out of
@@ -105,13 +106,11 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   what helps a pinned friend, try a rifle against your current gun at Toggle’s Temple or see a lamp
   in your own apartment at Steve’s Shed. Check stock for free. Try **Talk the price down** in
   your own words and revise before rolling. A deposit reserves one item at the agreed price.
-- **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
-  and what is still bleeding — and it opens on one frame: the moment of the job
-  that mattered most (the closest the character came to the end, or the loudest
-  die) and the one thing still open (somebody who walked away, a clock pushed
-  past halfway). The next Life screen opens on the same frame, as "Previously",
-  until you act or put it away. Both are read from the ledger, never written by
-  the model, and a quiet job gets neither.
+- **Aftermath** opens on what happened, who it affected and the money that
+  changed hands. Head back to the street, or open the details for advancement,
+  downtime and the full receipt. Unspent advancement is still available in Life.
+  When a job leaves a closing frame, the ledger supplies that moment and one
+  open thread for the next Life screen until you act or put it away.
 - **The Screamsheet** is what the city prints about what you did: a market the
   law has been through, a building that changed its badges, a job that left
   bodies, a Reputation Level earned. It is derived from the ledger and never
@@ -138,14 +137,14 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - **A death** ends in an obituary, not a box: the hit that did it and the Death
   Save that failed, set down like receipts, what the player last had the
   character do, who is left and how they felt, and what the run amounted to.
-- A check shows the odds and what one more point of Luck would buy, using the
-  same modifiers the engine will roll with. The [glass die](docs/glass-rolls/REVIEW.md)
-  lands beside the total. A natural 10 or 1 brings out the second die. Open
-  **Roll details** to see how the numbers add up.
+- A check shows the stakes, odds and what one more point of Luck would buy.
+  On a job you can take back a misunderstood check before rolling. Your
+  [glass die](docs/glass-rolls/REVIEW.md) lands beside the total. A natural
+  10 or 1 brings out the second die. Open **Roll details** to see how the
+  numbers add up.
 
-The Life response schema cannot express a job transition: only the player's own yes
-starts one. The narrator is not asked to stay in its lane; it is not given the words to
-leave it.
+The GM can interpret a reply. Only the player's own agreement starts a job.
+The engine checks what the character can do and owns the result.
 
 ## The city is a system, not scenery
 

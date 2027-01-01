@@ -227,3 +227,26 @@ describe("Life receipt sounds", () => {
     ).toBeUndefined();
   });
 });
+
+it("plays one job receipt only after a real transfer, even across reloads", () => {
+  const read = lifeCues();
+  const seen = initial.events;
+  const transfer = (seq: number, ended: string) =>
+    row(seq, "job_moved", { job: { day: 2, missionId: "quick", ended } });
+  read(initial, 0);
+
+  const events = [
+    ...seen,
+    row(2, "mission_started"),
+    row(3, "job_moved", { job: { day: 2, missionId: "quick" } }),
+  ];
+  expect(read({ ...initial, events }, 1000)).toBeUndefined();
+  const got = [...events, transfer(4, "delivered")];
+  expect(read({ ...initial, events: got }, 2000)).toBe("handoff");
+  expect(read({ ...initial, events: got }, 3000)).toBeUndefined();
+  read(null, 4000);
+  expect(read({ ...initial, events: got }, 5000)).toBeUndefined();
+  expect(
+    read({ ...initial, events: [...got, row(5, "life_action", { jobCash: -50 })], cash: 0 }, 6000),
+  ).toBe("debit");
+});

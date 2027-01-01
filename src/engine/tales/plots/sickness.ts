@@ -39,6 +39,7 @@ export const SICKNESS: Plot = {
       main: ["end", "end.back"],
       left: `They shut ${name} on the Friday, with the doors taped from the outside. There were still lights on in some of the cubes.`,
       gift: {
+        asks: "Those sick guests. Get somewhere private and call me back, will you?",
         says: on({
           water: `They used to drive a tanker. There is a yard that sells what comes out of a coolant tower as drinking water, by the lorry-load, if you do not ask, and somebody at ${name} does not ask.`,
           trial: `They signed up for one of those trials once. Good money. The people who run them like a place with a lot of beds and one way in.`,
@@ -299,6 +300,7 @@ export const SICKNESS: Plot = {
         },
         {
           id: "pipes.seen",
+          gain: "evidence",
           what: "go down to the basement and have a look round",
           at: "hotel",
           needs: { all: ["maid.meet"] },

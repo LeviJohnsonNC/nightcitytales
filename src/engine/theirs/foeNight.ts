@@ -283,6 +283,7 @@ export function foeNight(
       },
       {
         id: "looked",
+        gain: "evidence",
         what: `go over the place that ${O} was taken from`,
         at: "away",
         needs: { all: ["helping"], ...before },

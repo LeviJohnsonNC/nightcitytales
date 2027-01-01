@@ -34,7 +34,12 @@ export type StoryEnd = {
   /** Whoever came along went home, and nobody died who had not come at them. */
   home?: true;
 };
-export type StoryClosing = StoryEnd & { keeps: StoryKeeps[]; leaves: StoryLeft[] };
+export type StoryClosing = StoryEnd & {
+  keeps: StoryKeeps[];
+  leaves: StoryLeft[];
+  /** Only a companion who saw this job through earns the shared memory. */
+  beside?: string;
+};
 
 const homeOf = (story: Story, person: StoryPerson): string => {
   const spot = [...person.where].reverse().find((w) => w.spot !== "with")?.spot;

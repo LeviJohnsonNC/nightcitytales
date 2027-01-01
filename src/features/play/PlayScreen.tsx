@@ -22,10 +22,15 @@ import { WalkOnStrip } from "@/features/cast/WalkOnStrip";
 import { DowntimePanel } from "@/features/downtime/DowntimePanel";
 import { ScreamsheetItem } from "@/features/status/ScreamsheetItem";
 import { StatusStrip } from "@/features/status/StatusRail";
-import { statusView } from "@/features/status/statusModel";
+import { LifeMast } from "@/features/life/LifeStatus";
+import "@/features/life/job.css";
+import { formatMoney, statusView } from "@/features/status/statusModel";
 import { CampaignHeader } from "./CampaignHeader";
 import type { RollRecord } from "./checkPrompt";
-import { ClosingFrameCard, StoryEndCard } from "./ClosingFrameCard";
+import { SceneHero } from "@/features/life/SceneHero";
+import { AftermathLead } from "./AftermathLead";
+import "./aftermath.css";
+import { ClosingFrameCard } from "./ClosingFrameCard";
 import { MobileStatusBar } from "./mobileShell";
 import { ClimbScene } from "@/features/climb/ClimbScene";
 import { ObituaryCard } from "./ObituaryCard";
@@ -320,17 +325,37 @@ function SettlementReport({ events }: { events: CampaignEvent[] }) {
 
       {view.payment && (
         <p className={`num text-sm ${wasShorted(view) ? "text-destructive" : ""}`}>
-          {view.payment.key === "forgone"
-            ? `${view.payment.agreed}eb fee forgone`
+          {view.payment.paid
+            ? `${view.payment.paid}eb paid`
             : view.payment.agreed
-              ? `${view.payment.paid}eb paid`
-              : "Nobody was paying"}
-          {wasShorted(view) && (
-            <span className="text-muted-foreground"> of {view.payment.agreed}eb agreed</span>
+              ? `${view.payment.agreed}eb fee forgone`
+              : "No fee agreed"}
+          {!!view.payment.paid && view.payment.paid !== view.payment.agreed && (
+            <span className="text-muted-foreground"> · {view.payment.agreed}eb agreed</span>
           )}
         </p>
       )}
 
+      {view.account && (
+        <div className="space-y-1 text-sm">
+          {view.payment?.text && <p>{view.payment.text}</p>}
+          <p>{view.account.transfer}eb credited at settlement</p>
+          {!!view.account.sale && <p>{view.account.sale}eb from the separate sale</p>}
+          {!!view.account.fightPay && <p>{view.account.fightPay}eb received after fights</p>}
+          {!!view.account.spent && <p>{view.account.spent}eb spent during the job</p>}
+          {view.account.change !== null && (
+            <p>
+              Change in cash since acceptance · {view.account.change > 0 ? "+" : ""}
+              {view.account.change}eb
+            </p>
+          )}
+        </div>
+      )}
+      {view.people.map((p) => (
+        <p key={p.key} className="text-sm">
+          {p.name} · {p.before ?? "new"} → {p.after}
+        </p>
+      ))}
       {view.sold && (
         <p className="num text-sm">
           {view.sold.eb}eb for the story
@@ -439,6 +464,7 @@ function WrapUpCard({
   status: string;
   play: ReturnType<typeof usePlay>;
 }) {
+  const [downtime, setDowntime] = useState(false);
   const died = status === "died";
   if (died) {
     // A death is the end of the run, so it gets the page the run deserves
@@ -465,70 +491,68 @@ function WrapUpCard({
     settled: bundle.climbEvents,
     handle: bundle.character.character.handle?.trim() || bundle.character.character.name,
   });
+  const view = settlementFrom(bundle.events);
+  const more = end?.after.slice(1) ?? [];
   return (
-    <section className="space-y-3 border border-accent bg-accent/5 p-4">
-      <Label>{end ? "Job closed" : "Job complete"}</Label>
-      {end && <StoryEndCard end={end} says={summary?.summary ?? ""} />}
-      {frame && <ClosingFrameCard frame={frame} />}
+    <div className="aftermath-story">
+      <AftermathLead
+        view={view}
+        end={end}
+        says={view?.outcome ?? summary?.summary ?? ""}
+        bundle={bundle}
+        play={play}
+      />
+      {more.length > 0 && (
+        <details className="after-panel">
+          <summary>What happened to them</summary>
+          {more.map((line, i) => (
+            <p key={i}>
+              <NpcText text={line} />
+            </p>
+          ))}
+        </details>
+      )}
+      {bundle.next && <p className="after-next">{bundle.next}</p>}
       {clippings.length > 0 && (
-        <section className="space-y-2" aria-label="What the Screamsheet will say">
-          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
-            The Screamsheet
-          </p>
+        <details className="after-panel">
+          <summary>In the Screamsheet</summary>
           {clippings.map((item) => (
             <ScreamsheetItem key={item.key} item={item} clipping />
           ))}
-        </section>
+        </details>
       )}
-      {summary && !end && <p className="text-sm">{summary.summary}</p>}
-      {!end && objectives.length > 0 && (
-        <ul className="space-y-1 text-sm text-muted-foreground">
-          {objectives.map((o) => (
-            <li key={o.id}>
-              {o.status === "done" ? "✓" : o.status === "failed" ? "✕" : "•"} {o.text}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="num text-sm">
-        Eurobucks: <span className="font-bold">{bundle.vitals.eurobucks}eb</span> · HP{" "}
-        {bundle.vitals.hp_current}/{bundle.vitals.hp_max}
-      </p>
-      <ClimbScene bundle={bundle} />
-      <SettlementReport events={bundle.events} />
-      <NameReport bundle={bundle} />
-      <div className="space-y-3">
-        <p className="text-xs text-muted-foreground">
-          The run continues — your eurobucks, wounds and gear carry over. Take the downtime here if
-          you want it, then go back to the street. The next job has to find you.
-        </p>
-        {bundle.next && (
-          <p className="border-l-2 border-accent bg-accent/5 px-3 py-2 text-sm">{bundle.next}</p>
+      <ClimbScene bundle={bundle} fold />
+      <details className="after-panel">
+        <summary>Receipt and consequences</summary>
+        {!end && objectives.length > 0 && (
+          <ul className="space-y-1 text-sm text-muted-foreground">
+            {objectives.map((o) => (
+              <li key={o.id}>
+                {o.status === "done" ? "✓" : o.status === "failed" ? "✕" : "•"} {o.text}
+              </li>
+            ))}
+          </ul>
         )}
-        <DowntimePanel campaignId={bundle.campaign.id} character={bundle.character} />
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            onClick={() => play.backToLife()}
-            disabled={play.backToLifeBusy}
-            title="Return to life between jobs"
-          >
-            {play.backToLifeBusy ? "Heading out…" : "Back to the street"}
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/roster">Back to the roster</Link>
-          </Button>
-        </div>
-        {play.backToLifeError && (
-          <p className="text-sm text-destructive">{play.backToLifeError.message}</p>
-        )}
-      </div>
-    </section>
+        <SettlementReport events={bundle.events} />
+        <NameReport bundle={bundle} />
+        {frame && <ClosingFrameCard frame={frame} />}
+      </details>
+      <details
+        className="after-panel"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setDowntime(true);
+        }}
+      >
+        <summary>Downtime, skills and market</summary>
+        {downtime && <DowntimePanel campaignId={bundle.campaign.id} character={bundle.character} />}
+      </details>
+    </div>
   );
 }
 
 export function PlayScreen({ campaignId }: { campaignId: string }) {
   const play = usePlay(campaignId);
+  const [statusOpen, setStatusOpen] = useState(false);
   if (play.isPending) {
     return <p className="p-8 text-sm text-muted-foreground">Loading the campaign…</p>;
   }
@@ -537,11 +561,16 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
   }
   const bundle = play.bundle;
   if (!bundle) return null;
+  const closed = play.finished === "completed";
   const chips = [
     { label: "HP", value: `${bundle.vitals.hp_current}/${bundle.vitals.hp_max}` },
-    { label: "Wound", value: bundle.vitals.wound_state },
-    ...(bundle.injury ? [{ label: "Injury", value: injuryName(bundle.injury) }] : []),
-    { label: "eb", value: `${bundle.vitals.eurobucks}` },
+    ...(closed
+      ? [{ label: "Cash", value: formatMoney(bundle.vitals.eurobucks) }]
+      : [
+          { label: "Wound", value: bundle.vitals.wound_state },
+          ...(bundle.injury ? [{ label: "Injury", value: injuryName(bundle.injury) }] : []),
+          { label: "eb", value: `${bundle.vitals.eurobucks}` },
+        ]),
     ...(play.luck.max > 0
       ? [{ label: "Luck", value: `${play.luck.remaining}/${play.luck.max}` }]
       : []),
@@ -573,45 +602,69 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
     </>
   );
 
+  const title = bundle.mission?.title ?? bundle.campaign.name;
+  const map = <MapButton bundle={bundle} compact />;
+  const sheet = <SheetDrawer bundle={bundle} compact />;
   return (
-    <div className="touch-play">
-      <MobileStatusBar
-        title={bundle.character.character.name}
-        chips={chips}
-        compactRadio={!!play.finished}
-      >
-        {rail}
-      </MobileStatusBar>
-      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-3 lg:h-[calc(100dvh-3rem)]">
+    <div className={closed ? "aftermath life-play life-shell life-illustrated" : "touch-play"}>
+      {closed ? (
+        <LifeMast
+          map={map}
+          character={bundle.character.character}
+          chips={chips}
+          wound={bundle.vitals.wound_state}
+          injury={bundle.injury ? injuryName(bundle.injury) : undefined}
+          open={statusOpen}
+          onOpenChange={setStatusOpen}
+        >
+          {rail}
+        </LifeMast>
+      ) : (
+        <MobileStatusBar
+          title={bundle.character.character.name}
+          chips={chips}
+          compactRadio={!!play.finished}
+        >
+          {rail}
+        </MobileStatusBar>
+      )}
+      <div className="touch-play after-wrap mx-auto max-w-6xl px-4 py-3">
+        {closed ? (
+          <div className="after-title">
+            <h1>{title}</h1>
+            {sheet}
+          </div>
+        ) : (
           <CampaignHeader
-            title={bundle.campaign.name}
-            subtitle={
-              bundle.mission && (
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
-                  {bundle.mission.title}
-                </p>
-              )
-            }
-            className="lg:flex-none lg:bg-background"
+            title={title}
             actions={
               <>
-                <MapButton bundle={bundle} />
-                <SheetDrawer bundle={bundle} />
+                {map}
+                {sheet}
               </>
             }
           />
-          <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        )}
+        <div className={closed ? "after-layout" : "after-layout after-obituary"}>
+          {closed && (
+            <SceneHero
+              locationKey={bundle.campaign.location_key}
+              clock={{ day: bundle.campaign.day, minute: bundle.campaign.minute }}
+              heading="h2"
+            />
+          )}
+          <div className="after-content">
             {play.finished && <WrapUpCard bundle={bundle} status={play.finished} play={play} />}
-            <details>
-              <summary className="cursor-pointer py-2 text-sm">How it went</summary>
+            <details className="after-panel">
+              <summary>How it went</summary>
               <NarrativeLog events={eventsForThisJob(bundle.events)} />
             </details>
+            <Link className="after-roster" to="/roster">
+              Back to the roster
+            </Link>
           </div>
+          {!closed && <aside className="after-rail hidden lg:block">{rail}</aside>}
         </div>
-        <aside className="hidden space-y-4 lg:block lg:h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:pr-1">
-          {rail}
-        </aside>
       </div>
     </div>
   );

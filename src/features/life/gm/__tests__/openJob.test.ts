@@ -9,8 +9,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALARM,
   DEFAULT_START,
+  pickupFight,
   generateJob,
   isOpenJob,
+  missionFitsTier,
+  JOB_TIERS,
   isTale,
   JOB_DAYS,
   missionOffer,
@@ -19,6 +22,9 @@ import {
   type CardId,
   type Mission,
 } from "@/engine";
+import { decideJob } from "../../lifeJobOps";
+import { retractJobCheck } from "../../jobAction";
+import { retryJobReply } from "../../lifeTurnOps";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import { cardTakenEventData } from "@/engine/ledger";
@@ -26,7 +32,7 @@ import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
 import { NEXT_JOB_SEED_FLAG, offerThrough } from "../../hookOffer";
 import { sceneBeforeTrip } from "../../lifeArrival";
-import { isOpenRun, jobCard, jobInWords } from "../../lifeJob";
+import { isOpenRun, jobCard, jobInWords, onTheJob } from "../../lifeJob";
 import type { GmAsk, GmTurn } from "../schema";
 
 let db: Db = freshDb();
@@ -142,7 +148,12 @@ const trying = (over: Partial<NonNullable<GmTurn["roll"]>> = {}) => ({
 const jobWith = (wrinkle: string): { mission: Mission; seed: number } => {
   for (let seed = 1; ; seed++) {
     const mission = generateJob(seed);
-    if (isOpenJob(mission) && jobFile(mission)!.wrinkle.id === wrinkle) return { mission, seed };
+    if (
+      isOpenJob(mission) &&
+      missionFitsTier(mission, JOB_TIERS[0]!) &&
+      jobFile(mission)!.wrinkle.id === wrinkle
+    )
+      return { mission, seed };
   }
 };
 const { mission, seed } = jobWith("buyer");
@@ -296,6 +307,9 @@ describe("a tape that was wiped", () => {
     await slip();
     expect(job()).toMatchObject({ mood: ALARM.moods[0] });
     expect(moves().at(-1)).toMatchObject({ job: { wiped: true } });
+    expect(db.events.filter((e) => e.type === "skill_check").at(-1)?.data).toMatchObject({
+      wiped: true,
+    });
     expect(db.events.map((e) => e.summary)).toContainEqual(
       expect.stringContaining("wiped the tape"),
     );
@@ -374,11 +388,96 @@ const seedOnTheWire = () => db.flags.find((f) => f.flag === NEXT_JOB_SEED_FLAG)!
 describe("getting to it", () => {
   beforeEach(onIt);
 
+  it("tells them about unavailable local income without taking a turn", async () => {
+    const { jobIncomeLimit } = await import("../../localWork");
+    for (const input of [
+      "I bet 50 eb on black",
+      "I wager 200eb",
+      "I'll take a shift here.",
+      "I ask for paid work",
+    ]) {
+      const before = [db.events.length, db.campaign.minute, db.vitals.eurobucks, packets.length];
+      await expect(liveTurn(await loadLife(CAMPAIGN_ID), input)).rejects.toThrow(/job/);
+      expect([db.events.length, db.campaign.minute, db.vitals.eurobucks, packets.length]).toEqual(
+        before,
+      );
+    }
+    for (const s of [
+      "I ask what shift the guard works.",
+      "I bet he knows.",
+      "I put 100 eb on the counter as a bribe.",
+      "I take the shift as cover",
+      "I work a shift for free.",
+      "I pretend to be on the night shift.",
+    ])
+      expect(jobIncomeLimit(s), s).toBeNull();
+  });
+
+  it.each([
+    "How long would a cab to the Afterlife take?",
+    "What happens if I go to the Afterlife?",
+    "I check the route to the Afterlife on my Agent.",
+    "I ask the driver for directions to the Afterlife.",
+    "I don't go to the Afterlife.",
+    "Everyone says I should go to the Afterlife.",
+    "I'm staying here for now.",
+    "Take a cab to the Afterlife?",
+    "I check my map without leaving.",
+    "The driver says, “Go to the Afterlife.”",
+  ])(
+    "keeps time and position when the GM mistakes a question or refusal for a trip · %s",
+    async (words) => {
+      const start = await loadLife(CAMPAIGN_ID);
+      const first = db.events.length;
+      const go = { to: "Afterlife", kind: "", heading: "", blocks: 0, how: "cab" as const };
+      await say(words, said({ go, scene: "You get in the cab." }), said());
+      expect(db.campaign.location_key).toBe(start.campaign.location_key);
+      expect(db.campaign.minute).toBe(start.clock.minute);
+      expect(
+        db.events
+          .slice(first)
+          .some((e) => e.type === "travelled" || e.summary?.includes("get in the cab")),
+      ).toBe(false);
+    },
+  );
+
+  it("takes one typed trip from the saved departure scene, including after midnight", async () => {
+    db.campaign.minute = 1439;
+    const before = await loadLife(CAMPAIGN_ID);
+    const first = db.events.length;
+    const go = { to: "Afterlife", kind: "", heading: "", blocks: 0, how: "cab" as const };
+    const command = "I take a cab to the Afterlife.";
+    const requestId = "take-a-cab";
+    turns = [said({ go }), said({ scene: "A cab door slams behind you." })];
+    await liveTurn(before, command, { requestId });
+    const added = db.events.slice(first);
+    expect(added.filter((e) => e.type === "player_input")).toHaveLength(1);
+    expect(added.filter((e) => e.type === "travelled")).toMatchObject([
+      {
+        data: {
+          from: before.campaign.location_key,
+          to: db.campaign.location_key,
+          jobTrip: requestId,
+        },
+      },
+    ]);
+    expect(db.campaign.location_key).not.toBe(before.campaign.location_key);
+    expect(db.campaign.day).toBe(before.clock.day + 1);
+    expect(added.filter((e) => e.type === "day_began")).toHaveLength(1);
+    expect(
+      added
+        .filter((e) => e.type === "life_narration")
+        .map((e) => (e.data as { jobRequest: string }).jobRequest),
+    ).toEqual([requestId, requestId + ":arrival"]);
+    const after = structuredClone(db.events);
+    await liveTurn(await loadLife(CAMPAIGN_ID), command, { requestId });
+    expect(db.events).toEqual(after);
+  });
+
   it("is a scene when they go by the button, and still a trip when nobody can write one", async () => {
-    const go = () =>
+    const go = async () =>
       goToTheJob({
-        campaign: db.campaign,
-        clock: { day: db.campaign.day, minute: db.campaign.minute },
+        ...(await loadLife(CAMPAIGN_ID)),
         to: file.placeKey,
       });
     turns = [said({ scene: "A light is on where it should not be." })];
@@ -388,6 +487,10 @@ describe("getting to it", () => {
       arrived: expect.stringContaining("only just got there"),
       job: { here: true },
     });
+    const arrived = (await card())!;
+    expect(arrived.inTheWay.map((o) => o.part)).toEqual(["way"]);
+    expect(job()).toMatchObject({ inTheWay: [{ id: "way" }], more: true });
+    expect(JSON.stringify(job())).not.toContain(file.parts.hold.what);
     // What was said across town is not read above it.
     const at = db.events.at(-1)!;
     expect(at).toMatchObject({ type: "life_narration", summary: expect.stringContaining("light") });
@@ -407,14 +510,15 @@ describe("getting to it", () => {
     expect(lines).not.toContain(file.wrinkle.says);
   });
 
-  it("shows what is in the way from the door, with who is keeping it among the people", async () => {
+  it("records a first look separately from the method of getting past it", async () => {
     goTo(file.placeKey);
     await say("I have a look around", said());
     expect(job()).toMatchObject({
       here: true,
       keptIn: file.room,
       mood: ALARM.moods[0],
-      inTheWay: ["way", "eyes", "hold"].map((id) => ({ id })),
+      inTheWay: ["way", "eyes"].map((id) => ({ id })),
+      more: true,
     });
     expect(JSON.stringify(job())).not.toContain(file.parts.way.knack);
     expect(job()).not.toHaveProperty("guards");
@@ -422,7 +526,95 @@ describe("getting to it", () => {
     for (const g of file.guards)
       expect(people.find((p) => p.id === g.id)?.looks).toMatch(/woman|man|person/);
     expect((packets.at(-1)!["place"] as { rooms?: unknown[] }).rooms?.length).toBeGreaterThan(0);
-    expect((await card())!.inTheWay).toHaveLength(3);
+    expect((await card())!.inTheWay.map((o) => o.part)).toEqual(["way", "eyes"]);
+    expect(moves().at(-1)).toMatchObject({ job: { saw: ["eyes"] } });
+    expect(JSON.stringify(job())).not.toContain(file.parts.hold.what);
+  });
+
+  it("remembers a visit without a roll at home, after sleep, after a long absence, and on return", async () => {
+    const visit = async (to: string) => {
+      turns = [said()];
+      await goToTheJob({
+        ...(await loadLife(CAMPAIGN_ID)),
+        to,
+      });
+    };
+    const home = db.campaign.location_key ?? "g6";
+    await visit(file.placeKey);
+    await visit(home);
+    expect(await card()).toMatchObject({
+      lastSeen: true,
+      inTheWay: [{ part: "way", knack: null }],
+      mood: null,
+    });
+    await visit(file.placeKey);
+    await say("I watch the guards", said());
+    await visit(home);
+    db.campaign.day++;
+    for (let i = 0; i < 420; i++)
+      db.events.push({
+        ...db.events.at(-1)!,
+        seq: db.events.at(-1)!.seq + 1,
+        id: "after-visit-" + i,
+        type: "life_action",
+        data: {},
+        summary: "Home.",
+      });
+    const loaded = await loadLife(CAMPAIGN_ID);
+    expect(jobInWords(loaded).join(" ")).toContain("Last seen");
+    expect(jobInWords(loaded).join(" ")).not.toContain(file.parts.hold.what);
+    await say("I go through my notes", said());
+    expect(job()).toMatchObject({ lastSeen: true, inTheWay: [{ id: "way" }, { id: "eyes" }] });
+    expect(job()).not.toHaveProperty("guards");
+    expect(job()).not.toHaveProperty("mood");
+    await visit(file.placeKey);
+    expect(await card()).toMatchObject({
+      lastSeen: false,
+      inTheWay: [{ part: "way" }, { part: "eyes" }],
+    });
+  });
+
+  it("keeps the chosen subject through a prompt reload and never substitutes a second clue", async () => {
+    goTo(file.placeKey);
+    for (let i = 0; i < 2; i++) {
+      await say(
+        "I watch the guards to learn their shifts",
+        said(trying({ skill: "perception", learns: true, past: ["way"] })),
+      );
+      expect(db.events.filter((e) => e.type === "check_prompt").at(-1)?.data).toMatchObject({
+        at_stake: { focus: "eyes" },
+      });
+      turns = [said()];
+      await press(10);
+    }
+    const learned = (await card())!.inTheWay.filter((o) => o.knack);
+    expect(learned).toEqual([
+      { part: "eyes", what: file.parts.eyes.what, knack: file.parts.eyes.knack },
+    ]);
+    expect((await card())!.inTheWay[0]?.part).toBe("way");
+  });
+
+  it("ignores a false sighting and an unrelated search even on a miss", async () => {
+    holding("wipe_the_tape");
+    const start = moves().length;
+    await say("I buy a coffee.", said(doing({ heard: true })));
+    goTo(file.placeKey);
+    await say(
+      "I look for my sunglasses.",
+      said(
+        trying({ skill: "perception", dv: 17, item: "sunglasses", learns: true, past: ["way"] }),
+      ),
+    );
+    turns = [said()];
+    const check = await press(1);
+    expect(check.dv).toBe(17);
+    expect(packets.at(-1)).toMatchObject({ rolled: { worked: false } });
+    expect(moves()).toHaveLength(start);
+    expect((await card())!.mood).toBe(ALARM.moods[0]);
+    await say("I try the side door", said(trying({ past: ["way"] })));
+    turns = [said()];
+    await press(1);
+    expect(moves().at(-1)).toMatchObject({ job: { wiped: true } });
   });
 
   it("rolls against what is in the way, at the game's own number", async () => {
@@ -441,7 +633,7 @@ describe("getting to it", () => {
     await press(10);
     const { rolled } = packets.at(-1) as { rolled: { kept?: string; also: string[] } };
     expect(rolled).toMatchObject({ kept: file.the, also: [expect.stringContaining("Still in")] });
-    await say("I wait for them to look away, and walk", grab(["eyes"]));
+    await say("I wait for them to look away, and walk out with it", grab(["eyes"]));
     turns = [said()];
     await press(10);
     expect(packets.at(-1)).toMatchObject({ rolled: { worked: true, got: file.the } });
@@ -546,6 +738,10 @@ describe("the people keeping it", () => {
       stage: "start",
       fight: { against: file.guards.map(({ id, kind }) => ({ id, kind })) },
     });
+    const { now } = onTheJob(await loadLife(CAMPAIGN_ID))!;
+    const objective = pickupFight(file, now, file.placeKey, file.guards);
+    expect(objective.stakes).toContain("still need to pick up");
+    expect(objective.atRisk).toBe(false);
     await startLifeFight(CAMPAIGN_ID);
     await end("friendlies_won", "them");
     expect(packets.at(-1)!["happened"]).toContain("is still where it was");
@@ -614,7 +810,7 @@ describe("the people keeping it", () => {
     expect(packets.at(-1)!["happened"]).toContain("is still where it was");
   });
 
-  it("take it back from somebody they put down", async () => {
+  async function carrying() {
     for (const past of [["way", "eyes"], ["hold"]] as const) {
       await say(
         "I go for it",
@@ -625,6 +821,56 @@ describe("the people keeping it", () => {
     }
     expect((await card())!.goal).toContain("You have");
     await say("I hit her", said({ fight: swing(guard!.id) }));
+  }
+  it("keeps the item in hand when the player gets out with it", async () => {
+    await carrying();
+    db.character.stats!.dex = 10;
+    db.character.stats!.ref = 10;
+    db.character.skills = db.character.skills.map((s) => ({ ...s, level: 10 }));
+    turns = [said()];
+    await trySomething("run", 0.95);
+    expect(packets.at(-1)!["happened"]).toContain("still has");
+    expect((await card())!.goal).toContain("You have");
+    const receipt = db.events.filter((e) => e.type === "life_fight_settled");
+    expect(receipt).toHaveLength(1);
+    expect(db.events.some((e) => e.type === "encounter_started")).toBe(false);
+  });
+
+  it("resumes from the receipt if a paid exit saves but its response is lost", async () => {
+    await say("I hit her", said({ fight: swing(guard!.id) }));
+    const { id } = pendingFight(db.events) as { id: string };
+    db.vitals.eurobucks = 1500;
+    const storage = await import("@/lib/backend");
+    const save = storage.saveJobAction;
+    const request = vi.spyOn(storage, "saveJobAction").mockImplementationOnce(async (p) => {
+      expect(p.kind).toBe("fight");
+      await save(p);
+      throw new Error("connection lost");
+    });
+    try {
+      await expect(endStandoff(CAMPAIGN_ID, { fight: id, move: "pay" })).rejects.toThrow(
+        "connection lost",
+      );
+    } finally {
+      request.mockRestore();
+    }
+    const balance = db.vitals.eurobucks;
+    expect(balance).toBeLessThan(1500);
+    expect(pendingFight((await loadLife(CAMPAIGN_ID)).events)?.stage).toBe("tell");
+    const before = db.events.filter((e) => e.type === "job_moved").length;
+    turns = [said()];
+    await endStandoff(CAMPAIGN_ID, { fight: id, move: "pay" });
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(db.events.filter((e) => e.type === "life_fight_settled")).toHaveLength(1);
+    expect(db.events.filter((e) => e.type === "job_moved")).toHaveLength(before);
+    expect(db.vitals.eurobucks).toBe(balance);
+  });
+  it("take it back from somebody they put down", async () => {
+    await carrying();
+    const { now } = onTheJob(await loadLife(CAMPAIGN_ID))!;
+    const objective = pickupFight(file, now, file.placeKey, file.guards);
+    expect(objective.stakes).toContain("they take it back");
+    expect(objective.atRisk).toBe(true);
     await startLifeFight(CAMPAIGN_ID);
     await end("friendlies_lost", "player");
     expect(packets.at(-1)!["happened"]).toContain(`They took ${file.the} back`);
@@ -655,12 +901,105 @@ describe("how it ends", () => {
       people: { before: number; after: number }[];
     };
 
+  it("refuses a remote handoff, then lets an explicit meeting settle only once", async () => {
+    await gotIt();
+    const meeting = (await card())!.meeting!;
+    await expect(decideJob(await loadLife(CAMPAIGN_ID), "deliver")).rejects.toThrow("meeting");
+    expect((await card())!.over).toBeNull();
+    goTo(meeting.placeKey);
+    const here = await loadLife(CAMPAIGN_ID);
+    await decideJob(here, "deliver");
+    await decideJob(here, "deliver");
+    expect((await card())!.over).toBe("delivered");
+    expect(moves().filter((m) => JSON.stringify(m).includes("delivered"))).toHaveLength(1);
+  });
+
+  it("leaves an offer open while they do something unrelated", async () => {
+    await gotIt();
+    const before = cash();
+    await say(
+      "I call my friend to get dinner",
+      said({ ...doing({ fixed: true }), pays: [{ amount: 5, to: "friend" }] }),
+    );
+    expect(cash()).toBe(before);
+    expect(moves()).not.toContainEqual(
+      expect.objectContaining({ job: expect.objectContaining({ settled: true }) }),
+    );
+    await say("I refuse the buyer’s offer", said(doing({ fixed: true })));
+    expect(moves().at(-1)).toMatchObject({ job: { settled: true } });
+  });
+
+  it("allows a confirmed withdrawal without needing the model", async () => {
+    await onIt();
+    const bundle = await loadLife(CAMPAIGN_ID);
+    await decideJob(bundle, "leave");
+    expect((await card())!.over).toBe("quit");
+  });
+
+  it("answers a question at the meeting without handing over or selling the item", async () => {
+    await gotIt();
+    const { meeting, broker } = (await card())!;
+    goTo(meeting!.placeKey);
+    const before = cash();
+    const minute = db.campaign.minute;
+    await say(
+      "I ask where I hand it over.",
+      said({ ...doing({ thing: "handed_over" }), time: "a while" }),
+    );
+    const line = db.events.filter((e) => e.type === "life_narration").at(-1)?.summary;
+    expect(line).toContain(meeting!.name);
+    expect(line).toContain(broker);
+    expect((await card())!.over).toBeNull();
+    await say("I ask how I sell it.", said({ ...doing({ thing: "sold" }), time: "a while" }));
+    expect((await card())!.over).toBeNull();
+    expect(cash()).toBe(before);
+    expect(db.campaign.minute).toBe(minute);
+    await say("I hand it over", said(doing({ thing: "handed_over" })));
+    expect((await card())!.over).toBe("delivered");
+  });
+
+  it("requires a real transfer of this item to the right recipient, at the agreed meeting", async () => {
+    await gotIt();
+    const meeting = (await card())!.meeting!;
+    const before = cash();
+    expect(meeting.placeKey).not.toBe(file.placeKey);
+    goTo(meeting.placeKey === "o3" ? "p4" : "o3");
+    await say("I hand it over", said(doing({ thing: "handed_over" })));
+    expect((await card())?.over).toBeNull();
+    goTo(meeting.placeKey);
+    for (const [thing, words] of [
+      ["sold", "How much if I sold it?"],
+      ["sold", "I do not sell it."],
+      ["sold", "I sell my gun."],
+      ["sold", "I sell it for 900000 eb."],
+      ["sold", "I sell it for a grand."],
+      ["sold", "I sell it for a favor."],
+      ["sold", "She asks me to drive over and sell it."],
+      ["handed_over", "I hand it to her for a moment."],
+      ["gone", "I hand it over to get it back."],
+      ["sold", "She said “sell it”."],
+      ["gone", "I won't destroy it"],
+      ["gone", "I break the window"],
+      ["gone", "I throw my jacket over it."],
+      ["sold", "I sell my sidearm to pay for it."],
+      ["handed_over", "I hand it to her for a minute."],
+      ["handed_over", "I give it to a stranger."],
+      ["handed_over", "Should I hand it over?"],
+    ] as const) {
+      await say(words, said(doing({ thing })));
+      expect((await card())?.over, words).toBeNull();
+      expect(cash()).toBe(before);
+    }
+    await say("I hand it over", said(doing({ thing: "handed_over" })));
+    expect((await card())?.over).toBe("delivered");
+  });
+
   it("pays what was agreed once it is handed over, and once only", async () => {
     await gotIt();
     // Not to a face at the site, whatever the GM says.
     await say("Here you go", said(doing({ thing: "handed_over" })));
     expect((await card())!.over).toBeNull();
-    goTo("o3");
+    goTo((await card())!.meeting!.placeKey);
     await say("I hand it over", said(doing({ thing: "handed_over" })));
     const { over, pays } = (await card())!;
     expect(over).toBe("delivered");
@@ -673,6 +1012,11 @@ describe("how it ends", () => {
     expect(cash()).toBe(before + pays);
     expect(db.campaign.phase).toBe("aftermath");
     expect(receipt().findings).toMatchObject([{ observation: "clean" }]);
+    expect(receipt()).toMatchObject({
+      brokerName: expect.any(String),
+      outcome: expect.stringContaining(file.item),
+      account: { transfer: pays, spent: 0, sale: 0, change: pays, other: 0 },
+    });
     expect(await worth()).toEqual(["You saw the job through", "Nobody ever knew you were there"]);
     await settleOpenJob(CAMPAIGN_ID);
     expect(cash()).toBe(before + pays);
@@ -683,7 +1027,7 @@ describe("how it ends", () => {
     await say("I kick the door on the way out", said(trying({ skill: "stealth" })));
     turns = [said()];
     await press(2);
-    goTo("o3");
+    goTo((await card())!.meeting!.placeKey);
     await say("I hand it over", said(doing({ thing: "handed_over" })));
     const clocks = structuredClone(db.clocks);
     await settleOpenJob(CAMPAIGN_ID);
@@ -701,12 +1045,23 @@ describe("how it ends", () => {
     expect((await card())!.over).toBe("sold");
     await settleOpenJob(CAMPAIGN_ID);
     expect(cash()).toBe(before + file.worth.buyer);
+    expect(receipt()).toMatchObject({
+      account: {
+        sale: file.worth.buyer,
+        transfer: 0,
+        spent: 0,
+        change: file.worth.buyer,
+        other: 0,
+      },
+    });
     const [broker] = receipt().people;
     expect(broker!.after).toBe(broker!.before - 2);
   });
 
   it("ends when they plainly drop it, or when the days run out", async () => {
     await onIt();
+    await say("I walk away. I'll try a different entrance.", said(doing({ quits: true })));
+    expect((await card())!.over).toBeNull();
     await say("Tell her I'm thinking about it", said(doing({ quits: true })));
     expect((await card())!.over).toBeNull();
     const before = structuredClone(db);
@@ -715,7 +1070,7 @@ describe("how it ends", () => {
 
     db = before;
     db.campaign.day += JOB_DAYS;
-    expect(await card()).toMatchObject({ over: null, by: "Tonight is the last night" });
+    expect(await card()).toMatchObject({ over: null, by: "Pick up by tonight" });
     db.campaign.day += 1;
     expect((await card())!.over).toBe("late");
     const had = cash();
@@ -723,5 +1078,52 @@ describe("how it ends", () => {
     expect(cash()).toBe(had);
     expect(db.campaign.phase).toBe("aftermath");
     expect(await worth()).toEqual(["You left the job unfinished"]);
+  });
+});
+
+describe("one check, one decision", () => {
+  it("retracts only the unresolved prompt and keeps what was already spent", async () => {
+    readied("coffee");
+    await onIt();
+    goTo(file.placeKey);
+    await say("I slip past them", said(trying({ past: ["way"] })));
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const prompt = pendingChecksFrom(bundle.events, bundle.character)[0]!;
+    const before = structuredClone([db.vitals, db.campaign, flagged(), moves()]);
+    expect(await retractJobCheck(bundle, prompt.eventId)).toBeGreaterThan(0);
+    expect(await retractJobCheck(bundle, prompt.eventId)).toBe(0);
+    const roll = rollPendingCheck({
+      ...bundle,
+      pending: prompt,
+      ready: bundle.home.ready,
+      luckSpend: 2,
+    });
+    await commitLifeCheck(bundle, prompt, roll);
+    expect([db.vitals, db.campaign, flagged(), moves()]).toEqual(before);
+    expect(pendingChecksFrom(db.events, bundle.character)).toHaveLength(0);
+    expect(db.events.filter((e) => e.type === "check_retracted")).toHaveLength(1);
+    expect(db.events.filter((e) => e.type === "skill_check")).toHaveLength(0);
+  });
+
+  it("restores an interrupted reply after a reload with no second die, Luck or move", async () => {
+    readied("coffee");
+    await onIt();
+    goTo(file.placeKey);
+    await say("I slip past them", said(trying({ past: ["way"] })));
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const prompt = pendingChecksFrom(bundle.events, bundle.character)[0]!;
+    turns = [new Error("gone"), new Error("gone")];
+    await expect(press(10, 2)).rejects.toThrow();
+    expect(flagged()).toMatchObject({ on: mission.id });
+    expect(db.vitals.luck_current).toBe(3);
+    expect(moves().at(-1)).toMatchObject({ job: { past: ["way"] } });
+    const before = structuredClone([db.vitals, db.campaign, moves()]);
+    expect(await retractJobCheck(bundle, prompt.eventId)).toBe(0);
+    turns = [said({ scene: "The guards look away.", ...doing({ past: ["eyes"] }) })];
+    await retryJobReply(CAMPAIGN_ID, prompt.eventId);
+    await retryJobReply(CAMPAIGN_ID, prompt.eventId);
+    expect(db.events.filter((e) => e.type === "skill_check")).toHaveLength(1);
+    expect(db.events.filter((e) => e.summary === "The guards look away.")).toHaveLength(1);
+    expect([db.vitals, db.campaign, moves()]).toEqual(before);
   });
 });

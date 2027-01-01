@@ -110,6 +110,7 @@ export * from "./theirs";
 export * from "./closingFrame";
 export * from "./screamsheet";
 export * from "./payment";
+export * from "./jobAccount";
 export * from "./worldTick";
 export * from "./arcs";
 export * from "./chronicle";

@@ -1,0 +1,243 @@
+import { describe, expect, it } from "vitest";
+import {
+  simpleAgreement,
+  holdingOffOnTravel,
+  acceptsWork,
+  declinesWork,
+  leavesWork,
+  transfersCargo,
+  choosesEnding,
+  facesProblem,
+} from "../jobIntent";
+
+describe("the player makes the decision", () => {
+  it.each([
+    "Yes, and I head over",
+    "I’m in. On my way",
+    "Yes, I go there now!",
+    "I accept and head there",
+    "Yes, let’s go.",
+    "Yes, take me there.",
+    "I’ll take the gig. Let’s head over.",
+    "I take this job and go there now.",
+  ])("takes a single trip for %s", (words) => expect(simpleAgreement(words)).toBe("go"));
+  it.each([
+    "Yes, but I go home",
+    "Yes, could we meet?",
+    "I'm in the car",
+    "Yes, and I head over to my apartment",
+    "No",
+    "I'll take a shift",
+    "Yes if I have time",
+  ])("leaves %s for the normal scene", (words) => expect(simpleAgreement(words)).toBeUndefined());
+  it.each(["Yes", "I'm in.", "I take the job", "Yeah, I'm in"])(
+    "stays at the phone for %s",
+    (words) => expect(simpleAgreement(words)).toBe("stay"),
+  );
+  it("asks about a trip without going, or takes the ride before asking", () => {
+    expect(holdingOffOnTravel("I ask where I hand it over.")).toBe("stay");
+    expect(holdingOffOnTravel("I ask how I get to the Afterlife.")).toBe("route");
+    expect(holdingOffOnTravel("I take the cab and ask what they know.")).toBeUndefined();
+  });
+  const cargo = { after: "a case of film", the: "the case", broker: "Dana Li" };
+  it.each([
+    "Do I decline",
+    "Don't tell her I pass.",
+    "Don't assume I'm out.",
+    "I haven’t told you I’m in.",
+    "I ask what I do after I accept.",
+    "I ask when I pass.",
+    "Tell me why I’m out.",
+    "No way I pass.",
+    "I pass or I take the job.",
+    "I don't accept",
+    "If I take the job, how long do I have?",
+    "I’m in the car",
+    "Yes, I’m in the car.",
+    "I'm not sure",
+    "Is that a deal?",
+    "He said 'sign me up'",
+    "Okay, but double it.",
+    "I take the bus",
+    "Don't turn down the offer",
+    "Did you say no?",
+    "No more questions",
+    "I ask the guard to find someone else.",
+    "I ask the guard to turn down the job.",
+    "I don't want to turn down the offer.",
+    "She tells me to turn down the offer.",
+    "He wants me to turn down the job.",
+    "I think I'll take the job.",
+    "I'm out of ammunition",
+    "I’m in danger",
+    "I take this photo",
+    "I pass him the paperwork",
+    "I decline to comment",
+    "I hire somebody else to drive",
+    "I hire somebody else.",
+    "I ask someone else.",
+    "Yes, let's go home.",
+    "Yeah, let's head over to the bar instead.",
+    "I accept a drink",
+    "I'm in for a drink",
+    "He wants to take the job.",
+    "I need to decide whether to take the job.",
+    "I might get my partner to take the job.",
+    "I ask Dana to take the job.",
+    "I want to know who can take the job.",
+  ])("keeps an open offer for %s", (words) => {
+    expect(acceptsWork(words)).toBe(false);
+    expect(declinesWork(words)).toBe(false);
+  });
+  it.each([
+    "Yes",
+    "Tell him yes.",
+    "I accept. Where do I go?",
+    "I accept and ask where I need to go.",
+    "I accept. I ask where I hand it over.",
+    "I’m in, and I head there",
+    "I'll take the job. Who else knows?",
+    "Count me in",
+    "Take the job.",
+    "I'll take the job for 500eb.",
+    "I'll take it and catch a cab.",
+  ])("honors %s", (words) => {
+    expect(acceptsWork(words)).toBe(true);
+  });
+  it.each([
+    "No, thanks.",
+    "I’ll pass",
+    "Tell her I’m out.",
+    "No, I can't take it.",
+    "Thanks, I'll pass.",
+    "I tell my fixer I refuse the job.",
+    "Find someone else.",
+    "Not for that money. Find somebody else.",
+    "I turn down the offer.",
+  ])("recognizes %s", (words) => {
+    expect(declinesWork(words)).toBe(true);
+  });
+  it.each([
+    "I ask her why I quit.",
+    "I ask what changes when I quit.",
+    "I haven't decided whether I quit.",
+    "Let me know why I quit.",
+    "I won't quit.",
+    "Why should I give up?",
+    "I drop the gun",
+    "I quit smoking.",
+    "I give up my seat.",
+    "I walk away from the counter.",
+    "I walk away.",
+    "I back out. I'll try the rear door.",
+    "I give up. There's another way in.",
+    "I step away and wait.",
+    "I'm out of luck.",
+    "I keep it hidden.",
+    "I back out of the garage.",
+    "What if I walk away?",
+    "I keep my hand on it.",
+  ])("keeps the agreement for %s", (words) => {
+    expect(leavesWork(words)).toBe(false);
+  });
+  it.each(["I quit.", "I'm out.", "I walk away from the job.", "I drop the contract."])(
+    "honors an explicit withdrawal %s",
+    (s) => expect(leavesWork(s)).toBe(true),
+  );
+  it.each([
+    ["sold", "I ask how I sell it."],
+    ["handed_over", "I ask where I hand it over."],
+    ["handed_over", "I want to know where I deliver the case to Dana."],
+    ["handed_over", "I accept. I ask where I hand it over."],
+    ["taken", "I check when I can pick it up."],
+    ["gone", "I ask how I destroy the film."],
+    ["sold", "I sell my rifle to pay for it"],
+    ["sold", "I ask him to sell it"],
+    ["sold", "She asks me to take it and sell it."],
+    ["sold", "I sell it back to Dana."],
+    ["sold", "I sell it to my fixer."],
+    ["handed_over", "I hand it to her for a moment."],
+    ["handed_over", "I give Dana the case as collateral."],
+    ["handed_over", "I give the case to Dana and take it back."],
+    ["gone", "I give the case to Dana then take it back."],
+    ["gone", "I throw my coat over it"],
+    ["gone", "I break it open"],
+    ["gone", "I give it to Dana"],
+    ["gone", "I destroy the label on it"],
+    ["handed_over", "I pass it to a stranger for Dana"],
+    ["handed_over", "I hand it to Dana for a minute"],
+    ["handed_over", "I hand a stranger the case"],
+    ["handed_over", "I hand a drink to Dana and put the film away"],
+    ["taken", "I put it on the floor."],
+    ["taken", "I take a picture of it."],
+  ] as const)("rejects an inconsistent %s tag on %s", (action, s) =>
+    expect(transfersCargo(cargo, action, s)).toBe(false),
+  );
+  it.each([
+    ["handed_over", "I hand it to Dana and ask what she saw."],
+    ["handed_over", "I pass Dana Li the film."],
+    ["handed_over", "I hand over the case to my fixer."],
+    ["handed_over", "Here you go."],
+    ["taken", "I tuck it into my coat."],
+    ["taken", "I pick the case up."],
+    ["taken", "I pocket the film."],
+    ["gone", "I throw it away."],
+    ["gone", "I give it back to its owner."],
+    ["sold", "I’ll sell the case for 500eb."],
+  ] as const)("recognizes a direct %s instruction %s", (action, s) =>
+    expect(transfersCargo(cargo, action, s)).toBe(true),
+  );
+  it("separates a named recipient, ordinary gear and a prospective buyer", () => {
+    expect(transfersCargo(cargo, "handed_over", "I hand it to Dana.")).toBe(true);
+    expect(transfersCargo(cargo, "handed_over", "I give a stranger the case to carry")).toBe(false);
+    expect(transfersCargo(cargo, "sold", "Ask what I should sell it for.")).toBe(false);
+    expect(transfersCargo(cargo, "sold", "I'll sell my rifle.")).toBe(false);
+    expect(transfersCargo(cargo, "sold", "I sell the film to the buyer.")).toBe(true);
+    expect(transfersCargo(cargo, "gone", "I destroy the film.")).toBe(true);
+  });
+  it("doesn't pick an ending based on a shared word", () => {
+    const choose = (s: string) => choosesEnding(s, "give Ali the tapes", ["Ali", "Jim"], "Ali");
+    for (const s of [
+      "I ask when I give Ali the tapes.",
+      "I look at the tapes",
+      "I won't give Ali the tapes",
+      "Should I give Ali the tapes?",
+      "I give Jim the tapes",
+      "I give Jim the tapes and call Ali.",
+      "I give Ali a drink and Jim the tapes.",
+      "I give the tapes to Jim for Ali.",
+      "I give Ali a call.",
+      "I give Ali a drink.",
+      "I hand Ali the tapes for a moment.",
+      "I give Ali the tapes as a loan.",
+      "I say hello to Ali",
+      "I go ahead.",
+    ])
+      expect(choose(s), s).toBe(false);
+    expect(choose("I hand Ali the tapes.")).toBe(true);
+    const tell = (s: string) =>
+      choosesEnding(
+        s,
+        "tell Ali that the fight is over, and that he isn't by himself",
+        ["Ali"],
+        "Ali",
+      );
+    expect(tell("I tell Ali that the fight is over, and that he isn't by himself.")).toBe(true);
+    expect(tell("I tell Ali it isn't over.")).toBe(false);
+  });
+});
+
+describe("a complication stays alive until someone deals with it", () => {
+  it.each([
+    ["I politely decline dinner", "buyer", false],
+    ["I refuse to turn down the buyer", "buyer", false],
+    ["I decline the offer", "buyer", true],
+    ["I refuse the buyer’s offer", "buyer", true],
+    ["I check how I disable the tracker", "tag", false],
+    ["I disable the tracker", "tag", true],
+    ["I disable my phone", "tag", false],
+    ["What if I disable the tracker?", "tag", false],
+    ["I go back home", "owner", false],
+    ["I convince her to lose my number", "owner", true],
+  ] as const)("%s", (words, kind, result) => expect(facesProblem(words, kind)).toBe(result));
+});

@@ -14,11 +14,11 @@ import {
   sceneInventoryPrompt,
 } from "@/features/campaign/chatInventory";
 import { isInventoryAction } from "@/features/narration/chatInventory";
-import { travelTo } from "@/features/atlas/travel";
 import { currentAgentCall, resolveAgentCall } from "./lifeAgentCall";
 import { checkResolvedLine } from "./checkResult";
 import {
   readTheirId,
+  advanceClock,
   asksForLocalWork,
   clampActionMinutes,
   looksForWork,
@@ -46,18 +46,16 @@ import {
 import {
   appendCampaignEvent,
   findCampaignNpc,
-  findSavedLifeCheck,
   listCampaignEvents,
   recordTruthDiscovery,
   recordLifeCheck,
   resolveTimedHook,
-  setNpcDisposition,
-  updateCampaignVitals,
-  upsertSituations,
   type CampaignEventInsert,
   type Json,
 } from "@/lib/backend";
-import { spendReady } from "@/features/campaign/homeReady";
+import { currentLifeRoll, lifeRollOutcome } from "./lifeCheckView";
+import { aroundCheck } from "./gm/tonight";
+import { recordCheckOnJob, type LifeTrip, travelInLife } from "./jobAction";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
 import {
   facedownOutcomeLine,
@@ -67,7 +65,7 @@ import {
 } from "@/features/play/checkPrompt";
 import { renderLifeUserPrompt, type LifeContext } from "./lifeContext";
 import { lifeTurnFn } from "./lifeTurn.server";
-import { askTagFrom, hookUpsert, saidYes, type LifeHook } from "./hookOffer";
+import { askTagFrom, saidNo, saidYes, type LifeHook } from "./hookOffer";
 import { markDealtWith } from "@/features/campaign/castSeeding";
 import { applyInsight, insightLine } from "@/features/campaign/socialInsight";
 import { settleMoves } from "@/features/campaign/worldTick";
@@ -77,15 +75,18 @@ import { saidBefore } from "@/features/narration/narratorRules";
 import { arrivalLine, describeTravelOutcome } from "./lifeModel";
 import { type LifeBundle, type TurnOptions, loadLife, onLiveState } from "./lifeBundleOps";
 import { buildContext } from "./lifeContextOps";
-import { applyResponse } from "./lifeApplyOps";
+import { applyResponse, dayBegan } from "./lifeApplyOps";
 import { takeLocalTurn, saveIncomeRoll } from "./lifeIncomeOps";
-import { noPay, shiftCommand, workHere } from "./localWork";
+import { simpleAgreement } from "./jobIntent";
+import { jobCard } from "./lifeJob";
+import { storyCard, firstCall } from "./lifeStory";
+import { liveVehicleRule } from "@/features/play/roleAbilityModel";
+import { jobIncomeLimit, noPay, shiftCommand, workHere } from "./localWork";
 import { consultOracles } from "./lifeOracleOps";
-import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
+import { commitOffer, acceptHook, passOnHook, pushHook } from "./lifeHookOps";
 import { onTheirTrouble } from "./friendOps";
-import { applyJobScene } from "./lifeJobOps";
+import { planJobRoll } from "./lifeJobOps";
 import { enemyKeyOf, noteHunt } from "./wantOps";
-import { applyStoryScene } from "./lifeStoryOps";
 import { gmTakes, gmTurn, isGmCheck, settleGmCheck } from "./gm/gmTurnOps";
 import type { GmAnswer } from "./gm/schema";
 import type { LifeTurnResult } from "./lifeTurn.server";
@@ -108,6 +109,10 @@ export async function liveTurn(
   input: string,
   turn: TurnOptions = {},
 ): Promise<void> {
+  if ((bundle.job || bundle.story) && !turn.options && !turn.fixedResult && !turn.continuation) {
+    const unavailable = jobIncomeLimit(input);
+    if (unavailable) throw new Error(unavailable);
+  }
   let requestId = turn.requestId;
   // Replaying an accepted shift or pitch must leave the original saved scene
   // in place too. The database still arbitrates races between stale tabs.
@@ -116,6 +121,8 @@ export async function liveTurn(
     input.trim() &&
     bundle.events.some(
       (event) =>
+        (event.type === "life_narration" &&
+          (event.data as { jobRequest?: string })?.jobRequest === requestId) ||
         (event.type === "life_action" && readLifeIncome(event.data)?.requestId === requestId) ||
         (event.type === "check_prompt" &&
           readGmStakes(event.data)?.income?.requestId === requestId),
@@ -130,6 +137,32 @@ export async function liveTurn(
       data: (requestId ? { requestId } : {}) as Json,
     });
     requestId ??= playerInput.id;
+  }
+  // "I'll take it" at a counter answers the seller. Keep a background
+  // offer out of both the one-tap path and the GM's available decisions.
+  // A player can still explicitly take or decline the job mid-conversation.
+  const call = bundle.hook && currentAgentCall(bundle.events);
+  const speaker = turn.replyTo ?? call?.contactKey;
+  const otherConversation =
+    bundle.hook &&
+    speaker &&
+    speaker !== bundle.hook.offer.brokerKey &&
+    !/\b(?:take|accept|do|decline|refuse|pass on|turn down) (?:the|this|that|your) (?:job|gig|contract)\b/i.test(
+      input,
+    );
+  if (
+    input.trim() &&
+    bundle.hook &&
+    !otherConversation &&
+    !turn.options &&
+    !turn.fixedResult &&
+    !turn.continuation &&
+    !turn.resolved &&
+    !turn.spend &&
+    !call
+  ) {
+    const decision = simpleAgreement(input);
+    if (decision) return takeTheJob(bundle, decision === "go");
   }
   const oracle = turn.fixedResult
     ? undefined
@@ -161,6 +194,7 @@ export async function liveTurn(
   }
   bundle = onTheirTrouble(bundle, input);
   const context = buildContext(bundle, asked);
+  if (otherConversation) context.hookOnTable = null;
   // The GM answers for all of Life. What it wants done is applied below exactly as the
   // old narrator's proposals were: that one is left with the list of options, which is
   // not something anybody lived.
@@ -211,7 +245,25 @@ export async function liveTurn(
         ),
       }
     : answered;
-  bundle = await onLiveState(bundle);
+  // A suggestion is only a draft. In particular, a made-up fee must never
+  // travel through the option-card spend path in addition to a real price.
+  if (turn.options && (bundle.job || bundle.story || bundle.hook)) {
+    response.actions = response.actions
+      .filter((card) => bundle.hook || !jobIncomeLimit(card.label))
+      .map((card) => ({ ...card, knownCost: null }));
+  }
+  const refreshed = await onLiveState(bundle);
+  if (
+    (bundle.job || bundle.story || bundle.hook) &&
+    (refreshed.campaign.phase !== bundle.campaign.phase ||
+      refreshed.campaign.location_key !== bundle.campaign.location_key ||
+      refreshed.campaign.current_mission_id !== bundle.campaign.current_mission_id ||
+      refreshed.clock.day !== bundle.clock.day ||
+      refreshed.clock.minute !== bundle.clock.minute)
+  ) {
+    throw new Error("The scene changed while you were away. Refresh before continuing.");
+  }
+  bundle = refreshed;
   const stakes = gm?.answer.check?.stakes;
   if (stakes && local && (noPay(player) || gm?.answer.earn)) {
     stakes.cash = "none";
@@ -229,12 +281,12 @@ export async function liveTurn(
     if (liveCall?.contactKey !== agentCall.contactKey) agentCall = null;
   }
   const outcome = await applyResponse(bundle, response, asked, agentCall, gm?.answer);
-  if (gm?.answer.job) await applyJobScene(bundle, gm.answer.job);
-  if (gm?.answer.story) await applyStoryScene(bundle, gm.answer.story);
+  if (outcome.duplicate) return;
   if (gm && !turn.fixedResult) {
     // Somebody walking up while they only looked round has not been dealt with yet.
     if (asked.said) await dealtWith(bundle, gm.answer);
     const ended =
+      !otherConversation &&
       !asksForLocalWork(player) &&
       !gm.answer.earn &&
       (await answerOffer(bundle, gm.answer.offer, asked.said));
@@ -377,7 +429,11 @@ async function answerOffer(
   said: string | undefined,
 ): Promise<boolean> {
   if (!bundle.hook || !said || offer === "none" || offer === "made") return false;
+  // Their reply may itself have taken them into the next day. Use the
+  // actual clock with the original quote. Storage checks both.
+  bundle = await onLiveState(bundle);
   if (offer === "no") {
+    if (!saidNo(said)) return false;
     await passOnHook(bundle, said);
     return false;
   }
@@ -390,17 +446,41 @@ async function answerOffer(
 
 /** Take the offer from its own button. A job Life's own Game Master runs starts with the
  * broker saying what it is; any other one opens on its own first scene. */
-export async function takeTheJob(bundle: LifeBundle): Promise<void> {
+export async function takeTheJob(bundle: LifeBundle, depart = false): Promise<void> {
   const { hook } = bundle;
   await acceptHook(bundle);
   if (!hook || !isOpenJob(hook.mission)) return;
   const { brokerName } = hook.offer;
+  const accepted = await loadLife(bundle.campaign.id);
+  if (depart) {
+    const mode = liveVehicleRule(accepted.campaign, accepted.character);
+    const job = jobCard({ ...accepted, vehicle: mode });
+    const story = storyCard({ ...accepted, vehicle: mode });
+    const stop =
+      job?.go ??
+      (story?.meetingAt
+        ? story.places.find((p) => p.placeKey === story.meetingAt)
+        : story && !story.here.length && story.places.length === 1
+          ? story.places[0]
+          : undefined);
+    if (stop)
+      return goToTheJob(
+        {
+          ...accepted,
+          to: stop.placeKey,
+          minutes: stop.minutes,
+          ...(mode && { mode }),
+        },
+        true,
+      );
+  }
+  // A call already saved at acceptance is the opening scene. Give the
+  // player the line directly, even offline, without answering it for them.
+  if (firstCall(accepted.story)) return;
   try {
-    await liveTurn({ ...(await loadLife(bundle.campaign.id)), inScene: true }, "", {
-      minutes: TIME_COSTS.quick,
-      resolved: hook.mission.story
-        ? `The player has just said yes to ${brokerName}. The job is theirs. ${brokerName} tells them what little there is to go on: what is wanted, where to start, by when, and what it pays. How they go about it is up to them.`
-        : `The player has just said yes to ${brokerName}. The job is theirs. ${brokerName} tells them what they need: what to bring back, where it is, by when, and that it comes to ${brokerName}. How they do it is up to them.`,
+    await liveTurn({ ...accepted, inScene: true }, "", {
+      minutes: 0,
+      resolved: `The player has just said yes to ${brokerName}. The agreement is saved. Give one short reaction in their voice and one concrete opening the player already knows about. No briefing, repeated terms, new deal, travel or assumed next move. Keep them where they are.`,
       fixedResult: true,
     });
   } catch {
@@ -411,15 +491,12 @@ export async function takeTheJob(bundle: LifeBundle): Promise<void> {
 
 /** A trip to where the job is, by a button. Pressing it says so, and walking up to the
  * place is a scene: the Game Master writes it, which no other trip by a button gets. */
-export async function goToTheJob(trip: Parameters<typeof travelTo>[0]): Promise<void> {
+export async function goToTheJob(trip: LifeTrip, alreadySaid = false): Promise<void> {
   const { id, location_key: from } = trip.campaign;
-  await appendCampaignEvent({
-    campaign_id: id,
-    type: "player_input",
-    summary: `Go to ${describePosition(trip.to)}`,
-    data: {} as Json,
-  });
-  const { minutes } = await travelTo(trip);
+  const { minutes } = await travelInLife(
+    trip,
+    alreadySaid ? {} : { input: `Go to ${describePosition(trip.to)}` },
+  );
   const bundle = await loadLife(id);
   const line = `From ${describePosition(from ?? DEFAULT_START)} to ${describePosition(trip.to)}, ${minutes} minutes.`;
   try {
@@ -607,26 +684,6 @@ async function applySearch(
         "beside it and do not enlarge on what it means.";
 }
 
-/** A roll made on a job. The transaction that saves one in Life refuses it, because the
- * campaign is on a job, so this keeps the same promise the way the Job screen does: once
- * per prompt, looked up first, and the Luck it cost straight after. */
-export async function recordCheckOnJob(
-  event: CampaignEventInsert,
-  luck: number | null,
-): Promise<boolean> {
-  const { prompt_event_id: prompt, luck_spent: spent } = event.data as {
-    prompt_event_id: string;
-    luck_spent?: number;
-  };
-  if (await findSavedLifeCheck(event.campaign_id, prompt)) return false;
-  await appendCampaignEvent(event);
-  if (spent)
-    await updateCampaignVitals(event.campaign_id, {
-      luck_current: Math.max(0, (luck ?? 0) - spent),
-    });
-  return true;
-}
-
 /** Roll a Life check the player pressed, then let the world answer it. */
 export async function commitLifeCheck(
   bundle: LifeBundle,
@@ -664,26 +721,30 @@ export async function commitLifeCheck(
       : skillCheckEvent(campaignId, roll.result, context);
 
   const stakes = readGmStakes(bundle.events.find((e) => e.id === pending.eventId)?.data);
-  const money = tag
-    ? null
-    : await saveIncomeRoll(bundle, stakes, event, pending.eventId, roll.result.success === true);
-  if (money === false) return;
-  // Auto-rolls don't spend Luck. Money rolls already saved the result with the receipt.
-  if (money === null && opts.auto) {
-    await appendCampaignEvent(event);
-  } else if (money === null) {
-    const save = bundle.job || bundle.story ? recordCheckOnJob : recordLifeCheck;
-    if (!(await save(event, bundle.vitals.luck_current))) return;
-    // What they got ready at home was for one roll, and that was it.
-    const { ready } = bundle.home;
-    const job = bundle.campaign.current_mission_id;
-    if (roll.readied && ready && job) await spendReady(campaignId, ready, job);
-  }
-
   if (tag && hook) {
-    await settleNegotiation(bundle, hook, tag.ask, pending, roll);
+    await settleNegotiation(bundle, hook, tag.ask, pending, roll, event);
     return;
   }
+  const money = await saveIncomeRoll(
+    bundle,
+    stakes,
+    event,
+    pending.eventId,
+    roll.result.success === true,
+  );
+  if (money === false) return;
+  const plan =
+    stakes && (bundle.job || bundle.story)
+      ? planJobRoll(bundle, stakes, roll.result.success === true)
+      : null;
+  if (money === null && (bundle.job || bundle.story)) {
+    const seq = await recordCheckOnJob(bundle, event, !!roll.readied, plan);
+    if (!seq) return;
+    if (plan?.job) plan.job = { ...plan.job, seq };
+    if (plan?.story) plan.story = { ...plan.story, seq };
+  } else if (money === null && opts.auto) {
+    await appendCampaignEvent(event);
+  } else if (money === null && !(await recordLifeCheck(event, bundle.vitals.luck_current))) return;
 
   if (isGmCheck(bundle, pending.eventId)) {
     const about = pending.opposition ?? pending.target;
@@ -709,6 +770,7 @@ export async function commitLifeCheck(
         ...(read ? [read.text] : []),
       ],
       money,
+      plan,
     );
     await liveTurn(settled.bundle, "", settled.turn);
     return;
@@ -794,6 +856,7 @@ async function settleNegotiation(
   ask: HookAsk,
   pending: PendingCheck,
   roll: CheckRoll,
+  event: CampaignEventInsert,
 ): Promise<void> {
   const campaignId = bundle.campaign.id;
   const spec = hookAskSpec(ask);
@@ -802,18 +865,30 @@ async function settleNegotiation(
   const margin = roll.result.margin;
 
   const outcome = settleHookAsk(hook.terms, hook.offer, ask, { success, margin });
-  if (hook.dueDay !== undefined) {
-    const result = await resolveTimedHook(campaignId, hook.situationKey, {
-      command: "revise",
-      expected_asked: hook.terms.asked,
-      terms: {
-        payout: outcome.terms.payout,
-        asked: outcome.terms.asked,
-        learned: outcome.terms.learned,
-      },
-    });
-    if (result !== "revised") return;
-  }
+  const until = advanceClock(bundle.clock, spec.minutes);
+  const npc =
+    outcome.dispositionDelta === 0 ? null : await findCampaignNpc(campaignId, hook.offer.brokerKey);
+  if (
+    !(await commitOffer(bundle, {
+      kind: "revise",
+      check: event,
+      expected_luck: bundle.vitals.luck_current,
+      success,
+      terms: outcome.terms,
+      summary: outcome.summary,
+      until,
+      ...(until.day > bundle.clock.day && { morning: dayBegan(bundle, until.day) }),
+      ...(npc && {
+        person: {
+          id: npc.id,
+          key: hook.offer.brokerKey,
+          before: npc.disposition,
+          after: clampDisposition(npc.disposition + outcome.dispositionDelta),
+        },
+      }),
+    }))
+  )
+    return;
   // Only a push made AGAINST the broker reads the broker. Asking around the
   // street is a check about the job, with the fixer nowhere in the room.
   const read = spec.opposedBy
@@ -827,33 +902,6 @@ async function settleNegotiation(
       })
     : null;
 
-  if (hook.dueDay === undefined) {
-    await upsertSituations(campaignId, [
-      hookUpsert(hook.situationKey, hook.mission, hook.offer, outcome.terms),
-    ]);
-  }
-
-  if (outcome.dispositionDelta !== 0) {
-    // Read the row rather than the bundle: a broker met for the first time was
-    // written when the check was posted, after this bundle was loaded.
-    const npc = await findCampaignNpc(campaignId, hook.offer.brokerKey);
-    if (npc) {
-      await setNpcDisposition(npc.id, clampDisposition(npc.disposition + outcome.dispositionDelta));
-    }
-  }
-
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "hook_negotiated",
-    summary: outcome.summary,
-    data: {
-      ask,
-      success,
-      payout: outcome.terms.payout,
-      situationKey: hook.situationKey,
-    } as unknown as Json,
-  });
-
   const resolved = [
     `The player pushed on the offer (${spec.label.toLowerCase()}) and the ${pending.skillName} check is RESOLVED: ${success ? "SUCCESS" : "FAILURE"}.`,
     `The engine has already applied it: ${outcome.summary}`,
@@ -866,10 +914,53 @@ async function settleNegotiation(
     .filter(Boolean)
     .join(" ");
 
-  const fresh: LifeBundle = {
-    ...bundle,
-    events: await listCampaignEvents(campaignId),
-    hook: { ...hook, terms: outcome.terms },
-  };
-  await liveTurn(fresh, "", { minutes: spec.minutes, resolved, resolvedCheckId: pending.eventId });
+  const fresh = await loadLife(campaignId);
+  if (fresh.hook?.situationKey !== hook.situationKey) return;
+  await liveTurn(fresh, "", {
+    minutes: 0,
+    fixedResult: true,
+    resolved,
+    resolvedCheckId: pending.eventId,
+  });
+}
+
+/** Tell a durable result after a lost response, even on a new device. No new
+ * search, roll, payment, move or clock tick can come from the second telling. */
+export async function retryJobReply(campaignId: string, id: string) {
+  const bundle = await loadLife(campaignId);
+  if (!bundle.job && !bundle.story) return;
+  const saved = currentLifeRoll(bundle.events);
+  if (!saved || saved.promptId !== id || lifeRollOutcome(saved, bundle.events)) return;
+  const stakes = readGmStakes(bundle.events.find((e) => e.id === id)?.data);
+  const { before, player, sofar, paid } = aroundCheck(bundle.events, id);
+  const worked = saved.roll.result.success === true;
+  const data = saved.event.data as {
+    jobResult?: { also?: string[]; got?: string; kept?: string };
+  } | null;
+  const result = data?.jobResult;
+  const also = Array.isArray(result?.also) ? result.also.filter((s) => typeof s === "string") : [];
+  await liveTurn({ ...bundle, inScene: true }, "", {
+    requestId: id + ":after",
+    fixedResult: true,
+    minutes: 0,
+    resolvedCheckId: id,
+    said: player,
+    settled: {
+      before,
+      player,
+      sofar,
+      heard: null,
+      rolled: {
+        skill: saved.skillName,
+        worked,
+        ...(worked
+          ? { win: stakes?.win ?? "It worked." }
+          : { lose: stakes?.lose ?? "It did not work." }),
+        ...(also.length && { also }),
+        ...(typeof result?.got === "string" && { got: result.got }),
+        ...(typeof result?.kept === "string" && { kept: result.kept }),
+        ...(paid.length && { paid: paid.slice(0, 8) }),
+      },
+    },
+  });
 }

@@ -20,14 +20,15 @@ import {
   walkOnFacesSection,
 } from "@/features/narration/narratorRules";
 
-export const LIFE_PROMPT_VERSION = "2.32.0";
+export const LIFE_PROMPT_VERSION = "2.33.0";
 
 export const LIFE_SYSTEM_PROMPT = `${CYBERPUNK_STYLE_GUIDE}
 
-You are running LIFE for a solo Cyberpunk RED game: the character's ongoing existence in Night City BETWEEN jobs. A separate rules engine owns every number, and the APPLICATION — not you — decides what phase the game is in.
+You are running LIFE for a solo Cyberpunk RED game: the character's ongoing existence in Night City, including requests for optional ideas during a job. A separate rules engine owns every number, and the APPLICATION — not you — decides what phase the game is in.
 
 # THE ONE RULE THAT OVERRIDES EVERYTHING
-You are NOT running a job. You never place the character inside an operation, infiltration, extraction, heist, raid or planned firefight, and never narrate a mission starting. Work only ever appears as an OFFER (see WORK ON THE WIRE), and only the player's accepting it starts one.
+When THE JOB THEY ARE ON is present, the character has already accepted work. You are only suggesting ideas. Use their current surroundings and what they know. Give an opportunity to use a real ability or carried tool and another way to engage a person or examine a detail. Leave all routes, secrets, consequences and irreversible choices to play. No actions, checks, payments, promises, new situations or elapsed time take effect while asking for ideas.
+At other times never place the character inside a mission or narrate one starting. Work can appear as an OFFER (see WORK ON THE WIRE). Only the player's accepting it starts one.
 
 # WHAT YOU ARE GIVEN, AND WHAT YOU DO WITH IT
 - What the player just did comes first. Answer it, all of it, per FOLLOW THROUGH below.

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { onSkip, staggerDelay } from "./cascade";
 import { buzz, playGlass, prepareDiceSound } from "./fx";
 import {
@@ -160,6 +160,12 @@ export function GlassDie({
     };
   }, [sides, value, extra, animate, warm, small, spinning, cascade, delay, energy]);
 
+  // WebKit can leave focus on the previous control after a tap. Give
+  // the native viewer the right die to return to when it closes.
+  const inspectFace = (face: number) => (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus({ preventScroll: true });
+    setView(face);
+  };
   const Tag = inspect ? "button" : "span";
   return (
     <span className="glass-die" ref={ground} data-rolling={animate || undefined}>
@@ -172,7 +178,7 @@ export function GlassDie({
               "aria-label":
                 value && !animate ? `Inspect glass die showing ${value}` : "Inspect glass die",
               "aria-haspopup": "dialog" as const,
-              onClick: () => setView(value || 9),
+              onClick: inspectFace(value || 9),
               title: "Inspect die",
             }
           : {})}
@@ -195,7 +201,7 @@ export function GlassDie({
                 disabled: !!animate,
                 "aria-label": animate ? "Second die" : `Inspect second die showing ${extra}`,
                 "aria-haspopup": "dialog" as const,
-                onClick: () => setView(extra),
+                onClick: inspectFace(extra),
               }
             : {})}
         >

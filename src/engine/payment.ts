@@ -33,14 +33,14 @@ export function jobPayment(input: {
   const { met, closing, item } = input;
   const fee = Math.max(0, Math.round(input.agreed));
   const paid = Math.max(0, closing.pays ?? (met ? fee : 0));
-  const agreed = Math.max(fee, paid);
+
   const told = met
     ? item && `The client paid for ${item}.`
     : item && `${item[0]!.toUpperCase()}${item.slice(1)} stayed behind.`;
   return {
-    key: met ? "paid" : "forgone",
+    key: paid > 0 || met ? "paid" : "forgone",
     text: closing.payment ?? told ?? (met ? "The client paid up." : "Nobody pays for half a job."),
-    agreed,
+    agreed: fee,
     paid,
     withheld: Math.max(0, fee - paid),
     brokerStanding: closing.brokerStanding,
@@ -48,8 +48,19 @@ export function jobPayment(input: {
   };
 }
 
+/** The settlement RPC bounds the whole transfer by the authorized amount.
+ * Contract terms stay on the receipt even when an ending pays more. */
+export function settlementTransfer(payment: PaymentOutcome, extra: number) {
+  return {
+    agreed: Math.max(payment.agreed, payment.paid) + extra,
+    paid: payment.paid + extra,
+  };
+}
+
 /** "1,250eb agreed, 750eb paid" for the ledger. */
 export function describePayment(outcome: PaymentOutcome): string {
+  if (outcome.paid > outcome.agreed)
+    return `${outcome.paid}eb paid · ${outcome.agreed}eb agreed. ${outcome.text}`;
   if (!outcome.agreed) return "Nobody was paying.";
   if (outcome.withheld === 0) return `${outcome.paid}eb paid in full.`;
   return `${outcome.paid}eb of ${outcome.agreed}eb — ${outcome.text}`;

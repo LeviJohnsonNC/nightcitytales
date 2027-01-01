@@ -1,6 +1,38 @@
 import type { CampaignEvent } from "@/lib/backend";
 
-type ExchangeEvent = Pick<CampaignEvent, "id" | "type" | "seq" | "summary">;
+type ExchangeEvent = Pick<CampaignEvent, "id" | "type" | "seq" | "summary"> & {
+  data?: CampaignEvent["data"] | null;
+};
+
+/** Only the explicit job controls save a decision in place of player text. */
+export function directJobDecision(event: ExchangeEvent) {
+  if (event.type !== "life_narration") return null;
+  const { decision, jobRequest } =
+    (event.data as { decision?: unknown; jobRequest?: unknown } | null) ?? {};
+  if ((decision !== "leave" && decision !== "deliver") || typeof jobRequest !== "string")
+    return null;
+  return jobRequest.startsWith(decision + "-") &&
+    /^[1-9]\d*$/.test(jobRequest.slice(decision.length + 1))
+    ? decision
+    : null;
+}
+
+/** Keep a throw and the paid follow-up together. A new command, even a
+ * free one, must not inherit the last command's costs. */
+export function jobReceiptTurn(events: readonly ExchangeEvent[]) {
+  for (let index = events.length - 1; index >= 0; index--) {
+    const event = events[index]!;
+    if (
+      event.type === "player_input" ||
+      event.type === "travelled" ||
+      event.type === "check_retracted" ||
+      SCENE_BOUNDARY.has(event.type) ||
+      directJobDecision(event)
+    )
+      return event.id;
+  }
+  return undefined;
+}
 
 /** Suggested actions append an instruction for the GM to an otherwise ordinary
  * recorded player input. Remove that exact generated suffix when displaying it. */
@@ -30,7 +62,8 @@ export function lifeExchange(
   passage: ExchangeEvent | undefined,
   includesDeparture = false,
 ) {
-  if (!passage || passage.type !== "life_narration") return { player: null, earlier: [] };
+  if (!passage || passage.type !== "life_narration" || directJobDecision(passage))
+    return { player: null, earlier: [] };
   const prior = events.filter((event) => event.seq < passage.seq);
   let player: ExchangeEvent | null = null;
   const earlier: ExchangeEvent[] = [];
@@ -74,4 +107,27 @@ export function lifeExchange(
   }
   const recent = history.slice(-4);
   return { player, earlier: recent };
+}
+
+/** A button saves the opening before the reply. A typed yes can save the
+ * reply just before the opening. Neither puts a fixer in the room. */
+export function atAgreement(events: readonly ExchangeEvent[], reply: string | undefined) {
+  const started = events.map((e) => e.type).lastIndexOf("mission_started");
+  if (started < 0) return false;
+  const since = events.slice(started + 1);
+  if (
+    since.some((e) =>
+      [
+        "travelled",
+        "day_began",
+        "encounter_started",
+        "player_input",
+        "check_prompt",
+        "mission_completed",
+      ].includes(e.type),
+    )
+  )
+    return false;
+  const reactions = since.filter((e) => e.type === "life_narration");
+  return !reactions.length || (reactions.length === 1 && reactions[0]?.id === reply);
 }

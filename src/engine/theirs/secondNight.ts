@@ -258,6 +258,7 @@ export function secondNight(d: Deal, pal: Pal, drawn: string, before: Before): N
       },
       {
         id: "agent.seen",
+        gain: "evidence",
         what: `get a look at what keeps lighting up ${P}’s agent`,
         needs: mid,
         roll: { dv: 13 },

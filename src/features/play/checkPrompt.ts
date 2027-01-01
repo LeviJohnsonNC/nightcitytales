@@ -390,7 +390,7 @@ export function pendingChecksFrom(
   let unlinkedUnknownSkill = 0;
 
   for (const event of events) {
-    if (event?.type !== "skill_check") continue;
+    if (event?.type !== "skill_check" && event?.type !== "check_retracted") continue;
     const data = (event.data ?? {}) as {
       prompt_event_id?: unknown;
       skill_id?: unknown;

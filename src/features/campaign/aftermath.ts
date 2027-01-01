@@ -20,6 +20,11 @@ import {
   describePayment,
   describeSettlement,
   jobPayment,
+  jobAccount,
+  payloadOf,
+  type JobAccount,
+  settlementTransfer,
+  eventsForThisJob,
   getFaction,
   NOTICED,
   readMechanicalCost,
@@ -92,6 +97,9 @@ export type NpcReceipt = {
 export type AftermathReport = {
   findings: SettlementFinding[];
   payment: PaymentOutcome;
+  account?: JobAccount;
+  brokerName?: string;
+  outcome?: string;
   mechanical: JobMechanicalCost;
   scars: { title: string; dueDay: number | null }[];
   brokerKey: string | null;
@@ -112,7 +120,7 @@ export type AftermathReport = {
    */
   frame: ClosingFrame | null;
   /** How a story ended, and what became of everybody in it. */
-  story?: StoryEnd;
+  story?: StoryEnd & { keeps?: { id: string }[] };
   approach?: string;
   /** What a Media got for the story of it, over and above what the job paid (`exclusive`). */
   sold?: { things: number; eb: number };
@@ -154,6 +162,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   if (!jobStart) throw new Error("This job has no mission_started boundary.");
 
   const story = input.closing.story;
+  const earned = eventsForThisJob(live);
   // Whatever a story ends as is known, however quietly it was gone about.
   const findings = readSettlement({ events: live, playerName: input.playerName }).filter(
     (f) => !story || f.observation !== "clean",
@@ -163,7 +172,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const cards = cardsTaken(
     await listCampaignEventsOfTypes(input.campaignId, [LEDGER_EVENTS.cardTaken]),
   );
-  const things = cards.includes("exclusive") ? foundOut(live, input.missionId) : 0;
+  const things = cards.includes("exclusive") ? foundOut(earned, input.missionId) : 0;
   const sold = things ? { things, eb: things * CARD_DOES.exclusive.each } : null;
   // Nobody ever hears about a clean job until it is over, so that is the one thing left.
   const unpriced = findings.filter((f) => f.observation === "clean");
@@ -309,14 +318,22 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     });
   const before = tallyFrom(full.flags);
   const tally = { ...before, jobsFinished: before.jobsFinished + 1 };
+  const transfer = settlementTransfer(payment, sold?.eb ?? 0);
+  const brokerName = payloadOf(jobStart)["brokerName"];
   const receipt: AftermathReport = {
-    ...jobApproachData(jobApproach(live, input.playerName)),
+    account: jobAccount(live, full.vitals.eurobucks, transfer.paid),
+    ...(typeof brokerName === "string" && brokerName && { brokerName }),
+    outcome: input.completion.summary,
+    ...jobApproachData(jobApproach(earned, input.playerName)),
     findings,
     ...(story && {
       story: {
         id: story.id,
         title: story.title,
         after: story.after,
+        // readFinishedWith uses this list for a shared job. Someone whose
+        // number we just got did not necessarily work alongside us.
+        ...(story.beside && { keeps: [{ id: story.beside }] }),
         ...(story.news && { news: story.news }),
         ...(story.home && { home: true as const }),
         ...(story.there && { there: true as const }),
@@ -342,7 +359,13 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       title: findMission(input.missionId)?.title ?? null,
       events: live,
       playerName: input.playerName,
-      thread: { clocks: frameClocks, people, brokerKey },
+      thread: {
+        clocks: frameClocks,
+        people,
+        brokerKey,
+        known: story?.keeps.map((p) => p.id) ?? [],
+        wasThere: !!story?.there,
+      },
     }),
   };
 
@@ -358,7 +381,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
       beat_id: input.completion.beatId,
       data: input.completion.data,
     },
-    payment: { agreed: payment.agreed + (sold?.eb ?? 0), paid: payment.paid + (sold?.eb ?? 0) },
+    payment: transfer,
     npcs: [...npcPlans.values()],
     situations,
     clocks,

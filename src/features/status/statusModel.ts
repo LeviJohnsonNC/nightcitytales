@@ -579,6 +579,12 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Real hours away before coming back gets a "where you left off" card. */
 export const WELCOME_BACK_AFTER_HOURS = 3;
 
+export function awayLongEnough(lastEventAt: string | null | undefined, now: number): boolean {
+  if (!lastEventAt) return false;
+  const then = Date.parse(lastEventAt);
+  return Number.isFinite(then) && now - then >= WELCOME_BACK_AFTER_HOURS * 3_600_000;
+}
+
 /**
  * What a returning player is shown before anything else: the threads they left
  * open, by name. Null when they were here recently, or when the campaign has no
@@ -594,10 +600,7 @@ export function welcomeBack(
   now: number,
   status: CommitmentsStatus,
 ): string[] | null {
-  if (!lastEventAt) return null;
-  const then = Date.parse(lastEventAt);
-  if (!Number.isFinite(then)) return null;
-  if (now - then < WELCOME_BACK_AFTER_HOURS * 3_600_000) return null;
+  if (!awayLongEnough(lastEventAt, now)) return null;
   const open = status.commitments.filter((c) => c.status === "active").slice(0, 3);
   if (!open.length) return ["Nothing is owed. The night is yours."];
   return open.map((c) => {

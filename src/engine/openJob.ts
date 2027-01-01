@@ -220,9 +220,29 @@ export function jobNow(file: JobFile, moves: readonly JobMove[], today: number):
   };
 }
 
+/** Visiting reveals the entrance. Seeing the watchers or the object does
+ * not teach their routines. Keep observations even when a shift changes,
+ * the place cools down or the character has gone home to prepare. */
+export function knownJobParts(now: JobNow, moves: readonly JobMove[], visited: boolean) {
+  const known = new Set<JobPart>(now.learned);
+  if (visited) known.add("way");
+  for (const m of moves) {
+    for (const part of m.saw ?? []) known.add(part);
+    for (const part of m.past ?? []) known.add(part);
+    if (m.alarm || m.out?.length) known.add("eyes");
+    if (m.past?.includes("way") || m.taken || m.lost || m.out?.length) {
+      known.add("eyes");
+      known.add("hold");
+    }
+  }
+  return known;
+}
+
 /** The next thing there is to find out, going by where they are asking. At the site it is
  * what can be seen from there. Anywhere else it is what people know about people. */
-export function nextToLearn(now: JobNow, there: boolean): JobObstacle | null {
+export function nextToLearn(now: JobNow, there: boolean, focus?: JobPart): JobObstacle | null {
+  if (focus)
+    return now.learned.includes(focus) ? null : (now.left.find((o) => o.part === focus) ?? null);
   const order: JobPart[] = there ? ["way", "hold", "eyes"] : ["eyes", "way", "hold"];
   const open = order.filter((part) => !now.learned.includes(part));
   return (
@@ -256,7 +276,7 @@ export function finishOpenJob(
 }
 
 export type JobClosing = {
-  /** How the wrap-up tells it. Null when it was delivered, which tells itself. */
+  /** How the wrap-up tells it, before the separate payment receipt. */
   summary: string | null;
   payment: string | null;
   /** What it does to the broker's opinion of them. */
@@ -271,7 +291,7 @@ export function jobClosing(file: JobFile, over: JobEnding | "late", broker: stri
   const ending = data.endings[over] as { standing: number; line?: string; paid?: string };
   const slots = { the: file.the, item: file.item, broker };
   return {
-    summary: ending.line ? fill(ending.line, slots) : null,
+    summary: ending.line ? fill(ending.line, slots) : `${broker} has ${file.item}.`,
     payment: ending.paid ? fill(ending.paid, slots) : null,
     brokerStanding: ending.standing,
   };
@@ -279,3 +299,23 @@ export function jobClosing(file: JobFile, over: JobEnding | "late", broker: stri
 
 /** Where a job is, in words a person would use. */
 export const jobPlace = (file: JobFile): string => getPlace(file.placeKey)?.name ?? file.placeKey;
+
+/** One account of who can reclaim the goods, shared by the warning,
+ * the return to the scene, and the actual outcome. A stranger across
+ * town cannot move a package still at the site. */
+export function pickupFight(
+  file: JobFile,
+  now: JobNow,
+  at: string,
+  against: readonly { id: string }[],
+) {
+  const guards = against.filter((a) => file.guards.some((g) => g.id === a.id));
+  const onSite = guards.length > 0 && at === file.placeKey;
+  const atRisk = now.inHand && (!!guards.length || now.wrinkle?.id === "tag");
+  const stakes = atRisk
+    ? `Get out with ${file.the}. Go down and they take it back.`
+    : onSite && !now.inHand
+      ? `Even if you win, you’ll still need to pick up ${file.the}.`
+      : null;
+  return { guards, onSite, atRisk, stakes };
+}

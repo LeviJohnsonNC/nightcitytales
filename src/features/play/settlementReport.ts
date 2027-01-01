@@ -13,6 +13,9 @@ import {
   LEDGER_EVENTS,
   OBSERVATION_MEANINGS,
   readJobApproach,
+  readJobAccount,
+  type JobAccount,
+  eventsForThisJob,
   isObservation,
   type JobMechanicalCost,
   type Observation,
@@ -34,8 +37,12 @@ export type SettlementLine = {
 
 export type SettlementView = {
   approach: string | null;
+  account: JobAccount | null;
+  broker: string | null;
+  outcome: string | null;
+  brokerKey: string | null;
   lines: SettlementLine[];
-  payment: { key: string; agreed: number; paid: number } | null;
+  payment: { key: string; agreed: number; paid: number; text?: string } | null;
   /** What the story of it sold for, and how many things were in it. */
   sold: { things: number; eb: number } | null;
   /** Whether it came to a fight in Life, which was charged for the moment it was over. */
@@ -167,6 +174,7 @@ const foughtInLife = (events: readonly CampaignEvent[]): boolean => {
 export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const event = events[i];
+    if (event?.type === "mission_started") return null;
     if (event?.type !== SETTLED) continue;
     const data = bag(event.data);
 
@@ -196,19 +204,32 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
     const sale = bag(data["sold"]);
     const [things, eb] = [number(sale["things"]), number(sale["eb"])];
 
+    const broker = data["brokerName"],
+      brokerKey = data["brokerKey"],
+      outcome = data["outcome"];
     return {
+      account: readJobAccount(data),
+      broker: typeof broker === "string" ? broker : null,
+      brokerKey: typeof brokerKey === "string" ? brokerKey : null,
+      outcome: typeof outcome === "string" ? outcome : null,
       lines,
       approach: readJobApproach(data),
       payment:
         typeof payment["paid"] === "number"
           ? {
-              key: typeof payment["key"] === "string" ? payment["key"] : "paid",
+              key:
+                payment["paid"] > 0 && payment["key"] === "forgone"
+                  ? "paid"
+                  : typeof payment["key"] === "string"
+                    ? payment["key"]
+                    : "paid",
+              ...(typeof payment["text"] === "string" && { text: payment["text"] }),
               agreed: typeof payment["agreed"] === "number" ? payment["agreed"] : 0,
               paid: payment["paid"],
             }
           : null,
       sold: things && eb ? { things, eb } : null,
-      fought: foughtInLife(events.slice(0, i)),
+      fought: foughtInLife(eventsForThisJob(events.slice(0, i))),
       mechanical: mechanicalFrom(data["mechanical"]),
       pressure: changesFrom(data["pressure"]),
       people: peopleFrom(data["people"]),

@@ -1371,7 +1371,7 @@ export function CounterView({
               <>
                 <p className="text-sm text-text-muted">Say something · Takes a turn in Life</p>
                 <TalkAcross
-                  talk={talk}
+                  talk={{ ...talk, onSay: (text) => talk.onSay(text, shop.vendor.id) }}
                   ask={`Say something to ${shop.vendor.place ? "them" : "your fixer"}…`}
                   label="Say something across the counter"
                 />

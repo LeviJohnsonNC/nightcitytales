@@ -128,14 +128,16 @@ export function startingTerms(basePayout: number): HookTerms {
 }
 
 /** One bite at each ask: a fixer who has said no once is not asked twice. */
-export function canAsk(terms: HookTerms, ask: HookAsk): boolean {
+export function canAsk(terms: HookTerms, ask: HookAsk, offer?: MissionOffer): boolean {
   // Somebody who is only asking a friend along is not paying, and has nothing to be argued out of.
-  return terms.basePayout > 0 && !terms.asked.includes(ask);
+  return (
+    terms.basePayout > 0 && !(ask === "patron" && offer?.introduced) && !terms.asked.includes(ask)
+  );
 }
 
 /** The asks still open, in the order the interface should show them. */
-export function openAsks(terms: HookTerms): HookAskSpec[] {
-  return HOOK_ASKS.filter((ask) => canAsk(terms, ask)).map(hookAskSpec);
+export function openAsks(terms: HookTerms, offer?: MissionOffer): HookAskSpec[] {
+  return HOOK_ASKS.filter((ask) => canAsk(terms, ask, offer)).map(hookAskSpec);
 }
 
 // ---------------------------------------------------------------------------
@@ -255,7 +257,7 @@ export function settleHookAsk(
 }
 
 /** What the player has been told so far, for the offer card and the prompt. */
-export function knownTerms(terms: HookTerms, offer: MissionOffer): string[] {
+export function knownTerms(terms: Pick<HookTerms, "learned">, offer: MissionOffer): string[] {
   const out: string[] = [];
   if (terms.learned.includes("patron")) {
     out.push(`Paying: ${offer.patronName} (${offer.patronOrg})`);
