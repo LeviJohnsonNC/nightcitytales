@@ -432,6 +432,7 @@ for (const item of ["panel", "rabbit"] as const)
       await button(modal, "Buy · 50eb").click();
       await expect(modal).toBeHidden();
       await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(page.locator("#life-intent")).toBeVisible({ timeout: 60000 });
       await browse(page);
       await expect(page.locator(".counter-feature")).not.toContainText("Last Stop");
       const after = await brief(page);
