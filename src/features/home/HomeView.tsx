@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   Camera,
+  Images,
   Check,
   Eye,
   Focus,
@@ -35,6 +36,8 @@ import { HomeCard } from "./HomeCard";
 import { HomeCatalog, type Shelf } from "./HomeCatalog";
 import { HomeReady, HumanityLine, type HomeDoes } from "./HomeReady";
 import { PetCard, PetRow } from "./PetCard";
+import { PhotoAlbum } from "./PhotoAlbum";
+import { Together } from "./Together";
 import { GuestBook, GuestCard, GuestRow } from "./GuestCard";
 import { HomeSound } from "./sound/homeSound";
 import { television } from "./stage/television";
@@ -177,7 +180,7 @@ function Over({
   };
   const [getting, setGetting] = useState(false);
   const got = useCallback(() => setGetting(false), []);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<false | "book" | "together" | "party" | "album">(false);
   const asked = useCallback(() => setAsking(false), []);
   const [shelf, setShelf] = useState<Shelf>("sleep");
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
@@ -211,6 +214,11 @@ function Over({
     if (bottom.current) {
       const edge = beside && window.innerWidth < 2 * purse.right + 480 ? purse.right : 0;
       bottom.current.style.setProperty("--hm-edge", edge + "px");
+      // Allow for the Life composer, safe area and wrapped rows. The
+      // picture can scroll, but the close button must stay in reach.
+      const free =
+        bottom.current.getBoundingClientRect().top - (beside ? over : (views?.bottom ?? 0)) - 12;
+      bottom.current.style.setProperty("--hm-free", Math.max(142, free) + "px");
       bottom.current.style.setProperty("--hm-tools-bottom", beside ? over + "px" : "0px");
     }
     stage.room(over, bottom.current?.offsetHeight ?? 0, left);
@@ -327,15 +335,33 @@ function Over({
           onShop={shop}
           humanity={good?.humanity ?? null}
           stage={stage}
-          onAsk={() => {
+          onAsk={(panel) => {
             stage.mode("live");
             setGetting(false);
-            setAsking(true);
+            stage.set({ guest: null, pet: null, picked: null });
+            setAsking(panel);
           }}
         >
           {beside(stage)}
         </Purse>
         <div className="hm-tools">
+          {!!seen.home.album?.length && (
+            <button
+              type="button"
+              className="hm-icon"
+              title="Photo album"
+              aria-label="Photo album"
+              aria-expanded={asking === "album"}
+              onClick={() => {
+                stage.mode("live");
+                setGetting(false);
+                stage.set({ guest: null, pet: null, picked: null });
+                setAsking(asking === "album" ? false : "album");
+              }}
+            >
+              <Images aria-hidden />
+            </button>
+          )}
           <RoomBackdrop.Provider value={stage}>{tools(stage, seen)}</RoomBackdrop.Provider>
           {seen.home.items.some(
             (it) =>
@@ -432,7 +458,15 @@ function Over({
         {good && getting && !decorating && (
           <HomeReady stage={stage} seen={seen} does={good} onShop={shop} onClose={got} />
         )}
-        {asking && !decorating && <GuestBook stage={stage} onClose={asked} />}
+        {asking === "album" && !decorating && (
+          <PhotoAlbum stage={stage} seen={seen} onClose={asked} />
+        )}
+        {asking === "book" && !decorating && (
+          <GuestBook stage={stage} onClose={asked} celebrate={() => setAsking("party")} />
+        )}
+        {(asking === "together" || asking === "party") && !decorating && (
+          <Together stage={stage} seen={seen} celebrate={asking === "party"} onClose={asked} />
+        )}
         <div className="hm-bar">
           <div className="hm-group">
             <button
@@ -625,7 +659,7 @@ function Purse({
   onAsk,
   children,
 }: {
-  onAsk: () => void;
+  onAsk: (panel: "book" | "together") => void;
   stage: HomeStage;
   seen: Seen;
   humanity: Humanity | null;

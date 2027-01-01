@@ -328,6 +328,46 @@ draft. You can edit it before you act.
   the days pass. Your purchases take priority. **Ask for space** leaves their things
   in place. Taking the key back sends them home with their belongings.
 
+### A Home Together, Part 3
+
+[Watch Sal come in for dinner and see the photo go up on the wall](home-together/pull-up-a-chair.mp4).
+This 37-second clip uses the game screens, a local campaign, scripted replies and a fixed frame rate.
+
+[![Zero and Yuri share the couch while Sal eats with them](home-together/pull-up-a-chair.webp)](home-together/pull-up-a-chair.mp4)
+
+With Sal at the door, Yuri inside, a stove and the neon cat, try this in Life.
+
+> Sal, come inside. Yuri, can you stretch dinner to three? I switch off the neon cat.
+
+Open **Your place** after the reply. If Sal comes in, watch him cross the room.
+Yuri makes dinner while you walk to the light. The three of you settle wherever
+there's space. In a container, someone may sit on the floor. You can also type at
+the bottom of the apartment or use **Together** to pick who's joining in.
+
+- **Keep talking.** Try “I introduce Sal to Yuri.” Watch who turns, answers or
+  laughs. A follow-up question can leave everyone seated. With one friend watching
+  TV, try “I pause the show and ask him what’s been bothering him.” You can
+  **Resume show** from **Together**, get up or click the floor to walk away.
+- **Get closer.** Pick one person to see the gestures they welcome, from a
+  handshake or fist bump to a hug or sitting closer. Try “I put my arm around
+  Yuri and wait.” Give people room to say no. Name someone when it's unclear.
+- **Share the work.** Cook together, wash dishes, water plants or play with a
+  pet. What you can do depends on what's in the apartment. Deal cards after
+  dinner. Mugs, bowls and the unfinished game can stay out where there's room.
+  Washing clears the dishes. **Tidy up** puts the cards away too.
+- **Celebrate.** Choose **Together** → **Celebrate** and pick up to three
+  companions. You can include friends who are free to come over. **Invite and
+  toast** waits for them to arrive. With everyone already there, **Raise a
+  glass**. You can toast good company any time, or a move, a job or making it
+  home when the campaign gives you a reason.
+- **Keep a photograph.** Try “I take a photo of us.” Open **Your place** for
+  the shutter to catch the people in the room. **Photo album** holds six
+  pictures. Choose walnut, brass or graphite and hang one where there's room
+  on either wall. In [this Life picture after a reload](home-together/on-the-wall.jpg),
+  look above the netrunner chair for a brass frame. A returning friend can spot
+  themselves in a picture. **Take down** keeps the photo. Download a copy
+  before removing it from the album. The album camera stays off during a bath or shower.
+
 ### What makes the picture move
 
 `life/homeScene.ts` pairs the current room and its people with the input that led to
@@ -355,6 +395,20 @@ they finished. These facts add no new relationship score.
 activity that's already underway or stage it from the start when switching views.
 `stage/guests/things.ts` places the personal items alongside the existing mugs
 for both the interactive apartment and its unoccupied Life photograph.
+
+`life/homeSequence.ts` reads up to six actions against the people, reply and
+furniture. `life/homeEvening.ts` records the accepted sequence on the narration
+and uses `engine/homeRoom/gather.ts` to settle the visit. The `home_guests`
+flag remembers who's still seated, the paused show and what was left out.
+`stage/guests/ensemble.ts` coordinates the walks and gestures. Watching a
+turn can't earn another visit or meal. A control chosen in the room takes
+effect when the group arrives.
+
+The album lives with the room in `home_room`. A picture comes from the game
+camera when the scene plays. A typed photo carries the turn's identity to
+prevent duplicates. Life gets a short description of who's pictured, when
+and where it's hanging, within the existing home text budget. Image data
+stays out of the GM's input.
 
 The character has a one-in-five chance of shouting as they get into bed. A direct
 bed command rolls on arrival. For sleep typed in Life, the narration records the

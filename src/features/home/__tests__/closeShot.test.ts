@@ -80,3 +80,28 @@ describe("a close view at home", () => {
     expect(closeShot(view, { width: 3840, height: 2100 }, player, 0).zoom).toBe(260);
   });
 });
+
+it("keeps four heads and feet on the page at portrait and landscape crops", () => {
+  const people = [
+    { at: { x: 1, y: 1 }, head: 1.3, feet: 0 },
+    { at: { x: 3, y: 4 }, head: 1.74, feet: 0.1 },
+    { at: { x: 5, y: 1 }, head: 1, feet: 0 },
+  ];
+  const player = { at: { x: 4, y: 2 }, head: 1.83, feet: 0.1 };
+  for (const size of [
+    { width: 340, height: 480 },
+    { width: 1200, height: 480 },
+  ])
+    for (let angle = 0; angle < 6.28; angle += Math.PI / 8) {
+      const view = viewFrom(angle);
+      const camera = closeShot(view, size, player, 0, [1, 1, 1.3], 70, people);
+      for (const { at, head, feet } of [...people, player])
+        for (const z of [head, feet]) {
+          const p = onScreen(view, camera, size, [at.x, at.y, z]);
+          expect(p.x).toBeGreaterThan(0);
+          expect(p.x).toBeLessThan(size.width);
+          expect(p.y).toBeGreaterThan(0);
+          expect(p.y).toBeLessThan(size.height);
+        }
+    }
+});

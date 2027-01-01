@@ -4,6 +4,7 @@ import { add, mix, type V } from "@/features/play/people/frames";
 import { hold } from "@/features/skirmish/figures/acting";
 import type { Stand } from "@/features/skirmish/figures/pose";
 import { ACTS, type Act } from "../acts";
+import { greet, help, sitClose } from "./gestures";
 import type { Motion, Part } from "./plan";
 
 export const TRANSFER = 0.82;
@@ -83,13 +84,37 @@ function seated(
   const other = p.towards;
   const v = other ? { x: other.x - d.at.x, y: other.y - d.at.y } : null;
   const side = v ? Math.sign(v.x * d.face.y - v.y * d.face.x) : 0;
-  const later = p.guest ? 1.54 : 0;
+  const later = p.guest ? 1.1 + 0.22 * (p.mug ?? 2) : 0;
   const nod = Math.sin((t + later) * 2.1);
   const shift = Math.sin(t * 0.83 + later);
   const lean = 4 + 3 * shift;
   const turn = side * (15 + shift * 5);
   const sit: Stand = { ...base, lean, yaw: turn * 0.65, head: [turn, 4 + 2 * nod] };
   if (p.role === "doze") return { ...base, lean: -5, roll: 6, head: [-11, 24 + 1.2 * nod] };
+  if (p.touch) return sitClose(sit, p, side, size);
+  if (p.cards !== undefined) {
+    const deal = hold((t + p.cards * 2.2) % 8.8, 0.25, 1.95, 0.41);
+    return {
+      ...sit,
+      lean: 7 + deal * 13,
+      head: [turn * 0.3, 19 + 10 * deal],
+      left: [-0.155, 0.28, hip + 0.34],
+      right: mix([0.13, 0.27, hip + 0.305], [0.06, 0.56, hip + 0.06], deal),
+      aim: [-0.2, 0.84, 0.27],
+    };
+  }
+  if (p.watching)
+    return { ...base, lean: p.quiet ? 8 : -2, head: [p.quiet ? turn : 0, p.quiet ? 3 : -6] };
+  if (p.raise) {
+    const up = hold(p.elapsed ?? 0, 0.22, 4.2, 0.72);
+    if (up > 0)
+      return {
+        ...sit,
+        right: [0.18, 0.31 + up * 0.15, hip + 0.24 + up * 0.4],
+        aim: [0, 1, 0],
+        head: [turn * 0.4, -5 * up],
+      };
+  }
   if (!p.meal) {
     const speaking = hold((t + (p.guest ? 4 : 0)) % 8, 0.2, 3.9, 0.5);
     return {
@@ -120,6 +145,15 @@ function seated(
 export function actFor(d: Motion): Act {
   const p = d.part;
   if (!p || p.role === "act") return ACTS[d.use];
+  if (p.role === "greet")
+    return {
+      pose: (_t, _z, _seat, size = 1) => greet(p, size),
+      fingers: () =>
+        p.touch === "bump"
+          ? [0.03, 0.03, 0.04, 0.05, 0.74, 0.7, 0.73, 0.68]
+          : [0.45, 0.5, 0.56, 0.58, 0.62, 0.62, 0.64, 0.66],
+    };
+  if (p.role === "help" || p.role === "reach") return { pose: (t) => help(p, t) };
   if (p.role === "routine") {
     // The housemate finishes on their own schedule. A partner walking
     // from the other side of a big flat can still reach them.

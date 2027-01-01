@@ -13,6 +13,7 @@ import {
   askedOver,
   friendly,
   goodOf,
+  occasions,
   lightAt,
   viewOver,
   wakeAt,
@@ -127,11 +128,17 @@ export function AtHome({
     () => ({
       friends,
       routines,
-      answered: scene?.answered
-        ? { seq: scene.seq, kept: bundle.guests.kept, passed: scene.answered === "passed" }
-        : undefined,
+      address: found.at,
+      occasions: occasions(bundle.events),
+      answered:
+        scene && (scene.answered || scene.sequence || scene.table)
+          ? { seq: scene.seq, kept: bundle.guests.kept, passed: scene.answered === "passed" }
+          : undefined,
       scene: scene && {
         seq: scene.seq,
+        ...(scene.sequence && { sequence: scene.sequence }),
+        ...(scene.table && { table: scene.table }),
+        ...(scene.lines && { lines: scene.lines }),
         ...(scene.action && { action: scene.action }),
         ...(scene.reply && { reply: scene.reply }),
         watched,
@@ -154,6 +161,8 @@ export function AtHome({
       friends,
       routines,
       bundle.guests.kept,
+      found.at,
+      bundle.events,
       scene,
       watched,
       homeVisit,
@@ -166,6 +175,9 @@ export function AtHome({
       life.held,
     ],
   );
+  useEffect(() => {
+    if (stage && keeper.current?.accept(found)) stage.replace(found.room);
+  }, [stage, found]);
   useEffect(() => stage?.guests.now(visiting), [stage, visiting]);
 
   // Repairs and purchases can change what is worn without leaving the room.

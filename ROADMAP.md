@@ -133,7 +133,10 @@ is not a gun. In order, each on the owner's word:
    activities in the furnished apartment. Guests remember seats and mugs. Staying overnight,
    a spare key and moving in are separate invitations. Merged in #650, awaiting play.
    [Part 2](docs/home.md#a-home-together-part-2) gives a housemate daily routines,
-   invitations in both views, personal belongings and shared traditions. In review in #652.
+   invitations in both views, personal belongings and shared traditions. Merged in #652, awaiting play.
+   [Part 3 · Pull Up a Chair](docs/home.md#a-home-together-part-3) lets up to four people
+   share a scene across Life and the apartment. Try a dinner in several steps, a follow-up
+   conversation from the couch, a toast and a photo on the wall. In review in #655.
 4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
 ## Now · One GM for all of Life

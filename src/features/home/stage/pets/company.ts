@@ -384,8 +384,9 @@ export class Company {
     });
   }
   /** How somebody else would go over and make a fuss of whoever is about, if they can. */
-  petFor(from: Spot): { kind: PetKind; doing: Doing } | null {
+  petFor(from: Spot, only?: PetKind): { kind: PetKind; doing: Doing } | null {
     for (const kind of ["cat", "dog"] as const) {
+      if (only && kind !== only) continue;
       const is = this.animals.get(kind);
       if (!is || is.at.z > 0.02 || is.pet.sulk) continue;
       const way = this.shortOf(from, is.at);
@@ -402,6 +403,9 @@ export class Company {
     return null;
   }
   /** Somebody else has made one. It is nice, and it is not the same. */
+  release(kind: PetKind) {
+    this.animals.get(kind)?.letGo();
+  }
   fussedBy(kind: PetKind) {
     this.animals.get(kind)?.fussed(4.2, false);
   }

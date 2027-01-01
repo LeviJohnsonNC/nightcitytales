@@ -2,7 +2,14 @@
  *
  * It waits for a pause, sends what there is, and carries on from what it is told. Only one
  * writing is ever on its way, and a writing that never came back is sent again as it was. */
-import { newIn, type HomeRoom, type KeptHome, type Writing } from "@/engine/homeRoom";
+import {
+  switchLights,
+  type Cue,
+  newIn,
+  type HomeRoom,
+  type KeptHome,
+  type Writing,
+} from "@/engine/homeRoom";
 import type { Saved } from "@/features/campaign/homeRoom";
 
 type Page = {
@@ -22,6 +29,42 @@ const PAUSE = 1200;
 const AGAIN = 4000;
 
 export class HomeKeeper {
+  /** An explicit command about a lamp is the only furnishing change a
+   * Life reply can make. Save it even if the apartment is never opened.
+   * A conflicting decoration or purchase always wins. */
+  static async lights(
+    start: { room: HomeRoom; rev: number; at: string },
+    steps: readonly Cue[],
+    save: Page["save"],
+  ) {
+    const room = switchLights(start.room, steps);
+    if (room === start.room) return true;
+    const result = await save({
+      room,
+      spent: 0,
+      by: crypto.randomUUID(),
+      rev: start.rev,
+      at: start.at,
+    });
+    return result.ok;
+  }
+  /** A lamp changed through Life while this room was open. A later
+   * purchase must use the same revision. Never drop a pending edit. */
+  accept(found: { room: HomeRoom; rev: number; at: string }) {
+    if (
+      found.at !== this.start.at ||
+      found.rev <= this.rev ||
+      this.going ||
+      this.changed ||
+      this.over
+    )
+      return false;
+    this.rev = found.rev;
+    this.now = found.room;
+    this.base = found.room.eurobucks;
+    this.kept = null;
+    return true;
+  }
   private readonly by = crypto.randomUUID();
   private rev: number;
   /** What there was to spend, before anything since the last writing. */

@@ -25,8 +25,9 @@ export function thingsIn(home: {
 const counted = ({ name, many }: { name: string; many: number }) =>
   many > 1 ? `${name} x${many}` : name;
 
-export function roomInWords(home: HomeRoom, upTo: number): string {
-  const plan = planOf(home.plan);
+/** Keep the same priorities even when a full house leaves less room
+ * to say what it looks like. Never cut a piece of furniture in half. */
+export function furnishings(home: HomeRoom, upTo: number) {
   // What they earned is said first, and is never more than half of what is said.
   const given = (it: { good: string }) => !!goodOf(it.good)!.given;
   const earned = thingsIn({ items: home.items.filter(given) });
@@ -36,6 +37,12 @@ export function roomInWords(home: HomeRoom, upTo: number): string {
     ...thingsIn({ items: home.items.filter((it) => !given(it)) }),
     ...earned.slice(half),
   ];
+  return things.map(counted);
+}
+
+export function roomInWords(home: HomeRoom, upTo: number): string {
+  const plan = planOf(home.plan);
+  const things = furnishings(home, upTo);
   const walls = WALL_SURFACES[most(home.walls.back.concat(home.walls.left))]!.name.toLowerCase();
   const floor = FLOOR_SURFACES[most(home.floors)]!.name.toLowerCase();
   const more = things.length - upTo;
@@ -43,7 +50,7 @@ export function roomInWords(home: HomeRoom, upTo: number): string {
     `${plan.rooms}, about ${plan.width} by ${plan.depth} metres in all`,
     `walls ${walls}, floor ${floor}`,
     things.length
-      ? things.slice(0, upTo).map(counted).join(", ") + (more > 0 ? ", and small things" : "")
+      ? things.slice(0, upTo).join(", ") + (more > 0 ? ", and small things" : "")
       : "nothing in it",
     ...(home.boxes.length ? ["some of their things still in boxes"] : []),
     ...(home.mess.length ? ["somebody else's trash on the floor"] : []),

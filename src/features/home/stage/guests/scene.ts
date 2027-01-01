@@ -8,9 +8,12 @@ import {
   upTo,
   wayTo,
   type HomeRoom,
+  type HomeSequence,
+  type Table,
   type Spot,
 } from "@/engine/homeRoom";
 import type { HomeAction } from "../../homeActivity";
+import type { Line } from "./exchanges";
 import type { Friend } from "./guests";
 import { viewFrom } from "../view";
 
@@ -20,6 +23,9 @@ export type Conversation = {
   seq: number;
   people: readonly SceneGuest[];
   action?: HomeAction;
+  sequence?: HomeSequence;
+  table?: Table;
+  lines?: Line[];
   reply?: { key: string; line: string };
   watched: (seq: number) => void;
 };

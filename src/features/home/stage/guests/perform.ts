@@ -10,6 +10,10 @@ export class Performance {
   private index = 0;
   private elapsed = 0;
   private reached = false;
+  private resting = false;
+  get power() {
+    return this.resting ? this.step.power : undefined;
+  }
   private waiting = 0;
   constructor(
     private readonly host: Host,
@@ -19,6 +23,9 @@ export class Performance {
     private readonly settled: (last: Step) => void,
   ) {
     this.start();
+  }
+  get gathering() {
+    return !this.reached || this.index !== this.steps.length - 1;
   }
   private get step() {
     return this.steps[this.index]!;
@@ -41,10 +48,12 @@ export class Performance {
     this.host.set({ playing: { title: step.title, power: ongoing ? (step.power ?? null) : null } });
   }
   /** False ends this performance. Don't start the next step until both people are there. */
-  live(dt: number): boolean {
+  live(dt: number, holdSeat = false): boolean {
     const { you, guest, seconds, power } = this.step;
     const person = this.host.person!;
     const ready = person.using?.part === you.part;
+    if (this.resting)
+      return !!holdSeat && ready && !!guest && this.partner?.using?.part === guest.part;
     if (ready && power !== undefined && this.host.seen.playing?.power !== power)
       this.host.set({ playing: { title: this.step.title, power } });
     if (!ready || (guest && this.partner?.using?.part !== guest.part)) {
@@ -57,19 +66,28 @@ export class Performance {
     if (!this.reached) {
       this.reached = true;
       if (this.action.shout) this.host.say(BEDTIME_SHOUT);
-      if (this.index === this.steps.length - 1) this.settled(this.step);
+      if (this.index === this.steps.length - 1) {
+        this.settled(this.step);
+        this.host.set({});
+      }
     }
     this.elapsed += dt;
     if ((you.part?.role === "pass" || you.part?.role === "take") && guest?.part)
       you.part.elapsed = guest.part.elapsed = this.elapsed;
     if (this.elapsed < seconds) return true;
-    if (++this.index >= this.steps.length) return false;
+    if (this.index === this.steps.length - 1) {
+      if (!holdSeat || !guest) return false;
+      this.resting = true;
+      this.host.set({ playing: null });
+      return true;
+    }
+    this.index++;
     this.start();
     return true;
   }
-  end(stopPlayer: boolean) {
+  end(stopPlayer: boolean, preserve: Person[] = []) {
     if (stopPlayer) this.host.person?.stop();
-    this.partner?.stop();
+    if (this.partner && !preserve.includes(this.partner)) this.partner.stop();
     this.host.set({ playing: null });
   }
 }

@@ -211,7 +211,14 @@ test("sitting with someone from the story carries into the next reply without in
     "You and Yuri Pastrana sat together at home.",
   );
   expect(await page.evaluate(() => window.homeStage.person?.using?.part?.role)).toBe("share");
-  expect((await state(page)).changes).not.toContain("setCampaignFlag/home_guests");
+  // Part 3 keeps the seat in the evening record. This is still a
+  // story companion, with no invitation, relationship change or visit.
+  const kept = await page.evaluate(() => window.broadcastSource.guests());
+  expect(kept.here).toEqual([]);
+  expect(kept.people).toEqual({});
+  expect(kept.evening?.table).toMatchObject({ kind: "sit", people: [{ key: "yuri_pastrana" }] });
+  expect(kept.evening!.table!.people[0]?.visitor).toBeUndefined();
+  expect((await state(page)).changes).toEqual(["setCampaignFlag/home_guests"]);
   expect(errors).toEqual([]);
 });
 

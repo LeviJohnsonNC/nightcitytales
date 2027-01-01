@@ -16,20 +16,39 @@ import {
 } from "@/engine/homeRoom";
 
 import { mugsOn } from "./plan";
+import { frameLocations } from "../../frameLocations";
 
-export function possessions(home: HomeRoom, kept: KeptGuests, day: number) {
+export function possessions(home: HomeRoom, kept: KeptGuests, day: number, address: string) {
   const mugs = mugsOn(home, kept.people);
-  return { mugs, things: thingsOn(home, belongings(kept, day), mugs) };
+  const things: Decoration[] = [...belongings(kept, day)];
+  const evening = kept.evening?.address === address ? kept.evening : undefined;
+  const left = evening?.left;
+  if (left?.cards) things.push("cards");
+  for (let i = 0; i < (left?.bowls ?? 0); i++) things.push("bowl");
+  // If somebody has their own mug, that is the very cup they used.
+  const familiar = mugs.filter((m) => evening?.table?.people.some((p) => m.key === p.key)).length;
+  for (let i = familiar; i < (left?.cups ?? 0); i++) things.push("cup");
+  return { mugs, things: thingsOn(home, things, mugs) };
 }
 
+export type Decoration = Belonging | "cup" | "bowl" | "cards";
 export type PersonalSpot = Spot & {
-  kind: Belonging;
+  kind: Decoration;
   z: number;
   area: Box;
   on?: number;
   shelf?: "back" | "left";
 };
-const size = (kind: Belonging) => (kind === "clothes" ? 0.44 : kind === "books" ? 0.32 : 0.26);
+const size = (kind: Decoration) =>
+  kind === "cards"
+    ? 0.39
+    : kind === "cup"
+      ? 0.19
+      : kind === "clothes"
+        ? 0.44
+        : kind === "books"
+          ? 0.32
+          : 0.26;
 const surfaces = [
   "sideboard",
   "coffee",
@@ -43,7 +62,7 @@ const surfaces = [
   "last_stop_table",
 ];
 
-export function thingsOn(home: HomeRoom, things: readonly Belonging[], mugs: readonly Spot[]) {
+export function thingsOn(home: HomeRoom, things: readonly Decoration[], mugs: readonly Spot[]) {
   const result: PersonalSpot[] = [];
   if (!things.length) return result;
   const tops = home.items
@@ -51,10 +70,14 @@ export function thingsOn(home: HomeRoom, things: readonly Belonging[], mugs: rea
     .sort((a, b) => surfaces.indexOf(a.good) - surfaces.indexOf(b.good));
   const blocked = home.items.filter((it) => it.under !== undefined).map(itemBox);
   for (const { x, y } of mugs) blocked.push({ x: x - 0.09, y: y - 0.09, w: 0.18, d: 0.18 });
-  const surface = (kind: Belonging): PersonalSpot | undefined => {
+  const surface = (kind: Decoration): PersonalSpot | undefined => {
     const w = size(kind),
       d = w * 0.84;
-    for (const it of tops) {
+    const preferred = ["table", "coffee", "counter", "last_stop_table"];
+    const rank = (id: string) =>
+      preferred.includes(id) ? preferred.indexOf(id) : preferred.length;
+    const traces = kind === "cards" || kind === "bowl" || kind === "cup";
+    for (const it of traces ? [...tops].sort((a, b) => rank(a.good) - rank(b.good)) : tops) {
       const z = goodOf(it.good)?.holds;
       const b = itemBox(it);
       if (!z || b.w < w || b.d < d) continue;
@@ -75,7 +98,8 @@ export function thingsOn(home: HomeRoom, things: readonly Belonging[], mugs: rea
   // clip-on ledge on a clear wall, never the walking surface or a window.
   const plan = planOf(home.plan);
   const openings = [plan.door, ...plan.windows];
-  const shelf = (kind: Belonging): PersonalSpot | undefined => {
+  const frames = frameLocations(home);
+  const shelf = (kind: Decoration): PersonalSpot | undefined => {
     for (const side of ["back", "left"] as const) {
       const back = side === "back";
       const length = back ? plan.width : plan.depth;
@@ -83,6 +107,12 @@ export function thingsOn(home: HomeRoom, things: readonly Belonging[], mugs: rea
         for (let along = 0.75; along < length - 0.3; along += 0.55) {
           const from = along - 0.26,
             to = along + 0.26;
+          if (
+            frames.some(
+              (f) => f.side === side && Math.abs(f.along - along) < 0.8 && Math.abs(f.z - z) < 0.73,
+            )
+          )
+            continue;
           if (openings.some((o) => o.side === side && from < o.at + o.wide && to > o.at)) continue;
           const area = back
             ? { x: from, y: plan.depth - 0.42, w: 0.52, d: 0.42 }

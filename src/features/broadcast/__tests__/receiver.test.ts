@@ -4,6 +4,27 @@ import { Receiver } from "../receiver";
 import { channels } from "../catalog";
 
 describe("the receiver clock", () => {
+  it("opens on a still frame, freezes the current picture and resumes without skipping", () => {
+    const set = new Receiver(tune([]));
+    set.freeze();
+    const still = set.seconds;
+    expect(still).toBeGreaterThan(0);
+    expect(set.read().paused).toBe(false);
+    set.advance(3000);
+    expect(set.seconds).toBe(still);
+    set.advance(3100);
+    const mid = set.seconds;
+    expect(mid).toBeCloseTo(still + 0.1);
+    set.freeze();
+    set.freeze();
+    set.advance(24000);
+    expect(set.seconds).toBe(mid);
+    set.advance(24100);
+    expect(set.seconds).toBeCloseTo(mid + 0.1);
+    set.pause(true);
+    set.freeze();
+    expect(set.read().paused).toBe(true);
+  });
   it("cuts only at the end of a programme and has no timer", () => {
     const set = new Receiver(tune([]));
     const change = vi.fn();

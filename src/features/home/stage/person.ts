@@ -9,6 +9,7 @@ import { goodOf, HOME_TALL, wayTo, type HomeRoom, type Item, type Spot } from "@
 import { BUILT } from "@/features/play/people/figureParts";
 import { actFor, carrying, hands, laden, occupied } from "./guests/atTable";
 import type { Motion } from "./guests/plan";
+import { respond, type Glance, type Reaction } from "./guests/gestures";
 import { grasp, fretting, servingGrip, strap } from "./grasp";
 import { bather, spray } from "./bathing";
 import { bearing, type Bearing } from "@/features/skirmish/figures/bearing";
@@ -22,6 +23,8 @@ import { Builder, type Mesh } from "./build";
 import { chrome, curve, enamel, lit, matt, steel } from "./models/kit";
 import { guitarShape, sling } from "./models/having";
 import type { Live } from "./painter";
+import { fan } from "./models/personal";
+import { helpers } from "./models/chores";
 import { COLORS, cupMesh } from "./models/cup";
 import { unit, type V3 } from "./view";
 
@@ -341,6 +344,10 @@ export class Person {
     body.heading = body.face = Math.atan2(toward.y - body.at.y, toward.x - body.at.x);
     body.settle();
   }
+  private glance: Glance | null = null;
+  react(target: Spot, reaction: Reaction, length = 2.6) {
+    if (!this.still) this.glance = { target, reaction, length, t: 0 };
+  }
   get at(): Spot {
     return this.busy && this.busy.phase !== "walk"
       ? this.busy.doing.stand
@@ -422,6 +429,25 @@ export class Person {
     this.act(busy, 0, home);
     body.heading = body.face;
     body.settle();
+  }
+  /** A new question, a toast or the next hand of cards needn't make
+   * somebody stand up and sit back down on the same cushion. */
+  stay(doing: Motion) {
+    const d = this.using;
+    if (
+      !d ||
+      !this.busy ||
+      d.use !== "sit" ||
+      doing.use !== "sit" ||
+      d.item !== doing.item ||
+      Math.hypot(d.at.x - doing.at.x, d.at.y - doing.at.y) > 0.05
+    )
+      return false;
+    this.busy.doing = doing;
+    this.busy.act = actFor(doing);
+    this.busy.t = this.busy.puff = 0;
+    this.busy.beat = this.busy.act.beat?.first ?? 0;
+    return true;
   }
   use(doing: Motion) {
     this.arrival = null;
@@ -538,6 +564,22 @@ export class Person {
           body.idleAt = this.idle;
           body.as = IDLE(0);
         }
+      }
+    }
+    if (this.glance) {
+      const g = this.glance;
+      g.t += dt;
+      if (g.t >= g.length) this.glance = null;
+      else if (!this.walking && body.as && !body.sleeping && (!busy || busy.phase === "do")) {
+        const free =
+          !busy ||
+          (!busy.act.prop &&
+            (!part ||
+              (["wait", "share"].includes(part.role) &&
+                !part.meal &&
+                part.cards === undefined &&
+                !part.touch)));
+        body.as = { ...body.as, ...respond(body.as, g, body.at, body.face, free) };
       }
     }
     body.update(dt * 1000);
@@ -923,6 +965,31 @@ export class Person {
     const body = this.body!;
     if (!busy) return;
     const part = busy.doing.part;
+    if (part?.work && busy.phase !== "walk") {
+      const gear = helpers[part.work];
+      for (const left of [true, false]) {
+        const model = left ? gear.left : gear.right;
+        if (!model) continue;
+        const grip = servingGrip(body.bones, body.size, left, false);
+        live.mesh(
+          `prop/${part.work}/${left ? "left" : "right"}`,
+          model,
+          this.held(grip.o, grip.x, grip.y, grip.z),
+          { clear: graspWeight(busy) },
+        );
+      }
+      return;
+    }
+    if (part?.cards !== undefined && busy.phase !== "walk") {
+      const grip = servingGrip(body.bones, body.size, true, false);
+      live.mesh(
+        "prop/hand-of-cards",
+        fan,
+        this.held(grip.o, grip.x, grip.z, [-grip.y[0], -grip.y[1], -grip.y[2]]),
+        { clear: graspWeight(busy) },
+      );
+      return;
+    }
     if (part && occupied(part) && (busy.phase !== "walk" || carrying(part))) {
       const held = hands(part);
       const cup = part.meal === "coffee";
@@ -1009,6 +1076,7 @@ export class Person {
   }
   /** Gone, and wherever they are next they walk in there. */
   clear() {
+    this.glance = null;
     // An outstanding fitting for an actor who left must not put them back.
     this.fitting++;
     this.body = this.busy = this.next = this.bag = this.step = null;

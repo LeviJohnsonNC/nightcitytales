@@ -1,4 +1,4 @@
-import { readHomeMoment } from "@/engine/ledger";
+import { readHomeMoment, readHomeSequence } from "@/engine/ledger";
 import { availableCard, workCard } from "./localWork";
 import { currentAgentCall } from "./lifeAgentCall";
 import { newestBrowse } from "./browseIntent";
@@ -401,7 +401,10 @@ export function useLife(campaignId: string) {
     answeredAfter: (seq: number) => {
       const latest = queryClient.getQueryData<typeof bundle>(["life", campaignId]);
       return latest?.events.some(
-        (e) => e.seq > seq && e.type === "life_narration" && readHomeMoment(e.data),
+        (e) =>
+          e.seq > seq &&
+          e.type === "life_narration" &&
+          (readHomeMoment(e.data) || readHomeSequence(e.data)),
       );
     },
     /** Whoever has come round. */
