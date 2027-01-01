@@ -802,7 +802,12 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
       return seq;
     },
     appendCampaignEvent: async (row: Record<string, unknown>) => clone(event(row)),
-    listCampaignEvents: async (_id: string, limit = 200) => clone(db().events.slice(-limit)),
+    listCampaignEvents: async (_id: string, limit = 200) =>
+      clone(
+        db()
+          .events.filter((e) => e.type !== "interaction_note")
+          .slice(-limit),
+      ),
     readFightOpening: async (_id: string, id: string) =>
       clone(
         db().events.filter(
@@ -827,7 +832,11 @@ export function fakeBackend(db: () => Db, eventTime: () => string = at) {
           .slice(-limit),
       ),
     listCampaignEventsAfter: async (_id: string, after: number | null) =>
-      clone(db().events.filter((e) => after === null || e.seq > after)),
+      clone(
+        db().events.filter(
+          (e) => e.type !== "interaction_note" && (after === null || e.seq > after),
+        ),
+      ),
     // --- situations, clocks, factions ------------------------------------
     listSituations: async () => clone(db().situations),
     upsertSituation: async (_id: string, input: SituationUpsert) => situationRow(input),

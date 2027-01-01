@@ -38,6 +38,7 @@ import {
   modeLabel,
   resolveTravelIntent,
   turnProvenanceDataIfAny,
+  interactionData,
   DEFAULT_START,
   openMatters,
   describePosition,
@@ -395,6 +396,7 @@ export async function applyResponse(
       ? { ...sequence, steps: sequence.steps.filter((s) => !s.lamp) }
       : sequence;
 
+  const link = turn.requestId ? interactionData({ requestId: turn.requestId }) : {};
   const scene: CampaignEventInsert = {
     campaign_id: campaignId,
     // Options are answered on a row of their own: the scene has not moved, and
@@ -407,6 +409,9 @@ export async function applyResponse(
       // continuation of this scene rather than the opening of a new one.
       at: bundle.campaign.location_key ?? DEFAULT_START,
       day: bundle.clock.day,
+      phase: bundle.phase,
+      minute: bundle.clock.minute,
+      ...link,
       ...(shared && homeMomentEventData(shared.moment)),
       ...(picture?.steps.length && homeSequenceEventData(picture)),
       ...(sleep &&
@@ -430,7 +435,7 @@ export async function applyResponse(
     } as unknown as Json,
   };
 
-  const atStake = gm?.check ? gmStakesEventData(gm.check.stakes) : {};
+  const atStake = { ...link, ...(gm?.check && gmStakesEventData(gm.check.stakes)) };
   const onJob = !turn.options && (bundle.job || bundle.story);
   const change = (() => {
     if (!onJob) return;
@@ -566,7 +571,7 @@ export async function applyResponse(
       campaign_id: campaignId,
       type: "action_refused",
       summary: reason,
-      data: { code } as unknown as Json,
+      data: { ...link, code } as unknown as Json,
     });
   };
 
@@ -600,7 +605,7 @@ export async function applyResponse(
           campaign_id: campaignId,
           type: "life_action",
           summary: `Paid ${amount}eb — ${turn.spend.reason}`,
-          data: { amount, ...(onJob && { spent: true }) } as unknown as Json,
+          data: { ...link, amount, ...(onJob && { spent: true }) } as unknown as Json,
         });
       }
     }
@@ -680,7 +685,7 @@ export async function applyResponse(
         campaign_id: campaignId,
         type: "life_action",
         summary: `Paid ${amount}eb — ${action.reason}`,
-        data: { amount, ...(onJob && { spent: true }) } as unknown as Json,
+        data: { ...link, amount, ...(onJob && { spent: true }) } as unknown as Json,
       });
     } else if (action.kind === "reload" || reloadAsItemUse) {
       recoveredReload = true;
@@ -850,6 +855,7 @@ export async function applyResponse(
         {
           ...bundle,
           clock,
+          ...(turn.requestId && { requestId: turn.requestId }),
           to: decision.to,
           minutes: decision.minutes,
           mode: decision.mode,

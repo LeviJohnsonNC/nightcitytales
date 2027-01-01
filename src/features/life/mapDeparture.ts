@@ -45,7 +45,7 @@ export async function departInLife(
   ) {
     throw new Error("The trip changed. Check your route and departure time again.");
   }
-  const trip = { ...bundle, campaign, clock, ...leg };
+  const trip = { ...bundle, campaign, clock, ...leg, source: "button" as const };
   const job = onTheJob({ job: bundle.job, campaign });
   if (job && !job.here && !job.now.inHand && trip.to === bundle.job?.file.placeKey) {
     return goToTheJob(trip);

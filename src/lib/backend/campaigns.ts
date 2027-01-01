@@ -657,7 +657,11 @@ export async function listCampaignEventsAfter(
   afterSeq: number | null,
   limit: number,
 ): Promise<CampaignEvent[]> {
-  let query = backendClient.from("campaign_events").select("*").eq("campaign_id", campaignId);
+  let query = backendClient
+    .from("campaign_events")
+    .select("*")
+    .eq("campaign_id", campaignId)
+    .neq("type", "interaction_note");
   if (afterSeq !== null) query = query.gt("seq", afterSeq);
   const res = await query.order("seq", { ascending: false }).limit(Math.max(1, Math.trunc(limit)));
   return (unwrap(res) ?? []).reverse();
@@ -764,6 +768,7 @@ export async function listCampaignEvents(
     .from("campaign_events")
     .select("*")
     .eq("campaign_id", campaignId)
+    .neq("type", "interaction_note")
     .order("seq", { ascending: false })
     .limit(Math.max(1, Math.trunc(limit)));
   const rows = unwrap(res) ?? [];

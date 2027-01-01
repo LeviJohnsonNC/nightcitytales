@@ -240,6 +240,11 @@ standing debt list here as the single register.
 
 ## Milestone history and evidence
 
+[Campaign log](evals/README.md#reading-one-campaign) · The Journal downloads
+saved interactions as text. The developer command also writes JSONL. Compare
+the player's request and GM response with the engine receipts before turning
+a problem into an anonymized regression test. Automatic diagnosis remains separate.
+
 The [environment consistency review](docs/environment-consistency.md) follows the
 seven approved material passes. It fixes compact map-header overlap, missing
 waiting-seat light shadows and residential driveway/planting paint order. PR370 is approved and merged. The current art variety pass separates furniture
