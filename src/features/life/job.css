@@ -69,6 +69,35 @@
 .job-go > svg {
   flex-shrink: 0;
 }
+.job-ways {
+  margin-block-start: 0.5rem;
+}
+.job-ways[open] > summary {
+  margin-block-end: 0.55rem;
+}
+.job-ways > p {
+  text-wrap: pretty;
+  line-height: 1.5;
+}
+.job-ways > .job-go {
+  width: 100%;
+  justify-content: start;
+  font-weight: 400;
+  line-height: 1.38;
+}
+.job-ways > .job-go strong {
+  margin-bottom: 0.25rem;
+  color: #e8f4ef;
+}
+.job-strip .job-go .underline {
+  display: inline-block;
+  max-inline-size: 100%;
+  text-wrap: balance;
+  font-weight: 600;
+}
+.job-ways > .job-go + p {
+  margin-top: 0.65rem;
+}
 .job-go > span:last-child:not(:only-child),
 .job-routes button > span:last-child {
   margin-left: auto;
@@ -419,6 +448,12 @@ body:has(.job-file[open]) {
 }
 .on-job .life-check button {
   overflow-wrap: anywhere;
+}
+
+/* Let a district and a clock share the caption without stranding AM or
+   PM on a line of its own. Keep both lines flexible under type zoom. */
+.life-spread.on-job .life-location p:last-child {
+  text-wrap: balance;
 }
 
 /* On small phones trade some sky for the reply, while allowing long place

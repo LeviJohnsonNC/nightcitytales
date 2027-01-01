@@ -33,6 +33,7 @@ export const IRON: Plot = {
     return {
       title: d.pick(["The Thing in Aisle Four", "Stand Easy", "Still on Duty"]),
       crew,
+      details: { walker: it },
       mid: ["vet.asked", "plate.read", "mech.asked", "agent.asked"],
       main: ["end", "end.back"],
       left: `They came for ${it} with a crane. It took all morning, and by the end of it there was no market either.`,

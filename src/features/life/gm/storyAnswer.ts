@@ -2,7 +2,14 @@
  * is allowed to have done. Everything it may do was on the list the engine sent
  * (`storyForGm`), and nothing off the list happens. Pure. */
 import { usingMethod } from "@/engine/stories/storyWays";
-import { choosesEnding, decisionWords, storyInquiry, unrelatedObject } from "../jobIntent";
+import { isMeetingChoice } from "@/engine/tales/firstMeeting";
+import {
+  choosesEnding,
+  decisionWords,
+  meetingDecision,
+  storyInquiry,
+  unrelatedObject,
+} from "../jobIntent";
 import { offers } from "./words";
 import { readFighters, type LifeFight, type LifeFighter } from "@/engine/lifeFight";
 import { isRoomNamed, readRoom, roomKey, type MadeUpRoom } from "@/engine/indoors";
@@ -62,7 +69,19 @@ export function storyShown(story: InStory) {
     }),
     ...(happens && { happens: happens.is }),
     ...(goingOn.length && { goingOn }),
-    ...(simply.length && { simply }),
+    // The player can discuss either deal without receiving the answer.
+    // Its exact result stays in the validated action until readTurn commits it.
+    ...(simply.length && {
+      simply: simply.map((s) =>
+        isMeetingChoice(s.id)
+          ? {
+              ...s,
+              gives:
+                "The game will supply the result of an explicit choice. Leave it open otherwise.",
+            }
+          : s,
+      ),
+    }),
     ...(rolls.length && {
       rolls: rolls.map(({ id, what, against, retry, ways, risk }) => ({
         id,
@@ -182,15 +201,17 @@ export function storyStakes(
   lead?: string;
   dv?: number;
   against?: string;
+  aim?: string;
   risk?: string;
   via?: string;
   skill?: string;
 } | null {
   if (!story || stops(story)) return null;
   const said = roll.step.trim();
-  if (!said || !player.trim() || roll.item.trim() || unrelatedObject(player)) return null;
-  const names = story.people.map((p) => p.name);
   const step = story.rolls.find((s) => s.id === said);
+  if (!said || !player.trim() || roll.item.trim() || unrelatedObject(player, step?.what))
+    return null;
+  const names = story.people.map((p) => p.name);
   if (step) {
     const who = story.people.find((p) => p.id === (step.who ?? step.against));
     // A person isn't a shortcut to a particular request. A named target
@@ -206,12 +227,17 @@ export function storyStakes(
       )
     )
       return null;
-    if (step.final && !choosesEnding(player, step.what, names, who?.name)) return null;
+    if (
+      step.final &&
+      !choosesEnding(player, step.what, names, who?.name, [...story.simply, ...story.rolls])
+    )
+      return null;
     const used = usingMethod(player, step.ways ?? []);
     if (step.retry && !used) return null;
     const risk = used?.risk ?? step.risk;
     return {
       step: step.id,
+      ...(step.aim && { aim: step.aim }),
       ...(risk && { risk }),
       ...(used && { via: used.via, skill: used.skill }),
       ...(step.against ? { against: step.against } : { dv: step.dv ?? LEARN_DV }),
@@ -365,7 +391,13 @@ export function storyDone(
           )
         )
           return false;
-        if (s.final && !choosesEnding(ask.player, s.what, names, who)) return false;
+        if (isMeetingChoice(s.id))
+          return !ask.arrived && !story.happens && meetingDecision(ask.player, s.what);
+        if (
+          s.final &&
+          !choosesEnding(ask.player, s.what, names, who, [...story.simply, ...story.rolls])
+        )
+          return false;
         if (!s.costs && !s.final && unrelatedObject(ask.player)) return false;
         return true;
       })

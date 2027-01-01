@@ -3,6 +3,12 @@ import { gmNotesEventData, placeChangedEventData, screamsheet } from "@/engine";
 import {
   buy,
   firstHome,
+  NO_GUESTS,
+  cameIn,
+  welcome,
+  withHousehold,
+  sharedWith,
+  readGuests,
   moveIn,
   rolePiece,
   squareUp,
@@ -16,6 +22,7 @@ const params = new URLSearchParams(location.search);
 const paper = params.get("paper") ?? "mixed";
 const screens = params.get("screens") ?? "both";
 const doorstep = params.has("doorstep");
+const resident = params.get("resident");
 const address = doorstep ? "x3" : "p4";
 let db = freshDb({ location: address, day: 8 });
 db.campaign.housing_id = "studio_apartment";
@@ -86,6 +93,41 @@ if (doorstep) {
         dossier: { wants: "fixture", fear: "fixture", secret: "fixture", breakingPoint: "fixture" },
       },
     });
+  }
+}
+if (resident) {
+  const yuri = {
+    key: "yuri_pastrana",
+    name: "Yuri Pastrana",
+    who: "yuri_pastrana",
+    role: "fixer",
+    trusted: true,
+    disposition: 3,
+  };
+  void local.setNpcDisposition("npc-yuri_pastrana", 3);
+  const first = { day: 3, minute: 1140, seed: CAMPAIGN_ID, visit: 0 };
+  const start = welcome(cameIn(NO_GUESTS, yuri, first), yuri, first, "key");
+  const then = { ...first, day: 4 };
+  const lives = welcome(withHousehold(start, then, [yuri]), yuri, then, "move");
+  if (!lives.spare?.lives) throw Error("fixture move");
+  const once = sharedWith(lives, yuri.key, "coffee", undefined, { day: 6, minute: 490 });
+  const usual = sharedWith(once, yuri.key, "coffee", undefined, { day: 7, minute: 490 });
+  const guests = params.has("usual") ? usual : params.has("once") ? once : lives;
+  void local.setCampaignFlag(CAMPAIGN_ID, "home_guests", JSON.parse(JSON.stringify(guests)));
+  db.campaign.minute =
+    resident === "shower"
+      ? 345
+      : resident === "dinner"
+        ? 1100
+        : resident === "tv"
+          ? 1260
+          : resident === "late"
+            ? 595
+            : 480;
+  if (resident === "shower") place("shower", 7.25, 4.5);
+  if (resident === "tv") {
+    place("wallscreen", 3.5, 5);
+    room.items.find((it) => it.good === "wallscreen")!.on = false;
   }
 }
 const kept = params.has("keep") && sessionStorage.getItem("test-broadcast-room");
@@ -166,9 +208,11 @@ if (paper === "mixed" || paper === "place")
 void local.appendCampaignEvent({
   campaign_id: CAMPAIGN_ID,
   type: "life_narration",
-  summary: doorstep
-    ? "You crack the front door. Sal Ozturk stands in the container lane with a tester screwdriver tucked behind one ear. Behind you, Yuri stays planted by the low table, eyes fixed on the open doorway.\n\nSal jerks his chin toward the dark row. “Six containers lost juice at once.”\n\n“You running that thing off your own supply, or did you touch the building line?”"
-    : "The lift hums in the hall.",
+  summary: resident
+    ? "The door slides shut behind you."
+    : doorstep
+      ? "You crack the front door. Sal Ozturk stands in the container lane with a tester screwdriver tucked behind one ear. Behind you, Yuri stays planted by the low table, eyes fixed on the open doorway.\n\nSal jerks his chin toward the dark row. “Six containers lost juice at once.”\n\n“You running that thing off your own supply, or did you touch the building line?”"
+      : "The lift hums in the hall.",
   data: doorstep
     ? {
         at: address,
@@ -176,8 +220,10 @@ void local.appendCampaignEvent({
         ...gmNotesEventData({
           where: "Zero’s container",
           room: { name: "Zero’s container", kind: "bedsit", things: [] },
-          with: ["sal_ozturk", "yuri_pastrana"],
-          view: { at: address, speaker: { kind: "contact", id: "sal_ozturk" } },
+          with: resident ? ["yuri_pastrana"] : ["sal_ozturk", "yuri_pastrana"],
+          view: resident
+            ? { at: address }
+            : { at: address, speaker: { kind: "contact", id: "sal_ozturk" } },
         }),
       }
     : { title: "Home again" },
@@ -202,6 +248,7 @@ export const fixture = {
   writes,
   asked,
   clock: () => [db.campaign.day, db.campaign.minute],
+  guests: () => readGuests(db.flags.find((f) => f.flag === "home_guests")?.value),
   publish: () => {
     if (doorstep)
       return local.appendCampaignEvent({

@@ -44,6 +44,7 @@ import { buildCapabilitySnapshot, renderCapabilityLines } from "@/features/play/
 import { dossierForPrompt } from "@/features/atlas/placeDossiers";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
 import type { LifeContext } from "./lifeContext";
+import { usableForJob } from "@/engine/inventorySlot";
 import { onTheJob, jobInWords } from "./lifeJob";
 import { onTheStory, storyInWords } from "./lifeStory";
 import { currentAgentCall } from "./lifeAgentCall";
@@ -59,7 +60,8 @@ import { arcTellFor } from "@/features/campaign/arcs";
 import { reputationProp } from "@/features/campaign/recognition";
 import { roomInWords } from "@/engine/homeRoom";
 import { petsLine } from "@/features/campaign/homePet";
-import { guestsLine, housemateHere } from "@/features/campaign/homeGuests";
+import { householdLine } from "./housemate";
+import { housemateHere } from "@/features/campaign/homeGuests";
 import { homeLine, homeOf } from "@/features/campaign/home";
 import { pressureLines, standingLines } from "@/features/campaign/pressure";
 import { lifePeople, nearestByKindLines, recentLifeLines, hauntPeople } from "./lifeModel";
@@ -221,7 +223,12 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
   const capability = buildCapabilitySnapshot({
     character: bundle.character,
     vitals: bundle.vitals,
-    inventory: bundle.inventory,
+    // Weapons have a separate, explicit broken warning. Ordinary gear is
+    // a list of usable tools in the suggestions prompt.
+    inventory:
+      bundle.campaign.phase === "job"
+        ? bundle.inventory.filter((row) => row.slot === "weapon" || usableForJob(row))
+        : bundle.inventory,
     cyberware: bundle.cyberware,
     roleState: bundle.campaign.role_state,
   });
@@ -416,7 +423,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
         homeLine(bundle.campaign, bundle.character) +
         // Only while they are standing in it, and never more than there is.
         (bundle.homeRoom && homeOf(bundle).here
-          ? `${guestsLine(bundle.guests)}. Inside it, and there is nothing else: ${roomInWords(bundle.homeRoom.room, PACKET_BUDGET.homeThings)}${petsLine(bundle.pets)}`
+          ? `${householdLine(bundle)}. Inside it, and there is nothing else: ${roomInWords(bundle.homeRoom.room, PACKET_BUDGET.homeThings)}${petsLine(bundle.pets)}`
           : ""),
       role: bundle.character.character.role,
       hp: bundle.vitals.hp_current,

@@ -1,0 +1,99 @@
+/** A reason for the next client to go looking for this runner. No new
+ * score. Only the latest settlement can steer a draw, and only amongst
+ * equally due plots, after honouring the broker's side. */
+import { LEDGER_EVENTS, payloadOf, readJobSettledMeta, readStoryEnd } from "../ledger";
+import { readJobAfter } from "../jobAfter";
+
+const referrals = {
+  discretion: {
+    plots: ["tape", "witness", "nights"],
+    line: "The client asked for somebody who can keep a name out of circulation.",
+  },
+  publicity: {
+    plots: ["gig", "sickness", "chrome"],
+    line: "The client wants somebody who can get a story heard across town.",
+  },
+  delivery: {
+    plots: ["coffin", "parcel", "party"],
+    line: "Word is, you can get a difficult delivery all the way to the door.",
+  },
+  loyalty: {
+    plots: ["pit", "iron", "tenants"],
+    line: "Somebody vouched for you. Said you stayed when you could have left.",
+  },
+  buyer: {
+    plots: ["party", "parcel", "tape", "iron"],
+    line: "Somebody thinks you’ll listen to a good price. They want to make the first offer.",
+  },
+};
+export type Referral = keyof typeof referrals;
+export const isReferral = (v: unknown): v is Referral =>
+  typeof v === "string" && Object.hasOwn(referrals, v);
+export const lookingFor = (why: Referral, plot: string) => referrals[why].plots.includes(plot);
+export const referralLine = (why: Referral) => referrals[why].line;
+
+// Key both halves. Two jobs ending in "back" need not have anything in
+// common. This also works for a written ending saved before referrals.
+export const wordFrom: Record<string, Partial<Record<Referral, string[]>>> = {
+  "story-a-night-at-the-opera": {
+    publicity: ["aired"],
+    loyalty: ["patrons", "hospital"],
+    discretion: ["cured"],
+  },
+  "story-staying-vigilant": { publicity: ["aired", "filed"], loyalty: ["hers"], buyer: ["sold"] },
+  "story-popcorn-flavored-kibble": {
+    discretion: ["quiet"],
+    loyalty: ["truth", "shut"],
+    delivery: ["wrap"],
+    buyer: ["snaps", "softly"],
+  },
+  "story-reaping-the-reaper": {
+    loyalty: ["goodnight"],
+    delivery: ["handed", "vault"],
+    discretion: ["broken"],
+  },
+  "story-stitch-to-wear": {
+    delivery: ["back", "plain"],
+    loyalty: ["mend"],
+    buyer: ["flogged", "bought"],
+  },
+  "story-agents-of-desire": {
+    discretion: ["bay", "free"],
+    loyalty: ["boat"],
+    delivery: ["back"],
+    buyer: ["sold"],
+  },
+  "story-drummer-and-the-whale": { loyalty: ["over", "make"], discretion: ["deep"] },
+  "story-bathed-in-red": {
+    publicity: ["truth"],
+    discretion: ["dead"],
+    loyalty: ["dave", "lilah"],
+    buyer: ["sold"],
+  },
+  "story-one-red-night": {
+    publicity: ["light"],
+    discretion: ["quiet", "circle"],
+    buyer: ["names", "bury"],
+  },
+};
+
+export function workReferral(
+  events: readonly { type: string; seq: number; data: unknown }[],
+): Referral | null {
+  let last: (typeof events)[number] | undefined;
+  for (const row of events)
+    if (row.type === LEDGER_EVENTS.jobSettled && row.seq > (last?.seq ?? -1)) last = row;
+  if (!last) return null;
+  const { missionId } = readJobSettledMeta(last.data);
+  if (!missionId) return null;
+  const end = readStoryEnd(last.data);
+  if (end && Object.hasOwn(wordFrom, missionId)) {
+    for (const [word, ids] of Object.entries(wordFrom[missionId]!))
+      if (isReferral(word) && ids.includes(end.id)) return word;
+    return null;
+  }
+  const word = readJobAfter(last.data)?.word;
+  if (word && isReferral(word)) return word;
+  if (end?.there && end.id !== "alone") return "loyalty";
+  return null;
+}

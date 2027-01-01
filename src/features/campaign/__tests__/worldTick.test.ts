@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LEDGER_EVENTS } from "@/engine/ledger";
 import type { CampaignEvent, CampaignFlag, CampaignNpc, Json } from "@/lib/backend";
 
 const flags = new Map<string, Json>();
@@ -16,6 +17,7 @@ vi.mock("@/lib/backend", () => ({
     return { flag, value } as unknown as CampaignFlag;
   }),
   listCampaignEvents: vi.fn(async () => liveEvents),
+  listSituations: vi.fn(async () => []),
   setSituationStatus: vi.fn(async (_c: string, key: string, status: string) => {
     statusWrites.push({ key, status });
   }),
@@ -210,6 +212,98 @@ describe("running the day", () => {
     ...over,
   });
 
+  it("brings a receipt back through a normal day, without replaying it", async () => {
+    const { peopleIn } = await import("../people");
+    const contact = {
+      key: "kiro",
+      name: "Kiro Tanaka",
+      fact: "You kept the tape.",
+      call: "Can I hear my part?",
+    };
+    const job = {
+      ...ev(LEDGER_EVENTS.jobSettled, {
+        missionId: "camera",
+        people: [contact],
+        day: 9,
+        jobAfter: { contacts: [contact] },
+      }),
+      id: "night",
+      seq: 1,
+    };
+    const people = peopleIn([job, job]);
+    expect(people.work).toHaveLength(1);
+    const rng = vi.spyOn(Math, "random").mockReturnValue(0.93);
+    try {
+      await runWorldTick(input({ people }));
+      expect(situations).toContainEqual(
+        expect.objectContaining({
+          npcKey: "kiro",
+          category: "opportunity",
+          summary: "“Can I hear my part?”",
+          data: expect.objectContaining({ matter: "work_night", why: "calls" }),
+        }),
+      );
+      const next = peopleIn([
+        job,
+        ...ledger.map((e, i) => ({ ...ev(e.type, e.data), id: "row" + i, seq: i + 2 })),
+      ]);
+      expect(next.changes).toContainEqual({ day: 10, id: "work_night", how: "kept" });
+      await runWorldTick(input({ day: 11, people: next }));
+      expect(situations.filter((s) => s["summary"] === "“Can I hear my part?”")).toHaveLength(1);
+    } finally {
+      rng.mockRestore();
+    }
+  });
+  it("keeps a message available when the network interrupts delivery, including the gap before its marker", async () => {
+    const { upsertSituations, appendCampaignEvent } = await import("@/lib/backend");
+    const people = {
+      memories: [],
+      changes: [],
+      warmer: [],
+      work: [
+        {
+          id: "work_night",
+          who: "kiro",
+          name: "Kiro Tanaka",
+          at: "",
+          kind: "fact",
+          day: 9,
+          call: "Can I hear my part?",
+          fact: "You kept the tape.",
+        },
+      ],
+    };
+    const rng = vi.spyOn(Math, "random").mockReturnValue(0.93);
+    try {
+      vi.mocked(upsertSituations).mockRejectedValueOnce(new Error("phone offline"));
+      await expect(runWorldTick(input({ people }))).rejects.toThrow("phone offline");
+      expect(ledger.some((e) => e.type === LEDGER_EVENTS.peopleRemember)).toBe(false);
+      expect(situations).toHaveLength(0);
+      const save = vi.mocked(appendCampaignEvent);
+      const record = save.getMockImplementation()!;
+      save.mockImplementation(async (row) => {
+        if (row.type === LEDGER_EVENTS.peopleRemember) throw new Error("interrupted marker");
+        return record(row);
+      });
+      try {
+        await expect(runWorldTick(input({ people, day: 11 }))).rejects.toThrow(
+          "interrupted marker",
+        );
+      } finally {
+        save.mockImplementation(record);
+      }
+      expect(situations[0]?.["summary"]).toContain("Can I hear my part?");
+      const pending = [...situations];
+      await runWorldTick(input({ people, day: 12, situations: pending }));
+      expect(situations).toHaveLength(1);
+      await runWorldTick(
+        input({ people, day: 13, situations: pending.map((s) => ({ ...s, status: "resolved" })) }),
+      );
+      expect(situations.filter((s) => s["summary"] === "“Can I hear my part?”")).toHaveLength(1);
+    } finally {
+      rng.mockRestore();
+    }
+  });
   it("claims the day so it cannot be run twice", async () => {
     const first = await runWorldTick(input());
     expect(first.ran).toBe(true);

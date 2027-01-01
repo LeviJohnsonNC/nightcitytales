@@ -35,6 +35,7 @@ export const SICKNESS: Plot = {
     return {
       title: d.pick(["Everybody’s Bad Night", "Do Not Disturb", `Cube ${door}`]),
       crew,
+      details: { hotel: capital(name) },
       mid: ["nurse.asked", "pipes.seen", "night.talks", "owner.pressed", "guest.sat"],
       main: ["end", "end.back"],
       left: `They shut ${name} on the Friday, with the doors taped from the outside. There were still lights on in some of the cubes.`,

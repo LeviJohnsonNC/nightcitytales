@@ -22,7 +22,8 @@ import { Builder, type Mesh } from "./build";
 import { chrome, curve, enamel, lit, matt, steel } from "./models/kit";
 import { guitarShape, sling } from "./models/having";
 import type { Live } from "./painter";
-import { placed, unit, type V3 } from "./view";
+import { COLORS, cupMesh } from "./models/cup";
+import { unit, type V3 } from "./view";
 
 const PACE = 1.5;
 // Omit everything tucked under the quilt. Even with heavy boots or a
@@ -54,7 +55,6 @@ type Busy = {
   fromPose?: NonNullable<Body["as"]>;
 };
 type Bit = { what: Puff; at: V3; speed: V3; t: number; life: number; size: number };
-const COLORS = ["#ff3d7f", "#35e0ff", "#ffb02e", "#5dff9b"] as const;
 
 function graspWeight(busy: Busy) {
   if (busy.phase === "do") return 1;
@@ -112,40 +112,7 @@ const PROPS: Record<string, (color?: string, empty?: boolean) => Mesh> = {
     }
     return b.done();
   },
-  cup: (color = "#e8e1d1", empty = false) => {
-    const b = new Builder();
-    b.lathe(
-      0,
-      0,
-      -0.045,
-      [
-        [0, 0],
-        [0.034, 0],
-        [0.038, 0.09],
-        [0.034, 0.088],
-        [0.03, 0.012],
-        [0, 0.012],
-      ],
-      enamel(color),
-      16,
-    );
-    if (!empty) b.drum(0, 0, 0.026, 0.033, 0.004, matt("#3a2418"), { sides: 16 });
-    b.tube(
-      curve(
-        [
-          [0.036, 0, 0.025],
-          [0.066, 0, 0.012],
-          [0.062, 0, -0.022],
-          [0.036, 0, -0.03],
-        ],
-        false,
-        4,
-      ),
-      0.006,
-      enamel(color),
-    );
-    return b.done();
-  },
+  cup: cupMesh,
   can: () => {
     const b = new Builder();
     b.lathe(
@@ -284,15 +251,6 @@ export type Dweller = Pick<Part, "look" | "manner"> & {
   injury?: Bearing["injury"];
   hurt?: number;
 };
-
-export function drawMug(live: Live, mug: Spot & { color: number; z: number }) {
-  const color = COLORS[mug.color];
-  live.mesh(
-    `prop/empty/${color}`,
-    () => PROPS["cup"]!(color, true),
-    placed(mug.x, mug.y, mug.z, 0.25),
-  );
-}
 
 export class Person {
   private readonly studio: Studio;
@@ -453,6 +411,18 @@ export class Person {
     this.idle = 0;
     return true;
   }
+  /** On opening the door a resident is already at the stove, on the
+   * couch, etc. Subsequent changes still walk every step. */
+  already(doing: Motion, home: HomeRoom) {
+    const { body } = this;
+    if (!body || this.busy) return this.use(doing);
+    const busy = this.start({ ...doing, way: [doing.stand] });
+    busy.phase = "do";
+    body.at = { x: doing.at.x, y: doing.at.y };
+    this.act(busy, 0, home);
+    body.heading = body.face;
+    body.settle();
+  }
   use(doing: Motion) {
     this.arrival = null;
     this.idle = 0;
@@ -460,7 +430,7 @@ export class Person {
     this.start(doing);
   }
   private next: { doing: Motion | null; way: Spot[] } | null = null;
-  private start(doing: Motion) {
+  private start(doing: Motion): Busy {
     const act = actFor(doing);
     this.busy = {
       doing,
@@ -473,6 +443,7 @@ export class Person {
       blow: 0,
     };
     this.way = doing.way.slice(1);
+    return this.busy;
   }
   /** Up, and out of whatever it was. */
   stop() {
@@ -960,7 +931,8 @@ export class Person {
       for (const left of [false, true]) {
         if (!(left ? held.left : held.right)) continue;
         const grip = servingGrip(body.bones, body.size, left, cup);
-        const theirs = part.guest || left;
+        const serving = part.role === "pass" || part.role === "brew";
+        const theirs = serving ? (part.guest ? !left : left) : part.guest;
         const color = cup && theirs ? COLORS[part.mug ?? 0] : undefined;
         live.mesh(
           `prop/${kind}/${color ?? "plain"}`,

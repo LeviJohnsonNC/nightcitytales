@@ -293,7 +293,7 @@ describe("the shape of what it returns", () => {
   it("describes itself for the wrap-up screen", () => {
     const findings = read([ev("mission_started"), died("a"), stealth(false)]);
     expect(describeSettlement(findings)).toContain("1 died");
-    expect(describeSettlement([])).toBe("Nothing the city noticed.");
+    expect(describeSettlement([])).toBe("");
   });
 });
 

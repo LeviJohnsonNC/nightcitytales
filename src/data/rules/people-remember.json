@@ -20,6 +20,11 @@
     "dropAfterDays": 60,
     "owedAgainDays": 7
   },
+  "work": {
+    "note": "One personal cost per contact per job, only if the ending would otherwise leave them grateful. The lost trust can change whether they will come along for a share, for free or at all. A later call competes with ordinary Life and will not cut into a commitment.",
+    "cost": 1,
+    "callDays": 14
+  },
   "theirWord": {
     "note": "Whether somebody does what they told the player they would, rolled on the day: a d10, plus perFeeling for each point of how they feel about the player, against needs.",
     "needs": 4,

@@ -9,6 +9,8 @@ import { DockTile } from "./DockTile";
  * are all read from the campaign, and nothing here decides one.
  */
 import { useState } from "react";
+import type { PersonLook } from "@/engine/personLook";
+import { useDrawnFace } from "@/features/play/people/drawnFace";
 import { Users } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
@@ -30,6 +32,7 @@ export type HudPerson = {
   between?: readonly string[] | undefined;
   /** The face they had where the character met them, for somebody without a portrait. */
   face?: string | null | undefined;
+  look?: PersonLook;
   lastSeenDay?: number | undefined;
   /** Where the two of them stand, for whoever could come to trust the player. */
   page?: FriendPage | null | undefined;
@@ -52,7 +55,9 @@ export function faceOnFile(person: Pick<HudPerson, "name" | "face">) {
 
 function Face({ person, size }: { person: HudPerson; size: "md" | "sm" }) {
   const [failed, setFailed] = useState(false);
-  const art = failed ? null : faceOnFile(person);
+  const known = faceOnFile(person);
+  const local = useDrawnFace(person.key, person.name, person.look ?? {}, !!person.look && !known);
+  const art = failed ? null : (known ?? (local ? { src: local } : null));
   const band = dispositionBand(person.disposition);
   return (
     <span

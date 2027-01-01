@@ -56,8 +56,10 @@ import { isAName, isMatterKind } from "@/engine/memories";
 import type { GmSceneView, TurnProvenance } from "@/engine/ledger";
 import type { JobPart, JobThing } from "@/engine/jobMoves";
 import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
+import { isMeetingChoice } from "@/engine/tales/firstMeeting";
 import { droppedIt, saidYes, saidNo } from "../hookOffer";
 import {
+  meetingDecision,
   holdingOffOnTravel,
   pushesTerms,
   retrievalQuestion,
@@ -766,40 +768,73 @@ function decisionQuestion(
   return undefined;
 }
 
+/** An answer already on the page. It cannot bring a guessed purchase,
+ * promise, trip, fight or second decision along with it. */
+function justTheScene(ask: GmAsk, provenance: TurnProvenance, scene: string): GmAnswer {
+  return {
+    scene,
+    after: "",
+    check: null,
+    costs: [],
+    unsaid: false,
+    hands: [],
+    does: [],
+    call: ask.onTheLine ?? "",
+    offer: "none",
+    job: null,
+    story: null,
+    minutes: 0,
+    met: [],
+    faces: [],
+    noticed: [],
+    notes: { where: "", view: { at: ask.location } },
+    people: { remember: [], settled: [], warmer: [], numbers: [] },
+    provenance,
+  };
+}
+
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = whoAndWhat(ask);
-  // A player who submitted an earned, editable suggestion has already
-  // chosen its method. It leads to the ordinary correctable preview even
-  // if the model missed the roll. Changed wording goes through storyStakes.
-  if (!ask.rolled && !ask.arrived && !ask.story?.happens && !turn.fight) {
-    const retry = ask.story?.rolls.find(
-      (r) => r.retry && r.ways?.some((w) => w.words === ask.player.trim()),
-    );
-    const way = retry?.ways?.find((w) => w.words === ask.player.trim());
-    if (retry?.dv && way)
-      turn = {
-        ...turn,
-        scene: way.reason,
-        after: way.words,
-        story: null,
-        pays: [],
-        buys: [],
-        roll: {
-          skill: way.skill,
-          step: retry.id,
-          dv: retry.dv,
-          against: "",
-          cash: "none",
-          bet: 0,
-          past: [],
-          learns: false,
-          item: "",
-          win: "Get what you came for using this approach.",
-          lose: way.risk,
-        },
-      };
-  }
+  // Only an explicit choice at this point in the job. A scheduled encounter
+  // still owns the turn. Free edits go through ordinary intent parsing.
+  const open =
+    !ask.rolled && !ask.arrived && !ask.story?.happens && !ask.coming ? ask.story : undefined;
+  const meeting = open?.simply.find(
+    (s) => s.final && isMeetingChoice(s.id) && meetingDecision(ask.player, s.what),
+  );
+  if (meeting)
+    return {
+      ...justTheScene(ask, provenance, meeting.gives),
+      after: ask.player,
+      minutes: turnMinutes("moments"),
+      story: { did: [meeting.id], met: [], costs: 0, quits: false },
+    };
+
+  const retry = open?.rolls.find(
+    (r) => r.retry && r.ways?.some((w) => w.words === ask.player.trim()),
+  );
+  const way = retry?.ways?.find((w) => w.words === ask.player.trim());
+  if (retry?.dv && way)
+    turn = {
+      ...turn,
+      // The printed approaches are not attacks. Crossing a real warning
+      // can still start a fight, subject to the normal checks below.
+      fight: turn.fight?.because === "defied" ? turn.fight : null,
+      roll: {
+        skill: way.skill,
+        step: retry.id,
+        dv: retry.dv,
+        against: "",
+        cash: "none",
+        bet: 0,
+        past: [],
+        learns: false,
+        item: "",
+        win: retry.aim ?? `You ${retry.what}.`,
+        lose: way.risk,
+      },
+    };
   const job = ask.work ?? ask.offered ?? ask.job ?? ask.story;
   const known = [...ask.contacts, ...(job ? [{ id: job.brokerId, name: job.broker }] : [])];
   type Somebody = { id: string; name?: string | undefined; alsoId?: string | undefined };
@@ -888,7 +923,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     }
     const onJob = jobStakes(ask, turn.roll);
     const stakes = {
-      win: short(win, 600),
+      win: short(inStory?.aim ?? win, 600),
       lose: short(inStory?.risk ?? lose, 600),
       cash: ask.job || ask.story ? ("none" as const) : cash,
       bet: ask.job || ask.story ? 0 : bet,
@@ -932,6 +967,16 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     } else check = { skillId, stakes, dv: inStory?.dv ?? onJob.dv ?? snapDv(dv) };
   }
 
+  // The submitted suggestion gets one correctable preview. No invented
+  // transfer, promise, contact, or change of room can ride along with it.
+  if (way && check && check.stakes.via === way.via && check.stakes.step === retry?.id)
+    return {
+      ...justTheScene(ask, provenance, way.reason),
+      after: short(way.words, 120),
+      minutes: turnMinutes(turn.time),
+      check,
+    };
+
   const story = storyDone(ask, turn, { rolling: !!check || pushing, fighting: !!fight, nameOf });
   const moved = check || pushing || fight ? null : jobDone(ask, turn);
   const decision = repeated
@@ -940,24 +985,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   const clarification = decision ?? (!pushing && heldTrip(ask, turn.go));
   if (!settled && !fight && (!check || repeated) && clarification)
     return {
-      scene: clarification,
-      after: "",
-      check: null,
-      costs: [],
-      unsaid: false,
-      hands: [],
-      does: [],
-      call: ask.onTheLine ?? "",
+      ...justTheScene(ask, provenance, clarification),
       offer: !decision && (offer === "yes" || offer === "no") ? offer : "none",
-      job: null,
-      story: null,
-      minutes: 0,
-      met: [],
-      faces: [],
-      noticed: [],
-      notes: { where: "", view: { at: ask.location } },
-      people: { remember: [], settled: [], warmer: [], numbers: [] },
-      provenance,
     };
   const costs: GmAnswer["costs"] = [];
   if (story?.costs) costs.push({ what: "handed over", amount: story.costs });
