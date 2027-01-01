@@ -305,6 +305,10 @@ for (const pilot of ["opera", "quick"] as const) {
       const sheet = page.getByRole("button", { name: "Character sheet", exact: true });
       await sheet.click();
       const character = page.getByRole("dialog", { name: /Vincent Kang.*Character sheet/ });
+      await character.getByRole("tab", { name: "Armory" }).click();
+      await character.getByRole("button", { name: "Service record" }).click();
+      await expect(character).toContainText("No attacks recorded in this adventure.");
+      await character.getByRole("tab", { name: "Overview" }).click();
       const memory = character.getByRole("button", { name: /History/ });
       await expect(memory).toContainText("Job 1");
       await expect(memory).toContainText("+600 eb");
@@ -438,6 +442,9 @@ test("the character sheet keeps a Job reply in progress and returns to its calle
   const sheet = page.getByRole("dialog", { name: /Vincent Kang.*Character sheet/ });
   await expect(sheet.getByRole("heading", { name: "Hit points 40 / 40" })).toBeVisible();
   await sheet.getByRole("tab", { name: "Skills" }).click();
+  await sheet.getByRole("tab", { name: "Armory" }).click();
+  await sheet.getByRole("button", { name: "Service record" }).click();
+  await expect(sheet).toContainText("No attacks recorded in this adventure.");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(openSheet).toBeFocused();

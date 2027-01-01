@@ -73,6 +73,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - Open the [living character sheet](docs/character-sheet/LIVING.md) from the roster,
   Life or Aftermath. The keyring opens the character's first address, job history and
   changes since creation. Follow an injury or implant into the anatomical scan.
+  The [second tab](docs/character-sheet/ROLES.md) belongs to the character’s Role.
+  Test a program, open the family garage or look back at the shows you played.
   In person compares the starting kit with what the character wears today.
   On the roster, select the day to switch between the adventure and the saved character.
   Print follows the displayed sheet. Copies and JSON export use the saved character.

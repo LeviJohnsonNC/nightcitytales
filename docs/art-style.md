@@ -79,6 +79,29 @@ Preserve the silhouette, seams and front opening. Fray the leather around the
 shoulder and add a line of bright yellow repair stitches. Export the jacket with
 transparency so it can replace the original art while the body piece is damaged.
 
+## The Role tab
+
+Keep the [Role scenes](character-sheet/ROLES.md) in `public/images/sheet/roles`.
+Each is one wide painting. Leave the portrait, heading, tabs, counters and buttons
+to the sheet. Use the backdrop look at 16:9, with bright, readable objects at
+arm’s length. Lettering belongs on physical props. Keep the little details in
+place when replacing a picture, or move the matching inspect buttons with them.
+
+- `deck` has the 204 tag and a dark channel for the live cartridges.
+- `compact`, `rally` and `cabin` show the garage, No. 17 with its pink rabbit,
+  and the photograph on the passenger side. The `motorpool`, `air` and `water`
+  sheets are two-by-two paintings. Their order is in `Garage.tsx`.
+- `endgame` pairs a carved rook with the grip. `trauma` keeps the drawing and
+  paper crane in the lid. The Workshop reuses transparent catalog illustrations.
+- `gig-wall` leaves the left side bare for the player’s poster. The lightning
+  pick and ticket 001 reappear above the contact details in `network`.
+- `patrol` and `press` show the same orange Lot 61 case from different angles.
+  Keep the badge, dispatch radio, field recorder and contact print distinct.
+- `office` leaves the marble desktop clear for the old ID. `staff` uses the
+  portrait look for six square specialty illustrations in a three-by-two grid.
+  Across the top are Bodyguard, Technician and Driver. Below are Covert Operative,
+  Netrunner and the fallback. They share a warm gold light from the right.
+
 ## Requested images
 
 Each prompt below is complete. Copy one block, paste it, and save the result

@@ -1,0 +1,80 @@
+.rs-ride {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.rs-cabin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  position: absolute;
+  right: 6%;
+  top: 20%;
+  background: var(--pink);
+  color: black;
+  font: 800 italic max(17px, 2.6cqi) var(--face);
+  text-transform: uppercase;
+  padding: 0.35em 0.82em;
+  min-height: 36px;
+  transform: skew(-9deg);
+}
+.rs-cabin:hover {
+  background: var(--ice);
+}
+.rs-cabin:after {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  border-top: 2px solid white;
+  width: 9cqi;
+  transform-origin: right;
+  transform: rotate(-35deg);
+}
+.rs-fleet {
+  display: grid;
+  grid-template-columns: 44px repeat(3, 1fr) 44px;
+  gap: 1cqi;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.45em;
+}
+.rs-fleet button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-height: 46px;
+  font-size: 1.35em;
+}
+.rs-fleet button[aria-pressed] {
+  height: clamp(50px, 10.4cqi, 110px);
+  border: 1px solid #fff4;
+  background: #121419;
+}
+.rs-fleet .rs-ride {
+  opacity: 0.76;
+}
+.rs-fleet button:hover {
+  color: var(--ice);
+}
+.rs-fleet button:hover .rs-ride,
+.rs-fleet button[aria-pressed="true"] .rs-ride {
+  opacity: 1;
+}
+.rs-fleet button[aria-pressed="true"] {
+  outline: 2px solid var(--pink);
+}
+.rs-catalog {
+  border-top: 1px solid var(--line);
+  padding-top: 0.54em;
+}
+.rs-catalog select {
+  color: white;
+  background: #15171c;
+  padding: 0.5em;
+  border: 1px solid var(--line);
+  max-width: 81%;
+  text-overflow: ellipsis;
+  min-height: 44px;
+}

@@ -8,6 +8,9 @@ import type { GameClock } from "./campaign";
 import { advanceClock, formatDuration } from "./clock";
 import { placeKeyOf } from "./geography";
 import {
+  LEDGER_EVENTS,
+  readPlayerCheckData,
+  readSkillCheckEventData,
   readCashFound,
   readGmStakes,
   readLifeIncome,
@@ -286,4 +289,37 @@ export function incomeForRoll(args: {
 
 export function endsAt(income: LifeIncome): GameClock {
   return advanceClock(income, income.minutes);
+}
+
+/** A venue might pay for repairs and the crowd might tip a photographer.
+ * Only a resolved performance for a local customer belongs on the gig wall.
+ * A bad night counts as a show, even when it didn't pay. */
+export function performances(rows: readonly (Entry & { id: string })[]) {
+  const bookings = new Map<string, LifeIncome>();
+  return rows.flatMap((row) => {
+    if (row.type === LEDGER_EVENTS.checkPrompt) {
+      const quote = readGmStakes(row.data)?.income;
+      if (quote && (quote.source === "crowd" || quote.source === "house"))
+        bookings.set(row.id, quote);
+      return [];
+    }
+    if (row.type !== LEDGER_EVENTS.skillCheck) return [];
+    const player = readPlayerCheckData(row.data);
+    const roll = readSkillCheckEventData(row.data);
+    if (!player || !roll || roll.success === null || !work.skills.show.includes(roll.skillId))
+      return [];
+    const quote = bookings.get(player.promptId);
+    if (!quote) return [];
+    bookings.delete(player.promptId);
+    return [
+      {
+        id: row.id,
+        at: quote.at,
+        day: quote.day,
+        skill: roll.skillId,
+        source: quote.source,
+        paid: roll.success ? quote.fee : 0,
+      },
+    ];
+  });
 }

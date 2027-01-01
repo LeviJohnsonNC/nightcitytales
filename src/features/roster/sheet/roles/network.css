@@ -1,0 +1,193 @@
+.rs .rs-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-width: 0.65;
+  filter: drop-shadow(0 0 6px #ff298cb3);
+}
+.rs-node {
+  position: absolute;
+  width: 16%;
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  background: radial-gradient(#261a28, #10121d);
+  color: white;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 1px 2px #eeebe2bd,
+    0 0.5em 1em #000;
+  border: 4px solid #130e13;
+  font: 800 italic max(16px, 3cqi)/1 var(--face);
+}
+.rs-node img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+  object-position: 50% 23%;
+  border-radius: 50%;
+}
+.rs-node span {
+  font: 400 6cqi var(--display);
+}
+.rs-node[aria-pressed="true"],
+.rs-self {
+  width: 24%;
+  box-shadow:
+    0 0 0 0.44cqi var(--pink),
+    0 0 0 0.95cqi #090a16,
+    0 0 0 1.05cqi var(--pink),
+    0 0 4cqi var(--pink);
+}
+.rs-self {
+  left: 50%;
+  top: 44%;
+}
+.rs-node b {
+  position: absolute;
+  bottom: -1em;
+  max-width: 170%;
+  width: max-content;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  padding: 0.12em 0.55em;
+  font-size: 0.93em;
+  text-shadow: 0 2px 3px #000;
+  background: #0a0a0ee6;
+  transform: skew(-8deg);
+}
+.rs-node[aria-pressed="true"] b,
+.rs-self b {
+  font-size: 1.23em;
+  bottom: -0.7em;
+  color: black;
+  text-shadow: none;
+  background: var(--pink);
+}
+.rs-node:hover b,
+.rs-node:focus-visible b {
+  background: var(--ice);
+  color: #111;
+  text-shadow: none;
+}
+.rs-switch {
+  position: absolute;
+  bottom: 1.4%;
+  right: 1%;
+  background: #0b0b10eb;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  white-space: nowrap;
+  font-size: max(16px, 2.45cqi);
+}
+.rs-switch button {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  width: 44px;
+  height: 44px;
+}
+.rs-switch button:hover {
+  color: var(--ice);
+}
+.rs-switch span {
+  min-width: 3em;
+  text-align: center;
+  padding: 0 0.2em;
+}
+.rs-person {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  min-width: 0;
+}
+.rs-ticket {
+  flex: none;
+  width: max(72px, 15cqi);
+  aspect-ratio: 2.5;
+  min-height: 44px;
+  display: grid;
+  align-items: center;
+  transform: rotate(-5deg);
+}
+.rs-ticket span {
+  width: 100%;
+  aspect-ratio: 2.44;
+  display: block;
+  background: url("/images/sheet/roles/gig-wall.webp") 92.7% 85% / 360% auto;
+  clip-path: polygon(0 16%, 99% 0%, 100% 80%, 8% 100%);
+}
+.rs-ticket:hover {
+  filter: brightness(1.35);
+}
+.rs-find svg {
+  width: 1em;
+  height: 1em;
+}
+.rs-contact-file {
+  display: grid;
+  gap: 1em;
+  grid-template-columns: 32% 1fr;
+  padding: 1em;
+  overflow-wrap: anywhere;
+}
+.rs-contact-file img {
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+}
+.rs-contact-file > div:first-child {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at top, #391a30, #100e15);
+  font: normal 2em var(--display);
+  align-self: start;
+  min-height: 120px;
+}
+.rs-contact-file h3 {
+  margin-block: 0.2em;
+}
+.rs-modal .rs-contact-file p {
+  margin: 0.7em 0;
+}
+@container (max-width:580px) {
+  .rs-switch {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: 0;
+  }
+  .rs-switch button {
+    height: 36px;
+    width: 36px;
+  }
+  .rs-node {
+    width: 17%;
+    border-width: 2px;
+  }
+  .rs-node b {
+    bottom: -0.86em;
+  }
+}
+@container (max-width:440px) {
+  .rs-switch button {
+    height: 34px;
+  }
+}
+@media (max-width: 510px) {
+  .rs-contact-file {
+    grid-template-columns: 1fr;
+  }
+  .rs-contact-file > div:first-child {
+    min-height: 80px;
+  }
+  .rs-contact-file img {
+    aspect-ratio: 1.8;
+    object-position: center 25%;
+  }
+}

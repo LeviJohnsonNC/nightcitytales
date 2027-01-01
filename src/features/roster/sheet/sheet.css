@@ -283,6 +283,7 @@
 }
 .cs-tabs {
   flex: 1;
+  container-type: inline-size;
   height: var(--tab-h);
   background: var(--field);
   display: flex;
@@ -294,9 +295,9 @@
 }
 .cs-tabs button {
   flex: none;
-  font: 700 max(21px, calc(2.06 * var(--u)))/1 var(--face);
+  font: 700 clamp(16px, 3.18cqw, calc(2.06 * var(--u)))/1 var(--face);
   color: #dddfe7;
-  padding: 0 0.44em;
+  padding: 0 0.31em;
   position: relative;
 }
 .cs-tabs button:last-child {
