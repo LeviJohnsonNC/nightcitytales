@@ -2401,3 +2401,47 @@ export function readLifeNetAction(data: unknown): LifeNetTrace | null {
   const trace = readTrace(data);
   return trace?.version === 2 ? trace : null;
 }
+
+// Diagnostic context only. The existing request id still owns idempotency.
+// A note records a command that had no ordinary player_input, or a failure.
+// Never put error messages, provider bodies or hidden GM notes here.
+const SOURCES = ["typed", "button", "suggestion", "net", "standoff", "options"] as const;
+const FAILURES = ["turn", "check", "reply", "idea", "options"] as const;
+export type Interaction = {
+  requestId?: string;
+  source?: (typeof SOURCES)[number];
+  failed?: (typeof FAILURES)[number];
+  reply?: string;
+  choice?: string;
+  minute?: number;
+  day?: number;
+  at?: string | null;
+  phase?: string;
+};
+
+export function interactionData(input: Interaction) {
+  return { ...input };
+}
+
+/** Also accepts older narration, job transaction and automatic roll rows. */
+export function readInteraction(data: unknown) {
+  const d = payloadOf({ data });
+  const actions = d["actions"];
+  return {
+    requestId:
+      str(d["requestId"]) ?? str(d["jobRequest"]) ?? str(d["jobTrip"]) ?? str(d["request_id"]),
+    minute: num(d["minute"]),
+    destination: str(d["to"]),
+    choice: str(d["choice"]),
+    checkId: str(d["resolvedCheckId"]) ?? str(d["prompt_event_id"]),
+    source: SOURCES.find((s) => s === d["source"]),
+    failed: FAILURES.find((s) => s === d["failed"]),
+    reply: str(d["reply"]),
+    day: num(d["day"]),
+    at: str(d["at"]),
+    phase: str(d["phase"]),
+    labels: Array.isArray(actions)
+      ? actions.flatMap((data) => str(payloadOf({ data })["label"]) ?? [])
+      : [],
+  };
+}

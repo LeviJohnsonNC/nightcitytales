@@ -7,6 +7,8 @@
  * No React and no TanStack Query in here.
  */
 
+import { interactionData } from "@/engine/ledger";
+import { interactionNote, turnContext } from "./interactionNote";
 import { listSceneItems } from "@/lib/backend/chatInventory";
 import {
   inventoryPlayerInput,
@@ -149,17 +151,26 @@ export async function liveTurn(
     !turn.settled &&
     !turn.replyTo;
   if (directInput) {
+    const recordNet = (result: NetResponse | void, requestId = turn.requestId) => {
+      interactionNote(
+        bundle,
+        { source: "net", ...(requestId && { requestId }), ...(result && { reply: result.notice }) },
+        input,
+      );
+      return result;
+    };
     if (bundle.localNet || bundle.job?.net?.trace) {
       const reader = netReader(bundle);
       if (reader && online(reader.run))
-        return { notice: "Finish this run in the deck before acting in Life." };
+        return recordNet({ notice: "Finish this run in the deck before acting in Life." });
     }
     const gate = atStadium(bundle) && bundle.character.character.role === "netrunner";
     const command = netIntent(input.trim(), gate);
     if (command) {
       if (currentLifeCheck(bundle))
-        return { notice: "Resolve the pending check before using the reader." };
-      return netTurn(bundle, command, turn.requestId ?? crypto.randomUUID());
+        return recordNet({ notice: "Resolve the pending check before using the reader." });
+      const id = turn.requestId ?? crypto.randomUUID();
+      return recordNet(await netTurn(bundle, command, id), id);
     }
   }
   if ((bundle.job || bundle.story) && !turn.options && !turn.fixedResult && !turn.continuation) {
@@ -187,7 +198,11 @@ export async function liveTurn(
       campaign_id: bundle.campaign.id,
       type: "player_input",
       summary: input,
-      data: (requestId ? { requestId } : {}) as Json,
+      data: interactionData({
+        ...turnContext(bundle),
+        source: turn.source ?? "typed",
+        ...(requestId && { requestId }),
+      }),
     });
     requestId ??= playerInput.id;
   }
@@ -254,7 +269,11 @@ export async function liveTurn(
   const gm = gmTakes(turn) ? await gmTurn(bundle, context, input, asked) : null;
   // Indirect phrasing recognized by the GM can show a reader, never
   // consume a connection or grant a roll, even if the model proposed both.
-  if (directInput && gm?.answer.reader) return netTurn(bundle, "scan", requestId!);
+  if (directInput && gm?.answer.reader) {
+    const result = await netTurn(bundle, "scan", requestId!);
+    if (result) interactionNote(bundle, { requestId: requestId!, reply: result.notice });
+    return result;
+  }
   if (
     gm &&
     local &&
@@ -549,6 +568,7 @@ export async function takeTheJob(bundle: LifeBundle, depart = false): Promise<vo
       fixedResult: true,
     });
   } catch {
+    interactionNote(accepted, { failed: "reply" });
     // The job is taken and its card says all of this. A Game Master who could not be
     // reached just now is no reason to tell the player that saying yes did not work.
   }
@@ -571,6 +591,7 @@ export async function goToTheJob(trip: LifeTrip, alreadySaid = false): Promise<v
       fixedResult: true,
     });
   } catch {
+    interactionNote(bundle, { failed: "reply" });
     // They are there, and the card says what they can see. It can be asked about.
   }
 }
@@ -584,6 +605,7 @@ export async function declineHook(bundle: LifeBundle, reason: string): Promise<v
     { ...bundle, events, hook: null },
     `${hook.terms.basePayout ? "I turn the work down." : "I tell them not tonight."} ${reason}`.trim(),
     {
+      source: "button",
       minutes: TIME_COSTS.conversation,
       resolved: `The player DECLINED the offer "${hook.mission.title}". Let ${hook.offer.brokerName} react in character and move on.${readTheirId(hook.missionId) ? " It was no job: it was a friend asking for the player, and they are going on their own." : ""} That job is gone; do not offer it again.`,
     },

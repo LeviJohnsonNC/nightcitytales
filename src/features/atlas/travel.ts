@@ -5,6 +5,7 @@
  */
 import {
   canTravel,
+  interactionData,
   DEFAULT_START,
   describePosition,
   directionBetween,
@@ -43,6 +44,8 @@ function ledgerPhrase(
 }
 
 export type Travel = {
+  requestId?: string;
+  source?: "button";
   campaign: Campaign;
   clock: GameClock;
   to: string;
@@ -107,6 +110,12 @@ export function planTravel(args: Travel) {
       `Travelled ${where.heading}to ${where.what}` +
       `${modeSaid ? ` ${modeSaid}` : ""}${minutes ? ` (${minutes} min)` : ""}.`,
     data: {
+      ...interactionData({
+        ...(args.requestId && { requestId: args.requestId }),
+        ...(args.source && { source: args.source }),
+        day: clock.day,
+        minute: clock.minute,
+      }),
       from,
       to: key,
       minutes,

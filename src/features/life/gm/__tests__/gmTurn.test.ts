@@ -6,6 +6,7 @@
  * the answer is the shipping code.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { campaignLog } from "@/features/campaign/campaignLog";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import {
@@ -213,6 +214,12 @@ describe("Interface in Life", () => {
   it("answers scans, missing kit and unavailable sites without a GM or a roll", async () => {
     expect(await say("Can I jack in?")).toMatchObject({ approach: true });
     expect(await say("Scan for access points")).toMatchObject({ approach: true });
+    expect(campaignLog(db.events).at(-1)).toMatchObject({
+      player: "Scan for access points",
+      source: "net",
+      lines: [{ type: "reply", text: expect.stringContaining("Reader") }],
+    });
+    expect((await loadLife(CAMPAIGN_ID)).events).toEqual([]);
     db.inventory[0]!.condition = "broken";
     expect(await say("jack in")).toMatchObject({ notice: expect.stringContaining("cyberdeck") });
     db.campaign.location_key = "b9";
@@ -395,6 +402,14 @@ describe("typing in Life", () => {
     expect(db.events[3]!.summary).toMatch(/^Paid \d+eb — 2 × Amber beer$/);
     expect(db.campaign.minute).toBe(18 * 60 + 20);
     expect(db.prompts).toEqual([]);
+    expect(campaignLog(db.events)).toMatchObject([
+      {
+        player: "Hey Gio, two beers",
+        source: "typed",
+        minute: 18 * 60,
+        lines: [{ type: "life_narration" }, { type: "life_action", text: db.events[3]!.summary }],
+      },
+    ]);
 
     // What it made up is still true on the next message, under one name.
     turns = [said({ scene: "Gio hums something in three-four." })];

@@ -19,6 +19,7 @@
  * the body, which PostgREST does not fill with credentials.
  */
 import { readFileSync } from "node:fs";
+import { LOG_COLUMNS, LOG_PAGE_SIZE, readLogPages, type LogRow } from "../src/lib/backend/logPages";
 import { NARRATION_TYPES, type LedgerRow } from "../src/features/narration/ledgerReplay";
 
 const PAGE = 1000;
@@ -103,4 +104,38 @@ export async function fetchLedger(
     rows.push(...page);
     if (page.length < PAGE) return { rows, scope };
   }
+}
+
+/** Deliberately separate from the cross-campaign prose evaluation. Even a
+ * service-role read must select exactly one campaign, on every page. */
+export async function fetchCampaignLog(
+  campaign: string,
+  types: readonly string[],
+  last: number | undefined,
+  env: Env = process.env,
+  fetchFn: typeof fetch = fetch,
+) {
+  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(campaign))
+    throw new Error("Expected a campaign UUID.");
+  const id = campaign.toLowerCase();
+  const { url, headers } = credentials(env);
+  return readLogPages(
+    id,
+    async (before) => {
+      const query = new URLSearchParams({
+        select: LOG_COLUMNS,
+        campaign_id: "eq." + id,
+        type: "in.(" + types.join(",") + ")",
+        order: "seq.desc",
+        limit: String(LOG_PAGE_SIZE),
+      });
+      if (before !== undefined) query.set("seq", "lt." + before);
+      const res = await fetchFn(url.replace(/\/$/, "") + "/rest/v1/campaign_events?" + query, {
+        headers,
+      });
+      if (!res.ok) throw new Error("Campaign read failed (HTTP " + res.status + ").");
+      return ((await res.json()) as LogRow[]).reverse();
+    },
+    last,
+  );
 }

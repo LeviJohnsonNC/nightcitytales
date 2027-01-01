@@ -1,3 +1,4 @@
+import { interactionNote } from "./interactionNote";
 import { readHomeMoment, readHomeSequence } from "@/engine/ledger";
 import { availableCard, workCard } from "./localWork";
 import { currentAgentCall } from "./lifeAgentCall";
@@ -144,6 +145,13 @@ export function useLife(campaignId: string) {
       );
     },
     onMutate: () => hangUp.reset(),
+    onError: (_, { requestId, options }) => {
+      if (bundle)
+        interactionNote(bundle, {
+          failed: options ? "options" : "turn",
+          ...(requestId && { requestId }),
+        });
+    },
     onSettled: invalidate,
   });
 
@@ -162,6 +170,17 @@ export function useLife(campaignId: string) {
   const idea = useMutation({
     mutationFn: ({ id, words }: { id: string; words: string }) =>
       readStandoffIdea(campaignId, id, words),
+    onSuccess: (answer, { words }) => {
+      if (bundle)
+        interactionNote(
+          bundle,
+          { source: "standoff", ...(answer.is === "said" && { reply: answer.says }) },
+          words,
+        );
+    },
+    onError: (_, { words }) => {
+      if (bundle) interactionNote(bundle, { source: "standoff", failed: "idea" }, words);
+    },
   });
   const settleFight = useMutation({
     mutationFn: () => settleLifeFight(campaignId),
@@ -213,6 +232,7 @@ export function useLife(campaignId: string) {
           await commitLifeCheck(bundle, pending, roll);
           return { state: "complete" };
         } catch (cause) {
+          if (bundle) interactionNote(bundle, { failed: "check", requestId: pending.eventId });
           error = cause instanceof Error ? cause.message : "The roll could not be saved.";
         }
       }
@@ -242,6 +262,9 @@ export function useLife(campaignId: string) {
       }
       await retryJobReply(campaignId, id);
       return true;
+    },
+    onError: (_, { id, action }) => {
+      if (bundle && action === "reply") interactionNote(bundle, { failed: "reply", requestId: id });
     },
     onSettled: invalidate,
   });
@@ -716,6 +739,7 @@ export function useLife(campaignId: string) {
         const result = await turn.mutateAsync({
           input,
           requestId,
+          source: costs ? "suggestion" : "typed",
           ...(replyTo && { replyTo }),
           ...(costs?.minutes !== undefined ? { minutes: costs.minutes } : {}),
           ...(costs?.local ? { local: costs.local } : {}),

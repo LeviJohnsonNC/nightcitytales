@@ -8,6 +8,7 @@ import {
   getSkill,
   gmStakesEventData,
   incomeEventData,
+  interactionData,
   incomeForRoll,
   placeKeyOf,
   pricePitch,
@@ -71,15 +72,25 @@ function paid(
   };
 }
 
-function passage(bundle: LifeBundle, summary: string, gm?: GmAnswer): CampaignEventInsert {
+function passage(
+  bundle: LifeBundle,
+  requestId: string,
+  summary: string,
+  gm?: GmAnswer,
+): CampaignEventInsert {
   const at = bundle.campaign.location_key;
   return {
     campaign_id: bundle.campaign.id,
     type: "life_narration",
     summary,
     data: {
-      at,
-      day: bundle.clock.day,
+      ...interactionData({
+        requestId,
+        at,
+        day: bundle.clock.day,
+        minute: bundle.clock.minute,
+        phase: bundle.phase,
+      }),
       situationKey: bundle.current?.key ?? null,
       title: "Local work",
       actions: [],
@@ -99,7 +110,7 @@ export async function takeLocalTurn(
   let here = workHere(bundle);
   if (!here) return;
   const say = async (line: string) => {
-    await appendCampaignEvent(passage(bundle, line, gm));
+    await appendCampaignEvent(passage(bundle, requestId, line, gm));
   };
   const kind = "kind" in command ? command.kind : command.payer;
   const named = "at" in command ? command.at : undefined;
@@ -149,6 +160,7 @@ export async function takeLocalTurn(
       const moved = await travelTo({
         campaign: bundle.campaign,
         clock: bundle.clock,
+        requestId,
         to: shift.at,
         mode: "foot",
       });
@@ -194,7 +206,7 @@ export async function takeLocalTurn(
         "eb. It’s yours.";
     await applyLifeIncome({
       ...paid(bundle, income, income.fee, summary),
-      scene: passage(bundle, line, gm),
+      scene: passage(bundle, requestId, line, gm),
     });
     return;
   }
@@ -244,7 +256,7 @@ export async function takeLocalTurn(
     (command.needs === "borrow" ? " You give the borrowed kit back when you’re done." : "");
   await applyLifeIncome({
     ...expected(bundle, income),
-    scene: passage(bundle, line, gm),
+    scene: passage(bundle, requestId, line, gm),
     prompt: {
       campaign_id: bundle.campaign.id,
       type: "check_prompt",

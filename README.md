@@ -259,6 +259,12 @@ bun run test
 Migrations live in `supabase/migrations/` and are forward-only. A new one has to
 be applied before the features that depend on it will load.
 
+### Campaign transcripts
+
+In Life, open **Journal → Export campaign log** to download a private text
+transcript. For one campaign’s text or JSONL from the command line, see
+[Reading one campaign](evals/README.md#reading-one-campaign).
+
 ## The documents
 
 - **`PRODUCT.md`** — the compass. What the game is for, where the line between

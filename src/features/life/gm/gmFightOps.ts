@@ -57,6 +57,7 @@ import {
 import {
   LEDGER_EVENTS,
   lifeFightSettledEventData,
+  interactionData,
   readBattlefieldRecap,
   readGmNotes,
   readAttackEventData,
@@ -819,20 +820,24 @@ export async function settleStandoff(
     campaign_id: campaignId,
     type: "life_fight_settled",
     summary: after.summary,
-    data: lifeFightSettledEventData({
-      encounterId: standoffId(pending.id),
-      report: [
-        after.report,
-        to && `They are at ${describePosition(to)} now.`,
-        `They have ${vitals.hp_current} of ${vitals.hp_max} HP.`,
-        abandoned,
-        onJob?.report,
-      ]
-        .filter(Boolean)
-        .join(" "),
-      day: clock.day,
-      marks: after.marks,
-    }) as unknown as Json,
+    data: {
+      ...(["pay", "surrender", "leave", "undo"].includes(over.how) &&
+        interactionData({ source: "button", choice: over.how })),
+      ...lifeFightSettledEventData({
+        encounterId: standoffId(pending.id),
+        report: [
+          after.report,
+          to && `They are at ${describePosition(to)} now.`,
+          `They have ${vitals.hp_current} of ${vitals.hp_max} HP.`,
+          abandoned,
+          onJob?.report,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        day: clock.day,
+        marks: after.marks,
+      }),
+    } as unknown as Json,
   };
   const actions: CampaignEventInsert[] = [];
   if (over.how === "pay" && over.company)

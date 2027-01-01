@@ -137,6 +137,46 @@ balance, a bad key) instead of asking every remaining scenario the same
 question. OpenRouter keys carry their own limit, separate from the account's
 credit: adding credit does not lift a key that has reached its own.
 
+## Reading one campaign
+
+In Life, open **Journal → Export campaign log**. On a phone, open the character’s
+full status first. Download the last 20 interactions, the current in-game day or
+the whole campaign as text. The file stays on the device until you share it.
+It contains dialogue verbatim. Check for personal details before sharing and
+keep transcripts out of source control.
+
+For development, select one campaign explicitly. Use the same credentials as
+[replay](#replaying-real-turns) below. Prefer a signed-in owner’s token. A
+service key, if set, takes precedence and belongs only on a trusted machine.
+
+```sh
+bun run campaign:log --campaign "$CAMPAIGN_ID" --last 50
+bun run campaign:log --campaign "$CAMPAIGN_ID" --day 4 --out day-four.txt
+bun run campaign:log --campaign "$CAMPAIGN_ID" --format jsonl --out campaign.jsonl
+bun run campaign:log --campaign "$CAMPAIGN_ID" --file rows.json
+```
+
+Omit both range flags for the entire campaign. Output goes to stdout unless
+`--out` names a new file. Offline input is a JSON array of raw
+`campaign_events` rows (or `{ "rows": [...] }`) with `campaign_id`, `id`, `seq`,
+`created_at`, `type`, `summary` and `data`. JSONL output has one object per
+interaction with the first sequence number, timestamp, known context,
+player action and ordered lines. Only selected player-facing details leave
+the formatter. It excludes raw prompts, internal GM notes and account IDs.
+
+Text uses `P>` for the player, `GM>` for narration, `?` for checks, `+` for
+receipts and `!` for refusals or failed attempts. An `@` line shows a change
+in recorded prompt or model. A failed attempt can follow a successful save.
+Use the receipts to see what actually committed.
+
+The export reads the existing ledger on demand without calling a model.
+Request and check IDs link travel, retries and results. Earlier campaigns
+fall back to event order where those links are missing. Unrecorded words
+cannot be recovered. A turn belongs to the first in-game day known for it.
+Actions without a separate input may appear as receipts with the preceding
+turn. Direct NET commands, standoff ideas and failure markers use best-effort
+notes outside the play window. A lost connection can prevent those writes.
+
 ## Replaying real turns
 
 The eval asks a model about invented scenes and costs money per call. Every turn
