@@ -234,16 +234,62 @@ function CheckStock({
 // Your dealings: the hold, what you asked for, and the word from people who know you.
 // ---------------------------------------------------------------------------
 
-function YourDealings({ shop, showHeld }: { shop: ShopController; showHeld?: Inspect }) {
-  const { hold, word, interests } = shop;
-  const heldItem = showHeld ? shop.shelf.find((i) => i.pickup) : undefined;
-  const [open, setOpen] = useState(false);
+function StockTips({ shop }: { shop: ShopController }) {
+  const { word, interests } = shop;
   const toggle = (id: string) => {
     const next = interests.includes(id)
       ? interests.filter((i) => i !== id)
       : [...interests, id].slice(-MAX_SHOP_INTERESTS);
     shop.setInterests(next);
   };
+  return (
+    <>
+      {word.length > 0 && (
+        <div>
+          <Label className="text-accent">Word from people who know you</Label>
+          <ul className="mt-1 space-y-0.5 text-sm">
+            {word.map(({ vendor, item }) => (
+              <li key={`${vendor.id}:${item.itemId}`}>
+                <b>{vendor.label}</b> has {item.name} · <span className="num">{item.price}eb</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Label>Ask sellers to look out for</Label>
+        {SHOP_INTEREST_IDS.map((id) => {
+          const on = interests.includes(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={on}
+              disabled={shop.busy}
+              onClick={() => toggle(id)}
+              className={cn(
+                "border px-2 py-0.5 text-xs transition-colors",
+                on
+                  ? "border-accent bg-accent/15 text-foreground"
+                  : "border-hairline text-text-muted hover:border-accent/50",
+              )}
+            >
+              {interestLabel(id)}
+            </button>
+          );
+        })}
+        <p className="basis-full text-xs text-text-muted">
+          Choose up to {MAX_SHOP_INTERESTS}. Regular sellers send word when a match turns up. Only a
+          paid hold reserves it.
+        </p>
+      </div>
+    </>
+  );
+}
+
+function YourDealings({ shop }: { shop: ShopController }) {
+  const { hold, word, interests } = shop;
+  const [open, setOpen] = useState(false);
   // One line that says what is going on, so the row is worth reading closed.
   const summary = [
     hold ? `${hold.name} held` : null,
@@ -293,56 +339,13 @@ function YourDealings({ shop, showHeld }: { shop: ShopController; showHeld?: Ins
                 type="button"
                 className="ml-auto font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-danger"
                 disabled={shop.busy}
-                onClick={(e) =>
-                  heldItem && showHeld
-                    ? showHeld(heldItem, e.currentTarget)
-                    : shop.callOffHold(hold)
-                }
+                onClick={() => shop.callOffHold(hold)}
               >
-                {heldItem ? "Review hold" : "call it off · they keep the deposit"}
+                call it off · they keep the deposit
               </button>
             </div>
           )}
-          {word.length > 0 && (
-            <div>
-              <Label className="text-accent">Word from people who know you</Label>
-              <ul className="mt-1 space-y-0.5 text-sm">
-                {word.map(({ vendor, item }) => (
-                  <li key={`${vendor.id}:${item.itemId}`}>
-                    <b>{vendor.label}</b> has {item.name} ·{" "}
-                    <span className="num">{item.price}eb</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Label>Ask sellers to look out for</Label>
-            {SHOP_INTEREST_IDS.map((id) => {
-              const on = interests.includes(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={shop.busy}
-                  onClick={() => toggle(id)}
-                  className={cn(
-                    "border px-2 py-0.5 text-xs transition-colors",
-                    on
-                      ? "border-accent bg-accent/15 text-foreground"
-                      : "border-hairline text-text-muted hover:border-accent/50",
-                  )}
-                >
-                  {interestLabel(id)}
-                </button>
-              );
-            })}
-            <p className="basis-full text-xs text-text-muted">
-              Choose up to {MAX_SHOP_INTERESTS}. Regular sellers send word when a match turns up.
-              Only a paid hold reserves it.
-            </p>
-          </div>
+          <StockTips shop={shop} />
         </div>
       )}
     </section>
@@ -711,7 +714,9 @@ function ItemDetail({
   onBack,
   mode,
   onOther,
+  ask,
 }: {
+  ask: () => void;
   onOther: Inspect;
   mode: DetailMode;
   shop: ShopController;
@@ -743,7 +748,7 @@ function ItemDetail({
   const reserve = shop.payment.quote(item, { hold: true, ...(form && { form }) });
   const total = quote.cost;
   const pay = async (deal: typeof quote) => {
-    if (await shop.payment.submit(deal)) onBack();
+    if (await shop.payment.submit(deal, !!repeat)) onBack();
   };
   const swap = shop.vendor.id === "street@k3";
   if (repeat && !swap)
@@ -815,6 +820,8 @@ function ItemDetail({
   if (swap && item.available && (item.kind === "gear" || item.kind === "ammunition")) {
     return (
       <SwapReview
+        ask={ask}
+        other={onOther}
         shop={shop}
         item={item}
         quote={quote}
@@ -1211,7 +1218,7 @@ export function CounterView({
   travelBusy?: boolean;
   /** Leave the counter for the scene. */
   onTalk?: (() => void) | undefined;
-  /** Talk across the counter without leaving it. Absent in the review page. */
+  /** Talk across the counter without leaving it. Optional on static fixtures. */
   talk?: Talk | undefined;
 }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -1225,6 +1232,7 @@ export function CounterView({
   };
   const feature = featured(shop.shelf, fromLead);
   const [tab, setTab] = useState<"buy" | "sell">("buy");
+  const [topic, setTopic] = useState<string | null>(null);
   const [haggling, setHaggling] = useState(false);
   const sections = useMemo(
     () => counterSections(shop.shelf, shop.vendor.deals),
@@ -1302,6 +1310,7 @@ export function CounterView({
               close={onClose}
               switchVendor={(id) => {
                 shop.setVendor(id);
+                setTopic(null);
                 setTab("buy");
                 setOpen(null);
               }}
@@ -1310,8 +1319,11 @@ export function CounterView({
                 <CheckStock swap key={shop.day} shelf={shop.shelf} onOpen={openItem} />
               )}
               selling={<SellCounter shop={shop} review />}
-              dealings={(showHeld) => <YourDealings shop={shop} showHeld={showHeld} />}
-              canTalk={!!talk}
+              tips={<StockTips shop={shop} />}
+              talk={talk}
+              topic={topic}
+              ask={setTopic}
+              covered={!!opened || haggling}
               receipt={receipt}
             />
           ) : (
@@ -1458,19 +1470,23 @@ export function CounterView({
               )}
             </>
           )}
-          <ShopScene shop={shop} />
-          <div id="counter-talk">
-            {talk && (
-              <>
-                <p className="text-sm text-text-muted">Say something · Takes a turn in Life</p>
-                <TalkAcross
-                  talk={{ ...talk, onSay: (text) => talk.onSay(text, shop.vendor.id) }}
-                  ask={`Say something to ${shop.vendor.place ? "them" : "your fixer"}…`}
-                  label="Say something across the counter"
-                />
-              </>
-            )}
-          </div>
+          {!swap && (
+            <>
+              <ShopScene shop={shop} />
+              <div id="counter-talk">
+                {talk && (
+                  <>
+                    <p className="text-sm text-text-muted">Say something · Takes a turn in Life</p>
+                    <TalkAcross
+                      talk={{ ...talk, onSay: (text) => talk.onSay(text, shop.vendor.id) }}
+                      ask={`Say something to ${shop.vendor.place ? "them" : "your fixer"}…`}
+                      label="Say something across the counter"
+                    />
+                  </>
+                )}
+              </div>
+            </>
+          )}
           <HaggleScene
             key={shop.vendor.id + "/" + shop.day}
             shop={shop}
@@ -1501,6 +1517,11 @@ export function CounterView({
             >
               {opened && (
                 <ItemDetail
+                  ask={() => {
+                    returnTo.current = null;
+                    setOpen(null);
+                    setTopic(opened.itemId);
+                  }}
                   onOther={(i) => {
                     setMode("review");
                     setOpen(itemKey(i));
@@ -1515,7 +1536,7 @@ export function CounterView({
             </DialogContent>
           </Dialog>
 
-          {shop.reloadable.length > 0 && tab === "buy" && (
+          {!swap && shop.reloadable.length > 0 && tab === "buy" && (
             <section className="border border-hairline p-3">
               <Label>Load up · {shop.spareRounds} spare rounds</Label>
               <ul className="mt-1 space-y-1">

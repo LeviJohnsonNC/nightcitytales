@@ -121,6 +121,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   what helps a pinned friend, try a rifle against your current gun at Toggle’s Temple or see a lamp
   in your own apartment at Steve’s Shed. Check stock for free. Try **Talk the price down** in
   your own words and revise before rolling. A deposit reserves one item at the agreed price.
+  At The Swap, **Talk to Marrow** offers quick questions for free. Sending your own
+  words takes a Life turn. **Saved** holds bookmarks. **Orders** shows recent receipts,
+  your paid hold and the way into your inventory.
 - **Aftermath** opens on what happened, who it affected and the money that
   changed hands. Head back to the street, or open the details for advancement,
   downtime and the full receipt. Unspent advancement is still available in Life.

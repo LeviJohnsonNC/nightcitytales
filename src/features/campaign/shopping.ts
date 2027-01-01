@@ -258,7 +258,13 @@ export function backRoomOpenAt(
 
 export type ShopContext = {
   /** Recent purchases and looks, oldest first. */
-  events: readonly { type: string; data?: unknown; seq?: number; id?: string }[];
+  events: readonly {
+    type: string;
+    data?: unknown;
+    summary?: string | null;
+    seq?: number;
+    id?: string;
+  }[];
   flags: CampaignFlag[];
   places: Readonly<Record<string, PlaceState>>;
   /**

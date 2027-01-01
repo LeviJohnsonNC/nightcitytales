@@ -12,6 +12,7 @@
  */
 import { homeOf } from "@/features/campaign/home";
 import { districtOfPlace } from "@/engine";
+import { carriedKit } from "@/features/play/carriedKit";
 import { viewOver } from "@/engine/homeRoom";
 import { pocketsOf } from "@/features/skirmish/fightState";
 import { readLoads } from "@/features/campaign/gunLoads";
@@ -22,6 +23,8 @@ import { useCheckout } from "./shop/useCheckout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  readPurchaseEventData,
+  type ShopQuote,
   rangeTrial,
   skillLevelFor,
   getSkill,
@@ -70,7 +73,12 @@ import { keeperImage } from "./shop/keeperArt";
 import { piecesFrom, spaceFor, type Space } from "@/engine/homeRoom";
 import type { LifeBundle } from "./lifeOps";
 
-export type ShopMessage = { tone: "bought" | "refused"; text: string; delivery?: boolean };
+export type ShopMessage = {
+  tone: "bought" | "refused";
+  text: string;
+  delivery?: boolean;
+  receipt?: { deal: ShopQuote; refill: boolean; preview?: boolean };
+};
 
 /** Who is behind the counter, for the face on the Counter and the haggle scene. */
 export type CounterKeeper = { name: string; who: string; image: string | null };
@@ -468,7 +476,31 @@ export function useShop(
     };
   }, [bundle, vendor, haggleActor]);
 
+  // The same recent ledger slice that prices the shelf also backs Orders.
+  const orders = useMemo(
+    () =>
+      (context.data?.events ?? [])
+        .flatMap((event) => {
+          const purchase = event.type === "purchase" && readPurchaseEventData(event.data);
+          return purchase && purchase.vendorId === vendor.id && event.summary
+            ? [
+                {
+                  id: event.id ?? String(event.seq),
+                  day: purchase.day,
+                  summary: event.summary,
+                  kind: purchase.kind,
+                  itemId: purchase.itemId,
+                },
+              ]
+            : [];
+        })
+        .reverse(),
+    [context.data, vendor.id],
+  );
+
   return {
+    orders,
+    bag: useMemo(() => carriedKit(bundle?.inventory ?? []), [bundle?.inventory]),
     day,
     shopper: {
       name: bundle?.character.character.name ?? "",
