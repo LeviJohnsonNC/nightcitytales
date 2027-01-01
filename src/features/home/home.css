@@ -562,6 +562,65 @@
   text-decoration-color: rgb(255 191 94 / 0.7);
   text-underline-offset: 3px;
 }
+.hm-together {
+  max-height: min(54dvh, var(--guest-space, 460px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hm-with {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  padding-block: 5px;
+  color: var(--hm-lamp);
+}
+.hm-with svg {
+  width: 18px;
+  height: 18px;
+}
+.hm-spare,
+.hm-plan {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--hm-soft);
+  line-height: 1.4;
+}
+.hm-ready > .hm-spare {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hm-line);
+}
+.hm-spare > p:first-child,
+.hm-at-home {
+  font-size: 13px;
+  color: var(--hm-lamp);
+}
+.hm-spare > p:first-child,
+.hm-plan button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.hm-spare svg,
+.hm-plan svg {
+  width: 16px;
+  height: 16px;
+}
+.hm-plan button {
+  padding: 10px;
+  color: var(--hm-text);
+  background: var(--hm-raised);
+  border: 1px solid var(--hm-line);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.hm-plan button:hover {
+  border-color: var(--hm-lamp);
+}
 .hm-guest-who {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1122,6 +1181,16 @@
   background: #f6eee4;
   border-radius: 14px;
   animation: hm-said 200ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.hm-bubble[data-shout] p,
+.hm-bubble[data-shout]::after {
+  background: #ffca68;
+}
+.hm-bubble[data-shout] p {
+  font-size: 17px;
+  font-weight: 850;
+  font-style: italic;
+  box-shadow: 0 0 20px #ffbd4445;
 }
 .hm-bubble::after {
   position: absolute;

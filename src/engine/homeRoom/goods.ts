@@ -153,7 +153,7 @@ type Data = {
   fallbackPay: number;
   step: number;
   tall: number;
-  night: Record<"hours" | "evening" | "morning" | "dawn" | "dusk", number>;
+  night: typeof data.night;
   homes: Record<string, Plan>;
   views: Record<CityView, readonly string[]>;
   keepsakes: { roles: Record<string, readonly string[]>; possessions: Record<string, string> };

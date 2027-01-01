@@ -60,6 +60,18 @@ export function grasp(prop: PropId, bones: Bones, size: number): Frame {
   return { ...WORLD, o: add(r, [0, -0.032 / size, 0.004 / size]) };
 }
 
+/** A mug by its loop, or a rice bowl on the palm. Keep the rim level
+ * while carrying it. Only the right hand tips a cup up for a sip. */
+export function servingGrip(bones: Bones, size: number, left: boolean, cup: boolean): Frame {
+  if (cup && !left) return grasp("cup", bones, size);
+  const palm = at(left ? bones.handL : bones.handR, [0, 0.074, 0]);
+  const o = add(
+    palm,
+    mul(cup ? [0.072, -0.016, 0.009] : [left ? 0.031 : -0.031, 0, 0.04], 1 / size),
+  );
+  return turned(WORLD, o, left ? 180 : 0, 0);
+}
+
 /** Bring the thumb around the back of the neck. The fingers come onto the
  * strings from underneath, keeping both the elbow and the wrist in place. */
 export function fretting(bones: Bones, weight: number): Bones {

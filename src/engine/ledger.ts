@@ -1188,6 +1188,26 @@ export function readNarrationPlace(raw: unknown): string | null {
   return at && at.length > 0 ? at : null;
 }
 
+/** A night's sleep in the player's own bed in Life. The apartment can
+ * show it once at the resulting clock, without settling another night. */
+type HomeSleep = { day: number; minute: number; shout: boolean };
+export const homeSleepEventData = ({ day, minute, shout }: HomeSleep) => ({
+  homeSleep: { day, minute, shout },
+});
+export function readHomeSleep(data: unknown): HomeSleep | null {
+  const { day, minute, shout } = payloadOf({ data: payloadOf({ data })["homeSleep"] });
+  return typeof day === "number" &&
+    Number.isSafeInteger(day) &&
+    day >= 0 &&
+    typeof minute === "number" &&
+    Number.isSafeInteger(minute) &&
+    minute >= 0 &&
+    minute < 1440 &&
+    typeof shout === "boolean"
+    ? { day, minute, shout }
+    : null;
+}
+
 // ---------------------------------------------------------------------------
 // provenance — like walkOns, a field riding on life_narration/gm_narration
 // rather than an event of its own.

@@ -97,7 +97,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - A [home to walk about in, furnish and paint](docs/home.md) the player's own way, with money they earned: seven
   kinds, from a cube hotel to a penthouse, rented or bought. They pick the first one when they make a
   character. Life shows the furnished room. Switch to **Your place** to continue a conversation
-  there with your reply still in the box. The best furniture is out in the city, in six shops that never have the same things two weeks running, and
+  there with your reply still in the box. With [A Home Together](docs/home.md#a-home-together), type
+  “I make us both coffee and sit down with Yuri” while Yuri is there, then watch the two of you
+  share a drink in your own room. Invite friends to stay for breakfast, give one a spare key
+  or ask a trusted friend to move in. The best furniture is out in the city, in six shops that never have the same things two weeks running, and
   what nobody sells turns up in a box by the door when something worth remembering happens. Nights there give back some of the Humanity chrome took, and one thing done there before a job helps once on it. A stray cat turns up at the door, and there is a robot dog for sale. People who like them come over, sit down and have opinions about the place. `/test-home` is the same thing with play money and no account.
 - [Go shopping](docs/shopping-pilot/REVIEW.md) from Life. Follow a tip across town, ask The Swap
   what helps a pinned friend, try a rifle against your current gun at Toggle’s Temple or see a lamp

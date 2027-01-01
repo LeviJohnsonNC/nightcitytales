@@ -1211,6 +1211,13 @@
   color: #0d2024;
   cursor: default;
 }
+.life-home-switch button[data-watch]::after {
+  width: 0;
+  height: 0;
+  content: "";
+  border-block: 5px solid transparent;
+  border-left: 8px solid #ffca68;
+}
 .life-home-switch button:disabled {
   opacity: 0.55;
   cursor: wait;

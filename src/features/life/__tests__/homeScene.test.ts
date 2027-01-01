@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gmNotesEventData, type GmNotes } from "@/engine";
+import { homeSleepEventData, readHomeSleep, gmNotesEventData, type GmNotes } from "@/engine";
 import { buy, groundOfHome, moveIn, onTheMat, openAt, squareUp } from "@/engine/homeRoom";
 import { alreadyHome, sceneSpot } from "@/features/home/stage/guests/scene";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
@@ -62,6 +62,83 @@ const scene = (
     faces,
     phone,
   );
+
+describe("watching an answered Life turn", () => {
+  it("uses the matching input, speaker and reply, keeping the other person at the door", () => {
+    const row = passage("Sal stands at the door. Yuri takes a mug. “I needed that.”", {
+      ...notes,
+      view: { at: "p4", speaker: { kind: "contact", id: "yuri" } },
+    });
+    const input = {
+      ...row,
+      type: "player_input",
+      seq: 1,
+      summary: "I make us both coffee and sit down with Yuri.",
+    };
+    const events = [input, row];
+    expect(scene(row, { events })?.action).toEqual({
+      activity: "coffee",
+      with: "yuri",
+      reply: "I needed that.",
+    });
+    expect(scene(row, { events }, [], "Sal")?.action).toBeUndefined();
+    for (const type of [
+      "player_input",
+      "action_refused",
+      "travelled",
+      "check_prompt",
+      "life_action",
+    ]) {
+      expect(scene(row, { events: [...events, { ...row, seq: 3, type }] })?.action).toBeUndefined();
+    }
+    expect(scene(row)?.action).toBeUndefined();
+    expect(
+      scene(row, { events: [{ ...input, summary: "I make coffee for Sal." }, row] })?.action,
+    ).toBeUndefined();
+  });
+  it("can find a handoff even without a companion tag and leaves remote images out", () => {
+    const row = passage("Yuri takes the other mug. On the feed, Sal takes a cup.", {
+      where: "Home",
+    });
+    const input = { ...row, type: "player_input", seq: 1, summary: "I brew coffee for Yuri." };
+    const stage = scene(row, { events: [input, row] });
+    expect(stage?.people.map((p) => p.key)).toEqual(["yuri"]);
+    expect(stage?.action).toEqual({ activity: "coffee", with: "yuri" });
+  });
+  it("keeps a spoken reply during a seated conversation separate from a new movement", () => {
+    const row = passage("Sal says, “I've had better.”");
+    const input = { ...row, type: "player_input", seq: 1, summary: "How was it?" };
+    const stage = scene(row, { events: [input, row] });
+    expect(stage?.action).toBeUndefined();
+    expect(stage?.reply).toEqual({ key: "sal", line: "I've had better." });
+  });
+  it("pairs an invited guest once and never attributes another speaker's words", () => {
+    const row = passage();
+    const guest = { name: "Yuri", key: "yuri", since: 20, visit: 1, enjoyed: [] };
+    const guests = { here: [guest], kept: { v: 1 as const, here: [guest], people: {} } };
+    const input = { ...row, type: "player_input", seq: 1, summary: "We eat dinner together." };
+    const stage = scene(row, { guests, events: [input, row] });
+    expect(stage?.people.map((p) => p.key)).toEqual(["sal"]);
+    expect(stage?.action).toEqual({ activity: "dinner", with: "yuri" });
+  });
+  it("crosses midnight only for the recorded bedtime and reuses the same shout", () => {
+    const sleep = { day: 9, minute: 370, shout: true };
+    const row = passage();
+    row.data = { ...(row.data as object), ...homeSleepEventData(sleep) };
+    const events = [row, { ...row, seq: 3, type: "day_began" }];
+    expect(readHomeSleep(row.data)).toEqual(sleep);
+    expect(readHomeSleep({ homeSleep: { ...sleep, shout: "yes" } })).toBeNull();
+    expect(scene(row, { events, clock: sleep })).toEqual({
+      seq: row.seq,
+      people: [],
+      action: { activity: "sleep", shout: true },
+    });
+    expect(scene(row, { events, clock: { ...sleep, minute: 450 } })).toBeUndefined();
+    expect(
+      scene(row, { events: [...events, { ...row, type: "travelled", seq: 4 }], clock: sleep }),
+    ).toBeUndefined();
+  });
+});
 
 describe("sharing a Life scene with the apartment", () => {
   it("keeps the identified Sal at the door if a namesake is in the contacts", () => {

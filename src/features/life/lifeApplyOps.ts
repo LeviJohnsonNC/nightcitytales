@@ -4,7 +4,8 @@
  * the new day. Split out of lifeOps.ts. No React and no TanStack Query in here.
  */
 
-import type { GmNotes } from "@/engine/ledger";
+import { homeSleepEventData, type GmNotes } from "@/engine/ledger";
+import { bedtimeShout } from "@/engine/homeRoom/night";
 import {
   agentCallEventData,
   readWalkOnsEventData,
@@ -348,6 +349,11 @@ export async function applyResponse(
       : carrySceneRoom(gm.notes, at, atHome, bundle.events);
 
   const expenses = !!notes?.fight && (await companyPays(bundle));
+  // A bedtime spoken in Life and its apartment performance share a single draw.
+  const sleep =
+    !turn.options && !agentCall && !leaving && bundle.homeRoom && homeOf(bundle).here
+      ? response.proposedActions.find((a) => a.kind === "rest")
+      : undefined;
 
   const scene: CampaignEventInsert = {
     campaign_id: campaignId,
@@ -361,6 +367,11 @@ export async function applyResponse(
       // continuation of this scene rather than the opening of a new one.
       at: bundle.campaign.location_key ?? DEFAULT_START,
       day: bundle.clock.day,
+      ...(sleep &&
+        homeSleepEventData({
+          ...advanceClock(bundle.clock, clampActionMinutes(sleep.hours * 60)),
+          shout: !!bedtimeShout(Math.random),
+        })),
       title: response.situation.title,
       ...(!turn.options && agentCall ? agentCallEventData(agentCall) : {}),
       ...(turn.resolvedCheckId ? { resolvedCheckId: turn.resolvedCheckId } : {}),

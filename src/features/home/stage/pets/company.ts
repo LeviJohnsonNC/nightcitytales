@@ -287,7 +287,15 @@ export class Company {
       this.animals.get("cat")?.eatAt(this.host.home, this.feedingAt.item);
       this.feedingAt = null;
     }
-    if (this.knock !== null && (this.knock -= dt) <= 0 && this.cat) {
+    // Leave the current line and the bedtime bubble clear.
+    if (
+      this.knock !== null &&
+      !this.host.seen.playing &&
+      !this.host.seen.dark &&
+      person.doing?.use !== "sleep" &&
+      (this.knock -= dt) <= 0 &&
+      this.cat
+    ) {
       this.knock = null;
       this.scratchAtDoor();
     }
