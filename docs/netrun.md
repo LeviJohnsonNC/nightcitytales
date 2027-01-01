@@ -148,8 +148,15 @@ Run `supabase/replay/replay.sh` against a **disposable** database. Run
 for the scripted campaign checks. Before release, replay both routes in a
 signed-in disposable campaign. Verify the location and equipment refusal
 messages, reload during a roll, inspect the saved HP and try a second link.
-Check an indirect command with the live GM and confirm a physical inspection
-of the reader can still get a normal Life check.
+Confirm an indirect command in the hosted UI and check that examining the
+reader can still get a normal Life check.
+
+The release review on `04e01dcd` used four live GM prompts with a fictional
+Netrunner. A request to bring the deck online and two attempts to inspect
+the NET after an earlier narrated link all returned the reader with no skill
+roll or time charge. Looking for tool marks and loose wires with the deck
+unplugged got an ordinary Perception check. These checks used the production
+prompt and response parser without reading or writing a hosted campaign.
 
 If the release must be rolled back, restore the previous client and leave the
 additive function and saved events in place. A later release can resume them.
