@@ -769,6 +769,111 @@ export const AGENTS_OF_DESIRE: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["lotus.runs"] },
+      place: {
+        spot: "spa",
+        sight:
+          "The hot stones in treatment room four are bolted to the tray. One round dent is still visible in the wall.",
+      },
+    },
+    {
+      when: { any: ["lune.list"] },
+      place: {
+        spot: "lune",
+        sight:
+          "The floor manager’s viewing log is open at your name. A little window beside it plays the exchange again.",
+      },
+    },
+    {
+      when: { any: ["desk.torn"] },
+      place: {
+        spot: "house",
+        sight:
+          "A new lock holds the desk shut. A service sticker asks callers for the owner’s permission.",
+      },
+      person: {
+        who: "kodai",
+        call: "I’d like to know how much of my private business you read. The table is booked.",
+        cost: "Kodai knows you went through his private affairs.",
+      },
+    },
+    {
+      when: { any: ["kevin.wary"] },
+      place: {
+        spot: "farm",
+        sight: "A strip of mirrored film runs along the greenhouse benches at pocket height.",
+      },
+      person: {
+        who: "kevin",
+        call: "I keep thinking about you reaching for that pocket. What would you have said if I’d caught your hand?",
+        cost: "Kevin caught you reaching for the Agent.",
+      },
+    },
+    {
+      when: { any: ["ash.pushed"] },
+      place: {
+        spot: "boat",
+        sight: "The speaker lies face down on a square of felt cut to fit it exactly.",
+      },
+      person: {
+        who: "aisha",
+        call: "Try it again. This time ask me a question you actually want me to answer.",
+        cost: "Aisha had to put the speaker down to get you to hear her.",
+      },
+    },
+    {
+      when: { any: ["ai.heard"] },
+      person: {
+        who: "ai",
+        call: "I can do the voice that came on the line with us. Do you want to hear it?",
+      },
+    },
+    {
+      endings: ["free"],
+      place: {
+        spot: "lune",
+        sight:
+          "There’s one plate at the corner table. Maurice is polishing a bare patch where the other one went.",
+      },
+      person: {
+        who: "ai",
+        call: "I’ve been answering wrong numbers. Could I try calling the right one for a change?",
+      },
+    },
+    {
+      endings: ["boat"],
+      place: {
+        spot: "boat",
+        sight:
+          "A plant sits between two speakers at the wheel. Somebody put a seat belt round the pot.",
+      },
+      person: {
+        who: "aisha",
+        call: "We need a casting vote. How much water does this plant need?",
+      },
+    },
+    {
+      endings: ["bay"],
+      person: {
+        who: "aisha",
+        call: "I’m going out on the water again. I could use some of that quiet company.",
+      },
+    },
+    {
+      endings: ["back"],
+      place: {
+        spot: "lune",
+        sight:
+          "Maurice lines up a second place setting with the candlestick, down to the millimetre.",
+      },
+      person: {
+        who: "kodai",
+        call: "There’s a directory entry I’d like to take down. Can I run the spelling past you?",
+      },
+    },
+  ],
   endings: [
     {
       id: "free",

@@ -220,7 +220,7 @@ export const DRUMMER_AND_THE_WHALE: Story = {
           risk: "A request to the archive might be visible on the docks.",
           says: "The archive supplies the missing key and puts the request on the harbor reference board. You can read the last line now.",
           gets: true,
-          sets: ["rose.open"],
+          sets: ["archive.open"],
         },
         {
           via: "reconstruct",
@@ -386,7 +386,7 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "perp",
       roll: { resists: true },
       miss: {
-        risk: "You might get the whole harbor listening in.",
+        risk: "The whole harbor could hear. Perpetua would have to answer for it.",
         says: "Perpetua gets so excited explaining it that she leans on the transmit key. She gets to the end before anybody tells her.",
         gets: true,
         sets: ["rose.open"],
@@ -509,7 +509,7 @@ export const DRUMMER_AND_THE_WHALE: Story = {
             label: "Find the friendly watch.",
             words: "I ask around among the hands about a quiet way to walk Drummer off the boat.",
           },
-          risk: "A crew member could want credit.",
+          risk: "A crew member could get Drummer seen when he wants to slip away.",
           says: "A deckhand gets you both ashore, then waves a cheerful goodbye to Drummer in full view of the duty camera.",
           gets: true,
           sets: ["dock.wave"],
@@ -789,6 +789,92 @@ export const DRUMMER_AND_THE_WHALE: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["rose.open"] },
+      place: {
+        spot: "rose",
+        sight:
+          "The transmit key has a little guard over it now. Somebody has written PERPETUA on the guard.",
+      },
+      person: {
+        who: "perp",
+        call: "The harbor master wants to know what I meant. Could we go over how much went out?",
+        cost: "Perpetua had to explain the open channel after your question.",
+      },
+    },
+    {
+      when: { any: ["archive.open"] },
+      place: {
+        spot: "cube",
+        sight:
+          "The harbor board still shows the time of your archive request beside a little green anchor.",
+      },
+    },
+    {
+      when: { any: ["dock.wave"] },
+      place: {
+        spot: "boat",
+        sight:
+          "The watch has pinned up a still of that cheerful wave. Both of you are in the frame.",
+      },
+      person: {
+        who: "drummer",
+        call: "They’ve got a photo of me coming ashore. Think you can get them to take it down?",
+        cost: "Drummer expected a quiet way off the boat. The watch got his picture.",
+      },
+    },
+    {
+      endings: ["silent"],
+      place: {
+        spot: "rusty",
+        sight:
+          "A pair of gloves hangs by the till with Drummer’s name across the knuckles. Nobody has put them up for sale.",
+      },
+      person: {
+        who: "fife",
+        call: "I’m clearing his things. There’s one I can’t place. Can I send you a picture?",
+      },
+    },
+    {
+      endings: ["over"],
+      place: {
+        spot: "rusty",
+        sight:
+          "A pilot boat photograph has gone up behind the dive counter. A ring of weed marks the edge of the frame.",
+      },
+      person: {
+        who: "drummer",
+        call: "I’ve got two seats on the pilot boat. Want to come and see it in daylight?",
+      },
+    },
+    {
+      endings: ["make"],
+      place: {
+        spot: "rusty",
+        sight:
+          "A jar of identical spoons sits by the coffee machine. A handwritten label says TAKE AS MANY AS YOU NEED.",
+      },
+      person: {
+        who: "drummer",
+        call: "I’ve got a blank requisition form for Sunday. What are we short of?",
+      },
+    },
+    {
+      endings: ["deep"],
+      person: {
+        who: "drummer",
+        call: "I’m sitting here with the terminal on. Want the other chair for a while?",
+      },
+    },
+    {
+      endings: ["admiral"],
+      person: {
+        who: "walsh",
+        call: "I’ve done another drawing of the admiral. Come tell me whether I got the hat right.",
+      },
+    },
+  ],
   endings: [
     {
       id: "silent",

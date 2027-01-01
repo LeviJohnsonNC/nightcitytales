@@ -1,5 +1,6 @@
 /** What the end of a story comes to: who paid what, what became of everybody, whose number
  * the player keeps and what is left hanging over them. Pure. */
+import remember from "@/data/rules/people-remember.json";
 import type { JobClosing } from "../openJob";
 import type { PersonLook } from "../personLook";
 import { allOf, firstOf, payFor, type StoryNow } from "./storyNow";
@@ -14,6 +15,8 @@ export type StoryKeeps = {
   look: PersonLook;
   /** Where they are to be found, which is where the player met them. */
   at: string;
+  call?: string;
+  cost?: string;
 };
 export type StoryLeft = {
   key: string;
@@ -36,6 +39,8 @@ export type StoryEnd = {
 };
 export type StoryClosing = StoryEnd & {
   keeps: StoryKeeps[];
+  personal?: { key: string; call?: string };
+  marks?: { at: string; sight: string }[];
   leaves: StoryLeft[];
   /** Only a companion who saw this job through earns the shared memory. */
   beside?: string;
@@ -51,10 +56,20 @@ export function closeStory(
   now: StoryNow,
   ending: StoryEnding,
   agreed: number,
+  asked = story.brings,
 ): JobClosing & { story: StoryClosing; pays: number } {
   const pay = payFor(ending, now, agreed);
   const alive = (id: string | undefined) => !id || !now.flags.has(`${id}.dead`);
   const news = firstOf(ending.news ?? [], now);
+  const changed = allOf(story.returns ?? [], now).filter(
+    (row) => !row.endings || row.endings.includes(ending.id),
+  );
+  const places = new Map<string, string>();
+  for (const { place } of changed) {
+    if (!place) continue;
+    const at = story.spots.find((s) => s.id === place.spot)?.placeKey;
+    if (at && !places.has(at)) places.set(at, place.sight);
+  }
   return {
     summary: ending.over,
     payment: pay.says,
@@ -62,15 +77,35 @@ export function closeStory(
     brokerStanding: ending.broker,
     story: {
       id: ending.id,
+      ...(!story.pays &&
+        asked &&
+        story.people.some((p) => p.id === asked) &&
+        alive(asked) && {
+          personal: { key: asked, ...(ending.call && { call: ending.call }) },
+        }),
       title: ending.title,
       ...(ending.there && { there: true as const }),
       after: allOf(ending.after, now).map((a) => a.is),
       ...(news && { news: { headline: news.headline, deck: news.deck } }),
+      ...(places.size && { marks: [...places].map(([at, sight]) => ({ at, sight })) }),
       keeps: allOf(ending.keeps ?? [], now).flatMap(({ who, by, is }) => {
         const person = story.people.find((p) => p.id === who);
         if (!person || !alive(who)) return [];
+        const later = changed.find((c) => c.person?.who === who)?.person;
+        // The loss is part of this person's one settlement update. A
+        // hostile ending has already charged it. Never punish them twice.
+        const cost = later?.cost && by > 0 ? later.cost : undefined;
         return [
-          { id: who, name: person.name, by, is, look: person.look, at: homeOf(story, person) },
+          {
+            id: who,
+            name: person.name,
+            by: cost ? by - remember.work.cost : by,
+            is,
+            look: person.look,
+            at: homeOf(story, person),
+            ...(later && { call: later.call }),
+            ...(cost && { cost }),
+          },
         ];
       }),
       leaves: allOf(ending.leaves ?? [], now)

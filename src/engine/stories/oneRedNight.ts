@@ -374,7 +374,7 @@ export const ONE_RED_NIGHT: Story = {
       needs: { all: ["grove"], not: ["knight.over"] },
       roll: { dv: 15 },
       miss: {
-        risk: "Getting the sound back could let the whole grove hear.",
+        risk: "The whole grove could hear. Raegan is counting on your discretion.",
         says: "The volume jumps straight to full. Every mourner on the path hears the message with you. Somebody sets down a bunch of carnations to listen.",
         gets: true,
         sets: ["grove.public"],
@@ -590,6 +590,95 @@ export const ONE_RED_NIGHT: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["tip.seen"] },
+      place: {
+        spot: "flat",
+        sight:
+          "The house phone shows two ticks against a call from Michael’s floor. The second one has your time on it.",
+      },
+    },
+    {
+      when: { any: ["show.live"] },
+      place: {
+        spot: "plaza",
+        sight: "The stagehands have taped Shannah’s opinion of the promoter over the live switch.",
+      },
+      person: {
+        who: "shan",
+        call: "Somebody’s using my sound check as a ringtone. I want to know how it got out.",
+        cost: "Shannah’s private line check went out over the plaza.",
+      },
+    },
+    {
+      when: { any: ["hall.copy"] },
+      place: {
+        spot: "chapel",
+        sight: "A hymn book falls open at the page where somebody tucked a copy of your dates.",
+      },
+      person: {
+        who: "ab",
+        call: "One of the books came back with notes in it. I need to know who else saw those dates.",
+        cost: "Your notes got out of the room. That matters to the people who meet there.",
+      },
+    },
+    {
+      when: { any: ["grove.public"] },
+      place: {
+        spot: "grove",
+        sight:
+          "A bunch of carnations lies across the speaker grille. Somebody has tied the volume knob down with ribbon.",
+      },
+      person: {
+        who: "raegan",
+        call: "I’ve just had a call from a stranger who heard it in the grove. Can we go over what she heard?",
+        cost: "The message carried all the way down the path. Raegan heard about it.",
+      },
+    },
+    {
+      endings: ["light"],
+      person: {
+        who: "raegan",
+        call: "They want a statement about the set. Do you remember which song he was playing?",
+      },
+    },
+    {
+      endings: ["quiet"],
+      person: {
+        who: "opal",
+        call: "Tuesday again. I’ve made too much tea. Can you stay for a cup this time?",
+      },
+    },
+    {
+      endings: ["circle"],
+      person: {
+        who: "ab",
+        call: "There’s a chair to put away. Could you come and help me with that one?",
+      },
+    },
+    {
+      endings: ["bury"],
+      person: {
+        who: "raegan",
+        call: "I’ve given you time. I’m going to ask you again what you found out.",
+      },
+    },
+    {
+      endings: ["names"],
+      person: {
+        who: "raegan",
+        call: "I know where he got that list. Pick up. I want to hear you say it.",
+      },
+    },
+    {
+      endings: ["quiet", "circle"],
+      place: {
+        spot: "chapel",
+        sight: "There’s a ring of clean patches on the floor where the chairs stand every Tuesday.",
+      },
+    },
+  ],
   endings: [
     {
       id: "light",

@@ -12,6 +12,7 @@ import { neighborhoodContext } from "./neighborhoodOps";
 import { LifeMast } from "./LifeStatus";
 import { jobReceiptTurn, lifeExchange, playerWords, atAgreement } from "./lifeExchange";
 import { useLifeSound } from "./sound/useLifeSound";
+import { backAtWorkplace, workMessage } from "./jobReturn";
 import { lifeSceneMoment } from "./sceneMoment";
 import { canShow } from "@/features/home/homeActivity";
 import { homeScene } from "./homeScene";
@@ -1440,6 +1441,20 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
       : null;
   // A new lead can appear once the roll is saved. Keep that below its
   // receipt so it never displaces the die just as the player reads it.
+  const ordinary =
+    life.phase === "life" &&
+    !working &&
+    !first &&
+    showComposer &&
+    !call &&
+    !inside &&
+    !life.atNeighborhoodScene &&
+    !life.held;
+  const message = ordinary
+    ? workMessage(life.situations, bundle.mapEvents, bundle.npcs, bundle.clock.day)
+    : null;
+  const sight =
+    ordinary && standing ? backAtWorkplace(bundle.events, bundle.mapEvents, standing) : null;
   const shopLead = life.phase === "life" &&
     !first &&
     !life.fight &&
@@ -1671,6 +1686,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                           />
                         )}
                         {sharedJob && <p className="text-sm text-muted-foreground">{sharedJob}</p>}
+                        {sight && !passage?.text.includes(sight) && (
+                          <p className="life-return-sight">{sight}</p>
+                        )}
                         {agreement && broker && !openingCaller && (
                           <div className="job-speaker">
                             <DoorArt
@@ -1750,6 +1768,29 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                       (!outcome || working) && !life.checkBusy ? (
                         <>
                           {!deciding && <ReceiptBar receipts={receipts} />}
+                          {message && (
+                            <div className="life-voicemail">
+                              <p>
+                                <strong>{message.name}</strong> · Voice message
+                              </p>
+                              {!passage?.text.includes(message.words) && <p>“{message.words}”</p>}
+                              {!draft && (
+                                <button
+                                  type="button"
+                                  className="life-link"
+                                  disabled={waiting || life.travelBusy}
+                                  onClick={() => {
+                                    setDraft((previous) => previous || message.draft);
+                                    setPicked(undefined);
+                                    document.getElementById("life-intent")?.focus();
+                                  }}
+                                >
+                                  Draft a call back
+                                  <span className="sr-only"> to {message.name}</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
                           {life.warned.map((w) => (
                             <WarnedCard key={w.key} of={w} />
                           ))}

@@ -623,6 +623,7 @@ export function flameNight(d: Deal, pal: Pal<OwnFlame>, drawn: string): Night {
     endings: [
       {
         id: "opened",
+        call: "I keep thinking about the look on your face when we opened it. Can we talk, just us?",
         title: "Come and Look at This",
         over: `The three of you opened it.`,
         after: [
@@ -658,6 +659,7 @@ export function flameNight(d: Deal, pal: Pal<OwnFlame>, drawn: string): Night {
       },
       {
         id: "shut",
+        call: "I’m glad we left it shut. I think I am, anyway. How about you?",
         title: "Same Time in Ten Years",
         over: `You left it where it was.`,
         after: [

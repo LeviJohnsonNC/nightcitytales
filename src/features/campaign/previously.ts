@@ -20,6 +20,7 @@
 import {
   LEDGER_EVENTS,
   readClosingFrameEventData,
+  readJobAfter,
   screamsheet,
   type ClosingFrame,
   type StoryEnd,
@@ -176,8 +177,9 @@ export function lastWorkTogether(
       .find((p) => p["key"] === key);
     if (!person && data["brokerKey"] !== key) continue;
     seq = e.seq;
-    text = null;
-    if (!person) continue;
+    const remembered = readJobAfter(e.data)?.contacts.find((p) => p.key === key);
+    text = remembered?.cost ?? remembered?.fact ?? null;
+    if (text || !person) continue;
     const before = person["before"],
       after = person["after"],
       name = person["name"];

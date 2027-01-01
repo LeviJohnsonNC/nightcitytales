@@ -95,7 +95,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
             label: "Check the shadows in the dailies.",
             words: "I photograph the playback monitor and compare the shadows frame by frame.",
           },
-          risk: "The crew might catch you copying unreleased footage.",
+          risk: "Fanta might lose a take if she catches you copying unreleased footage.",
           says: "Fanta snatches the monitor round. While she makes you erase the copy you see the label on the mat. She puts your name on the lost time.",
           gets: true,
           sets: ["set.delay"],
@@ -238,7 +238,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
             label: "Check the cart against the continuity stills together.",
             words: "My partner checks the continuity stills while Lazar and I match each prop.",
           },
-          risk: "The stills might start a panic.",
+          risk: "The stills could start a panic and cost Fanta a take.",
           says: "Your partner holds up a picture. The prop assistant takes one look and blows the emergency whistle. Lazar gets the real guns into the safe in the uproar.",
           gets: true,
           sets: ["set.delay"],
@@ -689,6 +689,93 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["set.delay"] },
+      place: {
+        spot: "set",
+        sight:
+          "The call sheet has a line for time lost to visitors. Somebody put your name against the first entry.",
+      },
+      person: {
+        who: "fanta",
+        call: "I’m doing the overtime sheets. I want to hear your version of what held us up.",
+        cost: "Fanta had to account for the time you cost the crew.",
+      },
+    },
+    {
+      when: { any: ["mael.mic"] },
+      place: {
+        spot: "trailers",
+        sight:
+          "A coat hangs over the boom in the doorway. There’s a sign on it asking for a little privacy.",
+      },
+      person: {
+        who: "mael",
+        call: "That sound man kept the tape. I’d like to know what he’s got before anybody else does.",
+        cost: "Mael heard his private business go out over the boom.",
+      },
+    },
+    {
+      when: { any: ["stunts.reel"] },
+      place: {
+        spot: "stunts",
+        sight: "A monitor by the mats plays your second trip through the window in slow motion.",
+      },
+    },
+    {
+      endings: ["quiet", "truth", "wrap"],
+      place: {
+        spot: "set",
+        sight:
+          "The last mark on the pavement has a little brass frame around it. People are lining up to stand there.",
+      },
+      person: {
+        who: "fanta",
+        call: "We’re screening the rough cut for the crew. Could you tell me if I’ve left anyone out of the credits?",
+      },
+    },
+    {
+      endings: ["quiet"],
+      person: {
+        who: "teresa",
+        call: "She’s telling that story again. Will you come sit with me until she gets to the end?",
+      },
+    },
+    {
+      endings: ["truth"],
+      person: {
+        who: "teresa",
+        call: "My sister wants us to go through the books together. Could you bring a pencil?",
+      },
+    },
+    {
+      endings: ["shut"],
+      place: {
+        spot: "set",
+        sight:
+          "The bond company’s padlock is still on the gate. Someone has tied a strip of film round the shackle.",
+      },
+      person: {
+        who: "teresa",
+        call: "They’re selling off the sets. I’d like to get one thing for her before they do.",
+      },
+    },
+    {
+      endings: ["snaps"],
+      person: {
+        who: "fanta",
+        call: "My last scene is on a screen in a pawnshop. Do you even know how many copies he made?",
+      },
+    },
+    {
+      endings: ["softly"],
+      person: {
+        who: "softly",
+        call: "I’m having a little private showing. You’ll remember the lighting.",
+      },
+    },
+  ],
   endings: [
     {
       id: "quiet",

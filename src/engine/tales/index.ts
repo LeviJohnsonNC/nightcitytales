@@ -132,6 +132,11 @@ export function named(story: Story, ids: ReadonlyMap<string, string>): Story {
     ...s,
     ...(s.brings && { brings: as(s.brings) }),
     people: s.people.map((p) => ({ ...p, id: as(p.id) })),
+    ...(s.returns && {
+      returns: s.returns.map((r) =>
+        r.person ? { ...r, person: { ...r.person, who: as(r.person.who) } } : r,
+      ),
+    }),
     steps: s.steps.map((x) => (x.with ? { ...x, with: as(x.with) } : x)),
     events: s.events.map((e) =>
       e.threat ? { ...e, threat: { ...e.threat, who: as(e.threat.who) } } : e,

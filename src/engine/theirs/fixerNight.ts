@@ -616,6 +616,7 @@ export function fixerNight(d: Deal, pal: Pal<OwnFixer>, drawn: string): Night {
     endings: [
       {
         id: "kept",
+        call: "There’s one more line in the book. I want to show you what I wrote.",
         title: "The First Page",
         over: `${P} has it back, with one more line in it.`,
         after: [
@@ -646,6 +647,7 @@ export function fixerNight(d: Deal, pal: Pal<OwnFixer>, drawn: string): Night {
       },
       {
         id: "burned",
+        call: "My sleeve still smells of smoke. Can I run a name past you while I still remember it?",
         title: "Who I’d Be",
         over: `There isn’t a book any more. There’s still ${P}.`,
         after: [

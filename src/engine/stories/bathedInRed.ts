@@ -623,6 +623,87 @@ export const BATHED_IN_RED: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["club.photo"] },
+      place: {
+        spot: "club",
+        sight:
+          "Your elbow is in the evidence photo under the plexi by the till. Somebody has filled in a name in pencil.",
+      },
+    },
+    {
+      when: { any: ["dave.wait"] },
+      place: {
+        spot: "home",
+        sight:
+          "A list of who gets seen first is pinned by the door. A broken finger comes up three times.",
+      },
+      person: {
+        who: "dave",
+        call: "That kid with the finger wants an apology. Can I get you down here to explain the queue?",
+        cost: "Dave took the complaints about the order you saw people in.",
+      },
+    },
+    {
+      when: { any: ["heat.patch"] },
+      place: {
+        spot: "home",
+        sight:
+          "Every heater has a chalk footprint right where you have to kick it. Your name is under the diagram.",
+      },
+    },
+    {
+      endings: ["truth"],
+      person: {
+        who: "lilah",
+        call: "They’ve asked me to watch the tape and mark any corrections. Will you hold the remote?",
+      },
+    },
+    {
+      endings: ["dead"],
+      person: {
+        who: "roman",
+        call: "It’s Rowan. We’ve got a whole sack of potatoes to get through. Know how to use a peeler?",
+      },
+    },
+    {
+      endings: ["sold"],
+      person: {
+        who: "impaler",
+        call: "I’ve still got your seat saved. Come sit in it and tell me why you gave him up.",
+      },
+    },
+    {
+      endings: ["dave"],
+      person: {
+        who: "dave",
+        call: "I’d like to know one thing about her. Can you tell me how close she got?",
+      },
+    },
+    {
+      endings: ["lilah"],
+      person: {
+        who: "impaler",
+        call: "I’ve got a birthday coming up on the calendar. I want to tell you whose it was.",
+      },
+    },
+    {
+      endings: ["kids"],
+      person: {
+        who: "zero",
+        call: "Know what you’ll have? I can still pour it from memory. Come tell me what happened under the deli.",
+      },
+    },
+    {
+      endings: ["truth", "dead", "dave"],
+      place: {
+        spot: "home",
+        sight:
+          "A seat has been added to the supper table. The new place has a spoon waiting upside down.",
+      },
+    },
+  ],
   endings: [
     {
       id: "truth",

@@ -1373,6 +1373,95 @@ export const REAPING_THE_REAPER: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["arcade.loop"] },
+      place: {
+        spot: "arcade",
+        sight:
+          "A handwritten notice asks players to unplug the cabinet if it starts answering back.",
+      },
+    },
+    {
+      when: { any: ["unit.print"] },
+      place: {
+        spot: "units",
+        sight:
+          "The torn inventory strip has been stapled to the returns board, locker number facing out.",
+      },
+    },
+    {
+      when: { any: ["booth.seen"] },
+      place: {
+        spot: "club",
+        sight: "The booth mirror has been angled to catch the floor on both sides of the glass.",
+      },
+      person: {
+        who: "coda",
+        call: "That friend of yours is on the booth tape. Before I wipe it, tell me what you were looking for.",
+        cost: "Coda caught your partner watching the booth.",
+      },
+    },
+    {
+      when: { any: ["coda.cornered"] },
+      place: {
+        spot: "club",
+        sight: "Two new buckles on the booth door can only be reached from inside.",
+      },
+      person: {
+        who: "coda",
+        call: "I keep thinking about those buckles. What would you have done if I’d opened the door?",
+        cost: "Coda thought you’d come to hurt somebody.",
+      },
+    },
+    {
+      endings: ["goodnight"],
+      person: {
+        who: "stiles",
+        call: "I’ve been practising saying goodnight out loud. Can I try it on you?",
+      },
+    },
+    {
+      endings: ["broken"],
+      person: {
+        who: "sal",
+        call: "Somebody’s asked me out dancing. Would you look at the flyer with me first?",
+      },
+    },
+    {
+      endings: ["handed"],
+      person: {
+        who: "sal",
+        call: "I know where the box went. Did you ask what she planned to do with it?",
+      },
+    },
+    {
+      endings: ["vault"],
+      person: {
+        who: "stiles",
+        call: "I’ve tried getting a visitor’s pass. They want the signature of whoever brought it in.",
+      },
+    },
+    {
+      endings: ["kept"],
+      person: { who: "sal", call: "Has she said anything today? Let me listen for a minute." },
+    },
+    {
+      endings: ["played"],
+      person: {
+        who: "sal",
+        call: "I made a list of everyone who rang in that night. I need help getting through it.",
+      },
+    },
+    {
+      endings: ["goodnight", "broken"],
+      place: {
+        spot: "club",
+        sight:
+          "A strip of tape on the floor marks the way to the nearest exit. The first few dancers have worn a hole through it.",
+      },
+    },
+  ],
   endings: [
     {
       id: "goodnight",

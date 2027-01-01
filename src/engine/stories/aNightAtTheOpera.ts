@@ -825,6 +825,155 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["office.print"] },
+      place: {
+        spot: "office",
+        sight:
+          "A still of your partner lifting the door sits under a strip of glass at the security desk.",
+      },
+    },
+    {
+      when: { any: ["campus.number"] },
+      place: {
+        spot: "campus",
+        sight:
+          "Somebody has added a little drawing of a refrigerator beside your number on the truck.",
+      },
+    },
+    {
+      when: { any: ["campus.receipt"] },
+      place: {
+        spot: "campus",
+        sight:
+          "Your archive request made the bulletin by the turnstiles. The student paper has circled the title in yellow.",
+      },
+    },
+    {
+      when: { any: ["campus.alert"] },
+      place: {
+        spot: "campus",
+        sight:
+          "The student alert still has your picture. Someone has drawn a question mark on the back of your jacket.",
+      },
+    },
+    {
+      when: { any: ["office.alarm"] },
+      place: {
+        spot: "office",
+        sight: "A loop of pink wire holds the fridge shut. A fresh thermal slip hangs off it.",
+      },
+    },
+    {
+      when: { any: ["harrow.tape"] },
+      place: {
+        spot: "campus",
+        sight: "Harrow’s recording has made the rounds. Somebody in the queue can do your voice.",
+      },
+    },
+    {
+      when: { any: ["cube.seen"] },
+      place: {
+        spot: "cubes",
+        sight:
+          "The hall camera over the cubes has a second lens now, pointed straight down at your hands.",
+      },
+    },
+    {
+      when: { any: ["tamsin.warned"] },
+      place: {
+        spot: "cubes",
+        sight: "Three knocks travel up the wall as you pass. The last one comes back twice.",
+      },
+    },
+    {
+      when: { any: ["carts.mirror"] },
+      place: {
+        spot: "steps",
+        sight:
+          "There’s another little mirror under the boards. Between the two of them you can see both ends of the steps.",
+      },
+    },
+    {
+      when: { any: ["carts.heard"] },
+      place: {
+        spot: "steps",
+        sight: "The woman at the cart puts a spoon down to hear what you’re asking this time.",
+      },
+    },
+    {
+      when: { any: ["watch.called"] },
+      place: {
+        spot: "chapel",
+        sight:
+          "There’s a thumb switch on the rail where Bell made the call. A red light comes on when you brush past it.",
+      },
+    },
+    {
+      when: { any: ["george.seen"] },
+      person: {
+        who: "george",
+        call: "Rocklin sent over a picture of me with that cold case. Can we talk somewhere without cameras?",
+        cost: "George got caught on camera fetching the cure for you.",
+      },
+    },
+    {
+      when: { any: ["huntver.angry"] },
+      place: {
+        spot: "chapel",
+        sight: "Somebody has crossed out the professor’s name on the bill in a very straight line.",
+      },
+    },
+    {
+      endings: ["aired"],
+      place: {
+        spot: "campus",
+        sight: "Seven names in seven different hands fill the glass of the noticeboard.",
+      },
+      person: {
+        who: "barbara",
+        call: "They want to run the interview again. Will you sit with us while we watch it?",
+      },
+    },
+    {
+      endings: ["cured"],
+      place: {
+        spot: "campus",
+        sight:
+          "The seven applications for medical leave have come down. Somebody has pinned up Monday’s lecture notes instead.",
+      },
+      person: {
+        who: "george",
+        call: "I’ve got an empty cold case and a lab key that still works. I could use a second opinion.",
+      },
+    },
+    {
+      endings: ["patrons"],
+      place: {
+        spot: "hall",
+        sight: "The Saturday blood drive has a new sign. A biscuit tin holds the door.",
+      },
+      person: {
+        who: "carm",
+        call: "There’s a seat going spare on Saturday. Will you sit next to me?",
+      },
+    },
+    {
+      endings: ["hospital"],
+      person: {
+        who: "lucy",
+        call: "I’m trying to write a visiting list. Can you help me put a name to somebody?",
+      },
+    },
+    {
+      endings: ["aired", "cured", "patrons"],
+      person: {
+        who: "lucy",
+        call: "I’m getting the others together for a meal. Can I put you down for one?",
+      },
+    },
+  ],
   endings: [
     {
       id: "aired",

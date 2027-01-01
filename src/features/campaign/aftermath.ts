@@ -21,6 +21,8 @@ import {
   describeSettlement,
   jobPayment,
   jobAccount,
+  jobAfter,
+  type JobAfter,
   payloadOf,
   type JobAccount,
   settlementTransfer,
@@ -98,6 +100,7 @@ export type AftermathReport = {
   findings: SettlementFinding[];
   payment: PaymentOutcome;
   account?: JobAccount;
+  jobAfter?: JobAfter;
   brokerName?: string;
   outcome?: string;
   mechanical: JobMechanicalCost;
@@ -320,7 +323,18 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const tally = { ...before, jobsFinished: before.jobsFinished + 1 };
   const transfer = settlementTransfer(payment, sold?.eb ?? 0);
   const brokerName = payloadOf(jobStart)["brokerName"];
+  const broker = brokerKey ? full.npcs.find((p) => p.npc_id === brokerKey) : null;
+  const after = jobAfter({
+    closing: input.closing,
+    item: input.item,
+    broker:
+      brokerKey && broker && broker.status !== "dead" && brokerName === broker.name
+        ? { key: brokerKey, name: broker.name }
+        : null,
+    people,
+  });
   const receipt: AftermathReport = {
+    ...(after && { jobAfter: after }),
     account: jobAccount(live, full.vitals.eurobucks, transfer.paid),
     ...(typeof brokerName === "string" && brokerName && { brokerName }),
     outcome: input.completion.summary,

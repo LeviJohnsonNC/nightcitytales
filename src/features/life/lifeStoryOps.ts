@@ -335,7 +335,7 @@ export async function settleStory(bundle: LifeBundle): Promise<void> {
   const { mission, runtime, payout, moves, story } = run;
   const now = storyNow(story, moves, clock.day);
   if (!now.over) throw new Error("This job is not finished yet.");
-  const closing = closeStory(story, now, now.over, payout);
+  const closing = closeStory(story, now, now.over, payout, run.broker.key);
   // Nobody was ever going to pay for some of them, and seeing it through is what counts.
   const met = (closing.pays > 0 || !story.pays) && closing.brokerStanding >= 0;
   // Somebody who saw it through beside them thinks the more of them for it.

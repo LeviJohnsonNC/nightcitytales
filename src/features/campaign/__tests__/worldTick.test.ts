@@ -16,6 +16,7 @@ vi.mock("@/lib/backend", () => ({
     return { flag, value } as unknown as CampaignFlag;
   }),
   listCampaignEvents: vi.fn(async () => liveEvents),
+  listSituations: vi.fn(async () => []),
   setSituationStatus: vi.fn(async (_c: string, key: string, status: string) => {
     statusWrites.push({ key, status });
   }),
@@ -210,6 +211,49 @@ describe("running the day", () => {
     ...over,
   });
 
+  it("brings a receipt back through a normal day, without replaying it", async () => {
+    const { peopleIn } = await import("../people");
+    const { LEDGER_EVENTS } = await import("@/engine");
+    const contact = {
+      key: "kiro",
+      name: "Kiro Tanaka",
+      fact: "You kept the tape.",
+      call: "Can I hear my part?",
+    };
+    const job = {
+      ...ev(LEDGER_EVENTS.jobSettled, {
+        missionId: "camera",
+        people: [contact],
+        day: 9,
+        jobAfter: { contacts: [contact] },
+      }),
+      id: "night",
+      seq: 1,
+    };
+    const people = peopleIn([job, job]);
+    expect(people.work).toHaveLength(1);
+    const rng = vi.spyOn(Math, "random").mockReturnValue(0.93);
+    try {
+      await runWorldTick(input({ people }));
+      expect(situations).toContainEqual(
+        expect.objectContaining({
+          npcKey: "kiro",
+          category: "opportunity",
+          summary: "“Can I hear my part?”",
+          data: expect.objectContaining({ matter: "work_night", why: "calls" }),
+        }),
+      );
+      const next = peopleIn([
+        job,
+        ...ledger.map((e, i) => ({ ...ev(e.type, e.data), id: "row" + i, seq: i + 2 })),
+      ]);
+      expect(next.changes).toContainEqual({ day: 10, id: "work_night", how: "kept" });
+      await runWorldTick(input({ day: 11, people: next }));
+      expect(situations.filter((s) => s["summary"] === "“Can I hear my part?”")).toHaveLength(1);
+    } finally {
+      rng.mockRestore();
+    }
+  });
   it("claims the day so it cannot be run twice", async () => {
     const first = await runWorldTick(input());
     expect(first.ran).toBe(true);

@@ -159,6 +159,23 @@ describe("atomic settlement preparation", () => {
     );
   });
 
+  it("keeps a quiet delivery on the actual fixer's line even without a change of standing", async () => {
+    const { lastWorkTogether } = await import("../previously");
+    liveEvents = [ev("mission_started", { brokerKey: "wakako", brokerName: "Wakako" })];
+    npcs = [
+      { id: "w", npc_id: "wakako", name: "Wakako", disposition: 1, status: "alive" } as CampaignNpc,
+    ];
+    const report = await settleAftermath({
+      ...input(),
+      item: "a red case",
+      closing: { ...input().closing, retrieval: "delivered" },
+    });
+    const sent = settleJob.mock.calls[0]![0];
+    expect(report?.people).toEqual([]);
+    const saved = [ev("job_settled", JSON.parse(JSON.stringify(sent.receipt)))];
+    expect(lastWorkTogether(saved, "wakako")).toBe("You delivered a red case as agreed.");
+    expect(lastWorkTogether(saved, "trace")).toBeNull();
+  });
   it("stores the job's closing frame in the receipt it hands the transaction", async () => {
     liveEvents = [
       ev("mission_started", { brokerKey: "wakako" }),

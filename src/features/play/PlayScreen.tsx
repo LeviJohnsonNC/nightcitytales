@@ -354,6 +354,7 @@ function SettlementReport({ events }: { events: CampaignEvent[] }) {
       {view.people.map((p) => (
         <p key={p.key} className="text-sm">
           {p.name} · {p.before ?? "new"} → {p.after}
+          {p.cost && <span className="block text-muted-foreground">{p.cost}</span>}
         </p>
       ))}
       {view.sold && (

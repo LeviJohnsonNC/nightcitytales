@@ -463,7 +463,12 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     ],
   };
   const next = await ensureNextJob(campaignId, full.flags, work);
+  // A day tick records calls in people_remember. Never bring back a call
+  // from before the oldest change we can still see. The full receipts
+  // remain available for contact history and the map.
+  const floor = memoryRows.length < MEMORIES_READ ? -1 : Math.min(...memoryRows.map((r) => r.seq));
   const memories = [
+    ...settledJobs.filter((r) => r.seq > floor),
     ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
     ...memoryRows,
   ];

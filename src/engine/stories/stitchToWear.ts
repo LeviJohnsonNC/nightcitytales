@@ -653,6 +653,82 @@ export const STITCH_TO_WEAR: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["fixie.seen"] },
+      place: {
+        spot: "canteen",
+        sight:
+          "The dispatcher has a sample of Fixie’s knot pinned to the shift board with her badge number under it.",
+      },
+      person: {
+        who: "fixie",
+        call: "They’ve asked who taught you to read a parcel. Can we get our stories straight?",
+        cost: "The dispatcher took down Fixie’s badge while she was helping you.",
+      },
+    },
+    {
+      when: { any: ["box.signed"] },
+      place: {
+        spot: "rose",
+        sight:
+          "The insurance desk has your signature under glass beside the scale. The carbon copy is gone.",
+      },
+    },
+    {
+      endings: ["back", "mend"],
+      place: {
+        spot: "shop",
+        sight:
+          "A bicycle bell hangs inside the fitting room door. A new line of red thread runs straight to the street.",
+      },
+      person: {
+        who: "shears",
+        call: "Your lunch is going cold. Come and see what we made with the offcuts.",
+      },
+    },
+    {
+      endings: ["mend"],
+      person: {
+        who: "harry",
+        call: "I’ve got the hill again. Could you show me how to tighten a brake?",
+      },
+    },
+    {
+      endings: ["plain"],
+      person: { who: "mynah", call: "I’ve got eleven delivery slips here. Where’s the other one?" },
+    },
+    {
+      endings: ["fitted", "late"],
+      place: {
+        spot: "market",
+        sight:
+          "A row of market stalls stands empty. There are scraps of good cloth tied to the shutter handles.",
+      },
+      person: {
+        who: "mynah",
+        call: "I’m trying to put the row back together. I want you to see what it looks like first.",
+      },
+    },
+    {
+      endings: ["flogged"],
+      place: {
+        spot: "shop",
+        sight: "The rail in the window is bare. Eleven price tags hang from the bar.",
+      },
+      person: {
+        who: "shears",
+        call: "A man came in to get his own suit taken up. He brought a receipt from you.",
+      },
+    },
+    {
+      endings: ["bought"],
+      person: {
+        who: "fixie",
+        call: "What did Harry pay you? I want to tell the others the right amount.",
+      },
+    },
+  ],
   endings: [
     {
       id: "back",

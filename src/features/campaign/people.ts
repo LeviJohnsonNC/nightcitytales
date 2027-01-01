@@ -3,6 +3,7 @@
  * the ledger, because a turn reads only the newest rows of it and people remember longer. */
 import {
   clampDisposition,
+  callsFromWork,
   describePosition,
   factsAbout,
   getPlace,
@@ -78,6 +79,8 @@ export function peopleRemember(bundle: {
 export function peopleIn(rows: readonly Row[]): PeopleMemory {
   const out: PeopleMemory = { memories: [], changes: [], warmer: [] };
   const once = [...new Map(rows.map((r) => [r.id, r])).values()].sort((a, b) => a.seq - b.seq);
+  const work = callsFromWork(once);
+  if (work.length) out.work = work;
   for (const { type, data } of once) {
     if (type === LEDGER_EVENTS.peopleRemember) {
       const kept = readPeopleRemember(data);

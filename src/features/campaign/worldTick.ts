@@ -290,7 +290,17 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   const matter = await rememberDay({
     campaignId: input.campaignId,
     npcs: input.npcs,
-    people: input.people,
+    people: {
+      ...input.people,
+      work: (input.people.work ?? []).filter(
+        (m) =>
+          about.some((n) => (n.npc_id ?? n.name) === m.who) &&
+          !input.situations.some(
+            (s) =>
+              (s.situationKey ?? s.key) === `moved_${m.who}` && (!s.status || s.status === "live"),
+          ),
+      ),
+    },
     eurobucks: input.eurobucks,
     day: input.day,
     stirring: somebodyMoves(decision.roll) && !fired,

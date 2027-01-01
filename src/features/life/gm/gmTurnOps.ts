@@ -20,6 +20,7 @@ import {
   describePosition,
   FACEDOWN_CHECK_ID,
   flagMeaning,
+  workAt,
   formatLifeClock,
   getPlace,
   isRoomNamed,
@@ -252,7 +253,10 @@ async function askFor(
       theyKnow: some(familiar?.known, PACKET_BUDGET.placeKnown),
       theyFound: some(place?.discovered, PACKET_BUDGET.placeKnown),
       changed: some(
-        (bundle.places[here]?.flags ?? []).flatMap((flag) => flagMeaning(flag) ?? []),
+        [
+          ...(!job && !story ? [workAt(bundle.mapEvents, here)].flatMap((s) => s ?? []) : []),
+          ...(bundle.places[here]?.flags ?? []).flatMap((flag) => flagMeaning(flag) ?? []),
+        ],
         PACKET_BUDGET.placeKnown,
       ),
       wrecked: wreckedHere(events, here, clock.day)?.line,

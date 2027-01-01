@@ -690,6 +690,7 @@ export function landlordNight(d: Deal, pal: Pal<OwnLandlord>, drawn: string): Ni
     endings: [
       {
         id: "stayed",
+        call: "I’m hanging a proper number on the door. Can you hold the ladder?",
         title: "A Name on the Mailbox",
         over: `${O} lives in ${P}’s building, and it’s on the plans.`,
         after: [
@@ -736,6 +737,7 @@ export function landlordNight(d: Deal, pal: Pal<OwnLandlord>, drawn: string): Ni
       },
       {
         id: "walked",
+        call: "I keep a spare umbrella in the lobby now. Come by and I’ll show you why.",
         title: "Only a Road",
         over: `${O} went out of the front door, and it was raining.`,
         after: [
@@ -760,6 +762,7 @@ export function landlordNight(d: Deal, pal: Pal<OwnLandlord>, drawn: string): Ni
       },
       {
         id: "lost",
+        call: "The tenants want to put up a little plaque. Could you look at the wording?",
         title: "What They Used to Hum",
         over: `${O} is dead, and the whole building knew ${o.him}.`,
         after: [

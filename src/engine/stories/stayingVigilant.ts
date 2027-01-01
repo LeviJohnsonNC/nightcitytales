@@ -641,7 +641,7 @@ export const STAYING_VIGILANT: Story = {
           risk: "A source might put your handle on a public channel.",
           says: "The tip comes in on the bar jukebox. A dozen people turn to see who answers. You get the name anyway.",
           gets: true,
-          sets: ["ledger.copy"],
+          sets: ["afterlife.line"],
         },
         {
           via: "market",
@@ -880,7 +880,7 @@ export const STAYING_VIGILANT: Story = {
       needs: { all: ["trace.truth"] },
       roll: { resists: true },
       miss: {
-        risk: "Pushing could cost you his voice on the record.",
+        risk: "Push and Trace could lose trust in you as well as pulling his voice off the record.",
         says: "Trace plays your question back through the drone. It sounds like an accusation. He deletes it in front of you.",
         sets: ["trace.cut"],
       },
@@ -1138,7 +1138,7 @@ export const STAYING_VIGILANT: Story = {
       roll: { dv: 15 },
       miss: {
         risk: "You’ll reach cover, but Nat could catch a round.",
-        says: "They make it, and Nat makes it with a hole through her that was meant for the player.",
+        says: "You make it. So does Nat, with a hole through her that was meant for you.",
         gets: true,
         sets: ["nat.hurt"],
       },
@@ -1307,6 +1307,96 @@ export const STAYING_VIGILANT: Story = {
     },
   ],
 
+  returns: [
+    {
+      when: { any: ["afterlife.line"] },
+      place: {
+        spot: "afterlife",
+        sight: "Your private tip line is still in the jukebox index, between two drinking songs.",
+      },
+    },
+    {
+      when: { any: ["ledger.copy"] },
+      place: {
+        spot: "garage",
+        sight: "Somebody has run a red line under your name in the requests for Bishop’s accounts.",
+      },
+    },
+    {
+      when: { any: ["bay.caught"] },
+      place: {
+        spot: "bay",
+        sight:
+          "The bell on the locker has a friend now. A thin wire runs from it to the loading doors.",
+      },
+    },
+    {
+      when: { any: ["trace.cut"] },
+      person: {
+        who: "trace",
+        call: "I owe you an answer about the convoy. You’ll have to leave the recorder at home.",
+        cost: "Trace remembers being put on the spot about the convoy.",
+      },
+    },
+    {
+      when: { any: ["nat.hurt"] },
+      person: {
+        who: "nat",
+        call: "They gave me the round in a paper cup. You ought to see the size of it. Come by?",
+      },
+    },
+    {
+      endings: ["aired"],
+      place: {
+        spot: "afterlife",
+        sight: "Somebody has turned the bounty board round and written nineteen names on the back.",
+      },
+      person: {
+        who: "nat",
+        call: "I’m taking the long road back to the gate. Want to come along for the first mile?",
+      },
+    },
+    {
+      endings: ["filed"],
+      place: {
+        spot: "afterlife",
+        sight: "Four empty hooks mark the outline of the old bounty board.",
+      },
+      person: {
+        who: "trace",
+        call: "There’s a gap on the tape where her name ought to go. Somebody’s offering cash for that bit. Can we talk?",
+      },
+    },
+    {
+      endings: ["hers"],
+      person: {
+        who: "nat",
+        call: "First morning in years I didn’t need to ask anybody a name. Know anywhere good for breakfast?",
+      },
+    },
+    {
+      endings: ["taken"],
+      place: {
+        spot: "afterlife",
+        sight: "A drink stands on the bar under a square of tarpaulin. Nobody picks it up.",
+      },
+      person: { who: "corrie", call: "I’ve got things of hers here. Will you help me sort them?" },
+    },
+    {
+      endings: ["sold"],
+      person: {
+        who: "trace",
+        call: "I know what Lowball paid. I want to hear what you told yourself it was for.",
+      },
+    },
+    {
+      endings: ["cold"],
+      person: {
+        who: "trace",
+        call: "I’m trying to close the file. Can I read you the last paragraph?",
+      },
+    },
+  ],
   endings: [
     {
       id: "aired",

@@ -174,6 +174,8 @@ export type StoryEnding = {
   title: string;
   /** What the card says the moment it is over. */
   over: string;
+  /** A later call from the person who asked for a favour. */
+  call?: string;
   /** What became of everybody. All that hold are told, in order. */
   after: Case<{ is: string }>[];
   pay: StoryPay[];
@@ -227,6 +229,13 @@ export type Story = {
   steps: StoryStep[];
   events: StoryEvent[];
   fights: StoryFight[];
+  /** What actually changed in a room, or what somebody in the ending
+   * might ring about later. First applicable change per place and person. */
+  returns?: Case<{
+    endings?: string[];
+    place?: { spot: string; sight: string };
+    person?: { who: string; call: string; cost?: string };
+  }>[];
   /** The automatic ones are looked at in this order. */
   endings: StoryEnding[];
 };

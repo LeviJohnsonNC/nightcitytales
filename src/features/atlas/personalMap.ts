@@ -10,6 +10,7 @@ import {
   readPeopleRemember,
   readPlaceChangedEventData,
 } from "@/engine/ledger";
+import { readJobAfter } from "@/engine/jobAfter";
 import { factsAbout, isMatterKind, matterLine, type MatterChange } from "@/engine/memories";
 import { effectiveRungs, INTEL_LADDER, placeIntel } from "@/engine/placeIntel";
 import type { PlaceState } from "@/engine/placeState";
@@ -79,8 +80,13 @@ export function personalHistory(rows: readonly Row[]) {
         const frame = readClosingFrameEventData(data);
         const decision = readEvidenceEnding(data);
         const title = frame?.title || summary?.trim();
-        if (!title && !decision) break;
-        const detail = [decision && outcomes[decision], frame?.peak?.headline]
+        const marks = readJobAfter(data)?.places ?? [];
+        for (const { at, sight } of marks)
+          if (at !== placeKey)
+            add(at, { kind: "change", day, title: title || "After the job", detail: sight });
+        const here = marks.find((m) => m.at === placeKey);
+        if (!title && !decision && !here) break;
+        const detail = [decision && outcomes[decision], here?.sight ?? frame?.peak?.headline]
           .filter(Boolean)
           .join(" ");
         add(placeKey, {
