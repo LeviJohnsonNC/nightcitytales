@@ -290,7 +290,7 @@ export function GuestCard({ stage, seen }: { stage: HomeStage; seen: Seen }) {
           {GOING[so]}
         </p>
         <p className="hm-likes">
-          {likes(known?.likes ?? []) ?? "You don't know what they like yet."}
+          {likes(known?.likes ?? []) ?? "Watch what catches their eye."}
           {!all && known?.likes.length ? " There's something else, too." : ""}
         </p>
       </div>
