@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowDown,
   ArrowLeftRight,
   CheckCircle2,
   Eye,
@@ -19,6 +20,8 @@ export function Scan({
   plan,
   peek,
   setPeek,
+  preview,
+  details,
   receipt,
 }: {
   studio: StudioProps;
@@ -26,6 +29,8 @@ export function Scan({
   plan: CyberwarePreview;
   peek: boolean;
   setPeek: (before: boolean) => void;
+  preview: (id: string) => void;
+  details: () => void;
 }) {
   const [compare, setCompare] = useState<"view" | "scan">();
   const { who } = studio;
@@ -59,6 +64,9 @@ export function Scan({
         before={peek}
         labels
         {...(studio.mode === "sheet" && { inspect: studio.inspect })}
+        {...(!receipt &&
+          plan.needsBase &&
+          plan.next && { showNext: () => preview(plan.next!.item.id) })}
       />
       <div className="cw-reticle" />
       {studio.mode === "sheet" ? (
@@ -132,6 +140,9 @@ export function Scan({
             {peek ? (receipt ? "Before fitting" : "Current hardware") : "Hold to compare"}
           </button>
         )}
+        <button className="cw-mini cw-jump" type="button" onClick={details}>
+          Details <ArrowDown />
+        </button>
       </div>
       {compare && (
         <Overlay

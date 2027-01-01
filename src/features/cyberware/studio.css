@@ -399,16 +399,16 @@
   }
   .cw-cover {
     position: relative;
-    height: clamp(124px, 23svh, 215px);
+    height: clamp(116px, 17svh, 190px);
     background: #020509;
   }
   .cw-paint {
     left: 26%;
     background-size: 200% auto;
-    background-position: 0 18%;
+    background-position: 0 23%;
   }
   .cw-frame[data-mode="life"] .cw-paint {
-    background-position: right 32%;
+    background-position: right 35%;
   }
   .cw-cover:after {
     background:
@@ -416,7 +416,7 @@
       linear-gradient(0deg, #030407e0, transparent 50%);
   }
   .cw-caption {
-    padding: 12px 3.5%;
+    padding: 9px 3.5%;
     font-size: clamp(14px, 2vw, 19px);
     width: 78%;
   }
@@ -446,6 +446,17 @@
     max-width: 48%;
     font-size: 15px;
     white-space: normal;
+  }
+}
+@media (max-width: 540px) {
+  .cw-frame[data-mode="life"] .cw-nav > :is(span, svg) {
+    display: none;
+  }
+  .cw-nav small {
+    padding-inline: 0;
+  }
+  .cw-caption h2 {
+    font-size: min(9.3cqw, 6svh);
   }
 }
 @container (max-width:840px) {

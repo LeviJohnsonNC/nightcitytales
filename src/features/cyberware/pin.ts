@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { hasCyberware } from "@/engine/catalog";
+import { foundationKindsFor } from "@/engine/cyberwareInstall";
 import type { Choice } from "./model";
 
 // Only the intent travels from the sheet to Life on this device. Never cache
@@ -12,6 +13,10 @@ function read(key: string): Choice | null {
     if (saved && typeof saved.itemId === "string" && hasCyberware(saved.itemId)) {
       return {
         itemId: saved.itemId,
+        ...(typeof saved.foundationKind === "string" &&
+          foundationKindsFor(saved.itemId).includes(saved.foundationKind) && {
+            foundationKind: saved.foundationKind,
+          }),
         ...(typeof saved.foundationId === "string" && { foundationId: saved.foundationId }),
       };
     }
@@ -52,5 +57,9 @@ export function bookedPart(
       (row) =>
         row.id === pin.foundationId || row.source_character_cyberware_id === pin.foundationId,
     );
-  return { itemId: pin.itemId, ...(base && { foundationId: base.id }) };
+  return {
+    itemId: pin.itemId,
+    ...(pin.foundationKind && { foundationKind: pin.foundationKind }),
+    ...(base && { foundationId: base.id }),
+  };
 }

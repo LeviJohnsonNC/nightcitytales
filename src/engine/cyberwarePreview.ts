@@ -42,7 +42,7 @@ function cart(installed: InstalledCyberware[]): CartLine[] {
 }
 
 /** A frame stays a separate decision in the chair, even when its full cost is shown. */
-function fitSet(room: FittingRoom, itemId: string, preferred: string[]) {
+function fitSet(room: FittingRoom, itemId: string, preferred: string[], preferredKind?: string) {
   let lines = cart(room.installed);
   const graft = graftRequirement(
     itemId,
@@ -55,7 +55,7 @@ function fitSet(room: FittingRoom, itemId: string, preferred: string[]) {
       lines = add.lines;
     }
   }
-  return fitChrome(lines, itemId, preferred);
+  return fitChrome(lines, itemId, preferred, preferredKind);
 }
 
 function stepsFor(room: FittingRoom, added: InstalledCyberware[]) {
@@ -114,10 +114,15 @@ function optionStrips(
     });
 }
 
-export function previewCyberware(room: FittingRoom, itemId: string, preferred: string[] = []) {
+export function previewCyberware(
+  room: FittingRoom,
+  itemId: string,
+  preferred: string[] = [],
+  preferredKind?: string,
+) {
   const item = getCyberware(itemId);
   const direct = planCyberwarePlacement(room.installed, itemId, undefined, preferred);
-  const fit = fitSet(room, itemId, preferred);
+  const fit = fitSet(room, itemId, preferred, preferredKind);
   const graft = graftRequirement(
     itemId,
     room.installed.map((r) => r.itemId),
@@ -142,6 +147,7 @@ export function previewCyberware(room: FittingRoom, itemId: string, preferred: s
   }, []);
   const next = steps[0];
   const target = steps.at(-1);
+  const bases = foundationKindsFor(itemId);
   const requires =
     item.requires && !getCyberware(item.requires).foundational
       ? room.installed.find((row) => row.itemId === item.requires)
@@ -194,6 +200,7 @@ export function previewCyberware(room: FittingRoom, itemId: string, preferred: s
     reason: fit.ok ? null : fit.reason,
     prerequisite: direct.ok ? null : direct.reason,
     needsBase: !!next && next.item.id !== itemId,
+    alternatives: next && bases.length > 1 && bases.includes(next.item.id) ? bases : [],
     cost,
     reserved,
     cashAfter,

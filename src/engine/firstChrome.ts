@@ -56,8 +56,16 @@ export const asInstalled = (lines: readonly CartLine[]) =>
     itemId: l.itemId,
     foundationId: l.foundationLineId ?? null,
   }));
-const needed = (itemId: string): string | null =>
-  getCyberware(itemId).requires ?? RIPPERDOC_RULES.requiresAnyFoundation[itemId]?.[0] ?? null;
+/** A covering can go on either limb. Prefer a compatible limb already fitted.
+ * Only this fallback for a missing base is affected by a choice of new limb. */
+function needed(itemId: string, preferredKind?: string): string | null {
+  const kinds = RIPPERDOC_RULES.requiresAnyFoundation[itemId];
+  return (
+    getCyberware(itemId).requires ??
+    (preferredKind && kinds?.includes(preferredKind) ? preferredKind : kinds?.[0]) ??
+    null
+  );
+}
 const paired = (itemId: string) => RIPPERDOC_RULES.paired.includes(itemId);
 
 /** The most of one thing anybody is given at once: a pair of a paired one, and what it goes in. */
@@ -68,8 +76,9 @@ export function fitChrome(
   lines: readonly CartLine[],
   itemId: string,
   preferredFoundationIds: string[] = [],
+  preferredKind?: string,
 ): Fitting {
-  const base = needed(itemId);
+  const base = needed(itemId, preferredKind);
   let now = [...lines];
   for (let under = 0; ; under += 1) {
     const placed = planCyberwarePlacement(

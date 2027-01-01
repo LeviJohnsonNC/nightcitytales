@@ -24,12 +24,13 @@ import {
   days,
   dosage,
   itemName,
+  needsText,
   price,
   range,
+  riskText,
   type StudioProps,
   type Strip,
 } from "./model";
-import { riskText } from "./model";
 import { Overlay } from "./Overlay";
 
 export function Art({ item, large = false }: { item: CatalogCyberware; large?: boolean }) {
@@ -41,11 +42,13 @@ type Props = {
   plan: CyberwarePreview;
   preview: (id: string) => void;
   chooseBase: (base: Strip) => void;
+  chooseKind: (kind: string) => void;
   browse: () => void;
   before: boolean;
 };
 
-export function Sockets({ studio, plan, chooseBase, browse, before, preview }: Props) {
+export function Sockets({ studio, plan, chooseBase, browse, before }: Props) {
+  const [detail, setDetail] = useState<CatalogCyberware>();
   const base =
     plan.strips.find((s) => s.existing && s.targeted) ?? plan.strips.find((s) => s.existing);
   if (!base || plan.procedure.quantity > 1 || plan.item.foundational || plan.strips.length > 1)
@@ -100,20 +103,26 @@ export function Sockets({ studio, plan, chooseBase, browse, before, preview }: P
               key={number}
               type="button"
               aria-label={`Slot ${number} · ${item.name}`}
-              onClick={() =>
-                studio.mode === "sheet" ? studio.inspect(row.id) : preview(row.itemId)
-              }
+              onClick={() => (studio.mode === "sheet" ? studio.inspect(row.id) : setDetail(item))}
             >
               <Art item={item} />
             </button>
           );
         })}
       </div>
+      {detail && (
+        <Details
+          item={detail}
+          chair={!!studio.room.chair}
+          installed
+          close={() => setDetail(undefined)}
+        />
+      )}
     </section>
   );
 }
 
-function Requirements({ studio, plan, preview, chooseBase, before }: Props) {
+function Requirements({ studio, plan, preview, chooseBase, chooseKind, before }: Props) {
   const { item, breakdown, procedure, graft, requires } = plan;
   const chair = !!studio.room.chair;
   const existing = plan.strips.filter((b) => b.existing && b.itemId !== item.id);
@@ -125,6 +134,20 @@ function Requirements({ studio, plan, preview, chooseBase, before }: Props) {
         <i />
         {procedure.quantity > 1 && <small>Paired</small>}
       </h4>
+      {plan.alternatives.length > 0 && (
+        <div role="group" className="cw-kinds" aria-label="Choose a foundation">
+          {plan.alternatives.map((kind) => (
+            <button
+              type="button"
+              key={kind}
+              aria-pressed={plan.next?.item.id === kind}
+              onClick={() => chooseKind(kind)}
+            >
+              {itemName(kind)}
+            </button>
+          ))}
+        </div>
+      )}
       {existing.map((base) => {
         const at = base.existing!;
         const child = base.slots.find((s) => s.row && !s.proposed)?.row;
@@ -229,7 +252,7 @@ function Requirements({ studio, plan, preview, chooseBase, before }: Props) {
             ))}
           {item.slotsUsed > 0
             ? `${item.slotsUsed} slot${item.slotsUsed === 1 ? "" : "s"}${procedure.quantity > 1 ? " each" : ""}`
-            : "Option slots"}
+            : "No slot needed"}
         </div>
       )}
       <div className="cw-total">
@@ -307,13 +330,11 @@ function Facts({ plan, creation }: { plan: CyberwarePreview; creation: boolean }
   );
 }
 
-export function Fit(props: Props & { odds: () => void }) {
-  const { plan, studio, odds } = props;
-  const { item, forecast: f, conflict, procedure } = plan;
+export function Fit(props: Props) {
+  const { plan, studio } = props;
+  const { item, conflict, procedure } = plan;
   const [more, setMore] = useState(false);
-  const fight = worthInAFight(item.id);
-  const perk = whatItHelps(item.id);
-  const text = fight ?? item.notes ?? perk;
+  const text = worthInAFight(item.id) ?? item.notes ?? whatItHelps(item.id);
   const missing = (!studio.room.chair || !!plan.graft?.short) && plan.needsBase;
   const status = conflict
     ? "Conflict"
@@ -322,7 +343,7 @@ export function Fit(props: Props & { odds: () => void }) {
       : plan.chip
         ? "Chipware"
         : missing
-          ? "Needs " + itemName(plan.next!.item.id)
+          ? needsText(plan)
           : procedure.quantity > 1
             ? "Paired " + (item.category === "cyberoptics" ? "optics" : "set")
             : item.foundational
@@ -339,7 +360,11 @@ export function Fit(props: Props & { odds: () => void }) {
     item.install === "N/A";
   return (
     <>
-      <h2 className="cw-heading" data-long={item.name.length > 22}>
+      <h2
+        className="cw-heading"
+        data-mixed={item.name.includes("ß")}
+        data-long={item.name.length > 22}
+      >
         {item.name}
       </h2>
       <button
@@ -387,42 +412,72 @@ export function Fit(props: Props & { odds: () => void }) {
           {plan.needsBase ? "You can preview the missing hardware here." : ""}
         </p>
       )}
-      {!studio.room.chair && f && f.best.loss !== f.worst.loss && (
-        <button
-          type="button"
-          className="cw-chance"
-          data-risk={!!(f.empChance || f.riskChance)}
-          onClick={odds}
-        >
-          {f.empChance || f.riskChance ? <AlertTriangle /> : <Fingerprint />}
-          {riskText(f)} <ChevronRight />
-        </button>
-      )}
       {more && (
-        <Overlay
-          title={item.name}
-          kicker={item.category + " / Details"}
+        <Details
+          item={item}
+          chair={!!studio.room.chair}
+          prerequisite={plan.prerequisite}
           close={() => setMore(false)}
-          kind="cw-info"
-        >
-          <div className="cw-info-body">
-            <Art item={item} large />
-            {fight && (
-              <p>
-                <b>In a fight</b> {fight}
-              </p>
-            )}
-            {perk && <p>{perk}</p>}
-            <p>{item.notes}</p>
-            <p>
-              {price(item.cost)} each ·{" "}
-              {studio.room.chair ? item.humanityLoss : (item.humanityLossDice ?? 0)} Humanity per
-              piece
-            </p>
-            {plan.prerequisite && <p className="cw-missing">{plan.prerequisite}</p>}
-          </div>
-        </Overlay>
+        />
       )}
     </>
+  );
+}
+
+/** Keep the odds beside the action even if the parts list needs scrolling. */
+export function Chance({ plan, odds }: { plan: CyberwarePreview; odds: () => void }) {
+  const f = plan.forecast;
+  if (!f || f.best.loss === f.worst.loss) return null;
+  return (
+    <button
+      type="button"
+      className="cw-chance"
+      data-risk={!!(f.empChance || f.riskChance)}
+      onClick={odds}
+    >
+      {f.empChance || f.riskChance ? <AlertTriangle /> : <Fingerprint />}
+      {riskText(f)} <ChevronRight />
+    </button>
+  );
+}
+
+function Details({
+  item,
+  chair,
+  installed = false,
+  prerequisite,
+  close,
+}: {
+  item: CatalogCyberware;
+  chair: boolean;
+  installed?: boolean;
+  prerequisite?: string | null;
+  close: () => void;
+}) {
+  const fight = worthInAFight(item.id);
+  const perk = whatItHelps(item.id);
+  return (
+    <Overlay
+      title={item.name}
+      kicker={item.category + (installed ? " / Fitted" : " / Details")}
+      close={close}
+      kind="cw-info"
+    >
+      <div className="cw-info-body">
+        <Art item={item} large />
+        {fight && (
+          <p>
+            <b>In a fight</b> {fight}
+          </p>
+        )}
+        {perk && <p>{perk}</p>}
+        <p>{item.notes}</p>
+        <p>
+          {price(item.cost)} each · {chair ? item.humanityLoss : (item.humanityLossDice ?? 0)}{" "}
+          Humanity per piece
+        </p>
+        {prerequisite && <p className="cw-missing">{prerequisite}</p>}
+      </div>
+    </Overlay>
   );
 }

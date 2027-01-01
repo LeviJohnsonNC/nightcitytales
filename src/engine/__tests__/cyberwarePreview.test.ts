@@ -75,6 +75,20 @@ describe("an estimate without a roll", () => {
     expect(saved).toHaveLength(2);
     expect(plan.target?.rows.map((r) => r.foundationId)).toContain("eye-uuid");
   });
+  it("offers both limbs when needed and reuses an existing one before pricing a new limb", () => {
+    const arm = previewCyberware(room, "plastic_covering");
+    const leg = previewCyberware(room, "plastic_covering", [], "cyberleg");
+    expect(arm.alternatives).toEqual(["cyberarm", "cyberleg"]);
+    expect(arm.added.map((row) => row.itemId)).toEqual(["cyberarm", "plastic_covering"]);
+    expect(leg.added.map((row) => row.itemId)).toEqual(["cyberleg", "plastic_covering"]);
+    expect(leg.cost).toBeLessThan(arm.cost);
+    const owned = previewCyberware(withParts("cyberarm"), "plastic_covering", [], "cyberleg");
+    expect(owned.alternatives).toEqual([]);
+    expect(owned.added).toMatchObject([{ itemId: "plastic_covering", foundationId: "chrome-0" }]);
+    // A corrupted bookmark cannot inject an unrelated prerequisite.
+    expect(previewCyberware(room, "plastic_covering", [], "cybereye").added).toEqual(arm.added);
+  });
+
   it("shows the existing eye alongside a new one when fitting the missing foundation", () => {
     const plan = previewCyberware(withParts("targeting_scope"), "cybereye");
     expect(plan.strips).toMatchObject([

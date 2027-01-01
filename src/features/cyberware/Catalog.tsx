@@ -13,13 +13,13 @@ import { partOf } from "@/engine/firstChrome";
 import { removedWith, type CyberwarePreview } from "@/engine/cyberwarePreview";
 import { Overlay } from "./Overlay";
 import { Art } from "./Fit";
-import { countName, itemName, partName, price, spreadFor, type Creation } from "./model";
+import { countName, itemName, needsText, partName, price, spreadFor, type Creation } from "./model";
 
 function status(plan: CyberwarePreview, creation: boolean) {
   if (plan.conflict) return "Conflict";
   if (plan.reason) return "No room";
   if (plan.chip) return "Chipware";
-  if ((!creation || plan.graft?.short) && plan.needsBase) return "Needs " + plan.next!.item.name;
+  if ((!creation || plan.graft?.short) && plan.needsBase) return needsText(plan);
   if (plan.short) return price(plan.short) + " short";
   if (creation && plan.forecast?.riskChance) return "Humanity too low";
   return null;
@@ -110,6 +110,7 @@ export function Tray({
               onClick={() => pick(item.id)}
               aria-label={`Preview ${item.name} · ${reason ?? price(plan.cost)}`}
               data-blocked={!installed && !!reason}
+              data-long={item.name.length > 24 || (reason?.length ?? 0) > 22}
             >
               <Art item={item} />
               <span>
@@ -120,7 +121,7 @@ export function Tray({
                   ) : reason ? (
                     <>
                       <LockKeyhole />
-                      {reason}
+                      {reason.startsWith("Needs ") && reason.length > 22 ? "Needs parts" : reason}
                     </>
                   ) : (
                     price(plan.cost) + (plan.needsBase || plan.procedure.quantity > 1 ? " set" : "")

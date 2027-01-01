@@ -57,7 +57,7 @@ export default function FirstChrome({ part, close }: { part: BodyPart; close: ()
           humanity: toll.humanityCurrent,
         }}
         put={(choice) => {
-          const next = putIn(state, choice.itemId, selectedBase(choice));
+          const next = putIn(state, choice.itemId, selectedBase(choice), choice.foundationKind);
           if ("why" in next) return next.why;
           state.patch(next.patch);
           return null;

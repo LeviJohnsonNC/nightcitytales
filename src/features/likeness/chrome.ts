@@ -6,7 +6,7 @@ import { inInstallationOrder, type Implant } from "@/features/campaign/implants"
 import type { Appearance } from "../play/people/appearance";
 import { legacyFace } from "./equipment";
 
-export type { Implant };
+export { inInstallationOrder, type Implant };
 
 export const FIRST: Record<Site, Side> = { arm: "left", leg: "right", eye: "right", ear: "left" };
 const foundations = new Map<string, Site>([

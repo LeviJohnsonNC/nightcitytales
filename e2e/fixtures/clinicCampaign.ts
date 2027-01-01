@@ -13,6 +13,15 @@ const db = freshDb({ day: 63, eurobucks: 3840 });
 db.campaign.bills_paid_through_day = 63;
 db.campaign.minute = 1200;
 db.vitals.humanity_current = 36;
+if (here.has("offer")) {
+  db.campaign.phase = "hook";
+  db.flags.push({
+    id: "injury",
+    campaign_id: db.campaign.id,
+    flag: "lasting_injury",
+    value: { part: "arm", day: 62 },
+  });
+}
 db.character.character.name = "Zero";
 db.character.character.handle = "Zero";
 db.character.character.role = "netrunner";

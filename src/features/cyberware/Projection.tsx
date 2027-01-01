@@ -209,6 +209,7 @@ type ProjectionProps = {
   completed?: boolean;
   labels?: boolean;
   inspect?: (id: string) => void;
+  showNext?: () => void;
 };
 
 function Eye({ left, tone, id }: { left: boolean; tone: Tone; id: string }) {
@@ -267,7 +268,16 @@ function Eye({ left, tone, id }: { left: boolean; tone: Tone; id: string }) {
   );
 }
 
-function Optics({ plan, who, before, labels, inspect, room, completed }: ProjectionProps) {
+function Optics({
+  plan,
+  who,
+  before,
+  labels,
+  inspect,
+  room,
+  completed,
+  showNext,
+}: ProjectionProps) {
   const showMissing = !room.chair && plan.needsBase;
   return (
     <>
@@ -311,6 +321,7 @@ function Optics({ plan, who, before, labels, inspect, room, completed }: Project
                 right={left}
                 eye
                 {...(base.existing && inspect && { onClick: () => inspect(base.id) })}
+                {...(tone === "missing" && showNext && { onClick: showNext })}
               />
             )}
           </div>
@@ -385,7 +396,8 @@ export function Projection(props: ProjectionProps) {
               {labels && (
                 <Marker
                   spot={focus}
-                  text={plan.item.name}
+                  text={missing && plan.next ? "Needs " + plan.next.item.name : plan.item.name}
+                  {...(missing && props.showNext && { onClick: props.showNext })}
                   tone={tone}
                   right={legs && focus.x < 50}
                 />

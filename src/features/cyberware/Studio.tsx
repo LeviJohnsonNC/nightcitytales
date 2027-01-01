@@ -15,7 +15,7 @@ import { BODY_PARTS, chromeFor, partOf } from "@/engine/firstChrome";
 import { previewCyberware } from "@/engine/cyberwarePreview";
 import { Build, Catalog, Tray } from "./Catalog";
 import { Estimate } from "./Estimate";
-import { Fit, Sockets } from "./Fit";
+import { Fit, Sockets, Chance } from "./Fit";
 import { Fitted, type FittingReceipt } from "./Fitted";
 import { Review } from "./Review";
 import { Scan } from "./Scan";
@@ -47,7 +47,12 @@ export default function Studio(studio: StudioProps) {
     return (id: string) => {
       const cached = plans.get(id);
       if (cached) return cached;
-      const view = previewCyberware(room, id, preferred);
+      const view = previewCyberware(
+        room,
+        id,
+        preferred,
+        id === choice.itemId ? choice.foundationKind : undefined,
+      );
       plans.set(id, view);
       return view;
     };
@@ -57,11 +62,17 @@ export default function Studio(studio: StudioProps) {
   const quote = studio.mode === "life" ? studio.quote(choice) : null;
   const current = studio.mode !== "creation" && studio.pin.current;
   const target = plan.procedure.quantity === 1 && plan.strips.find((b) => b.existing && b.targeted);
-  const selection: Choice = { itemId: item.id, ...(target && { foundationId: target.id }) };
+  const selection: Choice = {
+    itemId: item.id,
+    ...(target && { foundationId: target.id }),
+    ...(plan.alternatives.length > 0 && plan.next && { foundationKind: plan.next.item.id }),
+  };
+  const sameItem = current && current.itemId === choice.itemId;
   const pinned =
-    current &&
-    current.itemId === choice.itemId &&
-    (!current.foundationId || current.foundationId === selection.foundationId);
+    sameItem &&
+    (!current.foundationId || current.foundationId === selection.foundationId) &&
+    (!current.foundationKind ||
+      current.foundationKind === (target ? target.itemId : selection.foundationKind));
   const next = plan.needsBase && plan.next;
   const separate = next && (!creation || plan.graft?.short);
   const blocked = !!reason || (!!plan.chip && !next);
@@ -88,14 +99,14 @@ export default function Studio(studio: StudioProps) {
     top.current?.scrollIntoView({ block: "start" });
   }
   function pick(itemId: string) {
-    choose({ ...choice, itemId });
+    choose({ itemId, ...(choice.foundationId && { foundationId: choice.foundationId }) });
   }
   function preview(itemId: string) {
     choose({ itemId }, goal ?? selection);
   }
   function chooseBase(base: Strip) {
     reset();
-    select({ ...choice, foundationId: base.id });
+    select({ itemId: item.id, foundationId: base.id });
   }
   function done(surgery?: FittingReceipt["surgery"]) {
     reset();
@@ -249,6 +260,10 @@ export default function Studio(studio: StudioProps) {
     plan,
     preview,
     chooseBase,
+    chooseKind: (foundationKind: string) => {
+      reset();
+      select({ itemId: item.id, foundationKind });
+    },
     before: peek,
     browse: () => {
       setFilter(item.category);
@@ -267,10 +282,21 @@ export default function Studio(studio: StudioProps) {
             plan={receipt?.plan ?? plan}
             peek={peek}
             setPeek={setPeek}
+            preview={preview}
+            details={() => {
+              pane.current?.focus({ preventScroll: true });
+              pane.current?.scrollIntoView({ block: "start" });
+            }}
             receipt={receipt}
           />
           <div className="cw-inspector">
-            <div className="cw-reading" ref={pane}>
+            <div
+              className="cw-reading"
+              ref={pane}
+              tabIndex={-1}
+              role="region"
+              aria-label={item.name + " details"}
+            >
               {receipt ? (
                 <Fitted receipt={receipt} who={studio.who} />
               ) : (
@@ -291,7 +317,7 @@ export default function Studio(studio: StudioProps) {
                       back={() => setLoss(undefined)}
                     />
                   ) : (
-                    <Fit {...controls} odds={() => setLoss(forecast?.likely.loss)} />
+                    <Fit {...controls} />
                   )}
                   {mode === "life" && plan.chip && !blocked && (
                     <small>Only the supporting hardware can be installed here.</small>
@@ -300,6 +326,15 @@ export default function Studio(studio: StudioProps) {
               )}
             </div>
             <div className="cw-actions">
+              {!receipt && !creation && loss === undefined && (
+                <Chance
+                  plan={plan}
+                  odds={() => {
+                    setLoss(forecast?.likely.loss);
+                    if (pane.current) pane.current.scrollTop = 0;
+                  }}
+                />
+              )}
               {action()}
               <small>{helper()}</small>
             </div>
@@ -322,7 +357,7 @@ export default function Studio(studio: StudioProps) {
                     Installed
                   </button>
                 )}
-                {mode === "life" && pinned && (
+                {mode !== "creation" && sameItem && (mode === "life" || blocked || !pinned) && (
                   <button
                     type="button"
                     className="cw-link"
@@ -332,7 +367,7 @@ export default function Studio(studio: StudioProps) {
                     <BookmarkCheck /> Unpin
                   </button>
                 )}
-                {current && !pinned && (
+                {current && !sameItem && (
                   <button
                     type="button"
                     className="cw-link"

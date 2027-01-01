@@ -1,6 +1,4 @@
-import { getCyberware, hasCyberware } from "@/engine/catalog";
-import { foundationKindsFor } from "@/engine/cyberwareInstall";
-import { resolvePackageCyberware } from "@/engine/packageCatalog";
+import { hasCyberware } from "@/engine/catalog";
 
 export type Implant = {
   id: string;
@@ -29,31 +27,10 @@ export function inInstallationOrder<T extends Implant>(input: readonly T[]) {
     );
 }
 
-/** Early packages stored printed names and no parent keys. Keep unidentified
- * rows visible on the sheet, and infer a mount only when it is unambiguous.
- * The sheet, clinic and goal tracker must count the same occupied slots. */
-export function catalogImplants<T extends Implant>(input: readonly T[]) {
-  const unmatched: string[] = [];
-  const rows = input.flatMap((row) => {
-    const id = hasCyberware(row.item_id) ? row.item_id : resolvePackageCyberware(row.item_id);
-    if (!id) {
-      unmatched.push(row.item_id);
-      return [];
-    }
-    return [{ ...row, item_id: id, item: getCyberware(id) }];
-  });
-  const installed = inInstallationOrder(rows).map((row) => {
-    const kinds = foundationKindsFor(row.item_id);
-    const bases = rows.filter((other) => kinds.includes(other.item_id));
-    const parent = row.foundational_for ?? (bases.length === 1 ? bases[0]!.id : null);
-    return { ...row, foundational_for: parent };
-  });
-  return { installed, unmatched };
-}
-
+/** Keep slot occupancy and side selection identical in the scan and the clinic. */
 export const campaignImplants = (rows: readonly Implant[]) =>
-  catalogImplants(rows).installed.map((row) => ({
+  inInstallationOrder(rows).map((row) => ({
     id: row.id,
     itemId: row.item_id,
-    foundationId: row.foundational_for,
+    foundationId: row.foundational_for ?? null,
   }));

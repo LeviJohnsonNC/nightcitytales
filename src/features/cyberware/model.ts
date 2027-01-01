@@ -9,7 +9,9 @@ import type { RipperdocQuote } from "@/features/life/useRipperdoc";
 import { foundationSide } from "@/features/likeness/chrome";
 import type { Pin } from "./pin";
 
-export type Choice = { itemId: string; foundationId?: string };
+/** An existing mount is identified by its row. A missing mount may have
+ * compatible alternatives, so keep the chosen catalog entry until fitted. */
+export type Choice = { itemId: string; foundationId?: string; foundationKind?: string };
 export type Person = {
   name: string;
   placement: Placement;
@@ -128,6 +130,14 @@ export function baseName(plan: CyberwarePreview, base: Strip, who: Person) {
   if (side) return (side === "left" ? "Left " : "Right ") + name;
   const mounts = plan.strips.filter((s) => s.itemId === base.itemId);
   return mounts.length > 1 ? name + " " + (mounts.indexOf(base) + 1) : name;
+}
+
+/** Name the missing piece and distinguish a second eye from a whole pair. */
+export function needsText(plan: CyberwarePreview) {
+  const first = plan.breakdown[0]!;
+  if (first.item.id === "cybereye" && plan.procedure.quantity > 1)
+    return first.quantity > 1 ? "Needs two Cybereyes" : "Needs a second eye";
+  return "Needs " + countName(first.item, first.quantity);
 }
 
 export function riskText(forecast: import("@/engine/humanityForecast").HumanityForecast) {

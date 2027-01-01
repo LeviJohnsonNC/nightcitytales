@@ -26,7 +26,11 @@ export function Fitted({ receipt, who }: { receipt: FittingReceipt; who: Person 
         {surgery ? "Installed" : "Added to your build"}
         <i />
       </h4>
-      <h2 className="cw-heading" data-long={item.name.length > 22}>
+      <h2
+        className="cw-heading"
+        data-mixed={item.name.includes("ß")}
+        data-long={item.name.length > 22}
+      >
         {item.name}
       </h2>
       {plan.breakdown.map((step) => (

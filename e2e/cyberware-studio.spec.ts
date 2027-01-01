@@ -52,12 +52,34 @@ test("Zero can try the next slot, inspect the odds and pin an estimate without a
   await page.locator(".cw-catalog .cw-line").click();
   await expect(studio).toContainText("300 eb");
   await expect(studio).toContainText("Targeting Scope");
+  await expect(studio.locator(".cw-about")).toContainText("Needs a second eye");
+  const jump = button(page, "Details");
+  if (await jump.isVisible()) {
+    await jump.click();
+    await expect(studio.locator(".cw-reading")).toBeFocused();
+    await expect(studio.locator(".cw-heading")).toBeInViewport();
+  }
   const iris = studio.locator(".cw-iris").first();
   await expect(iris).toBeVisible();
   expect(await iris.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(210);
   await button(page, /See through/).click();
   await page.getByRole("slider").press("End");
   await expect(page.getByRole("slider")).toHaveValue("100");
+  await page.keyboard.press("Escape");
+  await button(page, "Left · Missing").click();
+  await expect(studio.locator(".cw-heading")).toHaveText("Cybereye");
+  await button(page, "All chrome").click();
+  await page.getByRole("searchbox").fill("Plastic Covering");
+  await page.locator(".cw-catalog .cw-line").click();
+  const foundations = page.getByRole("group", { name: "Choose a foundation" });
+  await expect(foundations.getByRole("button", { name: "Cyberarm" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await foundations.getByRole("button", { name: "Cyberleg" }).click();
+  await expect(studio.locator(".cw-plate")).toHaveAttribute("data-region", "legs");
+  await button(page, "Pin for clinic").click();
+  await expect(page.locator(".cw-estimate")).toContainText("Cyberleg");
   await page.keyboard.press("Escape");
   await button(page, "Installed cyberware").click();
   await expect(button(page, /Preview slot 2 · Neural Link/)).toBeVisible();

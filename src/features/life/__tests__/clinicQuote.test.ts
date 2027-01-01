@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { looseId } from "@/engine/catalog";
 import { prepareRipperdocInstall } from "@/features/campaign/cyberware";
 import { keyOf } from "@/features/campaign/people";
-import { campaignImplants, catalogImplants } from "@/features/campaign/implants";
 import { bookedPart } from "@/features/cyberware/pin";
 import type { CampaignInventoryItem } from "@/lib/backend";
 import { loadLife } from "../lifeOps";
@@ -89,41 +88,6 @@ describe("a price before anyone goes under", () => {
     expect(check().available).toBe(false);
     expect(quoteCyberware({ ...b, npcs: [] }, "neural_link").available).toBe(false);
   });
-  it("recognizes legacy labels without inventing an attachment between two possible eyes", async () => {
-    const original = [
-      { id: "mount", item_id: "Neural Link" },
-      { id: "speed", item_id: "Sandevistan" },
-      { id: "right", item_id: "Cybereye" },
-      { id: "left", item_id: "cybereye" },
-      { id: "scope", item_id: "Targeting Scope" },
-      { id: "other", item_id: "unmapped package" },
-    ];
-    const previous = structuredClone(original);
-    const rows = campaignImplants(original);
-    expect(rows.find((i) => i.id === "speed")).toMatchObject({
-      itemId: "sandevistan",
-      foundationId: "mount",
-    });
-    expect(rows.find((i) => i.id === "scope")?.foundationId).toBeNull();
-    expect(catalogImplants(original).unmatched).toEqual(["unmapped package"]);
-    const { b, doc } = await visit();
-    b.cyberware = original.map((part) => ({
-      ...part,
-      foundational_for: null,
-    })) as typeof b.cyberware;
-    doc.disposition = 1;
-    expect(quoteCyberware(b, "chipware_socket")).toMatchObject({ available: true, cost: 500 });
-    expect(quoteCyberware(b, "kerenzikov").reason).toMatch(/only one speedware/i);
-    const prepared = prepareRipperdocInstall({
-      ...b,
-      ripperdoc: doc,
-      hookSituationKey: null,
-      itemId: "chipware_socket",
-      rng: () => 0.5,
-    });
-    expect(prepared.payload.implants[0]?.foundational_for).toBe("mount");
-    expect(original).toEqual(previous);
-  });
   it("retains the chosen mount across a campaign copy and drops stale identities", () => {
     const pin = { itemId: "targeting_scope", foundationId: "left" };
     const rows = [
@@ -133,5 +97,7 @@ describe("a price before anyone goes under", () => {
     expect(bookedPart(pin, rows)).toEqual({ ...pin, foundationId: "b" });
     expect(bookedPart({ ...pin, foundationId: "b" }, rows)).toEqual({ ...pin, foundationId: "b" });
     expect(bookedPart(pin, [])).toEqual({ itemId: pin.itemId });
+    const coating = { itemId: "plastic_covering", foundationKind: "cyberleg" };
+    expect(bookedPart(coating, [])).toEqual(coating);
   });
 });

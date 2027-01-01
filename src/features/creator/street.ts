@@ -125,8 +125,9 @@ export function putIn(
   state: ChargenState,
   itemId: string,
   preferredFoundationIds: string[] = [],
+  preferredKind?: string,
 ): { patch: Patch } | { why: string } {
-  const fitted = fitChrome(chromeNow(state), itemId, preferredFoundationIds);
+  const fitted = fitChrome(chromeNow(state), itemId, preferredFoundationIds, preferredKind);
   if (!fitted.ok) return { why: fitted.reason };
   const { toll, spare } = weigh(state, fitted.lines);
   if (toll.cyberpsychosisRisk) return { why: "There isn't enough of you left for it." };

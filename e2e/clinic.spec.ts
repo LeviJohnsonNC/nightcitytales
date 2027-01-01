@@ -91,6 +91,7 @@ const ledger = (page: Page) =>
     ).clinic;
     return {
       calls,
+      phase: db.campaign.phase,
       day: db.campaign.day,
       minute: db.campaign.minute,
       money: db.vitals.eurobucks,
@@ -154,6 +155,26 @@ test("Life rechecks a pin, fits one missing eye first and rolls only on confirma
   await expect(button(page, "Preview cyberware")).toBeVisible();
   await button(page, /Installed cyberware/).click();
   await expect(page.getByRole("menuitem", { name: /Virtuality/ })).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test("keeps injury treatment in reach and lets the player back out without passing on a job", async ({
+  page,
+}) => {
+  const errors = await clinic(page, "offer");
+  const before = await ledger(page);
+  expect(before.phase).toBe("hook");
+  await button(page, "Ruined arm").click();
+  await expect(page.getByText(/Treatment takes/)).toBeVisible();
+  await expect(button(page, /Get it fixed for/)).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await button(page, "Left · Missing").click();
+  await button(page, /Review install/).click();
+  await expect(page.locator(".cw-review")).toContainText("passes on the job");
+  await expect(button(page, /Pass job & install/)).toBeEnabled();
+  await capture(page, "offer");
+  await button(page, "Back").click();
+  expect(await ledger(page)).toEqual(before);
   expect(errors).toEqual([]);
 });
 

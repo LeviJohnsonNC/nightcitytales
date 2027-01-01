@@ -29,6 +29,9 @@
   margin-inline: 0.12em;
   overflow-wrap: anywhere;
 }
+.cw-heading[data-mixed="true"] {
+  text-transform: none;
+}
 .cw-heading[data-long="true"] {
   font-size: 1.88em;
 }
@@ -400,6 +403,13 @@
   line-height: 1.04;
   overflow-wrap: anywhere;
 }
+/* Preserve the full catalog label at a smaller size on the four-up shelf. */
+.cw-tile[data-long="true"] > span:last-of-type {
+  font-size: 1em;
+}
+.cw-tile[data-long="true"] > img {
+  width: 32%;
+}
 .cw-tile small {
   margin-top: 0.32em;
   display: flex;
@@ -605,8 +615,30 @@
 .cw-reading:has(.cw-needs) .cw-usage {
   padding-block: 0.45em;
 }
-.cw-reading:has(.cw-needs) .cw-chance {
-  padding-block: 0.42em;
+.cw-actions .cw-chance {
+  padding-block: 0.5em;
+  margin-bottom: 0.24em;
+}
+.cw-kinds {
+  display: flex;
+  gap: 0.45em;
+  padding-block: 0.25em 0.6em;
+}
+.cw-kinds button {
+  flex: 1;
+  border: 1px solid var(--cw-line);
+  color: var(--cw-secondary);
+  padding: 0.4em;
+  min-height: 36px;
+  font-weight: 700;
+}
+.cw-kinds button:hover {
+  border-color: currentColor;
+}
+.cw-kinds [aria-pressed="true"] {
+  background: #073036;
+  color: var(--cw-ice);
+  border-color: currentColor;
 }
 @container (max-width:665px) {
   .cw-inspector .cw-reading {
