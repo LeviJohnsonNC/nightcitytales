@@ -81,7 +81,8 @@ import { StandoffCard } from "./StandoffCard";
 import { refusedService } from "./gm/tonight";
 import { standoffCheck, standoffOwn, type Facing } from "./gm/standoffOps";
 import { netReader, netWriter } from "./netReader";
-import { actionsFor, jobAt, online, type Run } from "@/engine/netrun/afterHours";
+import { online } from "@/engine/netrun/afterHours";
+import { NetAccess } from "./NetAccess";
 const LiveDeck = lazy(() =>
   import("@/features/netrun/AfterHours").then((m) => ({ default: m.AfterHours })),
 );
@@ -673,7 +674,7 @@ export function LifeScreen(props: { campaignId: string }) {
 
 function CampaignLife({ campaignId }: { campaignId: string }) {
   const life = useLife(campaignId);
-  const [connecting, connect] = useState<Run | null>(null);
+  const [approaching, approach] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [homeOpen, setHomeOpen] = useState(false);
   // Life outlives both views. Remember the one passage we've already shown
@@ -692,8 +693,11 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     travelBusy: life.busy || life.held,
   });
   const reader = bundle ? netReader(bundle) : null;
-  const session = connecting ?? (reader && online(reader.run) ? reader.run : null);
-  const inDeck = !!(session && bundle?.job?.net && !life.held && !life.fight);
+  const session =
+    reader && (online(reader.run) || (approaching && !reader.missing.length && !reader.run.exit))
+      ? reader.run
+      : null;
+  const inDeck = !!(session && !life.held && !life.fight);
   const soundControls = useLifeSound(life, inside || atlas.open || inDeck);
   const lucyHook = life.hook?.missionId === A_NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
@@ -739,7 +743,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
           : undefined,
         replyTo,
       );
-      if (result === true && (!card || card === pickedForThisTurn)) {
+      if (result === "reader") approach(true);
+      if ((result === true || result === "reader") && (!card || card === pickedForThisTurn)) {
         setDraft("");
         setPicked(undefined);
       }
@@ -939,7 +944,8 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   useEffect(() => {
     // A cached terminal scene can mount briefly during the return to Life.
     // Never start a paid turn off the old phase or an unanswered agreement.
-    if (!bundle || life.refreshing || bundle.hook || life.busy || life.actionError) return;
+    if (inDeck || !bundle || life.refreshing || bundle.hook || life.busy || life.actionError)
+      return;
     if (bundle.phase === "aftermath" || bundle.phase === "job") return;
     if (life.narration || life.held) return;
     if (life.atNeighborhoodScene || atArrival(bundle.events)) return;
@@ -947,7 +953,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     if (opened.current === key) return;
     opened.current = key;
     life.openMoment();
-  }, [bundle, life]);
+  }, [bundle, life, inDeck]);
 
   // A fight that is over is paid for and told without being asked, once a visit. After
   // that there is a button, so a dropped connection never strands anybody.
@@ -971,11 +977,11 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     return <p className="p-8 text-sm text-destructive">{life.error.message}</p>;
   if (!bundle) return null;
 
-  if (session && bundle.job?.net && inDeck)
+  if (session && inDeck)
     return (
       <Suspense fallback={<p>Linking deck…</p>}>
         <LiveDeck
-          live={{ initial: session, save: netWriter(bundle), cancel: () => connect(null) }}
+          live={{ initial: session, save: netWriter(bundle), cancel: () => approach(false) }}
         />
       </Suspense>
     );
@@ -1810,36 +1816,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     />
                   )}
                   {!checkResult && shopLead}
-                  {life.job && reader && !life.held && !life.fight && (
-                    <aside className="my-3 space-y-2 border border-accent/60 bg-black/70 p-4 text-sm">
-                      <h3 className="font-mono uppercase tracking-wider text-accent">
-                        Interface · {reader.run.live?.file.room}
-                      </h3>
-                      {reader.run.exit ? (
-                        <p>
-                          Link closed.{" "}
-                          {jobAt(reader.run).door ? "Door unlocked." : "Door still locked."}{" "}
-                          {jobAt(reader.run).lead} {reader.run.history.at(-1)?.message}
-                        </p>
-                      ) : (
-                        <>
-                          <p>
-                            A reader on the side facing {reader.side}. Walk up and jack in to unlock
-                            the door. Go deeper for guard intel.
-                          </p>
-                          {reader.missing.length ? (
-                            <p>Bring {reader.missing.join(", ")} to connect.</p>
-                          ) : (
-                            <Button
-                              disabled={life.busy || life.travelBusy}
-                              onClick={() => connect(reader.run)}
-                            >
-                              Approach reader · {actionsFor(reader.run.setup.rank)} actions per turn
-                            </Button>
-                          )}
-                        </>
-                      )}
-                    </aside>
+                  {reader && !life.held && !life.fight && (
+                    <NetAccess
+                      reader={reader}
+                      busy={waiting || life.travelBusy}
+                      approach={() => approach(true)}
+                      cross={() => void send("Cross the south service gate")}
+                    />
                   )}
                   {(life.job || life.story) &&
                     showComposer &&
@@ -1895,6 +1878,11 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                     </p>
                   )}
                   <div className="life-turn-area">
+                    {life.netNotice && (
+                      <p role="status" className="mb-3 text-sm text-accent">
+                        {life.netNotice}
+                      </p>
+                    )}
                     {life.actionError && (
                       <p role="alert" className="life-error">
                         {life.actionError.message}

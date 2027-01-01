@@ -580,6 +580,7 @@ export function useLife(campaignId: string) {
     closeJob: () => closeJob.mutate(),
     bringAlong: (id: string) => along.mutate(id),
     narration: latestNarration,
+    netNotice: turn.data?.approach ? undefined : turn.data?.notice,
     agentCall: bundle ? currentAgentCall(bundle.events) : null,
     endingCall: hangUp.isPending,
     hangUp: (contactKey: string) => hangUp.mutateAsync(contactKey),
@@ -680,7 +681,7 @@ export function useLife(campaignId: string) {
           turn.isError && turn.variables?.input === input && turn.variables.replyTo === replyTo
             ? (turn.variables.requestId ?? crypto.randomUUID())
             : crypto.randomUUID();
-        await turn.mutateAsync({
+        const result = await turn.mutateAsync({
           input,
           requestId,
           ...(replyTo && { replyTo }),
@@ -688,6 +689,7 @@ export function useLife(campaignId: string) {
           ...(costs?.local ? { local: costs.local } : {}),
           ...(costs?.spend ? { spend: costs.spend } : {}),
         });
+        if (result?.approach) return "reader" as const;
         const refreshed = queryClient.getQueryData<typeof bundle>(["life", campaignId]);
         if (
           refreshed &&

@@ -21,6 +21,14 @@ const backend = fakeBackend(
 );
 export const api = {
   ...backend,
+  async saveLifeNetAction(p: Parameters<typeof backend.saveLifeNetAction>[0]) {
+    const seq = await backend.saveLifeNetAction(p);
+    if (sessionStorage.getItem("drop-net-response")) {
+      sessionStorage.removeItem("drop-net-response");
+      throw new Error("Reply lost after commit.");
+    }
+    return seq;
+  },
   async saveJobAction(p: Parameters<typeof backend.saveJobAction>[0]) {
     if (p.kind === "trip" && sessionStorage.getItem("hold-trip")) {
       const n = Number(sessionStorage.getItem("trip-count"));

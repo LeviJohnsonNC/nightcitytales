@@ -25,9 +25,19 @@ import { saidYes } from "../../hookOffer";
 import { postHookOffer } from "../../postHookOffer";
 import { currentLifeRoll, lifeRollOutcome } from "../../lifeCheckView";
 import { currentAgentCall } from "../../lifeAgentCall";
+import { netReader, netWriter } from "../../netReader";
+import { jobAt, rules } from "@/engine/netrun/afterHours";
+import { perform } from "@/engine/netrun/turn";
 import { sceneBeforeTrip } from "../../lifeArrival";
 import type { SceneItem } from "@/lib/backend/chatInventory";
-import { CAMPAIGN_ID, fakeBackend, freshDb, reply, type Db } from "../../__tests__/lifeTurnHarness";
+import {
+  CAMPAIGN_ID,
+  equipNetrunner,
+  fakeBackend,
+  freshDb,
+  reply,
+  type Db,
+} from "../../__tests__/lifeTurnHarness";
 import type { GmAsk, GmTurn } from "../schema";
 
 let db: Db = freshDb();
@@ -193,6 +203,87 @@ beforeEach(() => {
   items = [];
   turns = [];
   packets = [];
+});
+
+describe("Interface in Life", () => {
+  beforeEach(() => {
+    db = freshDb({ location: "x3", day: 1 });
+    equipNetrunner(db);
+  });
+  it("answers scans, missing kit and unavailable sites without a GM or a roll", async () => {
+    expect(await say("Can I jack in?")).toMatchObject({ approach: true });
+    expect(await say("Scan for access points")).toMatchObject({ approach: true });
+    db.inventory[0]!.condition = "broken";
+    expect(await say("jack in")).toMatchObject({ notice: expect.stringContaining("cyberdeck") });
+    db.campaign.location_key = "b9";
+    expect(await say("Use Pathfinder")).toMatchObject({
+      notice: expect.stringContaining("No usable access point"),
+    });
+    db.character.character.role = "solo";
+    expect(await say("jack in")).toMatchObject({ notice: expect.stringContaining("Netrunner") });
+    expect(packets).toHaveLength(0);
+    expect(types()).not.toContain("check_prompt");
+    expect(types()).not.toContain("life_net_action");
+  });
+  it("enters from the transcript, resumes each step, and keeps crossing a separate choice", async () => {
+    await say("jack in");
+    const after = async () => netReader(await loadLife(CAMPAIGN_ID))!;
+    expect((await after()).run).toMatchObject({ floor: "vault", left: 2 });
+    expect(packets).toHaveLength(0);
+    const save = netWriter(await loadLife(CAMPAIGN_ID));
+    for (const action of [
+      "backdoor",
+      "control",
+      "open",
+      "descend",
+      "slide",
+      "identify",
+      "out",
+    ] as const) {
+      const before = (await after()).run;
+      const next = perform(before, action);
+      await save(before, next, crypto.randomUUID());
+      expect((await after()).run).toEqual(next);
+    }
+    expect(db.campaign.phase).toBe("life");
+    expect(types()).not.toContain("job_moved");
+    expect(types()).not.toContain("skill_check");
+    expect(types()).not.toContain("player_input");
+    expect((await after()).crossed).toBe(false);
+    expect(jobAt((await after()).run)).toMatchObject({ door: true, lead: rules.stadium.intel });
+    await say("I slip through the gate");
+    expect((await after()).crossed).toBe(true);
+    const count = types().filter((t) => t === "life_net_action").length;
+    await say("cross the gate");
+    await say("jack in");
+    expect(types().filter((t) => t === "life_net_action")).toHaveLength(count);
+    turns.push(said());
+    await say("What can I do now?");
+    expect(packets.at(-1)?.network).toContain("Nobody saw you cross");
+    expect(packets.at(-1)?.network).toContain(rules.stadium.intel);
+    db.campaign.day++;
+    expect((await after()).run.history).toHaveLength(0);
+    expect((await after()).crossed).toBe(false);
+    expect(jobAt((await after()).run).door).toBe(false);
+  });
+  it("withholds the patrol and only reports the saved alarm after a forced exit", async () => {
+    await say("I plug my deck into the reader");
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const before = netReader(bundle)!.run;
+    await netWriter(bundle)(before, perform(before, "pull"), crypto.randomUUID());
+    await say("Walk through the service gate");
+    expect(netReader(await loadLife(CAMPAIGN_ID))!.crossed).toBe(false);
+    turns.push(said());
+    await say("Look at the guards.");
+    expect(packets.at(-1)?.network).toContain("on alert");
+    expect(JSON.stringify(packets.at(-1))).not.toContain(rules.stadium.intel);
+  });
+  it("lets an indirect request reveal a reader without spending the attempt", async () => {
+    turns.push(said({ does: [{ what: "reader", with: "", much: 0 }] }));
+    expect(await say("I reach for the data port on that panel")).toMatchObject({ approach: true });
+    expect(types()).not.toContain("life_net_action");
+    expect(types()).not.toContain("check_prompt");
+  });
 });
 
 describe("typing in Life", () => {

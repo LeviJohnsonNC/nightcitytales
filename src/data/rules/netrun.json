@@ -8,6 +8,13 @@
     { "through": 10, "actions": 5 }
   ],
   "jobSeed": 991,
+  "stadium": {
+    "placeKey": "x3",
+    "device": "south_gate",
+    "room": "South service gate",
+    "side": "the south turnstiles",
+    "intel": "The patrol doubles back at the water truck. Follow the blue pipe while their backs are turned."
+  },
   "site": "h4",
   "room": "reception",
   "reader": "door_0",

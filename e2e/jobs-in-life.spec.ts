@@ -10,7 +10,7 @@ test.use({
 
 async function open(
   page: Page,
-  pilot: "opera" | "quick" | "counter" | "tale" | "personal" | "together",
+  pilot: "opera" | "quick" | "counter" | "tale" | "personal" | "together" | "stadium",
   media = false,
 ) {
   const width =
@@ -86,7 +86,12 @@ async function open(
   }
   await expect(
     page.getByRole("button", {
-      name: pilot === "personal" || pilot === "together" ? "I’ll be there" : "Take the job",
+      name:
+        pilot === "stadium"
+          ? /Approach reader/
+          : pilot === "personal" || pilot === "together"
+            ? "I’ll be there"
+            : "Take the job",
     }),
   )
     .toBeVisible({ timeout: 90000 })
@@ -1250,4 +1255,66 @@ test("a long break restores an earned change and the remaining risk without repl
   await expect(page.locator(".job-strip > .job-go")).toBeEnabled();
   await expect(resume).toHaveCount(0);
   await clean();
+});
+
+test("stadium NET · type, retry, reload in the deck and cross the open gate", async ({ page }) => {
+  const finish = await open(page, "stadium");
+  const access = page.getByLabel("NET access");
+  const move = (name: string) =>
+    page
+      .locator(".nr-commands")
+      .getByRole("button", { name: new RegExp(name, "i") })
+      .click();
+  const count = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { jobsDb: Db }).jobsDb.events.filter(
+          (e) => e.type === "life_net_action",
+        ).length,
+    );
+  await capture(page, "stadium-approach");
+  await scan(page, ".life-net");
+  await type(page, "Scan for access points");
+  await page.getByRole("button", { name: "Step away" }).click();
+  expect(await count()).toBe(0);
+  await type(page, "jack in");
+  await expect(page.getByText("Pathfinder", { exact: true })).toBeVisible();
+  expect(await count()).toBe(1);
+  await capture(page, "stadium-net");
+  await page.evaluate(() => sessionStorage.setItem("drop-net-response", "once"));
+  await move("Backdoor");
+  await page.getByRole("button", { name: "Retry save" }).click();
+  await expect(page.getByRole("button", { name: /Control/ })).toBeVisible();
+  expect(await count()).toBe(2);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await move("Control");
+  await move("Open gate");
+  await move("Go deeper");
+  await move("Slide");
+  await move("Eye-Dee");
+  await move("Jack out");
+  await page.getByRole("button", { name: "Return to Life" }).click();
+  await expect(access).toContainText("Service gate open", { timeout: 30000 });
+  await expect(access).toContainText("blue pipe");
+  await capture(page, "stadium-return");
+  await access.getByRole("button", { name: "Slip through the gate" }).click();
+  await expect(access).toContainText("Nobody saw you cross");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(access).toContainText("Nobody saw you cross", { timeout: 30000 });
+  expect(await count()).toBe(9);
+  expect(await ledger(page)).toMatchObject({ checks: 0, phase: "life", started: 0, place: "x3" });
+  await finish();
+});
+
+test("stadium NET · approach card and a deliberate disconnect", async ({ page }) => {
+  const finish = await open(page, "stadium");
+  await page.getByRole("button", { name: /Approach reader/ }).click();
+  await page.getByRole("button", { name: /Jack in/ }).click();
+  await page.getByRole("button", { name: "Pull cable", exact: true }).click();
+  await page.getByRole("button", { name: "Pull cable now" }).click();
+  await page.getByRole("button", { name: "Return to Life" }).click();
+  await expect(page.getByLabel("NET access")).toContainText("on alert", { timeout: 30000 });
+  await expect(page.getByLabel("NET access")).not.toContainText("blue pipe");
+  await expect(page.getByRole("button", { name: /Approach reader/ })).toHaveCount(0);
+  await finish();
 });

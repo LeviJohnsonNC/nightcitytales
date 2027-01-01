@@ -150,7 +150,7 @@ function Commands({ run, act }: Play) {
               {!spent && chance !== null && <b>{chance}%</b>}
             </span>
             <span className="nr-move-copy">
-              <b>{label}</b>
+              <b>{a === "open" && run.live?.kind === "stadium" ? "Open gate" : label}</b>
               <small>
                 {costOf(a) === 0 && "Free · "}
                 {spent ? "Recharges next turn" : hint(run, a)}

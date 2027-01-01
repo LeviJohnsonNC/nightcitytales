@@ -78,6 +78,8 @@ import { buildContext } from "./lifeContextOps";
 import { applyResponse, dayBegan } from "./lifeApplyOps";
 import { takeLocalTurn, saveIncomeRoll } from "./lifeIncomeOps";
 import { simpleAgreement } from "./jobIntent";
+import { netIntent } from "./netIntent";
+import { atStadium, netTurn, type NetResponse } from "./netReader";
 import { jobCard } from "./lifeJob";
 import { storyCard, firstCall } from "./lifeStory";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
@@ -108,7 +110,21 @@ export async function liveTurn(
   bundle: LifeBundle,
   input: string,
   turn: TurnOptions = {},
-): Promise<void> {
+): Promise<void | NetResponse> {
+  // A direct NET command belongs to the deck. No ordinary turn, oracle,
+  // charge for a suggestion or narrator call can get ahead of the save.
+  const directInput =
+    input.trim() &&
+    !turn.options &&
+    !turn.fixedResult &&
+    !turn.continuation &&
+    !turn.resolved &&
+    !turn.settled &&
+    !turn.replyTo;
+  if (directInput) {
+    const command = netIntent(input.trim(), atStadium(bundle));
+    if (command) return netTurn(bundle, command, turn.requestId ?? crypto.randomUUID());
+  }
   if ((bundle.job || bundle.story) && !turn.options && !turn.fixedResult && !turn.continuation) {
     const unavailable = jobIncomeLimit(input);
     if (unavailable) throw new Error(unavailable);
@@ -199,6 +215,9 @@ export async function liveTurn(
   // old narrator's proposals were: that one is left with the list of options, which is
   // not something anybody lived.
   const gm = gmTakes(turn) ? await gmTurn(bundle, context, input, asked) : null;
+  // Indirect phrasing recognized by the GM can show a reader, never
+  // consume a connection or grant a roll, even if the model proposed both.
+  if (directInput && gm?.answer.reader) return netTurn(bundle, "scan", requestId!);
   if (
     gm &&
     local &&

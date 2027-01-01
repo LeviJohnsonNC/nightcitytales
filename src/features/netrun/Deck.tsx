@@ -47,8 +47,10 @@ export function CableWarning({ run, confirm }: { run: Run; confirm: () => void }
   return (
     <>
       <p>
-        The guards will hear the alarm. Any door you opened stays open. You lose your chance to
-        sneak inside.
+        The guards will hear the alarm.{" "}
+        {run.live?.kind === "stadium"
+          ? "The gate and any patrol intel you saved stay as they are."
+          : "Any door you opened stays open. You lose your chance to sneak inside."}
       </p>
       {encountered(run) && (
         <p className="nr-danger">
@@ -102,7 +104,12 @@ export function Guide({ run }: { run: Run }) {
         Roll Interface plus a d10 against the difficulty or the opposing roll. Beat it outright. A
         natural 10 adds a die, a 1 subtracts one. Open the log for the math.
       </p>
-      {run.live ? (
+      {run.live?.kind === "stadium" ? (
+        <p>
+          Each move saves to Life. The reader resets tomorrow. Open the service gate and return to
+          Life to cross it. Decode the guard file to slip through unseen.
+        </p>
+      ) : run.live ? (
         <p>Each move saves to this job. Disconnecting ends your one attempt.</p>
       ) : (
         <p>This is a single house-rule run inspired by RED. Nothing here touches your campaign.</p>

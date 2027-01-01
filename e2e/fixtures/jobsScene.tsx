@@ -6,7 +6,7 @@ import { loadLife } from "@/features/life/lifeBundleOps";
 import { LifeScreen } from "@/features/life/LifeScreen";
 import { PlayScreen } from "@/features/play/PlayScreen";
 import { campaignScreen } from "@/features/play/campaignScreen";
-import { CAMPAIGN_ID as id } from "@/features/life/__tests__/lifeTurnHarness";
+import { CAMPAIGN_ID as id, equipNetrunner } from "@/features/life/__tests__/lifeTurnHarness";
 import { chooseOpening, loadOpeningBundle } from "@/features/opening/openingOps";
 import { postHookOffer } from "@/features/life/postHookOffer";
 import { db, api } from "./jobsCampaign";
@@ -14,6 +14,17 @@ import { db, api } from "./jobsCampaign";
 async function seed() {
   if (db.events.length) return;
   const pilot = new URL(location.href).searchParams.get("pilot");
+  if (pilot === "stadium") {
+    equipNetrunner(db);
+    db.campaign.location_key = "x3";
+    await api.appendCampaignEvent({
+      campaign_id: id,
+      type: "life_narration",
+      summary: "The floodlights catch the south turnstiles. A cable hangs beside the gate.",
+      data: { at: "x3", day: db.campaign.day, title: "Eagle Rock", actions: [] },
+    });
+    return;
+  }
   if (pilot === "personal" || pilot === "tale") {
     const { npcs, work } = await loadLife(id);
     const who = npcs.find((n) => castMemberFrom(n)?.role === "friend")!;

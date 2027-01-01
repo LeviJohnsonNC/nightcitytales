@@ -29,7 +29,7 @@ import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import { cardTakenEventData } from "@/engine/ledger";
 import type { Ground } from "../../__tests__/fightHarness";
-import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
+import { CAMPAIGN_ID, equipNetrunner, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
 import { NEXT_JOB_SEED_FLAG, offerThrough } from "../../hookOffer";
 import { sceneBeforeTrip } from "../../lifeArrival";
 import { isOpenRun, jobCard, jobInWords, onTheJob } from "../../lifeJob";
@@ -190,6 +190,22 @@ async function press(face: number, luck = 0) {
   await commitLifeCheck(bundle, pending!, roll);
   return pending!;
 }
+
+it("typing jack in at a retrieval reader starts the same saved link as the card", async () => {
+  const { netReader } = await import("../../netReader");
+  equipNetrunner(db);
+  db.flags.push({ id: "f", campaign_id: CAMPAIGN_ID, flag: NEXT_JOB_SEED_FLAG, value: 51 });
+  await say("I call my fixer and ask what's going", said({ offer: "made" }));
+  turns.push(said());
+  await takeTheJob(await loadLife(CAMPAIGN_ID));
+  goTo("c3");
+  const calls = packets.length;
+  await say("jack in");
+  expect(packets).toHaveLength(calls);
+  expect(netReader(await loadLife(CAMPAIGN_ID))?.run.floor).toBe("vault");
+  expect(db.events.filter((e) => e.type === "net_action")).toHaveLength(1);
+  expect(db.events.filter((e) => e.type === "life_net_action")).toHaveLength(0);
+});
 
 /** On the job, wherever they were when the call came. */
 async function onIt() {

@@ -35,10 +35,14 @@ export function perform(
     missed: false,
   };
   const ice = rules.hunter;
-  const start = run.live
-    ? { missionId: run.live.file.missionId, day: run.live.day }
-    : before.moves[0]!;
-  const noise = () => run.moves.push({ ...start, alarm: ALARM.found });
+  const start = !run.live
+    ? before.moves[0]!
+    : run.live.kind === "job"
+      ? { missionId: run.live.file.missionId, day: run.live.day }
+      : null;
+  const noise = () => {
+    if (start) run.moves.push({ ...start, alarm: ALARM.found });
+  };
 
   function wins(move: Action | "bite") {
     const check = contest(before, move);
@@ -132,10 +136,13 @@ export function perform(
       }
       break;
     case "open":
-      run.moves.push({ ...start, past: ["way"] });
-      log.message = run.live
-        ? "Click. The door unlocks."
-        : "Click. The stockroom door swings open.";
+      if (start) run.moves.push({ ...start, past: ["way"] });
+      log.message =
+        run.live?.kind === "stadium"
+          ? "The south service gate slides open."
+          : run.live
+            ? "Click. The door unlocks."
+            : "Click. The stockroom door swings open.";
       break;
     case "divert":
       run.diverted = true;
@@ -185,7 +192,7 @@ export function perform(
       } else log.message = "It sees you. Slide recharges next turn.";
       break;
     case "identify":
-      run.moves.push({ ...start, learned: ["eyes"] });
+      if (start) run.moves.push({ ...start, learned: ["eyes"] });
       log.message = run.live ? "Guard intel saved." : "Guard routine decoded. Get it out clean.";
       break;
     case "out":
@@ -198,7 +205,7 @@ export function perform(
       disconnect("pulled");
       break;
     case "slip":
-      run.moves.push({ ...start, past: ["eyes"] });
+      if (start) run.moves.push({ ...start, past: ["eyes"] });
       log.message = "You slip inside unseen. You still need to find the crate.";
       break;
   }

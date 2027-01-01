@@ -296,3 +296,9 @@ these tables must tolerate their absence until the line moves up to Applied.
   `20261231020000_job_action.sql` and before publishing Jobs. Verify
   authenticated access to `save_job_offer(payload)` and anonymous denial.
   Run `supabase/replay/job-offer.test.sql` on a disposable database only.
+
+- `20270101030000_life_net_action.sql` — pending deployment. Apply before
+  publishing Life NET access. Verify authenticated execution of
+  `save_life_net_action(payload)` and anonymous denial. Test the daily gate,
+  retries and rollback with `supabase/replay/life-net-action.test.sql` on a
+  disposable database only.

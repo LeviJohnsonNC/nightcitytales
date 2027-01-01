@@ -34,6 +34,7 @@ import type { LifeProposedAction } from "../lifeResponse";
 
 /** Things only the game's own hands can do, wherever they are standing. */
 export const CHORES = [
+  "reader",
   "sleep",
   "shop",
   "use",
@@ -424,6 +425,7 @@ const job = {
 export const askSchema = z
   .object({
     location: key,
+    network: upTo(1000).optional(),
     place: z
       .object({
         name: line,
@@ -621,6 +623,7 @@ export type GmCheck = { skillId: string; stakes: GmStakes } & (
 /** What the browser gets back: prose, and things the engine can act on. */
 export type GmAnswer = {
   scene: string;
+  reader?: true;
   after: string;
   check: GmCheck | null;
   earn?: NonNullable<GmTurn["earn"]>;
