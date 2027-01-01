@@ -316,6 +316,13 @@
       "when": 1798769369666,
       "tag": "0044_job_offer",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798780736742,
+      "tag": "0045_life_net_action",
+      "breakpoints": true
     }
   ]
 }
