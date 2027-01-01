@@ -130,12 +130,20 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       another: [
         {
           via: "press",
+          plan: {
+            label: "You can protect a source.",
+            words: "I leave a private tip line with the students. I’ll keep names out of print.",
+          },
           risk: "Someone might post your number on the public feed.",
           says: "By the time you get back to the truck, your number is on the side of it. The first three calls are all the same kid asking if your fridge is running.",
           sets: ["campus.number"],
         },
         {
           via: "research",
+          plan: {
+            label: "You still have your research.",
+            words: "I check my notes against the campus archives for a connection.",
+          },
           risk: "The archive can send a copy of your request to campus security.",
           says: "There it is in the student paper, below a column on cheap eats. The archive sends the page to your Agent and a read receipt to campus security.",
           gets: true,
@@ -217,6 +225,10 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       with: "carm",
       needs: { all: ["opera.over"] },
       roll: { resists: true },
+      miss: {
+        risk: "Carmilla may think you came for a story to tell your friends.",
+        says: "She gives you her stage name, very slowly, then offers to spell it. The smile stays exactly where she put it.",
+      },
       says: "Her name is June Abbott. She answered a notice for four hundred. A month later she could not get warm, and then the sun hurt, and then one night she was standing over her roommate with no idea how she had got there. The professor took her in, and she ran. She does not think that he is wicked. She thinks he is ill, the same as she is, and further along.",
       note: "Carmilla is June Abbott, the first to vanish. Dr. Huntver’s study made her ill: cold, sick in daylight, and hungry for blood. He has the same thing, and is worse.",
       hint: "Carmilla is not wearing makeup. Ask her about that somewhere quiet.",
@@ -293,11 +305,19 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       another: [
         {
           via: "picks",
+          plan: {
+            label: "You can work by touch.",
+            words: "I use my Lock Picking Set to feel for the pins in the lock.",
+          },
           risk: "A snapped pick could give away the break-in.",
           says: "The tip comes off inside the lock. Half a centimeter of steel sticks out of the keyhole.",
         },
         {
           via: "partner",
+          plan: {
+            label: "Take the door off together.",
+            words: "I ask {partner} to hold the latch while I take the hinges off.",
+          },
           risk: "Your partner could get caught on camera helping you.",
           says: "The door comes off. In the dark glass behind it you see a green square snap into focus around your partner’s face.",
           sets: ["office.print"],
@@ -305,6 +325,10 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
         },
         {
           via: "tool",
+          plan: {
+            label: "Go through the rivets.",
+            words: "I drill through the rivets with my Tool Hand.",
+          },
           risk: "Drilling through the casing could ruin the evidence.",
           says: "A jet of coolant whites out the glass. You pull back before the bit goes through a second wall. The drill mark is plain to see.",
         },
@@ -348,6 +372,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       note: "Rocklin has had a cure for months. George Rhinemeyer is taking it out of the building in a cold case, and will bring it when he is called.",
       hint: "George Rhinemeyer builds hearts for a living. Show him what is wrong with them.",
       miss: {
+        risk: "He can get it out. Security might have his picture by then.",
         gets: true,
         sets: ["george.seen"],
         says: "He gets it, and an alarm goes off behind him. Somebody at Rocklin will be looking at pictures of him with a cold case under his coat.",
@@ -369,6 +394,10 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       with: "barbara",
       needs: { all: ["barbara.tells"], any: [...NOTES, "carm.tells", "george.meet"] },
       roll: { resists: true },
+      miss: {
+        risk: "She could decide you haven’t got enough to go on air.",
+        says: "Barbara turns a coaster over and writes down what she could prove in court. She has room left for a phone number.",
+      },
       says: "She looks up at herself on the screen over the bar for a while. She says that there is a rig in the archive that goes out live and cannot be switched off from upstairs, because everybody upstairs has forgotten it exists. She will want faces, and she will want them to have said yes.",
       note: "Barbara Dahl will come with a camera nobody can switch off, once there is somebody to point it at.",
       hint: "Barbara Dahl would run it if somebody put enough of it in front of her.",
@@ -398,6 +427,10 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       another: [
         {
           via: "distance",
+          plan: {
+            label: "Watch from farther away.",
+            words: "I cross the street and use my {lens} to watch the doors from cover.",
+          },
           risk: "The glass could catch the light and give away your new position.",
           says: "A neon sign pops on behind you. A second later the mirror flashes pink in answer, and somebody draws the blinds.",
         },
@@ -434,6 +467,10 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       at: "chapel",
       needs: { all: ["watch"], not: ["down", "watch.over"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "One noise could draw the watch to your hiding place.",
+        says: "A pebble rattles all the way down. The light stops moving. Someone’s listening for the next one.",
+      },
       says: "The coal chute is the width of a coffin and comes out behind the old boiler. Nobody has thought about it in forty years.",
       note: "You got down into the cellar without anybody seeing.",
     },
@@ -487,6 +524,10 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       with: "lucy",
       needs: { all: ["lucy.meet"], any: ["cube.card", "tamsin.tells", "chapel.see"] },
       roll: { resists: true },
+      miss: {
+        risk: "She might stop talking to keep the others out of it.",
+        says: "Lucy draws a curtain and checks the gap at the bottom. “They can hear you.” She won’t go any further.",
+      },
       says: "Fifty a head. She had thought she was doing them a favor. And yes, she knows what is on the other side of the curtain. She has known for four days. She changes the drips, and she does not go in there. She sits down on the end of a bed. Then she gets up again and says that it stops tonight.",
       note: "Lucy recruited the others, and she knows about the people on the wall. She says that it stops tonight.",
       hint: "Lucy keeps that curtain closed very carefully. Ask her why.",
@@ -510,6 +551,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       says: "“No,” says Lord Ruthven, “no, that’s the old figure,” and goes on, in a different voice, for nearly a minute. Then he hears himself. He takes the cloak off and looks at the lining. “Oh dear,” says Alden Huntver. “How many was it?”",
       note: "The professor came back to himself, and gave himself up.",
       miss: {
+        risk: "The question could give away where you’ve been.",
         sets: ["huntver.angry"],
         says: "“You have been in my study,” he says, and the lecturer is gone from his voice as if somebody had shut a door on him.",
       },
@@ -524,6 +566,7 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       says: "It takes a long time to find him. He is in there, quite a way down. He asks if they are all still alive, all seven, and when the player says yes he lets go of the pew, and there are the marks of his fingers in it.",
       note: "The professor came back to himself, and gave himself up.",
       miss: {
+        risk: "He might retreat further into the part.",
         sets: ["huntver.angry"],
         says: "“There is nobody here of that name,” he says.",
       },
@@ -552,6 +595,10 @@ export const A_NIGHT_AT_THE_OPERA: Story = {
       with: "vane",
       needs: { all: ["vans"], not: ["vans.over"] },
       roll: { resists: true },
+      miss: {
+        risk: "Vane could make this an official visit.",
+        says: "Vane switches on the body camera and says the time out loud. The little red light faces you.",
+      },
       says: "She reads one chart, and then the next one. The third girl has a university scarf on, and so does somebody at home. She puts the folder back in her coat. They got here, she says, and the place was empty. Everybody had better make sure that it is, by the time she has finished writing that down.",
       note: "Vane has told Rocklin that the cellar was empty. It had better be, soon.",
     },

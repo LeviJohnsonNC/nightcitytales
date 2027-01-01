@@ -83,6 +83,33 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       at: "set",
       needs: { all: ["fanta.meet"] },
       roll: { dv: 13 },
+      miss: {
+        risk: "Moving the lamp could cost Fanta a take.",
+        says: "The lamp rocks on its rim. Somewhere high above you a bell goes off. The crew resets a quarter of a street while Fanta marks the lost take on the back of her hand.",
+        sets: ["set.delay"],
+      },
+      another: [
+        {
+          via: "record",
+          plan: {
+            label: "Check the shadows in the dailies.",
+            words: "I photograph the playback monitor and compare the shadows frame by frame.",
+          },
+          risk: "The crew might catch you copying unreleased footage.",
+          says: "Fanta snatches the monitor round. While she makes you erase the copy you see the label on the mat. She puts your name on the lost time.",
+          gets: true,
+          sets: ["set.delay"],
+        },
+        {
+          via: "rig",
+          plan: {
+            label: "Test the release without shifting the lamp.",
+            words: "I use my tools to put a little tension back on the rig.",
+          },
+          risk: "The electrics crew could spot the strain.",
+          says: "The cable hums. A hand in a yellow glove ties a red tag right above yours. Nobody touches it again today.",
+        },
+      ],
       says: "It weighs as much as a motorcycle, and it came down exactly on the one square of floor where nobody was standing. The rope was not cut. It was let go, by a very pretty quick-release knot, and there is a dent in a crash mat three meters away where whoever did it got down. A label in the mat says PROPERTY OF THE UNDERSTUDIES, EAGLE ROCK. PLEASE LAND IN THE MIDDLE.",
       note: "The light was dropped on purpose, and very carefully, where nobody would be hurt. The Understudies, a stunt crew at Eagle Rock Stadium, left a mat behind.",
       hint: "A light fell on Fanta’s set. It is still lying where it landed.",
@@ -97,6 +124,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       note: "Duchess the snake is back in her basket. She had a scrap of an Understudy’s costume in her teeth. They are a stunt crew, and they train at Eagle Rock Stadium.",
       hint: "Buck’s snake is loose in the ceiling at Minimallism, and he would dearly like a hand.",
       miss: {
+        risk: "Duchess might go straight back up the duct with a souvenir.",
         says: "Duchess has come out, had a look, eaten the felt rat, the player’s hat or something else they were fond of, and gone back up.",
       },
     },
@@ -113,6 +141,10 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       with: "lettice",
       needs: { all: ["cookie.list"] },
       roll: { resists: true },
+      miss: {
+        risk: "Lettice could raise her asking price to something you can’t pay.",
+        says: "Lettice wants a credit. Just below the title, above the names. She polishes the lemon with her sleeve.",
+      },
       says: "She thinks about it for a very long time. She has been waiting for it to be wanted for something, she says. She cuts it down herself, with scissors, and wraps it in a sock.",
       note: "You have the lemon.",
       sets: ["lemon"],
@@ -142,6 +174,11 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       what: "ask Mael why he talks to the coat stand",
       with: "mael",
       roll: { resists: true },
+      miss: {
+        risk: "Somebody could overhear a question he’d rather keep private.",
+        says: "The boom dips into view. Mael turns to the coat stand. “We have an audience, darling.” The boom goes up too late.",
+        sets: ["mael.mic"],
+      },
       says: "He shuts the door, on the second try. It has been a year. He can tell light from dark, dear heart, and he can tell a woman from a door if she is kind enough to move. He learns every set by paces, at night, when they have all gone home. Forty-one to the chalk mark. If anybody finds out, he will never work again. He has rather liked this one.",
       note: "Mael Cartaret is nearly blind, and has told nobody. He finds his marks by counting. It is forty-one paces to the last one.",
       hint: "Mael Cartaret greets the furniture. There may be a reason.",
@@ -167,6 +204,10 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       with: "etan",
       needs: { all: ["etan.box"] },
       roll: { resists: true },
+      miss: {
+        risk: "Etan could freeze up in front of the crew.",
+        says: "“I didn’t see anything.” He says it just like he’s been practicing. Then he asks you, very quietly, how that sounded.",
+      },
       says: "The walls of these trailers are paper. There was a man in a very low voice, like a gangster in a film. He said, “After the actor fires. Everybody will be looking at the actor. The whole city will think that he did it.” Etan is the actor. Etan has a prop rifle and a face like a murderer. He would like to know if the player thinks that it is only a prop.",
       note: "Etan overheard somebody planning something for the moment when he fires the prop rifle in the last shot, so that he would get the blame. He is afraid that the rifle is not a prop.",
       hint: "Etan Sim has heard something through a trailer wall.",
@@ -186,6 +227,32 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       what: "go through the prop guns with Lazar",
       with: "lazar",
       roll: { dv: 15 },
+      miss: {
+        risk: "Lazar could call for a prop count and close his cart.",
+        says: "Lazar lines up all the rubber pistols, frowns, and starts again. The cart shutters come down with his pencil still sticking out.",
+      },
+      another: [
+        {
+          via: "pair",
+          plan: {
+            label: "Check the cart against the continuity stills together.",
+            words: "My partner checks the continuity stills while Lazar and I match each prop.",
+          },
+          risk: "The stills might start a panic.",
+          says: "Your partner holds up a picture. The prop assistant takes one look and blows the emergency whistle. Lazar gets the real guns into the safe in the uproar.",
+          gets: true,
+          sets: ["set.delay"],
+        },
+        {
+          via: "badge",
+          plan: {
+            label: "Follow the custody tags.",
+            words: "I build an evidence log from Lazar’s prop tags and the sign-out sheet.",
+          },
+          risk: "A missing signature could put Lazar under suspicion.",
+          says: "The line for yesterday’s pickup is blank. An assistant draws a circle around Lazar’s initials. Lazar folds the sheet up very small.",
+        },
+      ],
       says: "Rubber, rubber, rubber, blank, rubber. Lazar takes the pins out of his mouth. The rifle for the last scene is not his rifle. It is somebody’s very good real one, with his paint on it, and the blanks in it are not blanks. A violin case that he has never seen before is under the hats. He puts both of them in the safe, sits on the safe, and says that in twenty-six years nobody has ever, EVER touched his props.",
       note: "Somebody swapped the prop rifle in the last scene for a real one, loaded. You and Lazar have locked it up, along with a second gun hidden among the hats.",
       hint: "Lazar looks after every gun in the film. He ought to look at them again.",
@@ -205,6 +272,10 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       with: "rustle",
       needs: { all: ["stunts"], not: ["stunts.over", "stunts.oof"] },
       roll: { resists: true },
+      miss: {
+        risk: "They might take the compliment as a challenge.",
+        says: "Rustle bows. Tumble holds the window open for you. The whole school starts counting down.",
+      },
       says: "There is a silence. “You could see the shoulder?” says Tumble. Nobody has noticed the shoulder in two years. Rustle lowers his fists, which he had been holding slightly too high so that they would read from the back. Would they like some tea? It has honey in it. It is for the voice.",
       note: "The Understudies are not looking for a fight.",
     },
@@ -214,6 +285,12 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       at: "stunts",
       needs: { all: ["stunts"], not: ["stunts.over", "stunts.bow"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "They’ll like you for trying. They might like the footage even more.",
+        says: "You bounce off the frame, land on the mat and go through the window on the way back. They vote you in on the spot. Somebody asks if they can use the outtake.",
+        gets: true,
+        sets: ["stunts.reel"],
+      },
       says: "It breaks beautifully. There is a moment, lying in the sugar, when nobody says anything. Then Pratt starts to clap, and all of them are clapping. “You closed your eyes,” says Rustle, and gives the player a hand up. “But the LEGS!”",
       note: "The Understudies have decided that they like you.",
     },
@@ -248,6 +325,10 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       what: "get past him without a rattle from the box",
       needs: { all: ["snaps"], not: ["snaps.over", "snaps.pose"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "One rattle could stop you in your tracks.",
+        says: "A tiny clink. Malarkey leans a little closer. The next one is his cuff link answering.",
+      },
       says: "It is done sideways, with the box held out in front like a birthday cake, round a lamppost, under an elbow and through somebody’s washing. Forty flashes go off. In every single picture there is a sheet.",
       note: "You got the box past Malarkey in one piece.",
     },
@@ -288,6 +369,10 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       what: "ask Perpetua Finch what the film is worth if it is never finished",
       with: "finch",
       roll: { resists: true },
+      miss: {
+        risk: "The bond office could log you as a claimant.",
+        says: "Finch asks for your relationship to the deceased. Your hesitation goes into the claim under “other.”",
+      },
       says: "If it falls apart, the bond gives Mr. Bose, who paid for it, his money back, and he sulks. That is chapter one. But on Monday the producer came in, gray as a dishcloth, and had one line added. If Mael Cartaret dies while the camera is running, it pays two million. She reads it out twice. “I thought,” says Perpetua Finch, “that it was a very well made sentence. I have been wondering since who dictated it.”",
       note: "The film’s insurance was changed on Monday. If Mael Cartaret dies on camera, it pays two million to Softly Bose, a moneylender, who put up the money. He holds court at Soprano’s.",
       hint: "Films are insured. Somebody at Halcyon Completion Bonds, in the Cortex Complex, will know what this one is worth dead.",
@@ -337,6 +422,7 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
       says: "He has never owned a thing that people liked. He turns that over for a bit. There would be a premiere. He would have a seat with his name on it, and people would come up to him, with their hats off, because they wanted to. Nobody would have to be on shift. He dabs at one eye with the tablecloth, and picks up the phone.",
       note: "Softly Bose has called his people off. He would like to go to the premiere.",
       miss: {
+        risk: "If the pitch falls flat, the next booth might get involved.",
         says: "He laughs, softly, for too long. He has got something in his throat. The violin has stopped, and the two at the next booth have put down their forks.",
       },
     },
@@ -361,10 +447,31 @@ export const POPCORN_FLAVORED_KIBBLE: Story = {
         not: ["called", "roll", "canned"],
       },
       roll: { dv: 17 },
+      another: [
+        {
+          via: "perform",
+          plan: {
+            label: "Give the crowd a rehearsal cue.",
+            words: "I improvise a rehearsal and watch which extras miss their marks.",
+          },
+          risk: "The wrong cue could bring everyone running.",
+          says: "Every zombie turns toward you at once. Even the ones on lunch. For a minute you can’t see the crew.",
+        },
+        {
+          via: "distance",
+          plan: {
+            label: "Watch the whole crowd from high up.",
+            words: "I take my {lens} up to the platform and watch the crowd between takes.",
+          },
+          risk: "A reflection could reveal your lookout.",
+          says: "Three faces turn up to the flash. When the spots come back on, the three have melted into the line for makeup.",
+        },
+      ],
       says: "It is a matter of tapping people on the shoulder and saying that they are wanted in makeup. The first goes into a broom cupboard. The second goes into a photo booth, which takes four pictures of it. The third, in the good shoes, is halfway up a dead escalator when Duchess comes down out of the ceiling and takes an interest in him. He is still up a lamp when the police come.",
       note: "You got all three gunmen out of the crowd without stopping the film.",
       hint: "Three of those zombies are not what they are dressed as. They could be fetched out of the crowd before anybody rolls.",
       miss: {
+        risk: "You might single out an extra in front of the whole set.",
         says: "It was the wrong zombie. It was a very nice woman called Beryl, and she has made a scene. The other three have moved.",
       },
     },

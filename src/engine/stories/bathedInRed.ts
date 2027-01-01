@@ -95,6 +95,31 @@ export const BATHED_IN_RED: Story = {
       at: "club",
       needs: { all: ["anya.meet"], not: ["law"] },
       roll: { dv: 13 },
+      miss: {
+        risk: "A watcher might notice you looking past the dream.",
+        says: "A face in the dark turns when yours does. Then the house lights pulse and all the silhouettes trade places.",
+      },
+      another: [
+        {
+          via: "distance",
+          plan: {
+            label: "Watch the gaps in the crowd.",
+            words: "I use my {lens} from the edge of the club to count the bare faces.",
+          },
+          risk: "A lookout could catch the glint.",
+          says: "You count them. The last one raises two fingers to their eyes and points right back at you.",
+          gets: true,
+        },
+        {
+          via: "reconstruct",
+          plan: {
+            label: "Start with the empty spaces.",
+            words: "I reconstruct the crowd’s movements from the patches of floor nobody crosses.",
+          },
+          risk: "Someone might notice you moving against the crowd.",
+          says: "You cut across the tide of dancers. A hand comes down on your shoulder. Security wants to see your wristband.",
+        },
+      ],
       says: "The headset gives them a ballroom, a hundred couples, chandeliers. There are seven dark shapes in it that nobody has painted in. One is Anya. One is a man who is only there for the cocktails. The other five are standing in a row in front of the staff stairs, close together, like people who are hiding a stain.",
       note: "Five people at Delirium were not wearing headsets. They were standing together in front of the staff stairs.",
     },
@@ -105,6 +130,12 @@ export const BATHED_IN_RED: Story = {
       at: "club",
       needs: { all: ["body"], not: LAWED },
       roll: { dv: 13 },
+      miss: {
+        risk: "You might get in somebody’s evidence photo.",
+        says: "You get a good look at the orange thread. A flash goes off. The photographer asks you to spell your name for the file.",
+        gets: true,
+        sets: ["club.photo"],
+      },
       says: "White as paper, and two neat holes. There is not a drop of blood on his collar, or under him, or anywhere. The coat is a size too small. The brown in his hair comes off on a thumb. He is cold, not as a dead man gets cold, but like something out of a drawer, and under the cologne is another smell, sweet and clean. There is a loop of orange thread on one big toe. Whoever this is, he has been dead for a week, and somebody has taken very good care of him.",
       note: "The body at Delirium had been dead for days, and embalmed, and its hair had been dyed. It had an undertaker’s orange thread on one toe. It may not be Roman Deckard at all.",
       hint: "Nobody has looked at that body properly. They have all been too busy with the holes.",
@@ -115,6 +146,10 @@ export const BATHED_IN_RED: Story = {
       with: "haggard",
       needs: { all: ["body"] },
       roll: { resists: true },
+      miss: {
+        risk: "Haggard could decide the bathroom is a good place to stay.",
+        says: "“Just a minute.” A toothbrush tumbles into the basin. The lock turns once more.",
+      },
       says: "The door opens as far as the chain. The headsets are his whole life, says Haggard, and somebody else had them for ninety seconds. He has recorded it. He plays it. “You are a sinner. Do penance. Send ten thousand to the people on this list.” It is a gruff voice, and you can hear a page being turned. At the end somebody else says, away from the microphone, “Was that all right?” The list is eleven bank accounts. They are all ordinary people. It is signed: THE RED KNIGHT.",
       note: "The Red Knight held the club’s headsets to ransom, and wanted the money sent to eleven ordinary families. On the recording there is more than one person, and they sound nervous.",
       hint: "Magnus Haggard is hiding upstairs at Delirium, and he has kept a copy of the message.",
@@ -128,6 +163,7 @@ export const BATHED_IN_RED: Story = {
       says: "It takes a look, and a word, and somewhere to put one foot. The bouncer finds that he is holding a cape. The kid is already ten meters off, white hair, big teeth, eyes like saucers. She stops at the bar. She looks at the player for a second. Then she jerks her head: come ON.",
       note: "You got one of the kids away from the bouncers, and they took you with them, down to a place that they call Home.",
       miss: {
+        risk: "The bouncers may take hold of you too.",
         says: "“Another vampire?” says the bouncer, and gets hold of the player’s collar as well. There are elbows everywhere.",
       },
     },
@@ -140,6 +176,7 @@ export const BATHED_IN_RED: Story = {
       says: "Over a table, under a harp, and through somebody else’s funeral. There is a grate in the floor behind the coat check that has been loose for years. They go through it like letters through a slot. The player goes through it like a parcel.",
       note: "You followed the kids out of the club to a place under a deli, which they call Home.",
       miss: {
+        risk: "You could lose them at the door.",
         says: "Two hundred people all want the same door. When it clears there is only a cape on the floor, and a smell of kibble.",
       },
       hint: "Five kids in vampire teeth left Delirium by a way that nobody else knows. Somebody who works there must.",
@@ -150,6 +187,10 @@ export const BATHED_IN_RED: Story = {
       with: "zero",
       needs: { all: ["kids"], not: FOLLOWED },
       roll: { resists: true },
+      miss: {
+        risk: "Zero might decide you’d lead trouble right to them.",
+        says: "Zero waits until you’ve finished and asks who you think would follow you there. Both of you look at the door.",
+      },
       says: "“If you hurt them, baby,” says Zero Gees, “I’ll know what you drink.” She lifts up the mat behind the bar. There is a hatch, and a ladder, and a paper bag with five sandwiches in it that she had not found a way to send down. “Give them that. Under the deli. Knock twice, and then don’t.”",
       note: "Zero Gees told you where the kids live: under Jesse James’ Kosher Deli. They call it Home.",
       hint: "The bartender at Delirium has five straws in one milkshake.",
@@ -160,6 +201,10 @@ export const BATHED_IN_RED: Story = {
       with: "boyle",
       needs: { all: ["law"], not: LAWED },
       roll: { resists: true },
+      miss: {
+        risk: "Boyle might decide you deserve a closer look.",
+        says: "Boyle puts away the notebook and takes out a much bigger one. There’s a stamp pad in the back.",
+      },
       says: "They ask him who broke the window. Officer Pell looks at the Sergeant’s elbow, which has glass in it. There is a pause. “Go home,” says Boyle. “We’re only collecting. There’s a lady at the Highcourt Plaza pays by the head for anybody who was near her boy, no paperwork.” He says that he will tell her that the player was no trouble. “She won’t thank me.”",
       note: "The police let you go. Lilah Deckard, Roman’s mother, is at the Highcourt Plaza, and is paying them to bring her anybody who was near him.",
     },
@@ -180,9 +225,32 @@ export const BATHED_IN_RED: Story = {
       at: "home",
       needs: { not: ["call"] },
       roll: { dv: 13 },
+      another: [
+        {
+          via: "rig",
+          plan: {
+            label: "Try a single heater on its own.",
+            words: "I use my tools to check one heater away from the others.",
+          },
+          risk: "Everybody might see just how temporary the fix is.",
+          says: "The heaters come on. Each one has to be kicked in a different place. A kid writes your name beside the diagram of where to kick.",
+          gets: true,
+          sets: ["heat.patch"],
+        },
+        {
+          via: "scan",
+          plan: {
+            label: "Find the draw on the circuit.",
+            words: "I check the heaters one at a time with my Techscanner.",
+          },
+          risk: "The fault could take another circuit with it.",
+          says: "A long descending whistle comes from the next room. Somebody had a good score going on that machine.",
+        },
+      ],
       says: "Nine heaters, no two of them alike, and all of them were thrown away for a reason. It takes three hours and most of a toaster. When the last one comes on, a very small kid comes and stands in front of it with their arms out like a cormorant. After that somebody brings the player a cup of something. It has got sugar in it. Sugar is a big thing, here.",
       note: "You mended the heaters at Home, and the kids have decided that you will do.",
       miss: {
+        risk: "You could put the room in the dark.",
         says: "There is a blue flash, and all of the lamps go out. In the dark somebody says, kindly, “That happens to everybody.”",
       },
       hint: "Nobody at Home will talk to somebody who only came to ask questions. There is a great deal down there that wants doing.",
@@ -194,9 +262,32 @@ export const BATHED_IN_RED: Story = {
       at: "home",
       needs: { not: ["call"] },
       roll: { dv: 13 },
+      another: [
+        {
+          via: "medical",
+          plan: {
+            label: "See who needs Dave first.",
+            words: "I set up triage with Dave at the front of the line.",
+          },
+          risk: "Dave could end up taking the complaints for you.",
+          says: "The line moves and the sick kids get seen. Dave spends the rest of the evening explaining why a cough went ahead of a broken finger.",
+          gets: true,
+          sets: ["dave.wait"],
+        },
+        {
+          via: "pair",
+          plan: {
+            label: "Have somebody else keep the line moving.",
+            words: "My partner keeps track of the queue while I give Dave a second pair of eyes.",
+          },
+          risk: "Someone may feel left out.",
+          says: "Two strips of paper have the same number. It takes three people to convince the smaller kid that he still gets a turn.",
+        },
+      ],
       says: "Fifteen of them, sitting on the floor in order of how bad it is, which they worked out for themselves. A cough. A bad foot. One who only wants a bandage because the one in front has got one. Dave does not say a word for two hours. Then he says, “You’re all right,” to the tin.",
       note: "You helped Dave look after the sick kids, and they have decided that you will do.",
       miss: {
+        risk: "The line might get ahead of you.",
         says: "The one with the foot yells, and all of the others look at the player. Dave takes over. He is not cross. He moves the player along one, to the coughs.",
       },
     },
@@ -206,6 +297,10 @@ export const BATHED_IN_RED: Story = {
       with: "impaler",
       needs: { not: ["call"] },
       roll: { resists: true },
+      miss: {
+        risk: "A bad answer could make the whole room go quiet.",
+        says: "The Impaler listens very carefully, then moves his chair a few inches. Now he’s between you and the little ones.",
+      },
       says: "He looks at them for a long time, without blinking, and one of his eyes starts to water. “It’s the contacts,” says the Impaler. He takes the cape off. Under it is a cardigan. “I’m twenty-one in three weeks,” he says, “and then I’ve got to go. That’s the rule. It’s my rule. So I’ve got to get good at knowing who’s all right.”",
       note: "The Impaler has decided to trust you.",
     },
@@ -233,9 +328,31 @@ export const BATHED_IN_RED: Story = {
       with: "twothee",
       needs: { any: TRUSTED },
       roll: { dv: 15 },
+      another: [
+        {
+          via: "network",
+          plan: {
+            label: "Watch the controls answer each other.",
+            words: "I compare the timing of the signals in the device log with Two Thee.",
+          },
+          risk: "The set could send a signal back.",
+          says: "Two Thee finds the sequence. An answering light comes on at the other end of the bench. Neither of you plugged that one in.",
+          gets: true,
+        },
+        {
+          via: "record",
+          plan: {
+            label: "Watch the spare set in slow motion.",
+            words: "I film the spare teeth in slow motion while Two Thee works the controls.",
+          },
+          risk: "The test might crack a lens cover.",
+          says: "The picture jumps just as the mechanism closes. There’s a new white crescent across the bottom of every frame.",
+        },
+      ],
       says: "“Yo, so, they’re not teeth,” says Two Thee. “They’re a heater with teeth ON.” It takes one spare set, a spoon, and somebody else’s hearing aid. There is a reset. It is under the tongue, at the back, you hold it down for ten and you do not let go, whatever the person says, or does, or bites. They make the player practice on a grapefruit.",
       note: "Two Thee has shown you how to reset the teeth. Hold down the stud under the tongue, count to ten, and do not let go.",
       miss: {
+        risk: "The spare set could snap shut.",
         says: "The spare set goes off like a mousetrap, and takes a bite out of the table. “Okay,” says Two Thee. “Not THAT one.”",
       },
       hint: "Two Thee, at Home, has been wanting to take a set of those teeth to pieces.",
@@ -247,6 +364,10 @@ export const BATHED_IN_RED: Story = {
       what: "ask Herschel who is missing from his shelf",
       with: "herschel",
       roll: { resists: true },
+      miss: {
+        risk: "Herschel could put the register away.",
+        says: "Herschel blots the page. He closes the book, ties it with cotton tape and lays both hands on it.",
+      },
       says: "His name is Mr. Novak, says Herschel, and he drives a crane. Nobody came for him. A frightened boy did, and asked if he might borrow him. So Herschel asked Mr. Novak, and sat with him, and thought that on the whole he would find it funny. What troubles him is the other one. A gentleman came the next morning, in a very good coat. He said he was sorry for the boy’s loss, and then he asked if anybody else had lost somebody lately. He had such cold hands. He smelled of limes.",
       note: "The body is a crane driver called Mr. Novak. Herschel lent him to Roman. The next day a well-dressed man who smelled of limes came asking questions, so somebody worked out that Roman is alive.",
       hint: "An orange thread on the toe is how Herschel’s Crematorium looks after its people.",
@@ -267,6 +388,10 @@ export const BATHED_IN_RED: Story = {
       with: "lilah",
       needs: { all: ["lilah.meet"] },
       roll: { resists: true },
+      miss: {
+        risk: "Lilah could have somebody take down every word.",
+        says: "She presses a silver button under the table. A very young man comes in carrying two pens. He gives you one.",
+      },
       says: "“Water,” says Lilah. Then, a good while later: “It was his idea. My husband’s. He walked out one morning for a paper, and they gave me his desk, and it was all in the drawer. Sixty-one people. I was going to say something. I had a date for it. Then Layla got sick, and if I said it then, I’d have to say that I’d known.” She has turned every bottle on the piano round so that the label faces the wall.",
       note: "Lilah knew that the water had killed sixty-one people, and said nothing. It was her husband Michael who started it. He walked out, and nobody knows where he is.",
       hint: "There are fifty bottles of Cactus Water in Lilah Deckard’s suite, and she has not opened one.",
@@ -301,6 +426,7 @@ export const BATHED_IN_RED: Story = {
       says: "It is not a bit like the grapefruit. Three. Four. He bites, and it is not him, and he is crying, and saying sorry with his eyes. Seven. The loudspeaker has stopped being polite. Nine. There is a click. A set of porcelain teeth drops out onto the floor and goes on snapping there by itself, like a toy.",
       note: "You got the teeth out of Dave.",
       miss: {
+        risk: "You’ll get them off, but Dave may bite down first.",
         says: "He bites down at eight, right to the bone. They do not let go. Nine. Ten. There is a click, and the teeth drop out, and quite a lot of the blood on the floor is the player’s.",
         gets: true,
       },
@@ -314,6 +440,7 @@ export const BATHED_IN_RED: Story = {
       says: "It has to be close, and it has to be able to see. It is inside the loudspeaker. It is twelve meters up on a chain, and then it is not up there any more. In the quiet Dave says, “Oh,” in his own voice, and is sick, and says sorry.",
       note: "You broke the thing that was working Dave’s teeth.",
       miss: {
+        risk: "Another attempt could hurt Dave.",
         says: "“I wouldn’t,” says the loudspeaker, and Dave screams, and there is a smell of hot pennies. “Try again. I’ve got all night. He hasn’t.”",
       },
       hint: "Something in that shed is telling Dave’s teeth what to do. Two Thee would know how to get them off him.",

@@ -627,6 +627,41 @@ export const STAYING_VIGILANT: Story = {
       at: "afterlife",
       with: "odds",
       roll: { dv: 13 },
+      miss: {
+        risk: "Somebody could sell your question before you get an answer.",
+        says: "A woman at the bar offers to buy the next round. While you wait for it she sends somebody the three names and a picture of the back of your head.",
+      },
+      another: [
+        {
+          via: "press",
+          plan: {
+            label: "Offer the regulars a protected tip line.",
+            words: "I give the crews’ old drinking partners a private tip line.",
+          },
+          risk: "A source might put your handle on a public channel.",
+          says: "The tip comes in on the bar jukebox. A dozen people turn to see who answers. You get the name anyway.",
+          gets: true,
+          sets: ["ledger.copy"],
+        },
+        {
+          via: "market",
+          plan: {
+            label: "Follow the crews’ spending money.",
+            words: "I ask my suppliers which tabs the three crews cleared on the same night.",
+          },
+          risk: "A supplier could name you to the people paying the tabs.",
+          says: "A message comes back with two words. “Who’s asking?” Under it is your own business card.",
+        },
+        {
+          via: "neighbors",
+          plan: {
+            label: "Start with the people who clear the tables.",
+            words: "I ask around among the barbacks about the crews’ last big night out.",
+          },
+          risk: "A barback could send your description upstairs.",
+          says: "The kid with the rag offers to get his boss. You lose him behind the ice machine. Two bouncers come out.",
+        },
+      ],
       says: "All three paid off what they owed the bar on the same day last month, in the same new bills. They had all been working for a fixer called Lowball, who keeps a table at the Ledger and has not been in since.",
       note: "All three crews were paid by the same fixer in the same week last month: Lowball, who keeps a table at the Ledger.",
       hint: "Somebody at The Afterlife will know what those three crews had in common. Odds knows who pays whom.",
@@ -638,6 +673,31 @@ export const STAYING_VIGILANT: Story = {
       what: "work out how the fight in the garage went",
       at: "garage",
       roll: { dv: 13 },
+      miss: {
+        risk: "The neighbors could mistake you for the cleanup crew.",
+        says: "The next bay opens a hand’s width. A boy feeds the end of a broom through it and sweeps the loose brass over the drain.",
+      },
+      another: [
+        {
+          via: "tactical",
+          plan: {
+            label: "Read the crossing lines of fire.",
+            words: "I chart the angles of fire from the holes in the garage walls.",
+          },
+          risk: "You might be visible from the firing position.",
+          says: "There’s a flash from the opposite roof. On your way out you find a laser dot on your sleeve.",
+        },
+        {
+          via: "reconstruct",
+          plan: {
+            label: "Work backward from the holes in the wall.",
+            words: "I reconstruct the shooting with string through the bullet holes.",
+          },
+          risk: "A passerby could film the reconstruction.",
+          says: "The lines meet in one spot. A delivery rider waits for you to finish, takes a wide shot and rides away.",
+          gets: true,
+        },
+      ],
       says: "The crew fired first, all three, everything they had, at one person standing in the doorway. The bullet holes are all on that side and there are none coming back. Whoever it was stood there, took it, and then walked in.",
       note: "Bishop’s crew shot first, all of them, at one person in the doorway who then walked through it.",
       hint: "The garage on Ruggels Way has not been cleaned up. How a fight went is written on the walls.",
@@ -655,6 +715,33 @@ export const STAYING_VIGILANT: Story = {
       what: "find out what Bishop had been working on",
       at: "garage",
       roll: { dv: 13 },
+      miss: {
+        risk: "Bishop’s accounts may still be on somebody’s watch list.",
+        says: "A second cursor moves across the screen and underlines your address in red. The account closes before you can read the entry.",
+        sets: ["ledger.copy"],
+      },
+      another: [
+        {
+          via: "company",
+          plan: {
+            label: "Look for duplicate invoices.",
+            words: "I match the garage invoices against the supplier returns.",
+          },
+          risk: "The supplier could flag the account.",
+          says: "A tinny voice thanks you for reporting the discrepancy. The account freezes.",
+        },
+        {
+          via: "research",
+          plan: {
+            label: "Compare dates against your prep.",
+            words: "I cross-reference my notes with the garage’s old delivery dates.",
+          },
+          risk: "A records clerk could copy the request.",
+          says: "You get the split on a carbon copy. The clerk keeps the top sheet with your signature.",
+          gets: true,
+          sets: ["ledger.copy"],
+        },
+      ],
       says: "Bishop kept accounts, in pencil, in the back of a parts catalog. A month ago: “L., convoy, Route 9.” The money is split four ways: Bishop, Vesper, Kettle Street, Magpies. Under it Bishop has written “kids??” and gone over it until the paper tore.",
       note: "Bishop’s accounts: a month ago four crews split the money for “L., convoy, Route 9”. Bishop, Vesper, Kettle Street and the Magpies.",
       hint: "Bishop was careful with money. There will be accounts somewhere in that garage.",
@@ -664,6 +751,10 @@ export const STAYING_VIGILANT: Story = {
       what: "find where whoever stood in the doorway came from, or went",
       at: "garage",
       roll: { dv: 13 },
+      miss: {
+        risk: "One draft through here could scatter what’s left.",
+        says: "The roll-up door bangs once in its track. A gray line peels off the floor and sails out under it.",
+      },
       says: "Outside the door are prints with no tread: bare metal feet, and a fine gray ash in them. There is one place near here with ash like that, the ground under the broken N54 tower.",
       note: "The killer in the doorway left gray ash behind. It comes from the ground under the old N54 tower.",
       hint: "Somebody that heavy leaves a trail. Try outside the garage door.",
@@ -682,6 +773,31 @@ export const STAYING_VIGILANT: Story = {
       what: "work out what happened to them before the blade",
       at: "container",
       roll: { dv: 13 },
+      miss: {
+        risk: "Powering up the room could light the whole gangway.",
+        says: "Every socket spits a blue spark at once. Outside, people start banging on the wall in the dark.",
+      },
+      another: [
+        {
+          via: "scan",
+          plan: {
+            label: "Read the fault on the dead implants.",
+            words: "I use my Techscanner to compare the last faults on the chrome.",
+          },
+          risk: "A diagnostic ping could wake the emergency beacon.",
+          says: "A red diode winks on. The next one starts blinking in time with it. A voice asks for the name of the responding unit.",
+        },
+        {
+          via: "rig",
+          plan: {
+            label: "Isolate one circuit by hand.",
+            words: "I rig a separate feed for one of the dead implants.",
+          },
+          risk: "Someone may hear the last instant on the speaker.",
+          says: "For a second the room plays back the sound of everybody’s chrome going down. A neighbor starts shouting for help.",
+          gets: true,
+        },
+      ],
       says: "Every light, screen and lock in the room died at the same moment, from the middle of the table outward. A pulse went off, set down among the bottles. Their chrome went with it, and the blade came afterwards, to people who could not stand up.",
       note: "Something burned out all the chrome in Vesper’s container at once. The blade came after.",
       hint: "Something is wrong with everything electric in Vesper’s container at the Precipice.",
@@ -691,6 +807,10 @@ export const STAYING_VIGILANT: Story = {
       what: "get Ume to say what she saw",
       with: "ume",
       roll: { resists: true },
+      miss: {
+        risk: "Ume might decide you only came to take something.",
+        says: "She puts the bowl of beans in your hands. By the time you work out what to say, she’s brought out another bowl. This one’s empty, too.",
+      },
       says: "Four of them came up the stairs, laughing, with a crate of beer. One was a great big boy who said excuse me. One had a yellow helmet under her arm, like the people who come to take buildings down. They left without the beer, and they were not laughing.",
       note: "Ume saw four people go in with a crate of beer that night. One carried a yellow site helmet.",
       hint: "Ume sits across the gangway from Vesper’s door all day. She wants something done about that room.",
@@ -712,6 +832,10 @@ export const STAYING_VIGILANT: Story = {
       what: "get Doc to show them the bodies and say what she makes of it",
       with: "doc",
       roll: { dv: 13 },
+      miss: {
+        risk: "Doc could close the locker on you.",
+        says: "Doc counts the steel trays out loud, then counts the names on the release slip. Yours isn’t there. She pockets the key.",
+      },
       says: "“Two different people did this, didn’t anybody tell you?” Bishop’s three have one cut each, from somebody very strong who has done it before. The other six were hacked at, by three or four different hands, after their chrome was already dead. Somebody was copying.",
       note: "Doc: two different killers. Bishop’s crew had one clean cut each. The other six were hacked at by several people, after their chrome was dead.",
       hint: "Doc at Dead Reckoning has had all nine of them on her table. She will have an opinion.",
@@ -741,6 +865,10 @@ export const STAYING_VIGILANT: Story = {
       with: "trace",
       needs: { any: ["doc.leg", "nat.hear", "mag.log"] },
       roll: { resists: true },
+      miss: {
+        risk: "Trace might pull the plug on the interview.",
+        says: "The little red dot on the drone goes out. Trace keeps rubbing his leg. You get thirty seconds of room tone.",
+      },
       says: "He rode with the Jodes for a week and filmed it. It was beautiful, so he put it on the air the night before they moved: the trucks, the kids, the road sign behind them. Route 9. He was in the third truck when the crews came. He has not told anybody.",
       note: "Trace’s own broadcast showed which road the Jodes convoy was taking. That is how the crews found it.",
       hint: "Trace does not like talking about the Jodes. Ask him to his face.",
@@ -751,6 +879,11 @@ export const STAYING_VIGILANT: Story = {
       with: "trace",
       needs: { all: ["trace.truth"] },
       roll: { resists: true },
+      miss: {
+        risk: "Pushing could cost you his voice on the record.",
+        says: "Trace plays your question back through the drone. It sounds like an accusation. He deletes it in front of you.",
+        sets: ["trace.cut"],
+      },
       says: "There is a long pause with an ice machine in it. Then he says yes. If it is his story, he had better be in it.",
       note: "Trace will say on the air that he gave the convoy away.",
     },
@@ -769,6 +902,10 @@ export const STAYING_VIGILANT: Story = {
       with: "lowball",
       needs: { any: ["garage.book", "nat.hear", "mag.log", "trace.truth"] },
       roll: { resists: true },
+      miss: {
+        risk: "Lowball could let the whole bar know you’re asking.",
+        says: "Lowball holds up a finger. The music stops. “Sorry, the people in back didn’t catch that.”",
+      },
       says: "A Jodes convoy on Route 9, carrying water filters that the people upstairs at Continental Brands had already sold to somebody else. It was going to be a robbery. Nineteen people died. He says nineteen as if he had been trying not to know it.",
       note: "Lowball hired four crews to rob a Jodes Nomad convoy for Continental Brands. Nineteen people died.",
       hint: "Lowball paid for whatever happened on Route 9. He can be made to say so.",
@@ -780,6 +917,10 @@ export const STAYING_VIGILANT: Story = {
       at: "ledger",
       needs: { all: ["low.convoy"], any: ["two", "ume.saw", "bay.lockers"] },
       roll: { resists: true },
+      miss: {
+        risk: "He might find the microphone before you get a name.",
+        says: "He looks right into the lens and starts listing his favorite soups. By the fifth one the table behind him is empty.",
+      },
       says: "Upstairs got nervous when Bishop died. They wanted nobody left who could say who sent them. Hardhat’s crew took the job, and the picture of the woman in chrome made it easy. The Magpies are next. He says it into his glass, with the drone a foot away.",
       note: "Lowball, with Trace’s drone listening: he paid Hardhat’s crew to kill the others, copy the first killing and let Nat take the blame.",
       hint: "Lowball knows who came for Vesper and Kettle Street. He will only say it across a table.",
@@ -791,6 +932,7 @@ export const STAYING_VIGILANT: Story = {
       needs: { any: ["two", "ume.saw", "bay.lockers"] },
       roll: { dv: 15 },
       miss: {
+        risk: "Lowball might recognize a fishing call.",
         says: "He says the right name for the wrong person, waits, and hangs up. He knows somebody is fishing.",
       },
       says: "“Is it done? No? Then why are you ringing me? The fliers, then the Media, then her. In that order, and beer for the fliers, it worked before.” Every word of it is on Trace’s drone.",
@@ -807,6 +949,7 @@ export const STAYING_VIGILANT: Story = {
       roll: { dv: 13 },
       says: "The lamp on the pole swings out of the way. They will be back tomorrow for somebody else.",
       miss: {
+        risk: "You’ll make it through, but they might make a show of you.",
         says: "They get by in the end, a good while later and a good deal less dignified, with the pair of them laughing.",
         gets: true,
       },
@@ -837,6 +980,10 @@ export const STAYING_VIGILANT: Story = {
       with: "corrie",
       needs: { not: ["nat.found"] },
       roll: { resists: true },
+      miss: {
+        risk: "Word could run ahead of you down the line.",
+        says: "Three tents down, somebody repeats your question word for word. A zipper closes. Then another.",
+      },
       says: "Somebody’s eyes go to the old ticket hall, and that is enough. Nobody offers them soup.",
       note: "The woman in chrome sleeps in the old ticket hall behind the tents.",
       sets: ["nat.found"],
@@ -858,6 +1005,10 @@ export const STAYING_VIGILANT: Story = {
       with: "nat",
       needs: { all: ["nat.hear"], not: ["nat.told"] },
       roll: { resists: true },
+      miss: {
+        risk: "Nat could see the camera as a threat.",
+        says: "Nat takes a long look at the lens. “Who gets to turn that off?” She waits for an answer. Then she walks out of frame.",
+      },
       says: "She looks at the little drone for a while. Then she gets down off the counter and picks up a bag that has been packed for a month.",
       note: "Nat will tell it on camera, at the Aldecaldo Camp in Santo Domingo, if they can get her there.",
       hint: "Trace’s family would take Nat in at the Aldecaldo Camp. She has to want to go.",
@@ -919,6 +1070,7 @@ export const STAYING_VIGILANT: Story = {
       at: "bay",
       roll: { dv: 15 },
       miss: {
+        risk: "A trip wire could give you away to the whole bay.",
         says: "The locker door has a wire on it, and a bell on the wire. It is quite a small bell. Everybody hears it.",
         sets: ["bay.caught"],
       },
@@ -932,6 +1084,10 @@ export const STAYING_VIGILANT: Story = {
       with: "bullhorn",
       needs: { any: ["bay.join", "ume.saw", "two", "bay.lockers"], not: ["bay.caught"] },
       roll: { resists: true },
+      miss: {
+        risk: "Bullhorn might decide the risk is all hers.",
+        says: "Bullhorn asks for the address they’ll put her up at after you leave. She watches you look for one.",
+      },
       says: "She carried the beer up. That was her whole job, to be loud and carry the beer. She did not know until the lights went. She says all of it, names and who paid, and that she wants to go now, please, and is there somewhere. Trace has a cot and a door that locks.",
       note: "Bullhorn, of Hardhat’s crew, was there for both killings and will say so on camera. She is hiding with Trace at The Afterlife.",
       hint: "One of Hardhat’s crew is not sleeping. Somebody could talk to her on her own.",
@@ -964,6 +1120,10 @@ export const STAYING_VIGILANT: Story = {
       with: "juno",
       needs: { all: ["mag.warn"] },
       roll: { resists: true },
+      miss: {
+        risk: "The Magpies could lock down their copy.",
+        says: "Birdie holds the memory chip between two fingers. She slips it into a flight suit pocket and snaps every fastener on the way down.",
+      },
       says: "The gun camera. Dobbs kept the file and has not been able to watch it. There is the whole of it from above, and at the start Lowball’s voice on the radio, reading the road off somebody’s broadcast, and the Continental Brands trucks waiting to load.",
       note: "The Magpies’ gun camera has the whole raid: Lowball’s voice giving the road, and Continental Brands trucks waiting for the cargo.",
       hint: "A gunship keeps its film. The Magpies were on Route 9.",
@@ -977,6 +1137,7 @@ export const STAYING_VIGILANT: Story = {
       needs: { all: ["gyro"], not: ["gyro.talk"] },
       roll: { dv: 15 },
       miss: {
+        risk: "You’ll reach cover, but Nat could catch a round.",
         says: "They make it, and Nat makes it with a hole through her that was meant for the player.",
         gets: true,
         sets: ["nat.hurt"],
@@ -990,6 +1151,10 @@ export const STAYING_VIGILANT: Story = {
       with: "juno",
       needs: { all: ["gyro"], not: ["gyro.past"], any: ["ume.saw", "two", ...PROOF] },
       roll: { resists: true },
+      miss: {
+        risk: "Your transmission could give the gunner a fix.",
+        says: "Somebody reads your last three words back to you. Half a breath later the road spits gravel between your boots.",
+      },
       says: "There is a lot of static, and then Dobbs’s voice, not Birdie’s, asking how they know. And then the engine note changing as it turns away.",
     },
     {

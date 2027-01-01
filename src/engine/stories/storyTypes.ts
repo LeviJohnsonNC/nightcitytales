@@ -108,6 +108,8 @@ export type StoryStep = {
   /** A distinct route after a miss, with a real requirement and the same DV. */
   another?: {
     via: import("./storyWays").Method;
+    /** Kept off the first approach and out of narration. */
+    plan: { label: string; words: string };
     risk: string;
     says: string;
     gets?: true;

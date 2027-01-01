@@ -99,6 +99,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "gull",
       needs: { all: ["lean"], not: ["lean.over", "drummer.meet"] },
       roll: { resists: true },
+      miss: {
+        risk: "Gull could decide you’re part of the argument.",
+        says: "Gull pulls out another chair with his boot. Big Costa puts a hand on the back of it. Neither of them is smiling.",
+      },
       says: "Gull looks at the player, and then at Drummer, and then at her own arm as if she had found it there. “We was only keeping him company,” she says. Costa straightens the tie one last time. “You look after him,” he tells the player, very seriously. “He’s not from the water.”",
       note: "You talked Gull and Big Costa into letting Drummer go.",
     },
@@ -117,9 +121,31 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       what: "work along the seawall until it turns up",
       at: "wall",
       roll: { dv: 15 },
+      another: [
+        {
+          via: "motor",
+          plan: {
+            label: "Read the wreck like a salvage yard.",
+            words: "I use the bus axle to judge where the tide pushes the heavy stuff.",
+          },
+          risk: "The wreck could shift again.",
+          says: "The bus rolls half a turn and settles on the new box. You wrench it out while a line of beachcombers watches.",
+          gets: true,
+        },
+        {
+          via: "distance",
+          plan: {
+            label: "Read the tideline from above.",
+            words: "I use my {lens} from high on the seawall to find a break in the tideline.",
+          },
+          risk: "Another scavenger might follow your gaze.",
+          says: "Somebody down below raises a pair of field glasses. Then three more people start looking in the same place.",
+        },
+      ],
       says: "It is under half a bus, where the wall has gone. Everything else on that beach is brown. This is so white that at first it looks like a gap. There is not a scratch on it, and it is humming, or something inside it has only just stopped.",
       note: "You found the box, wedged under half a bus on the seawall. It is brand new.",
       miss: {
+        risk: "The tide could shift the wreckage under you.",
         says: "The heap shifts, and a fridge goes by with a leg’s width to spare. Whatever is under there is under there, and the tide is coming in.",
       },
       hint: "The box is somewhere along the seawall behind South Cargo Village, and there is an old woman there with a cart who has seen everything that ever landed on it.",
@@ -130,6 +156,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "nettie",
       needs: { all: ["drummer.meet"], not: ["pod1"] },
       roll: { resists: true },
+      miss: {
+        risk: "Nettie could lead you in circles.",
+        says: "She points with the handle of her cart. It takes you a while to recognize the same green sandal you passed on the way out.",
+      },
       says: "Nettie asks the dog. The dog thinks it over. “She says you’ve a kind face, for a burglar,” says Nettie, and takes them straight to it, over the only bits of that wall which do not move. She put the weed on it herself so that nobody would see. It was a shame, she says, it is so clean.",
       note: "Nettie Crane showed you the box. She had hidden it.",
     },
@@ -176,6 +206,32 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       what: "work out what the last line of each signal says",
       at: "cube",
       roll: { dv: 15 },
+      miss: {
+        risk: "The oldest pages could come apart in your hands.",
+        says: "Two pages come away as one. When you get them apart, half the last line has changed sides.",
+      },
+      another: [
+        {
+          via: "research",
+          plan: {
+            label: "Try a period reference from home.",
+            words: "I check my notes against the oldest entries for a repeated sign-off.",
+          },
+          risk: "A request to the archive might be visible on the docks.",
+          says: "The archive supplies the missing key and puts the request on the harbor reference board. You can read the last line now.",
+          gets: true,
+          sets: ["rose.open"],
+        },
+        {
+          via: "reconstruct",
+          plan: {
+            label: "Line the notebooks up by week.",
+            words: "I reconstruct a complete line from the fragments that repeat every week.",
+          },
+          risk: "The ink might lift off onto the next sheet.",
+          says: "A wet thumbprint spreads across the last column. On the blotter you get a perfect mirror image of a date and nothing else.",
+        },
+      ],
       says: "It is in the first notebook, from before he had cracked the code, so he copied it out by hand and never went back. It is a form. It is a stock report, for whoever is in charge, and the last line is always the same: “CONFIRM HOSTILITIES CONTINUE. Y / N.” Under that, in blue ink, is a small tidy tick. There is one on every page, and there are eleven years of pages.",
       note: "The Whale is an automatic factory left over from the war. Every week it asks whether the war is still on. Every week for eleven years Drummer has told it yes, so it has gone on making weapons.",
       hint: "Drummer’s notebooks go back eleven years. He never went back to translate the oldest ones.",
@@ -204,6 +260,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "fife",
       needs: { all: ["fife.meet"], not: ["fife.seen"] },
       roll: { resists: true },
+      miss: {
+        risk: "Fife might switch to a channel you can’t follow.",
+        says: "“We don’t have to do the pictures.” A little square of gray replaces Fife. The next time you speak you get your own voice back.",
+      },
       says: "There is a long run of bubbles. They had some work done, says Fife. Rather a lot of work. All of it, really. They were never any good at being the other thing. People are nice about it, and then they stop returning calls. Drummer has been asking to meet for six years, and Fife keeps having a cold.",
       note: "Fife has had a great deal of bodywork, and is afraid to let Drummer see it.",
       hint: "Fife always has a reason not to meet, and it is always a different one.",
@@ -214,6 +274,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "fife",
       needs: { all: ["fife.meet"], any: ["pod.tag", "drummer.habit", "arrive"] },
       roll: { resists: true },
+      miss: {
+        risk: "Fife could decide you came looking for a confession.",
+        says: "Fife asks you to repeat the question. Halfway through the second time you realize you’re being recorded.",
+      },
       says: "They wish that nobody had asked. They saw it a year ago. They had put his log next to the beaches, and the boxes come when he answers. They come BECAUSE he answers. It asks him if the war is still on, and he says yes, thank you, because he thinks it’s asking if he got the message. Fife was going to tell him when it was funny. It never got funny.",
       note: "The Whale is a wartime factory. It asks every week if the war is still on, and Drummer has been answering yes without knowing. Fife has known for a year, and never told him.",
       hint: "Fife knows more about Drummer’s Whale than they have said to Drummer.",
@@ -234,6 +298,31 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       at: "station",
       needs: { all: ["arrive"], not: ["deck.over", "station.word"] },
       roll: { dv: 13 },
+      miss: {
+        risk: "Whatever’s there could notice you looking.",
+        says: "A little fan of silt rises from the floor. A light sweeps back and forth through it. On the third pass it stops on you.",
+      },
+      another: [
+        {
+          via: "scan",
+          plan: {
+            label: "Look for a repeating signal.",
+            words: "I check for a repeating pulse with my Techscanner.",
+          },
+          risk: "The scan could draw a response.",
+          says: "The return on the screen is unmistakable. A second pulse comes back much louder. Something has logged your position.",
+          gets: true,
+        },
+        {
+          via: "pair",
+          plan: {
+            label: "Watch from different sides.",
+            words: "My partner watches for movement while I take a second look from the side.",
+          },
+          risk: "Two silhouettes will be easier to see.",
+          says: "Two thin cones of light part in the water. One follows each of you.",
+        },
+      ],
       says: "It is a diving suit, a cargo hand’s, from the war. There is weed on it like fur. The glass is lit, and there is nobody behind the glass. Letters are going across on the inside, very slowly, in green, over and over: COUNTERSIGN? It has the patience of something that has asked before.",
       note: "The thing by the box is an empty diving suit, left to guard it. It is asking for a countersign.",
       hint: "Whatever is sitting beside that box has been told to let some people past.",
@@ -273,6 +362,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       at: "station",
       needs: { all: ["divers"], not: DIVED },
       roll: { resists: true },
+      miss: {
+        risk: "They might start asking for your papers instead.",
+        says: "One of the divers turns a name patch inside out. The other offers you a waterproof slate and points at the line marked VESSEL.",
+      },
       says: "Pike’s mouth opens. It is Night City’s metro. It is Night City’s air. There is a poster behind him with the fares on. He has got four armed people in a foreign country’s train station. “We were never here,” says Pike. “You certainly weren’t,” says the submarine, from below. The woman beside him has not stopped looking at the number on the box.",
       note: "The divers were off a Militech submarine called the MacDonnelson, which has no right to be in the bay at all. They backed down. She is at Cargo Way Wharf, calling herself a dredger.",
     },
@@ -292,6 +385,12 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       what: "ask Perpetua what she hears on that set",
       with: "perp",
       roll: { resists: true },
+      miss: {
+        risk: "You might get the whole harbor listening in.",
+        says: "Perpetua gets so excited explaining it that she leans on the transmit key. She gets to the end before anybody tells her.",
+        gets: true,
+        sets: ["rose.open"],
+      },
       says: "It is a hymn, the children say. It is not. She read the code years ago, she was in that war. It gives its stores, and then it asks a question. After the bombs nobody answered. It asked every Sunday for years, and never got a word, so it went on as it was and sent nothing. Then somebody began to tell it that the war was still on. She would very much like to meet that person. She has not decided what for.",
       note: "The Whale is a factory from the war. It asks every week if the war is still on. For years nobody answered. Eleven years ago somebody began to say yes.",
       hint: "On the Rose, out at Flotsam, there is a radio with a knitted cover on it.",
@@ -322,6 +421,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "walsh",
       at: "boat",
       roll: { resists: true },
+      miss: {
+        risk: "Walsh might decide your questions belong in the ship’s log.",
+        says: "“For the record,” Walsh says, and waits. Somebody in the passage takes a cap off a pen.",
+      },
       says: "An officer, says Walsh, and nods at the drawing. There is a factory on the sea bed that ought to have starved years ago. Every week somebody orders it to fight on, in person, by hand, and has never once missed. Eleven years. Christmas. That is not a machine. That is the last man in the world who will not surrender. He would give his pension to look that man in the eye.",
       note: "Walsh is hunting whoever tells the factory each week that the war is still on. He thinks that it is a great enemy admiral. It is Drummer.",
     },
@@ -342,6 +445,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
         all: ["walsh.tells", "drummer.told"],
       },
       roll: { resists: true },
+      miss: {
+        risk: "He might take your appeal as a challenge to his command.",
+        says: "Walsh asks the youngest sailor in the room to tell you what happens to a ship with two captains.",
+      },
       says: "They tell him about the Y. Walsh does not believe it. Then he asks what sort of a man this is, and they tell him that too, about the cushion on the chair. He sits down under the drawing. Eleven years, he says, in a hull that is not here, in somebody else’s harbor. He never once thought of answering it himself. He tells the watch to cast off.",
       note: "Walsh knows who the Admiral is, and has given up the hunt.",
       hint: "Commander Walsh has chased somebody for eleven years. He might stop, if he could see who.",
@@ -352,6 +459,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "jaya",
       at: "boat",
       roll: { resists: true },
+      miss: {
+        risk: "Somebody might notice how hard you tried to get her alone.",
+        says: "You finally get the passage to yourselves. Jaya looks past you at a polished hatch. The reflection has three faces in it.",
+      },
       says: "She goes on coiling a hose. Then she says, not looking up, that Arasaka built it. They would rather that it were at the bottom of the sea in pieces than that anybody ever learned what is in the books. She has the position nearly. One more signal would do it. She does not want to. They have her grandmother in a very nice home, with a gate.",
       note: "Jaya Almazan is Arasaka’s. One more signal will give her the Whale’s position, and they mean to destroy it. They are holding her grandmother.",
       hint: "One of the MacDonnelson’s divers could not keep her eyes off the number on that box.",
@@ -362,6 +473,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "jaya",
       needs: { all: ["jaya.tells", "drummer.told"] },
       roll: { resists: true },
+      miss: {
+        risk: "Jaya could start to doubt whom you’re protecting.",
+        says: "She folds the chart down to a little square. “Where will you be when they come looking for me?”",
+      },
       says: "There is a trench off the shelf, she says at last, where every sounding comes back wrong. If they went there they could drop what they liked and hear something very big go bang. It would look like the end of it. They would let the old lady out. She coils the hose all the way to the end and hangs it up. “It should be allowed to stop,” says Jaya. “It’s so tired.”",
       note: "Jaya will send Arasaka to an empty trench, and tell them that the Whale is dead.",
       hint: "Jaya Almazan does not want to do what she has been sent to do. Somebody might give her another way.",
@@ -373,6 +488,33 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       at: "boat",
       needs: { any: ["visit.lost", "visit.left"], not: ["walsh.stands"] },
       roll: { dv: 15 },
+      miss: {
+        risk: "The watch might start counting heads.",
+        says: "Somebody at the top of the ladder calls for a head count. Drummer sits back down and deals another hand.",
+      },
+      another: [
+        {
+          via: "perform",
+          plan: {
+            label: "Make a scene everyone will want to avoid.",
+            words:
+              "I act like an irate port inspector taking Drummer ashore over a sanitation complaint.",
+          },
+          risk: "A real inspector could turn up.",
+          says: "The mate brightens. Apparently they’ve been calling your department for months. You get a tour of the toilets.",
+        },
+        {
+          via: "neighbors",
+          plan: {
+            label: "Find the friendly watch.",
+            words: "I ask around among the hands about a quiet way to walk Drummer off the boat.",
+          },
+          risk: "A crew member could want credit.",
+          says: "A deckhand gets you both ashore, then waves a cheerful goodbye to Drummer in full view of the duty camera.",
+          gets: true,
+          sets: ["dock.wave"],
+        },
+      ],
       says: "Drummer is teaching the guard cribbage. They go up the ladder, past a man asleep in front of a periscope, and along Cargo Way with a ship’s blanket over his head. He has brought the sandwich. They asked him ever so many questions, he says, about an admiral. He told them that he did not know any.",
       note: "You got Drummer off the MacDonnelson. They never worked out who he was.",
       hint: "Drummer is somewhere aboard the dredger at Cargo Way Wharf, and nobody there has understood what they have got.",
@@ -383,6 +525,10 @@ export const DRUMMER_AND_THE_WHALE: Story = {
       with: "ames",
       needs: { all: ["visit"], not: ["visit.over"] },
       roll: { resists: true },
+      miss: {
+        risk: "The visitors could start taking names.",
+        says: "One raincoat asks the other whether they’ve got room for two. The second one looks you up and down.",
+      },
       says: "Mr. Ames looks at his card. It says to bring in a “senior naval person”. He looks at Drummer, who is in slippers with fish on them. “Is there another gentleman living here?” asks Mr. Ames. There is not. They leave the notebooks in the corridor. Ms. Ott holds the door for them. “Mm,” she says.",
       note: "Two people from the MacDonnelson came for Drummer, and went away without him. They did not think that he looked the part.",
     },

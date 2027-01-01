@@ -3,8 +3,33 @@
  * to go next. Reads no plot out loud, so a failure here spoils as little as it can. */
 import { describe, expect, it } from "vitest";
 import { getMission, nextStory, peopleHere, stepsHere, STORIES, storyNow, whereIs } from "@/engine";
+import { readyOf } from "../../homeRoom/ready";
+import { SKILLS } from "../../rulesData";
+import { availableMethods, missedWith, secondTries, usingMethod, type Means } from "../storyWays";
+import { eventsHere } from "../storyNow";
 import cast from "@/data/cast/cast-content.json";
 import { isWellMade, namesOnlyWhatIsThere, playedAtRandom } from "./storyChecks";
+
+// Fork a real visit just before each eligible check. Leave the random stream untouched.
+const allMeans: Means[] = [
+  "media",
+  "fixer",
+  "nomad",
+  "tech",
+  "medtech",
+  "solo",
+  "netrunner",
+  "exec",
+  "lawman",
+  "rockerboy",
+].map((role) => ({
+  role,
+  carried: ["agent", "lock_picking_set", "techscanner", "techtool", "binoculars"],
+  installed: ["tool_hand"],
+  wirehead: "Bea",
+  companion: "Bea",
+  ready: readyOf("role", { role: "media", rank: 4 }),
+}));
 
 describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
   it("has a concise objective beside every full brief", () => {
@@ -16,8 +41,91 @@ describe.each(STORIES.map((s) => [s.id, s] as const))("%s", (_, story) => {
   it("names nothing that is not there", () => namesOnlyWhatIsThere(story));
   it("uses every id once, and has an ordinary last case for everybody", () => isWellMade(story));
 
+  it("spells out stakes and offers distinct, possible plans after a miss", () => {
+    const rolls = story.steps.filter((s) => s.roll);
+    for (const step of rolls) {
+      expect(step.miss?.risk, step.id).toBeTruthy();
+      expect(step.miss?.says, step.id).toBeTruthy();
+      if (!step.another) continue;
+      expect(step.roll, step.id).toHaveProperty("dv");
+      expect(step.ends || step.final || step.miss?.gets, step.id).toBeFalsy();
+      expect(new Set(step.another.map((w) => w.via)).size).toBe(step.another.length);
+    }
+    const routes = rolls.flatMap((s) => s.another ?? []);
+    expect(rolls.filter((s) => s.another).length).toBeGreaterThanOrEqual(3);
+    expect(routes.length).toBeGreaterThanOrEqual(6);
+    expect(routes.some((w) => w.gets)).toBe(true);
+    expect(new Set(routes.map((w) => w.plan.words)).size).toBe(routes.length);
+  });
+
   it("gets through six hundred campaigns of doing whatever comes to hand", () => {
-    const { ended, seenSteps, seenEvents } = playedAtRandom(story, 600);
+    const tried = new Set<string>();
+    const { ended, seenSteps, seenEvents } = playedAtRandom(
+      story,
+      600,
+      0,
+      (step, moves, today, at) => {
+        if (tried.has(step.id)) return;
+        const last = {
+          missionId: story.id,
+          day: today,
+          missed: [step.id],
+          ...(step.miss?.sets && { sets: step.miss.sets }),
+        };
+        const replay = [...moves, last];
+        const now = storyNow(story, replay, today);
+        if (now.over || eventsHere(story, now, at).next) return;
+        const find = (ms: typeof replay, m: Means) =>
+          secondTries(story, ms, storyNow(story, ms, today), at, m).find(
+            (t) => t.step.id === step.id,
+          )?.methods ?? [];
+        const sample = allMeans.flatMap((m) => find(replay, m));
+        if (!sample.length) return;
+        expect(stepsHere(story, now, at).some((s) => s.id === step.id)).toBe(false);
+        for (const route of step.another!) {
+          const means = allMeans.find((m) =>
+            availableMethods(step, m).some((a) => a.via === route.via),
+          )!;
+          expect(means, route.via).toBeDefined();
+          const offer = find(replay, means);
+          const option = offer.find((a) => a.via === route.via)!;
+          expect(option, step.id).toBeDefined();
+          expect(option.words).not.toMatch(/[{}]/);
+          expect(SKILLS.some((s) => s.id === option.skill)).toBe(true);
+          expect(usingMethod(option.words, offer)).toBe(option);
+          expect(usingMethod("I don’t do that. " + option.words, offer)).toBeUndefined();
+          expect(usingMethod("What if " + option.words + "?", offer)).toBeUndefined();
+          expect(
+            find([...moves, { ...last, via: route.via }], means).some((a) => a.via === route.via),
+          ).toBe(false);
+          expect(find([...replay, { ...last, via: route.via }], means)).toEqual([]);
+          expect(missedWith(step, option.via)).toBe(route);
+          const after = storyNow(
+            story,
+            [
+              ...replay,
+              {
+                ...last,
+                via: route.via,
+                ...(route.gets && { did: [step.id] }),
+                ...(route.sets && { sets: route.sets }),
+              },
+            ],
+            today,
+          );
+          expect(after.flags.has(step.id)).toBe(!!route.gets);
+          if (route.gets && step.note)
+            expect(after.notes.some((n) => n.note === step.note)).toBe(true);
+        }
+        tried.add(step.id);
+      },
+    );
+    expect([...tried].sort()).toEqual(
+      story.steps
+        .filter((s) => s.another)
+        .map((s) => s.id)
+        .sort(),
+    );
     // Everything written can be come across, and no one ending is where it all goes.
     const missed = (all: { id: string }[], seen: Set<string>) =>
       all.map((x) => x.id).filter((id) => !seen.has(id));

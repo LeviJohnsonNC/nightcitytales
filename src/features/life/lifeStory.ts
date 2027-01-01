@@ -136,6 +136,7 @@ export function storyMeans(input: AtStory & Knows): Means {
     ...(input.character && { role: input.character.character.role }),
     carried: input.inventory?.filter((i) => i.quantity > 0).map((i) => i.item_id) ?? [],
     installed: input.cyberware?.map((i) => i.item_id) ?? [],
+    ...(partner && { companion: partner.name }),
     ...(partner?.as === "wirehead" && { wirehead: partner.name }),
     ready: input.home?.ready ?? null,
   };

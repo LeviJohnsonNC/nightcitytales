@@ -142,7 +142,7 @@ function OtherWays({
   const choices = ways.map((way) => (
     <button
       type="button"
-      key={way.via}
+      key={way.words}
       className="job-go"
       disabled={busy}
       onClick={() => onDraft(way.words)}
