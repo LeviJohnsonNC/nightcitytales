@@ -453,6 +453,18 @@ export class Person {
     this.idle = 0;
     return true;
   }
+  /** On opening the door a resident is already at the stove, on the
+   * couch, etc. Subsequent changes still walk every step. */
+  already(doing: Motion, home: HomeRoom) {
+    const { body } = this;
+    if (!body || this.busy) return this.use(doing);
+    const busy = this.start({ ...doing, way: [doing.stand] });
+    busy.phase = "do";
+    body.at = { x: doing.at.x, y: doing.at.y };
+    this.act(busy, 0, home);
+    body.heading = body.face;
+    body.settle();
+  }
   use(doing: Motion) {
     this.arrival = null;
     this.idle = 0;
@@ -460,7 +472,7 @@ export class Person {
     this.start(doing);
   }
   private next: { doing: Motion | null; way: Spot[] } | null = null;
-  private start(doing: Motion) {
+  private start(doing: Motion): Busy {
     const act = actFor(doing);
     this.busy = {
       doing,
@@ -473,6 +485,7 @@ export class Person {
       blow: 0,
     };
     this.way = doing.way.slice(1);
+    return this.busy;
   }
   /** Up, and out of whatever it was. */
   stop() {
@@ -960,7 +973,8 @@ export class Person {
       for (const left of [false, true]) {
         if (!(left ? held.left : held.right)) continue;
         const grip = servingGrip(body.bones, body.size, left, cup);
-        const theirs = part.guest || left;
+        const serving = part.role === "pass" || part.role === "brew";
+        const theirs = serving ? (part.guest ? !left : left) : part.guest;
         const color = cup && theirs ? COLORS[part.mug ?? 0] : undefined;
         live.mesh(
           `prop/${kind}/${color ?? "plain"}`,

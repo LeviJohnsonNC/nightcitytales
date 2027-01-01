@@ -120,6 +120,12 @@ function seated(
 export function actFor(d: Motion): Act {
   const p = d.part;
   if (!p || p.role === "act") return ACTS[d.use];
+  if (p.role === "routine") {
+    // The housemate finishes on their own schedule. A partner walking
+    // from the other side of a big flat can still reach them.
+    const { ends: _, ...ongoing } = ACTS[d.use];
+    return ongoing;
+  }
   if (p.role === "wait") return { pose: ACTS.listen.pose };
   if (p.role === "share" || p.role === "doze") {
     const eat = p.meal === "coffee" ? ACTS.drink : ACTS.eat;

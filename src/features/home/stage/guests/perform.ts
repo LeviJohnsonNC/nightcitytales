@@ -33,7 +33,7 @@ export class Performance {
     this.waiting = this.elapsed = 0;
     this.reached = false;
     this.host.person!.use(step.you);
-    if (step.guest) this.partner!.use(step.guest);
+    if (step.guest && this.partner?.using !== step.guest) this.partner!.use(step.guest);
     this.host.set({ playing: { title: step.title, power: null } });
   }
   /** False ends this performance. Don't start the next step until both people are there. */
@@ -56,7 +56,7 @@ export class Performance {
       if (this.index === this.steps.length - 1) this.settled(this.step);
     }
     this.elapsed += dt;
-    if (you.part?.role === "pass" && guest?.part)
+    if ((you.part?.role === "pass" || you.part?.role === "take") && guest?.part)
       you.part.elapsed = guest.part.elapsed = this.elapsed;
     if (this.elapsed < seconds) return true;
     if (++this.index >= this.steps.length) return false;

@@ -4,6 +4,7 @@ import {
   readAgentCallEventData,
   readGmNotes,
   readHomeSleep,
+  readHomeMoment,
   readNarrationPlace,
   type PersonLook,
 } from "@/engine";
@@ -247,6 +248,23 @@ export function homeScene(
     name,
     speaking: speaker?.kind === "contact" && speaker.id === key,
   }));
+  const together = readHomeMoment(row.data);
+  if (together) {
+    const { activity, hosted, key, visit, seat } = together;
+    const guest = guests.here.find((g) => g.key === key && g.visit === visit);
+    if (!guest || !guests.kept.spare?.lives || guests.kept.spare.key !== key) return scene;
+    const line = visitors.some((p) => p.key === key && p.speaking) && spokenLine(row.summary ?? "");
+    if (activity !== "pass")
+      scene.action = {
+        activity,
+        with: key,
+        ...(hosted && { hosted: true }),
+        ...(seat && { seat }),
+        ...(line && { reply: line }),
+      };
+    else if (line) scene.reply = { key, line };
+    return scene;
+  }
   const action = homeAction(playerWords(player.summary), row.summary ?? "", [
     ...scene.people,
     ...visitors,

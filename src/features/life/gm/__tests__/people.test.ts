@@ -5,7 +5,7 @@
  * reading, the ledger and the real world tick, and comes back in the next packet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { everyMatter, openMatters } from "@/engine";
+import { everyMatter, openMatters, readHomeMoment } from "@/engine";
 import { acquaintanceOf, peopleRemember } from "@/features/campaign/people";
 import { buryTheDead, readTheDead } from "@/features/campaign/theDead";
 import { runWorldTick } from "@/features/campaign/worldTick";
@@ -462,6 +462,59 @@ describe("somebody who has come round", () => {
     expect((packet as unknown as { you: { home: string } }).you.home).toContain(
       `asked in: ${friend!.name} and ${fixer!.name}`,
     );
+  });
+  it("remembers a typed invitation before the stage opens, without extra turns, then recalls it next time", async () => {
+    const [contact] = await home(["friend"]);
+    const friend = { ...contact!, who: contact!.key, trusted: true, disposition: 2 };
+    row(friend.key).disposition = 2;
+    const { clock, guests, homeVisit } = await load();
+    const now = { ...clock, seed: "s", visit: homeVisit };
+    const key = welcome(guests.kept, friend, now, "key");
+    tomorrow();
+    const evening = { ...now, day: db.campaign.day, minute: 1140 };
+    const moved = welcome(withHousehold(key, evening, [friend]), friend, evening, "move");
+    const flag = db.flags.find((f) => f.flag === HOME_GUESTS_FLAG)!;
+    flag.value = JSON.parse(JSON.stringify(moved));
+    tomorrow();
+    db.campaign.minute = 479;
+    const share = async () =>
+      (await say("I'll join them on the couch.", {
+        scene: "A mug changes hands.",
+        speaker: friend.key,
+        where: "at home",
+      })) as unknown as GmAsk;
+    const before = await share();
+    expect(before.you.home).toContain("is making coffee");
+    expect(before.you.home).toContain("jacket");
+    const saved = await load();
+    const row1 = saved.events.filter((e) => e.type === "life_narration").at(-1)!;
+    expect(readHomeMoment(row1.data)).toMatchObject({
+      activity: "coffee",
+      key: friend.key,
+      hosted: true,
+      seat: "sofa",
+    });
+    expect(saved.guests.kept.people[friend.key]?.mug).toBe(true);
+    expect(saved.events.filter((e) => e.type === HOME_VISIT)).toHaveLength(0);
+    const after = (await say("Thanks.", { where: "at home" })) as unknown as GmAsk;
+    expect(after.you.home).toContain("shared coffee");
+    expect(after.you.home).not.toContain("is making coffee");
+    tomorrow();
+    db.campaign.minute = 480;
+    await share();
+    tomorrow();
+    db.campaign.minute = 480;
+    const third = (await say("No thanks.", { where: "at home" })) as unknown as GmAsk;
+    expect(third.you.home).toContain("Your usual?");
+    expect(third.you.home).toContain("coffee for two");
+    const passed = await load();
+    expect(
+      readHomeMoment(passed.events.filter((e) => e.type === "life_narration").at(-1)!.data)
+        ?.activity,
+    ).toBe("pass");
+    expect(passed.guests.kept.people[friend.key]?.memories?.coffee?.last).toBe(db.campaign.day - 1);
+    expect(packets).toHaveLength(4);
+    expect(row(friend.key).disposition).toBe(2);
   });
   it("recognizes a housemate before the apartment opens and respects recovery and time alone", async () => {
     const [contact] = await home(["friend"]);

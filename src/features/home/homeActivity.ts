@@ -1,4 +1,11 @@
-import { goodOf, type HomeRoom, type Seating, type Shared, type Use } from "@/engine/homeRoom";
+import {
+  coffeePlaces,
+  goodOf,
+  type HomeRoom,
+  type Seating,
+  type Shared,
+  type Use,
+} from "@/engine/homeRoom";
 
 type Solo = Extract<
   Use,
@@ -8,6 +15,8 @@ export type HomeAction = {
   activity: Shared | Solo;
   with?: string;
   seat?: Seating;
+  /** The housemate prepared this and is handing the player their portion. */
+  hosted?: true;
   /** A short line actually said by this person in this passage. */
   reply?: string;
   shout?: boolean;
@@ -18,7 +27,7 @@ export type HomeAction = {
 export function canShow(home: HomeRoom, activity: HomeAction["activity"]) {
   switch (activity) {
     case "coffee":
-      return home.items.some((it) => ["coffee_maker", "sink", "fridge", "bar"].includes(it.good));
+      return home.items.some((it) => coffeePlaces.some((good) => good === it.good));
     case "dinner":
     case "sit":
     case "talk":

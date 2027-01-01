@@ -6,6 +6,7 @@
  * page is `features/home/stage/guests/`. */
 import data from "@/data/rules/home-guests.json";
 import { goodOf, HOME_NIGHT, type Good, type Use } from "./goods";
+import { SHARED, type Shared } from "./activities";
 import { wakeAt } from "./night";
 import type { HomeRoom } from "./room";
 
@@ -30,8 +31,7 @@ export type Caller = {
 };
 /** Something they have enjoyed, each counted once: a taste, a use of something, or a few words. */
 export type Enjoyed = `taste:${Taste}` | `with:${Use}` | "talk" | "pet";
-export const SHARED = ["coffee", "dinner", "sit", "watch", "dance", "talk"] as const;
-export type Shared = (typeof SHARED)[number];
+export { SHARED, type Shared } from "./activities";
 export type HomeMemories = Partial<Record<Shared, { first: number; last: number }>>;
 export type Guest = {
   key: string;

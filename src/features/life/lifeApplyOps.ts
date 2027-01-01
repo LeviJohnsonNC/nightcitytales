@@ -4,7 +4,9 @@
  * the new day. Split out of lifeOps.ts. No React and no TanStack Query in here.
  */
 
-import { homeSleepEventData, type GmNotes } from "@/engine/ledger";
+import { keepGuests } from "@/features/campaign/homeGuests";
+import { householdTurn } from "./housemate";
+import { homeMomentEventData, homeSleepEventData, type GmNotes } from "@/engine/ledger";
 import { bedtimeShout } from "@/engine/homeRoom/night";
 import {
   agentCallEventData,
@@ -271,6 +273,26 @@ export async function applyResponse(
       ? response.proposedActions.find((a) => a.kind === "rest")
       : undefined;
 
+  const shared =
+    inventoryReady &&
+    turn.said &&
+    !agentCall &&
+    !carriesOwnTime &&
+    !turn.resolved &&
+    !turn.resolvedCheckId &&
+    !turn.settled &&
+    !turn.continuation &&
+    !gm?.check &&
+    bundle.guests?.kept.spare?.lives &&
+    inventoryLocation === at
+      ? householdTurn(
+          bundle,
+          turn.said,
+          response.resolution ?? response.situation.description,
+          notes,
+        )
+      : undefined;
+
   await appendCampaignEvent({
     campaign_id: campaignId,
     // Options are answered on a row of their own: the scene has not moved, and
@@ -283,6 +305,7 @@ export async function applyResponse(
       // continuation of this scene rather than the opening of a new one.
       at: bundle.campaign.location_key ?? DEFAULT_START,
       day: bundle.clock.day,
+      ...(shared && homeMomentEventData(shared.moment)),
       ...(sleep &&
         homeSleepEventData({
           ...advanceClock(bundle.clock, clampActionMinutes(sleep.hours * 60)),
@@ -303,6 +326,8 @@ export async function applyResponse(
       ...(turn.recognition ? recognitionRecord(turn.recognition) : {}),
     } as unknown as Json,
   });
+
+  if (shared) await keepGuests(campaignId, shared.kept);
 
   if (gm?.showed)
     await noteCloser(
