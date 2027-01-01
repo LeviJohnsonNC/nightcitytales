@@ -4,10 +4,10 @@
  * One place, so the Within Reach sheet, the Growth chip and the receipts all
  * measure the same pinned goal against the same state.
  */
+import { campaignImplants } from "@/features/campaign/implants";
 import { homeTurf } from "@/features/campaign/you";
 import {
   goalProgress,
-  hasCyberware,
   isFactionId,
   type FactionStanding,
   type Goal,
@@ -30,11 +30,7 @@ export function goalStateFrom(input: {
       level: s.level,
       specialization: s.specialization,
     })),
-    // A legacy row can hold a printed label rather than a catalog id; the
-    // ripperdoc drops those too, rather than crash on them.
-    installed: input.cyberware
-      .filter((row) => hasCyberware(row.item_id))
-      .map((row) => ({ id: row.id, itemId: row.item_id, foundationId: row.foundational_for })),
+    installed: campaignImplants(input.cyberware),
     standings: input.standings.filter((s) => isFactionId(s.factionId)),
     homeDistrictKey: homeTurf(input.character),
   };

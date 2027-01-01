@@ -82,6 +82,11 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   In person compares the starting kit with what the character wears today.
   On the roster, select the day to switch between the adventure and the saved character.
   Print follows the displayed sheet. Copies and JSON export use the saved character.
+- [Preview cyberware](docs/character-sheet/CYBERWARE.md) from an empty slot or the
+  Cyberware tab. Compare the scan, check missing parts, try the lenses and pin
+  an estimate on this device. The creator shows the set's cost in cash and
+  Humanity. In Life, the ripperdoc checks the clinic, prices the next operation
+  from the current adventure and shows the actual rolls after surgery.
 - [Character appearance](docs/character-likeness.md) carries a player's face, hair, complexion and
   build into the apartment and the moving combat board. Create a look during character creation
   or edit it from an existing character's sheet without starting another adventure.

@@ -531,3 +531,39 @@
 .cs-marker[data-injury="true"] .cs-pin[data-close="true"]::after {
   border-color: #ffdeab;
 }
+
+.cs-sockets button.cs-slot-free {
+  display: grid;
+  place-items: center;
+  background: #090b10;
+  border: 1px dashed #ffffff77;
+  box-shadow: none;
+  color: var(--muted);
+}
+.cs-sockets .cs-slot-free:hover {
+  color: var(--ice);
+  border-color: var(--ice);
+}
+.cs-try {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em;
+  width: 100%;
+  padding: 0.56em 0.62em;
+  margin-bottom: 0.85em;
+  color: var(--ice);
+  background: #07171e;
+  border: 1px solid #37f4fa77;
+  text-align: left;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.cs-try svg {
+  flex: none;
+  width: 1.12em;
+}
+.cs-try:hover {
+  background: var(--ice);
+  color: var(--field);
+}

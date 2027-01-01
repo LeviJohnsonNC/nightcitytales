@@ -36,6 +36,7 @@ export default function InPlaySheet({ bundle }: { bundle: LifeBundle | PlayBundl
         vitals: bundle.vitals,
         injury: bundle.injury ?? null,
         npcs: bundle.npcs,
+        ...("chairWaits" in bundle && { chairWaits: bundle.chairWaits }),
         ...("dead" in bundle && { dead: bundle.dead }),
         tally: bundle.tally,
         cyberware: bundle.cyberware,

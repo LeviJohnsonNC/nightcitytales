@@ -102,6 +102,27 @@ place when replacing a picture, or move the matching inspect buttons with them.
   Across the top are Bodyguard, Technician and Driver. Below are Covert Operative,
   Netrunner and the fallback. They share a warm gold light from the right.
 
+## The cyberware scan
+
+The [fitting view](character-sheet/CYBERWARE.md) uses `public/images/sheet/chrome/`.
+Keep prices, warnings, labels and all patient information in the interface.
+
+- `core.webp` and `limbs.webp` each have four aligned cyan films. Read across,
+  then down. Core shows neck, wrist, ear and chest. Limbs shows arm, hand,
+  legs and feet. Keep each quadrant full bleed. The projection places hardware
+  using percentages within that quadrant.
+- `eyes.webp` is the straight-on face under the optical overlays. Check the
+  centers of both irises and the patient's left and right in both comparison
+  states. `ghosts.webp` holds the four isolated projections for the neck and
+  wrist. Use [catalog cutouts](cyberware-art-needed.md) for the remaining parts.
+- `street.webp` and `overlay.webp` show the same rainy street from the same
+  camera. The koi and signs slide in over aligned buildings as the player
+  moves the divider.
+- `chair.webp` puts the first-night portrait on the left and surgery on the
+  right. Leave room for the title at the bottom. `estimate.webp` keeps the brass
+  key and 204 tag beside the paper. Check the longest item names against the
+  edge of the paper, including on the handwritten side.
+
 ## Requested images
 
 Each prompt below is complete. Copy one block, paste it, and save the result

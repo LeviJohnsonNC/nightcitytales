@@ -2,17 +2,12 @@
  * weapon can be used, which bonuses apply, or what the player has paid for. */
 import { CYBERWARE } from "@/engine/catalog";
 import type { Side, Site, Placement } from "@/engine/likeness";
+import { inInstallationOrder, type Implant } from "@/features/campaign/implants";
 import type { Appearance } from "../play/people/appearance";
 import { legacyFace } from "./equipment";
 
-export type Implant = {
-  id: string;
-  item_id: string;
-  foundational_for?: string | null;
-  source_character_cyberware_id?: string | null;
-  installed_day?: number;
-  created_at?: string;
-};
+export { inInstallationOrder, type Implant };
+
 export const FIRST: Record<Site, Side> = { arm: "left", leg: "right", eye: "right", ear: "left" };
 const foundations = new Map<string, Site>([
   ["cyberarm", "arm"],
@@ -61,22 +56,14 @@ export type Chrome = {
 };
 export const otherSide = (s: Side) => (s === "left" ? "right" : "left");
 export const sign = (s: Side) => (s === "right" ? 1 : -1);
-export function inInstallationOrder<T extends Implant>(input: readonly T[]) {
-  // Match a saved character and its campaign copy even if fetch order changes.
-  // New purchases come after the original character's foundations.
-  return input
-    .filter((r) => names.has(r.item_id))
-    .sort(
-      (a, b) =>
-        Number(!!b.source_character_cyberware_id) - Number(!!a.source_character_cyberware_id) ||
-        (a.installed_day ?? 0) - (b.installed_day ?? 0) ||
-        (!a.source_character_cyberware_id && !b.source_character_cyberware_id
-          ? (a.created_at ?? "").localeCompare(b.created_at ?? "")
-          : 0) ||
-        (a.source_character_cyberware_id ?? a.id).localeCompare(
-          b.source_character_cyberware_id ?? b.id,
-        ),
-    );
+
+/** The same first-side preference on the saved figure and a dry fitting.
+ * Additional mounts have no named side. */
+export function foundationSide(itemId: string, index: number, placement: Placement = {}) {
+  const site = foundations.get(itemId);
+  if (!site || index < 0 || index > 1) return undefined;
+  const first = placement[site] ?? FIRST[site];
+  return index ? otherSide(first) : first;
 }
 
 export function installedParts(input: readonly Implant[], placement: Placement = {}) {
@@ -88,8 +75,8 @@ export function installedParts(input: readonly Implant[], placement: Placement =
     const site = foundations.get(r.item_id);
     if (!site) continue;
     const count = sites.filter((l) => l.site === site).length;
-    if (count >= 2) continue;
-    const side = count ? otherSide(first(site)) : first(site);
+    const side = foundationSide(r.item_id, count, placement);
+    if (!side) continue;
     const limb: Limb = { site, side, options: [], finish: "alloy" };
     sites.push(limb);
     attached.set(r.id, limb);

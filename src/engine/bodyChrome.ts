@@ -20,12 +20,22 @@ export function bodyWith(body: number, fitted: readonly string[]): number {
   }, body);
   return Math.max(grafted, ...fitted.map((id) => FRAMES[id] ?? 0));
 }
+export function graftRequirement(itemId: string, fitted: readonly string[]) {
+  const needs = NEEDS[itemId];
+  if (!needs) return null;
+  return {
+    itemId: Object.keys(GRAFTS)[0]!,
+    needs,
+    short: Math.max(0, needs - fitted.filter((id) => GRAFTS[id]).length),
+  };
+}
+
 /** What has to be in them before this can be, in words, when it is not. */
 export function missingGrafts(itemId: string, fitted: readonly string[]): string | null {
-  const needs = NEEDS[itemId] ?? 0;
-  const short = needs - fitted.filter((id) => GRAFTS[id]).length;
-  if (short <= 0) return null;
-  const graft = getCyberware(Object.keys(GRAFTS)[0]!).name;
+  const required = graftRequirement(itemId, fitted);
+  if (!required?.short) return null;
+  const { needs } = required;
+  const graft = getCyberware(required.itemId).name;
   return `${getCyberware(itemId).name} needs ${graft}${needs > 1 ? ` ${needs} times over` : ""} first.`;
 }
 /** The SP under the skin. Two lots of it are worth the better one. */

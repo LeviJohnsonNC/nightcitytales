@@ -15,6 +15,8 @@ import {
   validateSkillEntries,
   type Pin,
 } from "@/engine";
+import { asInstalled } from "@/engine/firstChrome";
+import { previewCyberware } from "@/engine/cyberwarePreview";
 import { assembledFromState, buildFromState } from "@/features/chargen/sheetModel";
 import { itemPictures } from "@/features/life/shop/itemArt";
 import { BLANK, useChargenStore, type ChargenState } from "@/features/chargen/store";
@@ -61,6 +63,70 @@ function make(roleId: string, way: string, seed: number, until?: string): void {
   }
 }
 beforeEach(() => make("solo", presetsFor("solo")[0]!.id, 7));
+
+describe("the first-night fitting", () => {
+  it("the price, reserve and Humanity on the scan agree with what goes into the draft", () => {
+    for (const roleId of ROLE_IDS) {
+      const way = presetsFor(roleId)[0]!.id;
+      make(roleId, way, 7, "chrome");
+      patch(haveNone(store()));
+      const current = weigh(store());
+      for (const item of BODY_PARTS.flatMap((part) => chromeFor(part.id))) {
+        const at = roleId + " / " + item.id;
+        const estimate = previewCyberware(
+          {
+            chair: { roleId, way },
+            installed: asInstalled(chromeNow(store())),
+            cash: current.spare,
+            humanity: current.toll.humanityCurrent,
+          },
+          item.id,
+        );
+        const added = putIn(store(), item.id);
+        const refused = !!(
+          estimate.graft?.short ||
+          estimate.reason ||
+          estimate.short ||
+          estimate.forecast?.riskChance
+        );
+        expect("why" in added, at).toBe(refused);
+        if ("why" in added) continue;
+        const after = weigh({ ...store(), ...added.patch });
+        expect([after.cost, after.spare, after.reserve, after.toll.humanitySheet], at).toEqual([
+          estimate.cost,
+          estimate.cashAfter,
+          estimate.reserved,
+          estimate.forecast?.best.humanity,
+        ]);
+      }
+    }
+  });
+
+  it("fits the covering to the limb the player chose in the preview", () => {
+    make("solo", presetsFor("solo")[0]!.id, 7, "chrome");
+    patch(haveNone(store()));
+    const fit = putIn(store(), "plastic_covering", [], "cyberleg");
+    if ("why" in fit) throw Error(fit.why);
+    patch(fit.patch);
+    expect(chromeNow(store())).toMatchObject([
+      { itemId: "cyberleg", lineId: "chrome-0" },
+      { itemId: "plastic_covering", foundationLineId: "chrome-0" },
+    ]);
+  });
+
+  it("puts a one-eye option in the selected eye, preserving a second foundation", () => {
+    make("netrunner", presetsFor("netrunner")[0]!.id, 7, "chrome");
+    patch(haveNone(store()));
+    for (const id of ["cybereye", "cybereye", "targeting_scope"]) {
+      const added = putIn(store(), id, ["chrome-1"]);
+      if ("why" in added) throw Error(added.why);
+      patch(added.patch);
+    }
+    expect(chromeNow(store()).at(-1)?.foundationLineId).toBe("chrome-1");
+    patch(takeOut(store(), "cybereye"));
+    expect(chromeNow(store()).map((l) => l.itemId)).toEqual(["cybereye"]);
+  });
+});
 
 describe("whoever the dice make", () => {
   it("goes on file, for every Role and every way of being it", () => {
