@@ -2447,9 +2447,10 @@ Deferred on purpose, so that deferring them stays a decision:
   the rules file and Life raises a `humanity_low` situation, but crossing it
   carries no mechanical consequence of its own yet.
 - Broader Netrunning. [After Hours](docs/netrun.md) scored 10/10 on its second
-  playtest. [Milestone 2](docs/netrun.md#milestone-2--one-live-retrieval) adds
-  persistent readers on eligible quick retrievals. Apply the NET migration and
-  playtest a signed-in job before widening access or changing Interface IP.
+  playtest. The [Life pilot](docs/netrun.md#the-stadium-in-life) brings typed
+  entry to eligible retrievals and one daily reader at Eagle Rock Stadium.
+  Verify both NET migrations and play both routes signed in on desktop and phone
+  before adding more devices or changing Interface IP.
 - What happens after a character death. (How a run ends is now told — see the
   obituary above — but what follows it is still undecided.)
 - General inventory consumption beyond ammunition.

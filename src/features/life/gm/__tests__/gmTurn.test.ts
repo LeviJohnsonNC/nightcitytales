@@ -225,10 +225,21 @@ describe("Interface in Life", () => {
     expect(types()).not.toContain("check_prompt");
     expect(types()).not.toContain("life_net_action");
   });
+  it("respects a pending Life check before connecting", async () => {
+    turns.push(said({ roll: lift() }));
+    await say("I lift the wallet.");
+    expect(await say("jack in")).toMatchObject({
+      notice: expect.stringContaining("pending check"),
+    });
+    expect(types()).not.toContain("life_net_action");
+  });
   it("enters from the transcript, resumes each step, and keeps crossing a separate choice", async () => {
     await say("jack in");
     const after = async () => netReader(await loadLife(CAMPAIGN_ID))!;
     expect((await after()).run).toMatchObject({ floor: "vault", left: 2 });
+    expect(await say("What can I do now?")).toMatchObject({
+      notice: expect.stringContaining("deck"),
+    });
     expect(packets).toHaveLength(0);
     const save = netWriter(await loadLife(CAMPAIGN_ID));
     for (const action of [
@@ -259,8 +270,8 @@ describe("Interface in Life", () => {
     expect(types().filter((t) => t === "life_net_action")).toHaveLength(count);
     turns.push(said());
     await say("What can I do now?");
-    expect(packets.at(-1)?.network).toContain("Nobody saw you cross");
-    expect(packets.at(-1)?.network).toContain(rules.stadium.intel);
+    expect(packets.at(-1)?.["network"]).toContain("Nobody saw you cross");
+    expect(packets.at(-1)?.["network"]).toContain(rules.stadium.intel);
     db.campaign.day++;
     expect((await after()).run.history).toHaveLength(0);
     expect((await after()).crossed).toBe(false);
@@ -275,7 +286,7 @@ describe("Interface in Life", () => {
     expect(netReader(await loadLife(CAMPAIGN_ID))!.crossed).toBe(false);
     turns.push(said());
     await say("Look at the guards.");
-    expect(packets.at(-1)?.network).toContain("on alert");
+    expect(packets.at(-1)?.["network"]).toContain("on alert");
     expect(JSON.stringify(packets.at(-1))).not.toContain(rules.stadium.intel);
   });
   it("lets an indirect request reveal a reader without spending the attempt", async () => {

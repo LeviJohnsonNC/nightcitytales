@@ -49,7 +49,7 @@ import {
  * A job can only appear here as an offer, with terms the player can push on and
  * an Accept they have to press themselves.
  */
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -692,7 +692,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     onTravel: life.depart,
     travelBusy: life.busy || life.held,
   });
-  const reader = bundle ? netReader(bundle) : null;
+  const reader = useMemo(() => (bundle ? netReader(bundle) : null), [bundle]);
   const session =
     reader && (online(reader.run) || (approaching && !reader.missing.length && !reader.run.exit))
       ? reader.run

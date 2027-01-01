@@ -10,7 +10,7 @@ test.use({
 
 async function open(
   page: Page,
-  pilot: "opera" | "quick" | "counter" | "tale" | "personal" | "together" | "stadium",
+  pilot: "opera" | "quick" | "counter" | "tale" | "personal" | "together" | "stadium" | "retrieval",
   media = false,
 ) {
   const width =
@@ -1255,6 +1255,35 @@ test("a long break restores an earned change and the remaining risk without repl
   await expect(page.locator(".job-strip > .job-go")).toBeEnabled();
   await expect(resume).toHaveCount(0);
   await clean();
+});
+
+test("retrieval NET · type, reload and unlock the same job door", async ({ page }) => {
+  const finish = await open(page, "retrieval");
+  await page.getByRole("button", { name: "Take the job" }).click();
+  const access = page.getByLabel("NET access");
+  await expect(access).toContainText("One link this job");
+  await type(page, "jack in");
+  const move = (name: RegExp) => page.locator(".nr-commands").getByRole("button", { name }).click();
+  await move(/Backdoor/);
+  await expect(page.getByText("Retry · sure pass")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await move(/Backdoor/);
+  await move(/Control/);
+  await move(/Unlock door/);
+  await move(/Jack out/);
+  await page.getByRole("button", { name: "Return to Life" }).click();
+  await expect(access).toContainText("Door open", { timeout: 30000 });
+  await type(page, "jack in");
+  await expect(
+    page.getByRole("status").filter({ hasText: "one connection has been used" }),
+  ).toBeVisible();
+  const receipts = await page.evaluate(() =>
+    (window as unknown as { jobsDb: Db }).jobsDb.events.map((e) => e.type),
+  );
+  expect(receipts.filter((t) => t === "net_action")).toHaveLength(6);
+  expect(receipts).not.toContain("life_net_action");
+  expect(await ledger(page)).toMatchObject({ checks: 0, phase: "job", started: 1, settled: 0 });
+  await finish();
 });
 
 test("stadium NET · type, retry, reload in the deck and cross the open gate", async ({ page }) => {

@@ -93,6 +93,52 @@ near side. The feed uses the location artwork with an animated lock overlay.
 The single-player save protocol assumes a trusted rules client as elsewhere
 in Life. Avoid playing other Life actions from a second tab.
 
+## The stadium in Life
+
+Visit **Eagle Rock Stadium** in Rancho Coronado as a Netrunner in Life, including
+while considering an offer. The Steel Vaqueros have a reader on the south
+service gate. This is the first local reader. During jobs the job's own
+eligibility rules still apply. Bring the same gear as for a retrieval.
+
+1. Select **Approach reader**, type **scan for access points** or ask **Can I
+   jack in?** to see the risk, programs and available actions. Step away freely.
+   Type **jack in** in Life or press **Jack in** on the reader to commit the
+   first action. The same commands work at an eligible retrieval.
+2. Use Pathfinder to map the route, or go straight for Backdoor, Control and
+   **Open gate**. The deck checks Pathfinder with Interface. The narrator
+   cannot unlock the gate or award a map with a Perception roll.
+3. Jack out or risk the Hunter for the patrol file. Eye-Dee makes that file
+   useful. Diverting power or disconnecting by force alerts the guards. Any
+   damage, open gate or intel already saved survives the disconnect.
+4. Return to Life. Crossing is a separate action. With the patrol schedule
+   you can slip through unseen. Otherwise the guards see you and an alerted
+   crew radios ahead. The card and the next GM turn know what you did.
+
+The reader allows **one connection per in-game day**. Refreshing resumes the
+same run. Returning later that day keeps the lock, alarm, intel and crossing
+result. At the next day the gate resets and the character keeps their actual
+HP. There is no job progress or payout here.
+
+### Release and verification
+
+Apply [the Life NET migration](../supabase/migrations/20270101030000_life_net_action.sql)
+before publishing. Verify that only the owner can use `save_life_net_action`
+for their campaign. Retrievals keep their existing `save_net_action` and v1
+receipts. A separate v2 `life_net_action` receipt holds the day, place, device,
+initial HP, Rank, programs, commands, exit and crossing. The campaign, day and
+device at this location determine the dice. Replaying commands recovers the
+state. The last receipt is read even if it has left the recent conversation.
+The transaction locks the campaign, rejects stale saves, and commits the
+receipt with HP. Retrying the same request returns its original sequence.
+
+Run `supabase/replay/replay.sh` against a **disposable** database. Run
+`bun run test:browser e2e/jobs-in-life.spec.ts --grep 'stadium NET|retrieval NET'`
+for the scripted campaign checks. Before release, replay both routes in a
+signed-in disposable campaign. Verify the location and equipment refusal
+messages, reload during a roll, inspect the saved HP and try a second link.
+Check an indirect command with the live GM and confirm a physical inspection
+of the reader can still get a normal Life check.
+
 ## Boundary of this trial
 
 A single house-rule encounter uses the action bands of RED's Interface and the

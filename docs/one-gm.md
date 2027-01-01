@@ -44,6 +44,17 @@ Three things it is told so that it can't promise what the game won't keep:
 
 "I'm in, on my way" is both a yes and a trip: the job starts and they set off.
 
+## Entering the NET
+
+An explicit `jack in` goes through `netIntent` and `netTurn` before the GM.
+The same reader supplies the Interface card and the deck. Asking about
+access previews the risk. Only the player's own command or tap can spend
+the connection. The GM can point to the reader with `does: reader`. That
+reply and any attempt to narrate a link or roll for a NET scan are checked
+in `answer.server.ts` before ordinary effects are applied. The `network`
+field only describes the reader and confirmed effects, including whether
+the player crossed the [stadium gate](netrun.md#the-stadium-in-life).
+
 ## Earning in Life
 
 A free **Suggest actions** request can reveal a lead even when the narrator has no

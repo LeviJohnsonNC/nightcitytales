@@ -80,8 +80,10 @@ export function crossingResult(run: Run) {
 export function readerStatus({ run, missing, crossed }: Reader) {
   const label = run.live!.file.room;
   if (missing.length) return `${label} · Bring ${missing.join(", ")} to connect.`;
-  if (!run.exit)
-    return `${label} · ${online(run) ? "Deck connected." : "Reader in reach. Jack in to connect."}`;
+  if (!run.exit) {
+    if (online(run)) return `${label} · Deck connected. Use the deck to finish this run.`;
+    return `${label} · Locked. Reader in reach. Scan to inspect it or jack in to connect.`;
+  }
   const { door, lead, mood } = jobAt(run);
   const gate = run.live?.kind === "stadium";
   const state = `${gate ? "Service gate" : "Door"} ${door ? "open" : "locked"}.`;
@@ -91,7 +93,7 @@ export function readerStatus({ run, missing, crossed }: Reader) {
     mood,
     lead,
     gate && (crossed ? crossingResult(run) : door && "You can cross the gate."),
-    gate && "Reader resets tomorrow.",
+    gate ? "Reader resets tomorrow." : "This job’s one connection has been used.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -132,19 +134,27 @@ export function netWriter(
 
 export type NetResponse = { notice: string; approach?: boolean };
 
+function unavailable({ character, campaign, job }: LifeBundle) {
+  if (character.character.role !== "netrunner")
+    return "You need a Netrunner’s Interface to use the NET.";
+  if (job?.net?.trace?.ended) return "Link closed. This job’s one connection has been used.";
+  if (
+    job &&
+    campaign.location_key !== job.file.placeKey &&
+    readerAt(job.file, job.moves, campaign.day, job.file.placeKey)
+  )
+    return "Out of range. Travel to the job site to approach its reader.";
+  if (campaign.phase === "job") return "No usable access point here. Try another way in.";
+  return "No usable access point here. Look for an Interface reader at Eagle Rock Stadium or on a retrieval.";
+}
+
 export async function netTurn(
   bundle: LifeBundle,
   intent: NetIntent,
   request: string,
 ): Promise<NetResponse | void> {
   const reader = netReader(bundle);
-  if (!reader)
-    return {
-      notice:
-        bundle.character.character.role !== "netrunner"
-          ? "You need a Netrunner’s Interface to use the NET."
-          : "No usable access point here. Look for an Interface reader at Eagle Rock Stadium or on a retrieval.",
-    };
+  if (!reader) return { notice: unavailable(bundle) };
   const { run, missing, crossed } = reader;
   if (intent === "cross") {
     if (!run.exit || crossed || !jobAt(run).door) return { notice: readerStatus(reader) };

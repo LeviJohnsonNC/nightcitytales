@@ -27,7 +27,6 @@ import {
   DEFAULT_START,
   type FactionId,
   type HookAsk,
-  type WoundStateCode,
   deductionOffer,
   getDistrict,
   resolvePosition,
@@ -48,7 +47,7 @@ import {
 import { goalStateFrom, pinnedProgress } from "@/features/status/goalsModel";
 import { commitOffer } from "./lifeHookOps";
 import { retractJobCheck } from "./jobAction";
-import { type CheckRoll, type PendingCheck, pendingChecksFrom } from "@/features/play/checkPrompt";
+import { type CheckRoll, type PendingCheck } from "@/features/play/checkPrompt";
 import { localExpertIn } from "@/features/play/playModel";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import {
@@ -56,6 +55,7 @@ import {
   settleOpenJob,
   takeTheJob,
   commitLifeCheck,
+  currentLifeCheck,
   retryJobReply,
   declineHook,
   endAgentCall,
@@ -116,9 +116,17 @@ export function useLife(campaignId: string) {
   const vehicleRule = bundle ? liveVehicleRule(bundle.campaign, bundle.character) : null;
 
   const turn = useMutation({
-    mutationFn: ({ input, ...rest }: { input: string } & TurnOptions) => {
+    mutationFn: async ({ input, ...rest }: { input: string } & TurnOptions) => {
       if (!bundle) throw new Error("Still loading.");
-      return liveTurn(bundle, input, rest);
+      const result = await liveTurn(bundle, input, rest);
+      return (
+        result && {
+          ...result,
+          place: bundle.campaign.location_key,
+          day: bundle.clock.day,
+          phase: bundle.phase,
+        }
+      );
     },
     onMutate: () => hangUp.reset(),
     onSettled: invalidate,
@@ -413,26 +421,7 @@ export function useLife(campaignId: string) {
     onSuccess: invalidate,
   });
 
-  const pendingCheck = bundle
-    ? (pendingChecksFrom(
-        bundle.events,
-        bundle.character,
-        bundle.vitals.wound_state as WoundStateCode,
-        {
-          vitals: bundle.vitals,
-          inventory: bundle.inventory,
-          cyberware: bundle.cyberware,
-          // A Local Expert card must promise the Level for the district the
-          // character is standing in, not the one they happen to know.
-          districtKey:
-            resolvePosition(bundle.campaign.location_key ?? DEFAULT_START)?.districtKey ?? null,
-          reputation: bundle.climb.reputation.level,
-        },
-      ).find((pending) => {
-        const negotiation = askTagFrom(bundle.events.find((event) => event.id === pending.eventId));
-        return !negotiation || negotiation.situationKey === bundle.hook?.situationKey;
-      }) ?? null)
-    : null;
+  const pendingCheck = bundle ? currentLifeCheck(bundle) : null;
 
   /** A fight in Life that is about to start, or that has ended and not been told yet. */
   const fight = bundle ? pendingFight(bundle.events) : null;
@@ -580,7 +569,15 @@ export function useLife(campaignId: string) {
     closeJob: () => closeJob.mutate(),
     bringAlong: (id: string) => along.mutate(id),
     narration: latestNarration,
-    netNotice: turn.data?.approach ? undefined : turn.data?.notice,
+    netNotice:
+      bundle &&
+      turn.data &&
+      !turn.data.approach &&
+      turn.data.place === bundle.campaign.location_key &&
+      turn.data.day === bundle.clock.day &&
+      turn.data.phase === bundle.phase
+        ? turn.data.notice
+        : undefined,
     agentCall: bundle ? currentAgentCall(bundle.events) : null,
     endingCall: hangUp.isPending,
     hangUp: (contactKey: string) => hangUp.mutateAsync(contactKey),

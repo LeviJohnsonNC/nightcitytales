@@ -74,7 +74,7 @@ describe("reading the GM's reply", () => {
     async (skill) => {
       const result = await answer(
         {
-          scene: "Your deck confirms the link.",
+          scene: "There's a cable by the turnstiles.",
           roll: { ...roll, skill, win: "See what is inside the NET Architecture", dv: 13 },
           does: [{ what: "sleep", with: "", much: 8 }],
           offer: "made",
@@ -97,7 +97,11 @@ describe("reading the GM's reply", () => {
     expect((await answer({ scene: "You Jack In. Your deck confirms the link." })).scene).toContain(
       "No reachable NET",
     );
+    expect((await answer({ scene: "Your Interface wakes up around you." })).scene).toContain(
+      "No reachable NET",
+    );
     const actual = await answer({
+      scene: "A reader for the NET Architecture sits on the wall.",
       roll: { ...roll, skill: "perception", win: "Find a loose wire on the reader." },
     });
     expect(actual.check?.skillId).toBe("perception");

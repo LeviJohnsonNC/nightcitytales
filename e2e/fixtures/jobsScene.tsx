@@ -56,7 +56,11 @@ async function seed() {
     );
     return;
   }
-  if (pilot === "quick" || pilot === "counter") {
+  if (pilot === "quick" || pilot === "counter" || pilot === "retrieval") {
+    if (pilot === "retrieval") {
+      equipNetrunner(db);
+      db.campaign.location_key = "c3";
+    }
     if (pilot === "counter") db.campaign.location_key = "c2";
     await api.appendCampaignEvent({
       campaign_id: id,
@@ -67,7 +71,7 @@ async function seed() {
           : "The kettle whistles just as your Agent rings.",
       data: { at: db.campaign.location_key, day: db.campaign.day, title: "Incoming", actions: [] },
     });
-    await postHookOffer(id, "life", generateJob(0x110));
+    await postHookOffer(id, "life", generateJob(pilot === "retrieval" ? 51 : 0x110));
   } else {
     await chooseOpening(await loadOpeningBundle(id), "take_work", {
       title: "Incoming",

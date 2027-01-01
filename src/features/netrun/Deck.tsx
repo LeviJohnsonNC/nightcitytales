@@ -8,7 +8,7 @@ import {
   rules,
   type Run,
 } from "@/engine/netrun/afterHours";
-import { command } from "./commands";
+import { commandFor } from "./commands";
 
 export type Panel = "deck" | "help" | "log" | "pull";
 
@@ -66,13 +66,14 @@ export function CableWarning({ run, confirm }: { run: Run; confirm: () => void }
 }
 
 export function Guide({ run }: { run: Run }) {
+  const lock = run.live?.kind === "stadium" ? "gate" : "door";
   return (
     <>
       <img className="nr-deck-img" alt="" src="/images/gear/cyberdeck-512.webp" />
-      <h3>Get the door. Get out.</h3>
+      <h3>Get the {lock}. Get out.</h3>
       <p>
-        Crack the password, take control, then unlock the door. A failed gate gives you a sure
-        retry. The guards are a separate problem.
+        Crack the password, take control, then unlock the {lock}. A failed check here gives you a
+        sure retry. The guards are a separate problem.
       </p>
       <h3>Watch the last action</h3>
       <p>
@@ -129,7 +130,7 @@ export function RollLog({ run }: { run: Run }) {
         {[...run.history].reverse().map((entry, i) => (
           <li key={i}>
             <h3>
-              T{entry.turn} / {command[entry.action][1]}
+              T{entry.turn} / {commandFor(run, entry.action)[1]}
             </h3>
             <p>{entry.message}</p>
             {entry.rolls.map((line, j) => (

@@ -6,6 +6,7 @@
  * an in-memory campaign.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { perform } from "@/engine/netrun/turn";
 import {
   ALARM,
   DEFAULT_START,
@@ -192,19 +193,30 @@ async function press(face: number, luck = 0) {
 }
 
 it("typing jack in at a retrieval reader starts the same saved link as the card", async () => {
-  const { netReader } = await import("../../netReader");
+  const { netReader, netWriter } = await import("../../netReader");
   equipNetrunner(db);
   db.flags.push({ id: "f", campaign_id: CAMPAIGN_ID, flag: NEXT_JOB_SEED_FLAG, value: 51 });
   await say("I call my fixer and ask what's going", said({ offer: "made" }));
   turns.push(said());
   await takeTheJob(await loadLife(CAMPAIGN_ID));
-  goTo("c3");
   const calls = packets.length;
+  goTo("b9");
+  expect(await liveTurn(await loadLife(CAMPAIGN_ID), "jack in")).toMatchObject({
+    notice: expect.stringContaining("Out of range"),
+  });
+  goTo("c3");
   await say("jack in");
   expect(packets).toHaveLength(calls);
-  expect(netReader(await loadLife(CAMPAIGN_ID))?.run.floor).toBe("vault");
+  const bundle = await loadLife(CAMPAIGN_ID);
+  const run = netReader(bundle)!.run;
+  expect(run.floor).toBe("vault");
   expect(db.events.filter((e) => e.type === "net_action")).toHaveLength(1);
   expect(db.events.filter((e) => e.type === "life_net_action")).toHaveLength(0);
+  await netWriter(bundle)(run, perform(run, "out"), crypto.randomUUID());
+  expect(await liveTurn(await loadLife(CAMPAIGN_ID), "jack in")).toMatchObject({
+    notice: expect.stringContaining("one connection has been used"),
+  });
+  expect(db.events.filter((e) => e.type === "net_action")).toHaveLength(2);
 });
 
 /** On the job, wherever they were when the call came. */

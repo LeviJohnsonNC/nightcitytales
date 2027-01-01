@@ -52,6 +52,12 @@ export const command: Record<Action, [LucideIcon, string]> = {
   slip: [Footprints, "Slip past guards"],
 };
 
+export function commandFor(run: Run, action: Action): [LucideIcon, string] {
+  return action === "open" && run.live?.kind === "stadium"
+    ? [DoorOpen, "Open gate"]
+    : command[action];
+}
+
 export function hint(run: Run, action: Action): string {
   if (run.fault === action) return "Retry · sure pass";
   switch (action) {
