@@ -282,6 +282,10 @@ estimate and completed operation on a signed-in phone before release.
 
 ## Life play screen
 
+[Journal feedback](evals/README.md#exporting-journal-feedback-for-a-coding-agent)
+links player notes to campaign log entries and exports them as JSONL for review.
+Apply the feedback migration before enabling it in hosted play.
+
 [Glass rolls](docs/glass-rolls/REVIEW.md) keep the question, Luck, odds and
 outcome together in Life and in a standoff. Character creation, Role rolls,
 Trading, NET and combat share the dice and sound. Try a regular, critical or

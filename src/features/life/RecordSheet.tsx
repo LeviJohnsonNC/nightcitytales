@@ -7,6 +7,7 @@
  * written, what you read here is exactly what the GM is working from.
  */
 import { GameBuild } from "@/components/GameBuild";
+import { CampaignFeedback } from "./CampaignFeedback";
 import { CampaignLogExport } from "./CampaignLogExport";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -158,6 +159,13 @@ export function RecordSheet({
         </SheetHeader>
         {journal?.(() => setOpen(false))}
         <CampaignLogExport campaign={bundle.campaign.id} day={bundle.clock.day} />
+        <CampaignFeedback
+          key={bundle.campaign.id}
+          campaignId={bundle.campaign.id}
+          day={bundle.clock.day}
+          place={bundle.campaign.location_key}
+          events={bundle.events}
+        />
 
         {/* Your file as a card: made here, from this campaign, posted only if you choose. */}
         <div className="mt-3">
