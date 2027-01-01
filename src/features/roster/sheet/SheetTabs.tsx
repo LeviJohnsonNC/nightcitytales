@@ -114,7 +114,7 @@ export function SheetTabs({
       </Tabs.Content>
       <Tabs.Content value="Cyberware">
         <Suspense fallback={<p role="status">Opening scanner…</p>}>
-          <Cyberware file={file} initial={page?.target} />
+          <Cyberware file={file} userId={userId} initial={page?.target} />
         </Suspense>
       </Tabs.Content>
       <Tabs.Content value="Lifepath">

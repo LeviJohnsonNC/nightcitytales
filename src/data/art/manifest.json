@@ -7254,6 +7254,11 @@
       "alt": "Color Shift art",
       "focalPoint": [0.5, 0.5]
     },
+    "cyberware.contraceptive_implant": {
+      "src": "/images/cyberware/contraceptive_implant.webp",
+      "alt": "Contraceptive Implant art",
+      "focalPoint": [0.5, 0.5]
+    },
     "cyberware.cyberarm": {
       "src": "/images/cyberware/cyberarm.webp",
       "alt": "Cyberarm art",
@@ -7412,6 +7417,16 @@
     "cyberware.microvideo": {
       "src": "/images/cyberware/microvideo.webp",
       "alt": "MicroVideo art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.midnight_lady": {
+      "src": "/images/cyberware/midnight_lady.webp",
+      "alt": "Midnight Lady™ Sexual Implant art",
+      "focalPoint": [0.5, 0.5]
+    },
+    "cyberware.mr_studd": {
+      "src": "/images/cyberware/mr_studd.webp",
+      "alt": "Mr. Studd™ Sexual Implant art",
       "focalPoint": [0.5, 0.5]
     },
     "cyberware.multioptic_mount": {

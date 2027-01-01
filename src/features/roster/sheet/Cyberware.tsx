@@ -1,5 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Fingerprint } from "lucide-react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Bookmark, ChevronRight, Fingerprint, Plus, ScanLine } from "lucide-react";
+import { partOf } from "@/engine/firstChrome";
+import { firstChoice, itemName, type Choice } from "@/features/cyberware/model";
+import { bookedPart, useClinicPin } from "@/features/cyberware/pin";
+import { RosterPortrait } from "../RosterPortrait";
 import { RIPPERDOC_RULES } from "@/engine/catalog";
 import { SKIRMISH, type ChromeId } from "@/engine/skirmish/rules";
 import { CHROME, INJURY } from "@/features/skirmish/skirmishGear";
@@ -12,6 +16,8 @@ import { injuryMarker, markersFor } from "./scan/projection";
 import { Scanner } from "./scan/Scanner";
 import "./cyberware.css";
 
+const Studio = lazy(() => import("@/features/cyberware/Studio"));
+
 const moves: Record<string, ChromeId> = SKIRMISH.kit.chrome as Record<string, ChromeId>;
 function category(implant: Implant) {
   return RIPPERDOC_RULES.exclusiveGroups["speedware"]?.includes(implant.item_id)
@@ -23,11 +29,13 @@ function Details({
   current,
   items,
   select,
+  preview,
   day,
 }: {
   current: Implant;
   items: Implant[];
   select: (id: string) => void;
+  preview: (choice: Choice) => void;
   day: number | undefined;
 }) {
   const { item, capacity, loss } = current;
@@ -94,7 +102,15 @@ function Details({
                   <HardwareArt kind="cyberware" id={child.item_id} name={child.item.name} />
                 </button>
               ) : (
-                <span key={i} title="Available slot" />
+                <button
+                  key={i}
+                  type="button"
+                  className="cs-slot-free"
+                  aria-label={`Preview slot ${i + 1} · ${item.name}`}
+                  onClick={() => preview(firstChoice(partOf(item.id), current.id))}
+                >
+                  <Plus aria-hidden />
+                </button>
               );
             })}
           </div>
@@ -152,13 +168,18 @@ function InjuryReport({ injury }: { injury: LastingInjury }) {
 
 export default function Cyberware({
   file,
+  userId,
   initial,
 }: {
   file: SheetFile;
+  userId: string;
   initial: string | undefined;
 }) {
   const { vitals: v, implants, unmatched, model } = file;
   const injury = file.live?.injury;
+  const pin = useClinicPin(userId, file.data.character.id);
+  const [choice, setChoice] = useState<Choice>();
+  const live = file.live;
   const markers = useMemo(() => {
     const pins = markersFor(implants, model.traits);
     if (injury) pins.unshift(injuryMarker(injury.part, INJURY[injury.part].name, model.traits));
@@ -207,6 +228,49 @@ export default function Cyberware({
     if (inspector.current) inspector.current.scrollTop = 0;
     if (!expanded) pane.current?.scrollIntoView({ block: "start" });
   }
+  function preview(wanted: Choice) {
+    setExpanded(false);
+    setChoice(wanted);
+    pane.current?.scrollIntoView({ block: "start" });
+  }
+  if (choice)
+    return (
+      <Suspense fallback={<p role="status">Loading preview…</p>}>
+        <Studio
+          mode="sheet"
+          pin={{
+            ...pin,
+            current: pin.current ? bookedPart(pin.current, live?.cyberware ?? implants) : null,
+          }}
+          initial={choice}
+          photo={<RosterPortrait entry={file.data.character} />}
+          who={{
+            name: file.build.handle || file.build.name,
+            placement: model.traits.placement ?? {},
+            day: live?.campaign.day ?? 1,
+            maximum: v.humanityMax ?? null,
+            emp: v.emp,
+          }}
+          room={{
+            installed: implants.map((r) => ({
+              id: r.id,
+              itemId: r.item_id,
+              foundationId: r.foundational_for,
+            })),
+            cash: file.cash,
+            humanity: live?.vitals.humanity_current ?? v.humanity ?? null,
+            inventory: live?.inventory ?? [],
+            waiting: !!live?.waiting,
+            steady: !!live?.steady,
+          }}
+          inspect={(id) => {
+            setChoice(undefined);
+            select(id);
+          }}
+          leave={() => setChoice(undefined)}
+        />
+      </Suspense>
+    );
   return (
     <div ref={pane} className="cs-chrome" data-expanded={expanded}>
       <div className="cs-toll">
@@ -234,12 +298,40 @@ export default function Cyberware({
           focal={focal}
         />
         <div className="cs-reader" ref={inspector}>
+          <button
+            type="button"
+            className="cs-try"
+            onClick={() =>
+              preview(
+                pin.current
+                  ? bookedPart(pin.current, live?.cyberware ?? implants)
+                  : firstChoice(
+                      current ? partOf(current.item_id) : "mind",
+                      current?.capacity ? current.id : undefined,
+                    ),
+              )
+            }
+          >
+            {pin.current ? (
+              <>
+                <Bookmark />
+                Pinned · {itemName(pin.current.itemId)}
+              </>
+            ) : (
+              <>
+                <ScanLine />
+                Preview cyberware
+              </>
+            )}
+            <ChevronRight />
+          </button>
           {examining && injury ? (
             <InjuryReport injury={injury} />
           ) : current ? (
             <Details
               current={current}
               items={implants}
+              preview={preview}
               select={select}
               day={fitted?.source_character_cyberware_id ? undefined : fitted?.installed_day}
             />

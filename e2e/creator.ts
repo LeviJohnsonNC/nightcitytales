@@ -44,13 +44,16 @@ export async function throwAndGo(page: Page) {
 
 /** Takes the picture the button is offering, and keeps it. */
 export async function sitForIt(page: Page) {
-  // Dice still turning are nobody's reason to wait.
+  // A throw can swallow the first tap. Retry the shutter only while it is
+  // offered. A slow portrait must never turn a second tap into "Keep it".
+  const shutter = go(page).filter({ hasText: /^Take the picture$/ });
+  const keep = go(page).filter({ hasText: /^Keep it$/ });
   await expect(async () => {
-    await go(page).click();
-    await expect(go(page)).toHaveText("Keep it", { timeout: 1500 });
+    if (await shutter.isVisible()) await shutter.click({ timeout: 1500 });
+    await expect(keep).toBeVisible({ timeout: 1500 });
   }).toPass({ timeout: 15_000 });
   await page.waitForTimeout(400);
-  await go(page).click();
+  await keep.click();
 }
 
 /** Scenes 1 to 5 by dice, as far as the first question of act two. */

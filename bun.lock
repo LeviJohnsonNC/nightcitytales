@@ -8,6 +8,7 @@
         "@ai-sdk/openai-compatible": "^3.0.31",
         "@fontsource/anton": "^6.0.1",
         "@fontsource/barlow-condensed": "^6.0.1",
+        "@fontsource/caveat-brush": "^6.0.1",
         "@lovable.dev/cloud-auth-js": "^1.1.2",
         "@radix-ui/react-alert-dialog": "^1.1.15",
         "@radix-ui/react-collapsible": "^1.1.12",
@@ -205,6 +206,8 @@
     "@fontsource/anton": ["@fontsource/anton@6.0.1", "", {}, "sha512-Q4ARCWar+8SAZU9pR9jDArUT/jvcDAvuZdZc9BcHxGLscmwXAFpMdpivMuQ9eA/sFTdXKPLs6mbZA3HGMhDrcA=="],
 
     "@fontsource/barlow-condensed": ["@fontsource/barlow-condensed@6.0.1", "", {}, "sha512-2eKw+wCV5bSfDEVaI2PRiNUD9Lyw3JaJgaINs9/wZ6QsEBUMx8If1WvwVH8SbFKqjVYEuuGNRnJiTsNQDeLAoA=="],
+
+    "@fontsource/caveat-brush": ["@fontsource/caveat-brush@6.0.1", "", {}, "sha512-QQ3kc+m0zDvQj6lTth6yE/E+RrKdUHFaqkH2D8LDgym8/f5u8KnkyvA9oKv8Y8oxhrseQBEImyBcZxInuf12OA=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

@@ -1,5 +1,5 @@
 import { LEDGER_EVENTS } from "@/engine";
-import { readInjury } from "@/features/campaign/injury";
+import { chairWaits, readInjury } from "@/features/campaign/injury";
 import { readTheDead } from "@/features/campaign/theDead";
 import { notableFrom } from "@/features/campaign/pressure";
 import { tallyFrom } from "@/features/campaign/tally";
@@ -47,6 +47,7 @@ export async function readAdventure(characterId: string): Promise<Adventure | nu
     dead: readTheDead(full.flags),
     events,
     injury: readInjury(full.flags),
+    chairWaits: chairWaits(full.flags),
     standings: notableFrom(full.factions),
     tally: tallyFrom(full.flags),
   };
