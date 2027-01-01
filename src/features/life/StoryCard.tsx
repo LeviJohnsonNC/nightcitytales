@@ -33,6 +33,7 @@ export function OpeningCaller({
           <strong>{name}</strong>Voice message
         </span>
       </div>
+      {caller.memory && <p className="text-sm text-muted-foreground">{caller.memory}</p>}
       <p className="life-prose life-dialogue">“{asks}”</p>
     </div>
   );
@@ -217,6 +218,30 @@ export function StoryCard({
       action={
         onDraft && story.ways?.length ? (
           <OtherWays ways={story.ways} busy={busy} onDraft={onDraft} />
+        ) : onDraft && story.offers?.length ? (
+          <details className="job-ways">
+            <summary className="cursor-pointer py-3 text-sm text-accent underline underline-offset-2">
+              {story.offers[0]!.question}
+            </summary>
+            <p className="text-sm">{story.offers[0]!.scene}</p>
+            {story.offers.map(({ words, terms }) => (
+              <button
+                type="button"
+                key={words}
+                className="job-go"
+                disabled={busy}
+                onClick={() => onDraft(words)}
+              >
+                <span>
+                  <strong className="block">{words}</strong>
+                  {terms} <span className="underline underline-offset-2">Draft a reply</span>
+                </span>
+              </button>
+            ))}
+            <p className="text-sm text-muted-foreground">
+              You can leave it and follow your own lead.
+            </p>
+          </details>
         ) : undefined
       }
     >

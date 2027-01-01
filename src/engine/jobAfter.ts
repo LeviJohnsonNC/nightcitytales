@@ -14,6 +14,7 @@ type WorkContact = Person & {
   call?: string;
 };
 export type JobAfter = {
+  word?: "delivery" | "buyer" | "discretion" | "publicity";
   contacts: WorkContact[];
   places: { at: string; sight: string }[];
 };
@@ -86,7 +87,9 @@ export function jobAfter(input: {
   // still remember their part, without a queue of calls about one night.
   const caller = contacts.find((c) => c.call && c.cost) ?? contacts.find((c) => c.call);
   for (const other of contacts) if (other !== caller) delete other.call;
-  return { contacts, places };
+  const word =
+    retrieval === "delivered" ? "delivery" : retrieval === "sold" ? "buyer" : story?.word;
+  return { contacts, places, ...(word && { word }) };
 }
 
 const line = (v: unknown, max = 512) => (typeof v === "string" && v.length <= max ? v.trim() : "");
@@ -131,7 +134,18 @@ export function readJobAfter(raw: unknown): (JobAfter & { day: number }) | null 
       sight = line(r["sight"]);
     if (at && sight && !places.some((p) => p.at === at)) places.push({ at, sight });
   }
-  return contacts.length || places.length ? { contacts, places, day } : null;
+  const word = after["word"];
+  return contacts.length || places.length
+    ? {
+        contacts,
+        places,
+        day,
+        ...((word === "delivery" ||
+          word === "buyer" ||
+          word === "discretion" ||
+          word === "publicity") && { word }),
+      }
+    : null;
 }
 
 type Row = { type: string; seq: number; data: unknown };

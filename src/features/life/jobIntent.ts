@@ -43,6 +43,21 @@ export function decisionWords(input: string): string {
   return first;
 }
 
+/** Agree on a specific object and what happens to it. Neither “go ahead”
+ * nor the right verb with the other party's terms is a decision. */
+export function meetingDecision(input: string, what: string) {
+  const words = (s: string) =>
+    plain(s)
+      .toLowerCase()
+      .replace(/[.!]+$/, "")
+      .replace(/^(?:i(?:'ll| will)? |please )/, "")
+      .replace(/^(?:quietly|carefully|now) /, "")
+      .replace(/\b(?:the|a|an) /g, "")
+      .trim();
+  const said = decisionWords(input);
+  return !!said && !input.includes("?") && words(said) === words(what);
+}
+
 export function acceptsWork(input: string) {
   if (simpleAgreement(input)) return true;
   const s = decisionWords(input);

@@ -23,6 +23,7 @@ import {
   type Story,
   type StoryMove,
 } from "@/engine";
+import { isMeetingChoice } from "@/engine/tales/firstMeeting";
 import { secondTries, availableMethods, missedWith } from "@/engine/stories/storyWays";
 import { storyMovedEventData, type GmStakes } from "@/engine/ledger";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
@@ -175,7 +176,7 @@ export function planStoryRoll(
     const retry = secondTries(run.story, run.moves, now, at, means).find(
       (a) => a.step.id === stakes.step,
     );
-    const ways = tried ? availableMethods(tried, means) : retry?.methods;
+    const ways = tried ? availableMethods(tried, means, now) : retry?.methods;
     if (!ways?.some((w) => w.via === stakes.via))
       throw new Error(
         "That approach is no longer available. Take back the check and try something else.",
@@ -242,6 +243,18 @@ export function planStoryScene(
   const on = onTheStory(bundle);
   if (!run || !on) return;
   const { story } = run;
+  // The decision may have gone away while this reply was in flight.
+  if (did.some(isMeetingChoice)) {
+    if (
+      did.length !== 1 ||
+      costs ||
+      quits ||
+      seen ||
+      eventsHere(story, on.now, on.at).next ||
+      !stepsHere(story, on.now, on.at).some((s) => s.offer && s.id === did[0])
+    )
+      return;
+  }
   const ends = story.steps.find((s) => did.includes(s.id) && s.ends)?.ends;
   const { move } = planStep(bundle, run, {
     did: some(did.filter((id) => !on.now.flags.has(id))),

@@ -176,6 +176,7 @@ async function onTheWire(
   n: number,
   quoted: boolean | "highest",
   feels?: "warm" | "sour",
+  current = false,
 ) {
   vi.spyOn(Math, "random").mockImplementation(seededRng(700 + n));
   db = freshDb({ location: "e3", day: 5 });
@@ -199,6 +200,7 @@ async function onTheWire(
   const id = taleId({
     plot,
     seed: 5000 + n * 77,
+    ...(current && { edition: 2 as const }),
     tie,
     ...(quoted
       ? { tier: (quoted === "highest" ? 3 : n % 3) as TaleTier, after: "Glass" }
@@ -226,10 +228,16 @@ it("lets the player leave a message unanswered without cashing in the connection
 });
 
 describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (n, plot) => {
-  it.each([false, true, "highest"] as const)(
+  it.each([false, true, "highest", "new"] as const)(
     "is offered, taken, played to an end and settled (already quoted %s)",
     async (quoted) => {
-      const { id, tie } = await onTheWire(plot, n, quoted);
+      const { id, tie } = await onTheWire(
+        plot,
+        n,
+        quoted === "new" ? true : quoted,
+        undefined,
+        quoted === "new",
+      );
       if (!quoted) await say("I call my fixer and ask what's going", said({ offer: "made" }));
       const offered = await loadLife(CAMPAIGN_ID);
       expect(offered.hook!.missionId).toBe(id);
@@ -330,3 +338,52 @@ describe.each(PLOTS.map((p, i) => [i + 1, p.id] as const))("the %ith of them", (
     },
   );
 });
+
+it.each(["trade", "refuse"])(
+  "keeps the meeting optional and commits only the player's side (%s)",
+  async (choice) => {
+    await onTheWire("sickness", 3, true, "warm", true);
+    await takeTheJob(await loadLife(CAMPAIGN_ID));
+    const accepted = await loadLife(CAMPAIGN_ID);
+    const job = accepted.story!.story;
+    db.campaign.location_key = job.spots.find((s) => s.id === job.offer.spot)!.placeKey;
+    expect(storyCard(await loadLife(CAMPAIGN_ID))!.offers).toBeUndefined();
+    await say("I go through the notebook with the maid.", doing("maid.meet"));
+    const ready = await loadLife(CAMPAIGN_ID);
+    const offers = storyCard(ready)!.offers!;
+    expect(offers).toHaveLength(2);
+    const picked = choice === "trade" ? 0 : 1;
+    const message = offers[picked]!.words;
+    const other = offers[1 - picked]!.words;
+    const selected = "offer." + choice;
+    const rejected = choice === "trade" ? "offer.refuse" : "offer.trade";
+    const proof = job.steps.find((s) => s.id === "offer.trade")!.note!;
+    expect(storyCard(ready)!.knows).not.toContain(proof);
+    for (const line of [
+      `What if ${message}?`,
+      `I won't ${message.slice(2)}`,
+      `${message} Or ${other}`,
+      "Go ahead.",
+    ]) {
+      await say(line, doing(selected));
+      expect(storyCard(await loadLife(CAMPAIGN_ID))!.offers).toHaveLength(2);
+    }
+    // Even a model that chose the opposite option cannot override the explicit draft.
+    await say(message, doing(rejected));
+    const saved = await loadLife(CAMPAIGN_ID);
+    const after = storyCard(saved)!;
+    expect(after.offers).toBeUndefined();
+    expect(
+      saved.story!.moves.flatMap((m) => m.did ?? []).filter((s) => s.startsWith("offer.")),
+    ).toEqual([selected]);
+    expect(after.knows.includes(proof)).toBe(choice === "trade");
+    expect(saved.vitals.eurobucks).toBe(ready.vitals.eurobucks);
+    const { planStoryScene } = await import("../../lifeStoryOps");
+    expect(
+      planStoryScene(saved, { did: [rejected], costs: 0, met: [], quits: false }),
+    ).toBeUndefined();
+    expect(
+      planStoryScene(ready, { did: [selected, rejected], costs: 0, met: [], quits: false }),
+    ).toBeUndefined();
+  },
+);

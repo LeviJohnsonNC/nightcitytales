@@ -56,8 +56,10 @@ import { isAName, isMatterKind } from "@/engine/memories";
 import type { GmSceneView, TurnProvenance } from "@/engine/ledger";
 import type { JobPart, JobThing } from "@/engine/jobMoves";
 import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
+import { isMeetingChoice } from "@/engine/tales/firstMeeting";
 import { droppedIt, saidYes, saidNo } from "../hookOffer";
 import {
+  meetingDecision,
   holdingOffOnTravel,
   pushesTerms,
   retrievalQuestion,
@@ -773,6 +775,20 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   // chosen its method. It leads to the ordinary correctable preview even
   // if the model missed the roll. Changed wording goes through storyStakes.
   if (!ask.rolled && !ask.arrived && !ask.story?.happens && !turn.fight) {
+    // An exact, deliberately sent offer is authoritative even if the GM
+    // picked the opposite answer. Both sides are rechecked on the client.
+    const meeting = ask.story?.simply.find(
+      (s) => s.final && isMeetingChoice(s.id) && meetingDecision(ask.player, s.what),
+    );
+    if (meeting)
+      turn = {
+        ...turn,
+        scene: meeting.gives,
+        story: { did: [meeting.id], quits: false },
+        pays: [],
+        buys: [],
+        roll: null,
+      };
     const retry = ask.story?.rolls.find(
       (r) => r.retry && r.ways?.some((w) => w.words === ask.player.trim()),
     );

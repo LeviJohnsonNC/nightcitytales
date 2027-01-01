@@ -2,7 +2,7 @@
  * character can tackle a particular problem. It cannot open a closed room,
  * skip a condition, lower the author's DV or grant the next step for free. */
 import { readyForCheck, type Ready } from "../homeRoom/ready";
-import { stepsHere, type StoryNow, type Standing } from "./storyNow";
+import { holds, stepsHere, type StoryNow, type Standing } from "./storyNow";
 import type { StoryMove } from "./storyMoves";
 import type { Story, StoryStep } from "./storyTypes";
 
@@ -204,8 +204,9 @@ export function usingMethod(input: string, options: readonly Approach[]) {
   });
 }
 
-export function availableMethods(step: StoryStep, m: Means): Approach[] {
+export function availableMethods(step: StoryStep, m: Means, now?: StoryNow): Approach[] {
   return (step.another ?? []).flatMap((route) => {
+    if (route.needs && (!now || !holds(route.needs, now))) return [];
     const act = option(route, m);
     return act ? [{ ...act, risk: route.risk }] : [];
   });
@@ -237,7 +238,7 @@ export function secondTries(
       return [];
     const tried = moves.filter((m) => m.day === today && m.missed?.includes(step.id));
     if (tried.length !== 1) return [];
-    const methods = availableMethods(step, means).filter((a) => a.via !== tried[0]?.via);
+    const methods = availableMethods(step, means, now).filter((a) => a.via !== tried[0]?.via);
     return methods.length ? [{ step, methods }] : [];
   });
 }

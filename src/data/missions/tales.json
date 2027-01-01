@@ -65,6 +65,7 @@
   },
   "past": {
     "tie": 0.7,
+    "extraChancesForWork": 1,
     "foe": 0.6,
     "after": 0.4
   },

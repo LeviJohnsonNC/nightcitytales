@@ -92,6 +92,7 @@ export function firstCall(run: LifeStory | null) {
     id: person.id,
     name: person.name,
     asks: event.call.asks,
+    ...(event.call.memory && { memory: event.call.memory }),
     look: person.look,
   };
 }
@@ -99,7 +100,9 @@ export function firstCall(run: LifeStory | null) {
 function notesOf(run: LifeStory, now: StoryNow) {
   const call = firstCall(run);
   return now.notes.map((n) =>
-    call && n.id === call.event ? `${call.name} called. “${call.asks}”` : n.note,
+    call && n.id === call.event
+      ? [call.memory, `${call.name} called. “${call.asks}”`].filter(Boolean).join(" ")
+      : n.note,
   );
 }
 
@@ -410,7 +413,7 @@ export function storyForGm(
     rolls: rolls.map((step) => {
       const { id, what, roll, with: who, final, ends } = step;
       const retry = again.find((a) => a.step === step);
-      const ways = retry?.methods ?? availableMethods(step, means);
+      const ways = retry?.methods ?? availableMethods(step, means, now);
       return {
         ...((final || ends) && { final: true as const }),
         ...(who && { who }),
@@ -482,6 +485,13 @@ export function storyCard(
       });
   }
   const goal = firstOf(story.goal, now)!;
+  const interrupt = eventsHere(story, now, { placeKey: from }).next;
+  const offers =
+    interrupt || now.over
+      ? []
+      : stepsHere(story, now, { placeKey: from }).flatMap((s) =>
+          s.offer ? [{ ...s.offer, words: `I ${s.what}.` }] : [],
+        );
   const noticed = now.heat >= 3 ? ("a lot" as const) : now.heat ? ("some" as const) : null;
   return {
     title: mission.title,
@@ -498,9 +508,10 @@ export function storyCard(
         ? "Tonight is the last night"
         : `Due ${weekdayFor(now.due)} night · ${days === 1 ? "tomorrow" : `${days} days left`}`,
     goal: now.waiting ? story.offer.ask : goal.is,
+    ...(offers.length && { offers }),
     // Only something they have already tried can offer an alternative.
     ways:
-      now.shut.size && !eventsHere(story, now, { placeKey: from }).next
+      now.shut.size && !interrupt
         ? secondTries(story, moves, now, { placeKey: from }, storyMeans(input)).flatMap(
             (a) => a.methods,
           )

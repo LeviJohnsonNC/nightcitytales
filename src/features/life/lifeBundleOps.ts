@@ -119,6 +119,7 @@ import {
   tiesFrom,
   type Work,
 } from "./nextJob";
+import { workReferral } from "@/engine/tales/reputation";
 import { canStillAsk, nextTheirNight } from "./theirNight";
 import { castMemberInRole, ensureCast } from "@/features/campaign/castSeeding";
 import { readTheDead, type Dead } from "@/features/campaign/theDead";
@@ -453,7 +454,9 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     payer,
     known: knownDistrictsOf(full.campaign),
     filter,
-    ties: tiesFrom(cast.npcs, gone),
+    ties: tiesFrom(cast.npcs, gone, settledJobs),
+    referral: workReferral(settledJobs),
+    ...(settledJobs.length && { since: settledJobs.at(-1)!.seq }),
     after: heardAbout(settledJobs),
     taken: [
       character.character.name,

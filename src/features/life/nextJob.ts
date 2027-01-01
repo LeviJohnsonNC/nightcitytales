@@ -22,6 +22,7 @@ import {
   type TaleTier,
 } from "@/engine";
 import { LEDGER_EVENTS, readJobSettledMeta } from "@/engine/ledger";
+import { recentWork, type Referral } from "@/engine/tales/reputation";
 import { castMemberFrom } from "@/features/campaign/castSeeding";
 import { callsOf, dangerOfNpc, type CallsWithWork } from "@/features/campaign/fromBefore";
 import { acquaintanceOf } from "@/features/campaign/people";
@@ -40,6 +41,8 @@ export type Work = {
   filter: JobSeedFilter;
   ties: readonly TaleTie[];
   after: string | null;
+  referral?: Referral | null;
+  since?: number;
   /** Names that are taken. */
   taken: readonly string[];
   /** Who brought each of those offers, and whoever rings with work besides the fixer. */
@@ -102,9 +105,17 @@ export function stillStands(job: number | string, work: Work): boolean {
   if (!from || due !== "tale" || work.offered.includes(job) || from.tier !== tierOf(work))
     return false;
   const { tie, after, foe } = from;
+  if (from.edition && from.since !== work.since) return false;
+  if (from.referral && from.referral !== work.referral) return false;
   if (
     tie &&
-    !work.ties.some((t) => t.key === tie.key && t.name === tie.name && t.feels === tie.feels)
+    !work.ties.some(
+      (t) =>
+        t.key === tie.key &&
+        t.name === tie.name &&
+        t.feels === tie.feels &&
+        (!from.edition || t.memory === tie.memory),
+    )
   )
     return false;
   if (after && after !== work.after) return false;
@@ -122,6 +133,8 @@ export function drawJob(work: Work, rng: RNG = Math.random): number | string {
   return nextTale(
     {
       tier: tierOf(work),
+      referral: work.referral ?? null,
+      ...(work.since && { since: work.since }),
       offered,
       ties,
       foes: [...filter.hostile],
@@ -152,7 +165,12 @@ const SHORT = 90;
 /** Who in this character's life could turn up in a job, glad to see them or not. Not the
  * fixer or anybody else who rings with work, who are the ones ringing about it. Somebody who
  * wants the player badly is in more of them. */
-export function tiesFrom(npcs: readonly CampaignNpc[], dead: readonly string[] = []): TaleTie[] {
+export function tiesFrom(
+  npcs: readonly CampaignNpc[],
+  dead: readonly string[] = [],
+  settled: readonly CampaignEvent[] = [],
+): TaleTie[] {
+  const remembered = recentWork(settled);
   const rings = payerIn(npcs, dead)?.key;
   return npcs.flatMap((npc): TaleTie[] => {
     const { npc_id: key, name, disposition } = npc;
@@ -165,7 +183,9 @@ export function tiesFrom(npcs: readonly CampaignNpc[], dead: readonly string[] =
     if (role ? !ROLES[role] || (feels === "sour" && role !== "enemy") : !met) return [];
     const said = met?.is.split(/(?<=[a-z])\.\s/)[0]!.replace(/[.\s]+$/, "") ?? "";
     const gender = met?.look?.gender ?? lookOfNpcId(findNpc(name)?.id ?? "")?.sex;
+    const work = remembered.get(key);
     const tie: TaleTie = {
+      ...(work?.name === name && { memory: work.memory }),
       feels,
       key,
       name,

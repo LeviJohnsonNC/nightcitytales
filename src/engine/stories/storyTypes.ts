@@ -106,8 +106,10 @@ export type StoryStep = {
    * tomorrow. With `gets` it costs them this, and they get there anyway. */
   miss?: { says: string; risk?: string; sets?: string[]; gets?: true };
   /** A distinct route after a miss, with a real requirement and the same DV. */
+  offer?: { question: string; scene: string; terms: string };
   another?: {
     via: import("./storyWays").Method;
+    needs?: When;
     /** Kept off the first approach and out of narration. */
     plan: { label: string; words: string };
     risk: string;
@@ -132,7 +134,7 @@ export type StoryEvent = {
   at?: string;
   /** On new work this can arrive with the first move. Older jobs still
    * receive this event when its original condition is met. */
-  call?: { who: string; asks: string };
+  call?: { who: string; asks: string; memory?: string };
   /** What walks in, for the Game Master to play. */
   is: string;
   note?: string;
@@ -233,6 +235,7 @@ export type Story = {
    * might ring about later. First applicable change per place and person. */
   returns?: Case<{
     endings?: string[];
+    word?: "discretion" | "publicity";
     place?: { spot: string; sight: string };
     person?: { who: string; call: string; cost?: string };
   }>[];

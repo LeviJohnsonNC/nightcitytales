@@ -2,7 +2,14 @@
  * is allowed to have done. Everything it may do was on the list the engine sent
  * (`storyForGm`), and nothing off the list happens. Pure. */
 import { usingMethod } from "@/engine/stories/storyWays";
-import { choosesEnding, decisionWords, storyInquiry, unrelatedObject } from "../jobIntent";
+import { isMeetingChoice } from "@/engine/tales/firstMeeting";
+import {
+  choosesEnding,
+  decisionWords,
+  meetingDecision,
+  storyInquiry,
+  unrelatedObject,
+} from "../jobIntent";
 import { offers } from "./words";
 import { readFighters, type LifeFight, type LifeFighter } from "@/engine/lifeFight";
 import { isRoomNamed, readRoom, roomKey, type MadeUpRoom } from "@/engine/indoors";
@@ -365,6 +372,8 @@ export function storyDone(
           )
         )
           return false;
+        if (isMeetingChoice(s.id))
+          return !ask.arrived && !story.happens && meetingDecision(ask.player, s.what);
         if (s.final && !choosesEnding(ask.player, s.what, names, who)) return false;
         if (!s.costs && !s.final && unrelatedObject(ask.player)) return false;
         return true;

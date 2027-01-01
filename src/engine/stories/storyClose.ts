@@ -39,6 +39,7 @@ export type StoryEnd = {
 };
 export type StoryClosing = StoryEnd & {
   keeps: StoryKeeps[];
+  word?: "discretion" | "publicity";
   personal?: { key: string; call?: string };
   marks?: { at: string; sight: string }[];
   leaves: StoryLeft[];
@@ -64,6 +65,7 @@ export function closeStory(
   const changed = allOf(story.returns ?? [], now).filter(
     (row) => !row.endings || row.endings.includes(ending.id),
   );
+  const word = changed.find((c) => c.word)?.word;
   const places = new Map<string, string>();
   for (const { place } of changed) {
     if (!place) continue;
@@ -77,6 +79,7 @@ export function closeStory(
     brokerStanding: ending.broker,
     story: {
       id: ending.id,
+      ...(word && { word }),
       ...(!story.pays &&
         asked &&
         story.people.some((p) => p.id === asked) &&
