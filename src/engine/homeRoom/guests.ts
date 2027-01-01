@@ -6,6 +6,7 @@
  * page is `features/home/stage/guests/`. */
 import data from "@/data/rules/home-guests.json";
 import { goodOf, HOME_NIGHT, type Good, type Use } from "./goods";
+import { leaveTable, readEvening, type Evening } from "./evening";
 import { SHARED, type Shared } from "./activities";
 import { wakeAt } from "./night";
 import type { HomeRoom } from "./room";
@@ -61,6 +62,7 @@ export type Known = {
 export type KeptGuests = {
   v: 1;
   here: Guest[];
+  evening?: Evening;
   /** The last day anybody knocked, whether or not they were let in. */
   knocked?: number;
   people: Record<string, Known>;
@@ -233,7 +235,7 @@ export function enjoyed(
 export const isGood = ({ enjoyed }: Pick<Guest, "enjoyed">) => enjoyed.length >= data.good;
 export const wentHome = (kept: KeptGuests, key: string): KeptGuests =>
   kept.here.some((g) => g.key === key)
-    ? { ...kept, here: kept.here.filter((g) => g.key !== key) }
+    ? { ...leaveTable(kept, key), here: kept.here.filter((g) => g.key !== key) }
     : kept;
 /** Where a good evening leaves somebody, who may already be past it. */
 export const warmerBy = (disposition: number) =>
@@ -446,10 +448,12 @@ export function readGuests(raw: unknown): KeptGuests {
     }))
     .slice(0, data.most) as Guest[];
   const spare = kept.spare;
+  const evening = readEvening(kept.evening);
   const out: KeptGuests = {
     v: 1,
     here,
     people,
+    ...(evening && { evening }),
     ...(whole(kept.knocked) && { knocked: kept.knocked }),
   };
   if (

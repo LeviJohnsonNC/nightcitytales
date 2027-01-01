@@ -20,6 +20,11 @@
     "keyFrom": 2,
     "moveAfterVisits": 2
   },
+  "togetherAtHome": {
+    "note": "Only the people in the room. An open hand is an ordinary greeting. An embrace or a closer seat takes trust or a warm welcome. There is no penalty for doing something else. Dinner leaves dishes, cards stay out and a photograph belongs to the home. Keep at most one place setting per person and up to six photographs chosen by the player.",
+    "touch": { "handshake": 0, "bump": 1, "hug": 2, "comfort": 2, "close": 2 },
+    "album": 6
+  },
   "household": {
     "note": "Minutes after midnight. A housemate picks one of the first choices they have the equipment for. The rest are fallbacks. A routine shared on two different days becomes a tradition. Only one invitation per stretch of the game clock. Belongings arrive with the person, then over the next few days.",
     "supper": 1020,

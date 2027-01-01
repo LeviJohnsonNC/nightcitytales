@@ -1,3 +1,4 @@
+import { readSequence, type HomeSequence } from "./homeRoom/evening";
 import { SHARED, type Shared } from "./homeRoom/activities";
 import type { Trace } from "./netrun/live";
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
@@ -1188,6 +1189,10 @@ export function readNarrationPlace(raw: unknown): string | null {
   const at = str((raw as RawPayload)["at"]);
   return at && at.length > 0 ? at : null;
 }
+
+export const homeSequenceEventData = (sequence: HomeSequence) => ({ homeSequence: sequence });
+export const readHomeSequence = (data: unknown) =>
+  readSequence(payloadOf({ data })["homeSequence"]);
 
 /** A deliberate answer to a housemate. The time of day can change in
  * this turn. An apartment opened later should play what the player answered. */
