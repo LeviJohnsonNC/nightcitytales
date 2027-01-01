@@ -8,7 +8,7 @@ Run `bun run dev` and open these paths. The public review uses a sample characte
 
 | Where to start         | What to try                                                                                                                                |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/shop-review?shop=k3` | Tap Rabbit’s winding key or **Try it free**. Press `/` or open search and ask “Fifty eddies. What if a gunner pins my friend?”                 |
+| `/shop-review?shop=k3` | Tap Rabbit’s winding key or **Try it free**. Press `/` or open search and ask “Fifty eddies. What if a gunner pins my friend?”             |
 | `/shop-review?shop=d3` | Try **Brace it**. Search for an assault rifle, choose **Try on range** and compare it with your pistol at 6 and 30 metres. Switch cover.   |
 | `/shop-review?shop=h3` | Try **See at home** under Borrowed Sun. Turn off the light and pull back to see what the room looks like. Look for the 20eb cab light too. |
 | All three              | Add `&day=16` to go past restock. Each of the three weekly specials sits out this week. Add `&known=0` to visit as a stranger.             |
@@ -76,6 +76,27 @@ Run `bun tools/shops/stock.ts`. The comparison used `shopping-review-0` through 
 All three shops had no weekly special in 334 of the 800 campaign weeks. The 20eb light and Rabbit added 196 first sightings at 50eb or less. Steve’s ordinary rotation produced zero first sightings after week two. The study assumes a visit every week. It cannot tell us how often a person will choose to shop.
 
 ## Verification and limits
+
+### The Swap on `25fab552`
+
+The [Swap cases](../../e2e/swap.spec.ts) cover the free demo, deposit, matching
+handwriting, collection after a lost reply, local bookmarks, refill quantities,
+a quiet week and a stranger’s access. The [shopping journeys](../../e2e/shopping.spec.ts)
+also check the trip from a stock tip, the replacement keeper and an armor purchase
+at another shop. All 12 of those checks passed across desktop and phone-sized
+Chromium with the Life fixture. Typecheck, touched lint, formatting, the production
+build and 368 focused tests passed.
+
+The two additional saved-fight journeys bought Rabbit and verified it in inventory.
+Both timed out waiting 60 seconds for **Items** in Totentanz. The phone snapshot
+showed “Your turn” without the action buttons. A serial rerun with SwiftShader,
+Performance graphics and reduced motion also timed out. Combat tests separately
+verified carrying Rabbit, freeing a pinned target and spending it once. To check
+the remaining browser step on a machine with working combat rendering, run
+`bun run test:browser e2e/shopping.spec.ts --workers=1 -g '· rabbit'`. Check room
+readiness before the HUD in `SkirmishFight` if the controls are missing.
+
+### Earlier three-shop review
 
 - [Playwright journeys](../../e2e/shopping.spec.ts) start inside Life. A local adapter takes the place of sign-in, hosted saves and GM calls. The fight starts from a staged encounter with the bought inventory. The game resolves the turns, targets, outcome, delivery and apartment placement. The screenshots are browser captures, including phone-sized touch views.
 - Run `bun run test:browser e2e/shopping.spec.ts --workers=1` with Chromium installed. Across the review, 15 cases passed on desktop and phone-sized Chromium. A separate phone-sized WebKit run covered 14. The last reduced-motion Escape regression ran in Chromium only. [Art and prompts](../shopping-art.json) cover the two paintings of gear and three portraits. The room models supply their own thumbnails.
