@@ -47,9 +47,11 @@ describe("one private lead in Life", () => {
   });
 
   it("only sends a character to The Swap for furniture after a stock request", () => {
-    const context = {
+    const context: ShopContext = {
       ...away,
-      flags: [{ flag: REGULARS_FLAG, value: ["street@k3"] }],
+      flags: [
+        { id: "regular", campaign_id: swap.campaignId, flag: REGULARS_FLAG, value: ["street@k3"] },
+      ],
       events: [...away.events, { type: "shop_interests", data: { needs: ["home"] } }],
     };
     const lead = shopLead({ ...swap, context })!;

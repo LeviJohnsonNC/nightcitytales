@@ -1063,6 +1063,7 @@ export class Painter {
       lean = false,
       quick = false,
       capture = false,
+      cutRoom = false,
       ring = [1, 0.75, 0.35] as V3,
       projector = null as Lamp | null,
       broadcast = null as Receiver | null,
@@ -1102,8 +1103,9 @@ export class Painter {
       this.quick = quick;
       this.dirty = true;
     }
-    this.rework(camera.zoom, now, cut || capture, retint);
-    if (cut || capture) this.mixing = 1;
+    const immediate = cut || capture || cutRoom;
+    this.rework(camera.zoom, now, immediate, retint);
+    if (immediate) this.mixing = 1;
     const shot = this.front;
     if (!shot) return;
     const [pw, ph] = [this.canvas.width, this.canvas.height];

@@ -513,6 +513,7 @@ export class HomeStage {
     this.kept = () => {};
     this.become(home, false);
     this.kept = kept;
+    if (this.preview !== undefined) this.cutPreview = true;
   }
   paid() {
     this.noise("earn");
@@ -1044,6 +1045,7 @@ export class HomeStage {
    * stays steady as speakers change. */
   private conversationHeight = 0;
   private detail = true;
+  private cutPreview = false;
   displayPiece(detail: boolean) {
     this.detail = detail;
     const picked = this.home.items.find((i) => i.id === this.preview);
@@ -1744,8 +1746,10 @@ export class HomeStage {
         lean: lean && !this.print && !this.snapshot,
         quick,
         capture: !!this.print || !!this.snapshot,
+        cutRoom: this.cutPreview,
       },
     );
+    this.cutPreview = false;
     if (this.city) {
       this.city = "held";
       return;

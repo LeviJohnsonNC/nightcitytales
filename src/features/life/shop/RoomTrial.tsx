@@ -104,8 +104,8 @@ export function RoomTrial({
             aria-pressed={withPiece}
             onClick={() => {
               owner.current?.replace(withPiece ? room : trial.home);
+              if (!withPiece && !on) owner.current?.flipIt(room.next);
               compare(!withPiece);
-              power(true);
             }}
           >
             {withPiece ? "Show without piece" : "Show with piece"}

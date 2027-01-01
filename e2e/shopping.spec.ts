@@ -216,8 +216,9 @@ test("follow the sun, try it in the current apartment and reload a single paid d
   const phone = page.viewportSize()!.width < 650;
   await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1366, height: 768 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const done = await openLife(page, "place=g6&week=3");
+  await page.addInitScript(() => localStorage.setItem("scene-graphics", "performance"));
   test.setTimeout(360_000);
+  const done = await openLife(page, "place=g6&week=3");
   await follow(page, /Visit Steve.s Shed/, /Still here · See Borrowed Sun/);
   const before = await brief(page);
   const modal = page.getByRole("dialog");
@@ -244,10 +245,10 @@ test("follow the sun, try it in the current apartment and reload a single paid d
   expect(delivered.items).toEqual(before.items);
   await button(page, /Go home · \d+ min/).click();
   await button(page, "Decorate").click({ timeout: 80000 });
-  await button(page, /Boxes \(/).click();
+  await button(page, /Boxes \(/).click({ timeout: 80000 });
   await button(page, /Borrowed Sun/)
     .first()
-    .click();
+    .click({ timeout: 80000 });
   // A clear patch of floor in the fixture's studio, below the bed.
   if (phone) await page.touchscreen.tap(144, 337);
   else await page.mouse.click(623, 276);
