@@ -18,6 +18,7 @@ import {
   gadgetTags,
   PIECES_FOR_BACK,
   readGadget,
+  type Vendor,
 } from "@/engine";
 import { goodOf, piecesAt, type Space } from "@/engine/homeRoom";
 import { PLACE_DOSSIERS } from "@/features/atlas/placeDossiers";
@@ -362,6 +363,46 @@ export function featured(shelf: readonly StockedItem[], fromLead?: string) {
   );
 }
 
+export function counterFeature(shop: ShopController, fromLead?: string) {
+  const { vendor, shelf } = shop;
+  const usual = featured(
+    shelf.filter(
+      (item) =>
+        vendor.id !== "street@k3" ||
+        item.kind !== "home" ||
+        item.pickup ||
+        item.itemId === fromLead,
+    ),
+    fromLead,
+  );
+  if (
+    !vendor.place ||
+    (fromLead && usual?.itemId === fromLead) ||
+    usual?.pickup ||
+    usual?.forYou ||
+    (usual?.layer === "local" && (usual.kind !== "home" || shop.furniture)) ||
+    usual?.layer === "find" ||
+    usual?.panel
+  )
+    return usual;
+
+  const kind = vendor.deals.includes("weapon")
+    ? "weapon"
+    : vendor.deals.includes("armor")
+      ? "armor"
+      : vendor.deals.includes("gear")
+        ? "gear"
+        : undefined;
+  const specialties = shelf.filter((item) => item.kind === kind && item.available && !item.pickup);
+  return (
+    specialties.find((item) => item.affordable && vendor.signature.includes(item.itemId)) ??
+    specialties.find((item) => item.affordable) ??
+    specialties.find((item) => vendor.signature.includes(item.itemId)) ??
+    specialties[0] ??
+    usual
+  );
+}
+
 /** Accent palette for counters with distinct shop art and presentation. */
 export function counterPalette(vendorId: string) {
   switch (vendorId) {
@@ -372,8 +413,26 @@ export function counterPalette(vendorId: string) {
     case "armorer@g15":
       return "armor";
     default:
-      return vendorId.startsWith("home@") ? "furniture" : undefined;
+      if (vendorId.startsWith("home@")) return "furniture";
+      if (vendorId.startsWith("armorer@")) return "armor";
+      if (vendorId.startsWith("gun_shop@")) return "range";
+      if (vendorId !== "street@k3" && vendorId.startsWith("street@")) return "market";
+      return undefined;
   }
+}
+
+const COUNTER_PAINTINGS: Record<string, string> = {
+  "home@h3": "/images/home-goods/steves-shed.webp",
+  "gun_shop@w1": "/images/shops/faisals-drawer.webp",
+  "armorer@t2": "/images/shops/armory-plate-racks.webp",
+  "gun_shop@d3": "/images/shops/toggles-temple-counter.webp",
+  "home@r2": "/images/shops/oasis-home-gallery.webp",
+  "street@o3": "/images/shops/ganymede-counter.webp",
+};
+
+export function counterImage(vendor: Vendor, showKeeper = true): string | null {
+  const painting = showKeeper ? COUNTER_PAINTINGS[vendor.id] : undefined;
+  return painting ?? (vendor.place ? placeImage(vendor.place) : null);
 }
 
 export function homeCollection(shop: ShopController) {

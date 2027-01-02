@@ -62,7 +62,7 @@ import {
   backRoomAsk,
   counterPalette,
   demoName,
-  featured,
+  counterFeature,
   laneFor,
   pieceCard,
   SHELF_LABELS,
@@ -1194,33 +1194,7 @@ export function CounterView({
     setOpen(itemKey(item));
   };
   const swap = hasFullCounter(shop.vendor.id);
-  const usualFeature = featured(
-    shop.shelf.filter(
-      (i) =>
-        shop.vendor.id !== "street@k3" || i.kind !== "home" || i.pickup || i.itemId === fromLead,
-    ),
-    fromLead,
-  );
-  const featuredKind =
-    shop.vendor.id === "gun_shop@e7"
-      ? "weapon"
-      : shop.vendor.id === "armorer@g15"
-        ? "armor"
-        : shop.vendor.id === "street@h4"
-          ? "gear"
-          : null;
-  const specialties = shop.shelf.filter(
-    (item) => item.kind === featuredKind && item.available && !item.pickup,
-  );
-  const feature =
-    fromLead || usualFeature?.pickup || usualFeature?.forYou
-      ? usualFeature
-      : ((featuredKind === "armor"
-          ? specialties.find((item) => item.affordable && item.layer === "line")
-          : null) ??
-        specialties.find((item) => item.affordable) ??
-        specialties[0] ??
-        usualFeature);
+  const feature = counterFeature(shop, fromLead);
   const [tab, setTab] = useState<"buy" | "sell">("buy");
   const [topic, setTopic] = useState<string | null>(null);
   const [haggling, setHaggling] = useState(false);
@@ -1303,6 +1277,7 @@ export function CounterView({
                 setTopic(null);
                 setTab("buy");
                 setOpen(null);
+                setHaggling(false);
               }}
               haggle={() => setHaggling(true)}
               search={(openItem) => (

@@ -20,6 +20,7 @@ export type LocalCounter = {
   db: Db;
   deals: ShopDeal[];
   fail?: "lost" | "changed" | "offline" | null;
+  at?: (place: string) => Promise<void>;
 };
 const test: LocalCounter = { db, deals: [] };
 Object.assign(window, { localCounter: test });

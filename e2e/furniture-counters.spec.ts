@@ -21,9 +21,9 @@ for (const [place, name, collection] of showrooms) {
     await expect(button(page, "For home")).toHaveAttribute("aria-pressed", "true");
     await button(showroom, "Collection").click();
     await expect(showroom.locator("article").first()).toBeVisible();
-    await button(page, "Sell").click();
-    await expect(page.locator(".sale-desk")).toContainText("Nothing in your bag matches");
-    await button(page, "Back to browsing").click();
+    await expect(button(page, "Sell")).toHaveCount(0);
+    await button(page, "Orders").click();
+    await button(page, "Browse").click();
     await expect(button(showroom, "Collection")).toHaveAttribute("aria-pressed", "true");
     await done();
   });

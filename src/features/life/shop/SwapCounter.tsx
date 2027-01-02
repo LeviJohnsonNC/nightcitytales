@@ -15,10 +15,11 @@ import {
   Phone,
   Play,
   RotateCcw,
+  Store,
   Wallet,
   Zap,
 } from "lucide-react";
-import { districtOfPlace, formatTimeOfDay } from "@/engine";
+import { districtOfPlace, formatTimeOfDay, vendorBuysUsed } from "@/engine";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
 import type { Talk } from "../TalkAcross";
@@ -29,6 +30,7 @@ import type { Inspect } from "./CounterTop";
 import { ItemThumb } from "./ItemThumb";
 import {
   counterPalette,
+  demoName,
   featured,
   findCard,
   printedText,
@@ -119,7 +121,9 @@ function Window({
   const canBargain = item && !shop.haggleSpent && item.key !== "last_one";
   const featureTag = item && tag(item, shop);
   const featureLine = item && itemLine(item, shop);
-  const photo = item?.kind === "home" || vendor.id === "street@h4" || vendor.id === "armorer@g15";
+  const photo = !workbench;
+  const trial = item && !rabbit ? demoName(item, shop) : null;
+  const TrialIcon = item?.kind === "home" ? House : Play;
   return (
     <>
       <div className="swap-art">
@@ -195,8 +199,13 @@ function Window({
         )}
         <div className="swap-shopkeeper">
           <div className="swap-line">
-            {keeper && <b>{keeper.name}</b>}
-            <span>“{greeting(shop, item)}”</span>
+            {keeper?.image && !workbench && (
+              <img className="swap-keeper-photo" src={keeper.image} alt="" />
+            )}
+            <div className="swap-keeper-words">
+              {keeper && <b>{keeper.name}</b>}
+              <span>“{greeting(shop, item)}”</span>
+            </div>
           </div>
           {!conversation && (
             <button className="swap-secondary swap-ask" type="button" onClick={onAsk}>
@@ -260,13 +269,13 @@ function Window({
                   {keeper ? "Try it free" : "Run it"}
                 </button>
               )}
-              {item.kind === "home" && shop.room && (
+              {trial && (
                 <button
                   type="button"
                   className="swap-secondary swap-try"
                   onClick={(e) => demo(e.currentTarget)}
                 >
-                  <House size={18} /> See at home
+                  <TrialIcon size={18} aria-hidden /> {trial}
                 </button>
               )}
               {canBargain ? (
@@ -301,8 +310,12 @@ function Window({
           </div>
         ) : (
           <div className="counter-feature swap-info" tabIndex={-1}>
-            <h3 className="swap-title">Nothing on the floor today</h3>
-            <p className="swap-description">You can still look through the collection.</p>
+            <h3 className="swap-title">Nothing on the counter today</h3>
+            <p className="swap-description">
+              {browseHome
+                ? "You can still look through the collection."
+                : "Ask what’s due in or check the next restock."}
+            </p>
             {browseHome && (
               <div className="swap-tools">
                 <button
@@ -388,6 +401,9 @@ export function SwapCounter({
   const [filter, setFilter] = useState(shop.furniture ? "For home" : "All stock");
   const [draft, change] = useState("");
   const [lastTopic, setLastTopic] = useState<string | null>(null);
+  const buysUsed = vendorBuysUsed(shop.vendor);
+  const localSellers = shop.vendors.filter((seller) => seller.place);
+  const fixer = shop.vendors.find((seller) => !seller.place);
 
   const ticket = shop.message?.receipt;
   const paid =
@@ -509,48 +525,41 @@ export function SwapCounter({
           <span>Back to Life</span>
         </button>
         <nav aria-label="Shop">
-          {(["Browse", "Sell", "Orders", "Bookmarks"] as const).map((name) => (
-            <button
-              type="button"
-              key={name}
-              className={name === "Browse" ? "swap-browse-tab" : undefined}
-              aria-pressed={
-                (pickup && tab === "Browse") || tab === "Inventory"
-                  ? name === "Orders"
-                  : tab === name
-              }
-              onClick={() => {
-                closeSearch();
-                if (name === "Browse") shopAgain();
-                else setTab(name);
-              }}
-            >
-              {name}
-              {name === "Orders" && shop.hold && <sup aria-label="one hold">1</sup>}
-            </button>
-          ))}
+          {(["Browse", "Sell", "Orders", "Bookmarks"] as const)
+            .filter((name) => name !== "Sell" || buysUsed)
+            .map((name) => (
+              <button
+                type="button"
+                key={name}
+                className={name === "Browse" ? "swap-browse-tab" : undefined}
+                aria-pressed={
+                  (pickup && tab === "Browse") || tab === "Inventory"
+                    ? name === "Orders"
+                    : tab === name
+                }
+                onClick={() => {
+                  closeSearch();
+                  if (name === "Browse") shopAgain();
+                  else setTab(name);
+                }}
+              >
+                {name}
+                {name === "Orders" && shop.hold && <sup aria-label="one hold">1</sup>}
+              </button>
+            ))}
         </nav>
         {search(open)}
         <div className="swap-quick">
-          {shop.vendors
-            .filter((v) => v.id !== shop.vendor.id)
-            .map((v) => (
-              <button
-                type="button"
-                key={v.id}
-                disabled={shop.busy}
-                onClick={() => switchVendor(v.id)}
-              >
-                {v.place ? (
-                  v.label
-                ) : (
-                  <>
-                    <Phone size={16} />
-                    Call fixer
-                  </>
-                )}
-              </button>
-            ))}
+          {fixer && (
+            <button type="button" disabled={shop.busy} onClick={() => switchVendor(fixer.id)}>
+              <Phone size={16} aria-hidden /> Call fixer
+            </button>
+          )}
+          {shop.reloadable.length > 0 && (
+            <button type="button" onClick={inventory}>
+              Load up
+            </button>
+          )}
           <Refill shop={shop} inspect={open} />
         </div>
         <span className="swap-clock">
@@ -567,6 +576,21 @@ export function SwapCounter({
           {eb(shop.eurobucks)}
         </span>
       </div>
+      {localSellers.length > 1 && (
+        <nav className="swap-local-sellers" aria-label="Counters at this location">
+          {localSellers.map((seller) => (
+            <button
+              type="button"
+              key={seller.id}
+              aria-pressed={seller.id === shop.vendor.id}
+              disabled={shop.busy}
+              onClick={() => seller.id !== shop.vendor.id && switchVendor(seller.id)}
+            >
+              <Store size={16} aria-hidden /> {seller.label}
+            </button>
+          ))}
+        </nav>
+      )}
       {paid
         ? !covered && (
             <SwapReceipt shop={shop} ticket={paid} inventory={inventory} delivery={delivery} />
@@ -585,7 +609,13 @@ export function SwapCounter({
           {selling}
         </section>
       ) : tab === "Orders" ? (
-        <SwapOrders shop={shop} inspect={open} inventory={inventory} />
+        <>
+          <SwapOrders shop={shop} inspect={open} inventory={inventory} />
+          <details className="swap-order-tips">
+            <summary>Stock tips</summary>
+            {tips}
+          </details>
+        </>
       ) : tab === "Inventory" ? (
         <SwapBag shop={shop} back={() => setTab("Orders")} />
       ) : pickup && tab === "Browse" ? (
@@ -609,43 +639,41 @@ export function SwapCounter({
           hidden={tab !== "Browse" || !!pickup}
           data-speaking={!!chatting || undefined}
         >
-          {(item || shop.furniture) && (
-            <Window
-              key={item?.itemId}
-              shop={shop}
-              item={item}
-              image={image}
-              inspect={open}
-              haggle={haggle}
-              pins={pins}
-              onAsk={() => ask(item?.itemId ?? "store")}
-              browseHome={browseHome}
-              conversation={
-                chatting ? (
-                  <SwapTalk
-                    shop={shop}
-                    item={subject}
-                    tips={tips}
-                    inspect={open}
-                    leave={leave}
-                    talk={
-                      talk && {
-                        ...talk,
-                        busy: talk.busy || shop.busy,
-                        draft: { value: draft, change },
-                        last: lastTopic === topic ? talk.last : null,
-                        onSay: async (text, to) => {
-                          const ok = await talk.onSay(text, to);
-                          if (ok) setLastTopic(topic);
-                          return ok;
-                        },
-                      }
+          <Window
+            key={item?.itemId}
+            shop={shop}
+            item={item}
+            image={image}
+            inspect={open}
+            haggle={haggle}
+            pins={pins}
+            onAsk={() => ask(item?.itemId ?? "store")}
+            browseHome={browseHome}
+            conversation={
+              chatting ? (
+                <SwapTalk
+                  shop={shop}
+                  item={subject}
+                  tips={tips}
+                  inspect={open}
+                  leave={leave}
+                  talk={
+                    talk && {
+                      ...talk,
+                      busy: talk.busy || shop.busy,
+                      draft: { value: draft, change },
+                      last: lastTopic === topic ? talk.last : null,
+                      onSay: async (text, to) => {
+                        const ok = await talk.onSay(text, to);
+                        if (ok) setLastTopic(topic);
+                        return ok;
+                      },
                     }
-                  />
-                ) : null
-              }
-            />
-          )}
+                  }
+                />
+              ) : null
+            }
+          />
           <SwapShelf
             saved={false}
             filter={filter}

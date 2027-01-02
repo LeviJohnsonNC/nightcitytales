@@ -8,7 +8,7 @@ import { ItemThumb } from "./ItemThumb";
 import { TalkAcross, type Talk } from "../TalkAcross";
 import type { ShopController } from "../useShop";
 import type { Inspect } from "./CounterTop";
-import { eb, findCard, itemLine, printedText, shortLine } from "./shopViewModel";
+import { eb, findCard, homeCollection, itemLine, printedText, shortLine } from "./shopViewModel";
 
 type Props = {
   shop: ShopController;
@@ -63,16 +63,15 @@ function recommendations(shop: ShopController, need: Need) {
 
 export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
   const [page, show] = useState<"start" | "other" | "tips" | "room" | "recommend">("start");
-  const needs: [Need, ...Need[]] = shop.furniture
-    ? ["home"]
-    : shop.vendor.id === "gun_shop@e7"
-      ? ["weapon", "ammo", "home"]
-      : shop.vendor.id === "armorer@g15"
-        ? ["armor"]
-        : shop.vendor.id === "street@h4"
-          ? ["gear", "ammo", "home"]
-          : ["exit", "ammo", "home"];
-  const [need, choose] = useState<Need>(needs[0]);
+  const { deals } = shop.vendor;
+  const needs: Need[] = [];
+  if (shop.vendor.id === "street@k3") needs.push("exit");
+  if (deals.includes("weapon")) needs.push("weapon");
+  if (deals.includes("armor")) needs.push("armor");
+  if (deals.includes("gear")) needs.push("gear");
+  if (deals.includes("ammunition")) needs.push("ammo");
+  if (homeCollection(shop).length > 0) needs.push("home");
+  const [need, choose] = useState<Need>(needs[0] ?? "gear");
   const options = page === "recommend" ? recommendations(shop, need) : [];
   const panel = useRef<HTMLElement>(null);
   const speaker = shop.keeper?.name ?? "The seller";

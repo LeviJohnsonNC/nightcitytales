@@ -116,6 +116,14 @@ const SELL: {
   buyers: Record<string, Partial<Record<ItemKind | "find", number>>>;
 } = supply.sell;
 
+export function vendorBuysUsed(vendor: Vendor): boolean {
+  return (
+    vendor.deals.some((kind) => SELL.kinds.includes(kind)) ||
+    (vendor.finds > 0 && SELL.kinds.includes("gear")) ||
+    Object.keys(SELL.buyers[vendor.id] ?? {}).length > 0
+  );
+}
+
 /**
  * What this seller would pay for one of `itemId`, or null when they will not
  * buy it. Normally half the printed price, less their markup's cut. Named

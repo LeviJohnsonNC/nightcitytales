@@ -23,6 +23,14 @@ const MUG = /\b(?:mug|coffee cup)\b/i;
 const DAMAGE = /\b(?:dent\w*|chip\w*|crack\w*|happen\w*|knock\w*)\b/i;
 const NAME_IT =
   /\b(?:name (?:it|the (?:item|piece|thing))|what(?:['’]s| is) (?:it|the name)|which (?:one|item|piece))\b/i;
+const STOCK_QUESTION =
+  /\b(?:how much|price (?:of|for|on)|what does .+ cost|in stock|do you (?:have|carry|sell))\b/i;
+
+const wordsOf = (text: string) =>
+  ` ${text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()} `;
 
 function stockDetails({ kind, itemId }: StockedItem): string | undefined {
   if (kind === "home") return goodOf(itemId)?.line;
@@ -41,16 +49,24 @@ export async function counterConversation(
 ): Promise<GmAsk["counter"]> {
   const top = TOP_PRICE.test(player);
   const mug = MUG.test(player) && DAMAGE.test(player);
+  const stockQuestion = STOCK_QUESTION.test(player);
   // In Life itself, only an unambiguous question about this counter stays here.
-  if (!replyTo && !top && !mug && !NAME_IT.test(player)) return;
+  if (!replyTo && !top && !mug && !stockQuestion && !NAME_IT.test(player)) return;
   const here = standingAt(bundle.campaign);
   if (!here) return;
   const vendors = shopsAt(here);
+  const question = wordsOf(player);
+  const namedVendors = vendors.filter(
+    ({ label, keeper }) =>
+      question.includes(wordsOf(label)) || (!!keeper && question.includes(wordsOf(keeper.name))),
+  );
   const vendor = replyTo
     ? vendors.find(({ id }) => id === replyTo)
     : vendors.length === 1
       ? vendors[0]
-      : undefined;
+      : namedVendors.length === 1
+        ? namedVendors[0]
+        : undefined;
   if (!vendor || !hasFullCounter(vendor.id) || hasFlag(bundle.places[here], "shut")) return;
   const keeper = keeperOf(vendor, bundle.dead);
   if (!keeper || (mug && here !== "k3" && !replyTo)) return;
@@ -68,7 +84,7 @@ export async function counterConversation(
     : NAME_IT.test(player) && last && TOP_PRICE.test(last.player)
       ? last.player
       : undefined;
-  if (!replyTo && !priceQuestion && !mug) return;
+  if (!replyTo && !priceQuestion && !mug && !stockQuestion) return;
 
   const campaignId = bundle.campaign.id;
   const day = bundle.clock.day;
@@ -93,6 +109,19 @@ export async function counterConversation(
   const affordable = /\b(?:can afford|in my budget|within my budget)\b/i.test(priceQuestion ?? "");
   const highest = affordable ? stock.find(({ price }) => price <= cash) : stock[0];
   const hasMug = here === "k3";
+  const matches = stockQuestion
+    ? shelf.filter((item) => !item.pickup && question.includes(wordsOf(item.name)))
+    : [];
+  // A short name can be part of a longer one, such as Armorjack and Light Armorjack.
+  const precise = matches.filter(
+    (item) =>
+      !matches.some(
+        (other) =>
+          other.name.length > item.name.length && wordsOf(other.name).includes(wordsOf(item.name)),
+      ),
+  );
+  const named = precise.length === 1 ? precise[0] : undefined;
+  if (!replyTo && stockQuestion && !priceQuestion && !mug && !named) return;
   const exactReply = priceQuestion
     ? highest
       ? `“${highest.name}. ${highest.price.toLocaleString("en-US")} eb.”${highest.price > cash ? ` You’re ${(highest.price - cash).toLocaleString("en-US")} eb short.` : ""}`
@@ -101,7 +130,11 @@ export async function counterConversation(
         : "“Nothing left for sale on this shelf today.”"
     : hasMug && mug
       ? `“${MARROWS_MUG_DENT}”`
-      : undefined;
+      : named
+        ? named.available
+          ? `“${named.name}. ${named.price.toLocaleString("en-US")} eb.”`
+          : `“${named.name} is off the shelf right now.”`
+        : undefined;
   const words = `${player}\n${last?.scene ?? ""}`.toLowerCase();
   const mentioned = stock.filter(({ name }) => words.includes(name.toLowerCase()));
   const withinBudget = stock.filter(({ price }) => price <= cash).slice(0, 4);

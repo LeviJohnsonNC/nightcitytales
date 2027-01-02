@@ -175,12 +175,11 @@ test("Trading spends the attempt on your die and keeps the seller hidden until a
   page,
 }) => {
   await page.goto("/shop-review?shop=o3", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /Talk the price down/ }).click({ timeout: 60_000 });
+  await page
+    .getByRole("button", { name: /Talk the price down|Haggle for/ })
+    .click({ timeout: 60_000 });
   const dialog = page.getByRole("dialog");
-  await dialog
-    .getByRole("button", { name: /Free preview · Roll separately/ })
-    .first()
-    .click();
+  await dialog.getByRole("button", { name: /Pick it apart/ }).click();
   const yours = dialog.getByRole("button", { name: "Roll your 1d10 for Trading" });
   const theirs = dialog.getByRole("button", { name: /Roll .+'s 1d10/ });
   const settled = dialog.locator('.glass-face:not([data-face="0"])[data-face]');

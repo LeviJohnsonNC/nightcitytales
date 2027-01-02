@@ -660,6 +660,11 @@ Steve’s Shed, the GraffitiX loading dock, Nana Meow’s Nursery, and Oasis Hom
 Life has a storefront sign and an exit scene. Sale review leads back to browsing, and collectors
 can see rare pieces in a quiet stock week. Follow the [furniture playtest](docs/shopping-pilot/COUNTER-POLISH.md#furniture-wave).
 
+Citywide retail brings the full counter, checkout and addressed stock conversation to all
+32 named retail counters across 29 locations. Each counter carries its own assortment and has
+its own doorstep, keeper and presentation. [Citywide playtest](docs/shopping-pilot/COUNTER-POLISH.md#citywide-retail).
+Clinics are the next wave, with the anatomical preview and an installed-chrome review.
+
 Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
 a physical phone and the five-player comparison in the review. Four should repeat the
 refill unaided within 15 seconds. Three should use a find and come back to browse on

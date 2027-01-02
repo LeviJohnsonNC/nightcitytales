@@ -140,14 +140,11 @@ for (const balance of [399, 400, 425])
         await expect(lookup.locator("li button").first()).toBeFocused();
         await expect(lookup.getByRole("searchbox")).toHaveValue("assault rifle");
         expect(await brief(page)).toEqual(before);
-        await page
-          .locator(".counter-screen")
-          .getByRole("button", { name: /Assault Rifle/i })
-          .last()
-          .click();
+        await lookup.locator("li button").first().click();
         await expect(button(modal, "Buy · 500eb")).toBeVisible();
       }
-      await button(modal, "Hold · 100eb down").click();
+      await modal.getByRole("radio", { name: /Hold for me/ }).check();
+      await button(modal, "Pay deposit · 100eb").click();
       await expect(modal).toBeHidden();
       const held = await brief(page);
       expect(held.money).toBe(balance);
@@ -156,14 +153,17 @@ for (const balance of [399, 400, 425])
       expect(held.items).toEqual(before.items);
       await page.reload({ waitUntil: "domcontentloaded" });
       await browse(page);
-      await button(page, /Inspect Assault Rifle · 400eb/i).click();
-      await expect(modal).toContainText("500eb agreed · 100eb paid");
-      const collect = button(modal, "Collect · 400eb");
+      const pickup = page.locator(".swap-pickup");
+      await expect(pickup).toContainText("Assault Rifle");
+      await expect(pickup).toContainText("500 eb");
+      await expect(pickup).toContainText("−100 eb");
+      const collect = button(pickup, /Pay 400 eb & collect/);
       if (balance === 399) {
         await expect(collect).toBeDisabled();
         expect(await brief(page)).toEqual(held);
       } else {
         await collect.click();
+        await button(modal, /Keep shopping/).click();
         await expect(modal).toBeHidden();
         const after = await brief(page);
         expect(after.money).toBe(balance - 400);
@@ -301,10 +301,12 @@ test("an offline ticket waits for a deliberate retry, using one request across r
   expect(after.money).toBe(before.money - 20);
   // This is a new visit; the recovered receipt was for the previous visit.
   await button(page, /Refill.*20 rounds/).click();
-  await expect(page.getByRole("dialog")).toContainText("this visit");
+  await expect(page.getByRole("dialog").locator(".swap-spend")).toContainText(/\+\d+ min/);
   await button(page, "Confirm refill · 20eb").click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  expect((await brief(page)).money).toBe(before.money - 40);
+  const again = await brief(page);
+  expect(again.money).toBe(before.money - 40);
+  expect(again.minute).toBeGreaterThan(after.minute);
   await done();
 });
 
@@ -341,7 +343,7 @@ for (const item of ["panel", "rabbit"] as const)
     await buyFromSearch(page, panel ? "last stop" : "rabbit");
     const modal = page.getByRole("dialog");
     await button(modal, panel ? "Buy · 100eb" : "Buy · 50eb").click();
-    if (!panel) await button(modal, /Keep shopping/i).click();
+    await button(modal, /Keep shopping/i).click();
     await expect(modal).toBeHidden();
     const owned = await brief(page);
     const id = panel ? "last_stop" : "rabbit";

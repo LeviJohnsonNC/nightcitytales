@@ -39,7 +39,7 @@ import { moveIn, spaceFor } from "@/engine/homeRoom";
 import { rollHaggle, sellOffers } from "@/features/campaign/shopping";
 import type { StockedItem } from "@/features/campaign/shopping";
 import { CounterView } from "@/features/life/shop/CounterView";
-import { placeImage, placeThumb } from "@/features/life/shop/shopViewModel";
+import { counterImage, placeThumb } from "@/features/life/shop/shopViewModel";
 import type { HaggleScene, ShopController, ShopMessage } from "@/features/life/useShop";
 import type { CampaignInventoryItem } from "@/lib/backend";
 
@@ -95,7 +95,9 @@ export function ShopReview() {
     () => (away ? [FIXER_VENDOR] : [...shopsAt(placeKey), FIXER_VENDOR]),
     [away, placeKey],
   );
-  const [vendorId, setVendorId] = useState(vendors[0]!.id);
+  const [vendorId, setVendorId] = useState(
+    () => vendors.find((v) => v.id === q.get("vendor"))?.id ?? vendors[0]!.id,
+  );
   const [reply, setReply] = useState<string | null>(null);
   const [message, setMessage] = useState<ShopMessage | null>(null);
   const [interests, setInterests] = useState<string[]>(known ? ["quiet"] : []);
@@ -340,7 +342,7 @@ export function ShopReview() {
       </p>
       <CounterView
         shop={shop}
-        image={vendor.place ? placeImage(vendor.place) : null}
+        image={counterImage(vendor)}
         near={nearestShops(placeKey).slice(0, 4)}
         imageOf={placeThumb}
         onClose={() => say("Left.")}

@@ -8,7 +8,7 @@ import { useEffect, useMemo } from "react";
 import { homeOf } from "@/features/campaign/home";
 import { DEFAULT_START, nearestShops, travelMinutes, type TravelMode, type Vendor } from "@/engine";
 import { uploadedAsset } from "@/features/chargen/art";
-import { placeImage, placeThumb } from "./shopViewModel";
+import { counterImage, placeThumb } from "./shopViewModel";
 import type { LifeBundle } from "../lifeOps";
 import { useShop } from "../useShop";
 import { CounterView } from "./CounterView";
@@ -46,9 +46,8 @@ export function ShopView({
   // A seller at a place shows that place; the fixer and an unpictured place
   // show the shop backdrop the character creator uses.
   const image =
-    (shop.vendor.id === "home@h3"
-      ? "/images/home-goods/steves-shed.webp"
-      : shop.vendor.place && placeImage(shop.vendor.place)) || uploadedAsset("scene-shop");
+    counterImage(shop.vendor, shop.keeper?.name === shop.vendor.keeper?.name) ??
+    uploadedAsset("scene-shop");
   const close = () => {
     shop.endVisit();
     onClose(shop.vendor);

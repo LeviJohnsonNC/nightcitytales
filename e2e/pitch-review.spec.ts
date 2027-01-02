@@ -32,8 +32,9 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
     }),
   );
   await page.goto("/shop-review?shop=o3", { waitUntil: "domcontentloaded" });
+  await page.locator(".counter-screen").waitFor({ timeout: 90_000 });
   const button = (name: RegExp) => page.getByRole("button", { name });
-  await button(/Talk the price down/).click({ timeout: 30000 });
+  await button(/Talk the price down|Haggle for/).click({ timeout: 30000 });
   const start = button(/Pitch it in my own words/);
   await expect(page.getByText(/once per seller per day/)).toBeVisible();
   await start.click();
@@ -106,8 +107,8 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await button(/Drop other terms · preview discount/).click();
   await expect(button(/Roll your 1d10 for Trading/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(button(/Talk the price down/)).toBeEnabled();
-  await button(/Talk the price down/).click();
+  await expect(button(/Talk the price down|Haggle for/)).toBeEnabled();
+  await button(/Talk the price down|Haggle for/).click();
   await start.click();
   // The reader misses a required exchange. The offer and its condition
   // remain blocked, even when the reader calls both personal appeals.
@@ -137,12 +138,12 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await button(/Preview Trading with my pitch/).click();
   await expect(spend).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await button(/Talk the price down/).click();
-  await button(/Pick it apart.*Free preview/).click();
+  await button(/Talk the price down|Haggle for/).click();
+  await button(/Pick it apart/).click();
   await expect(spend).toBeEnabled();
   await expect(page.getByRole("dialog")).not.toContainText("neighbors");
   await page.keyboard.press("Escape");
-  await button(/Talk the price down/).click();
+  await button(/Talk the price down|Haggle for/).click();
   await start.click();
   const referral = "My neighbors shop nearby. A fair deal would be worth a recommendation.";
   await box.fill(referral);
@@ -157,13 +158,13 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await button(/Restore/).click();
   await preview.click();
   await expect(page.getByRole("dialog")).toContainText(referral);
-  await expect(page.getByRole("dialog")).toContainText("No pitch modifier");
+  await expect(page.getByRole("dialog")).toContainText("Any other terms");
   await expect(page.getByRole("dialog")).not.toContainText("future business");
   await expect(button(/Roll your 1d10 for Trading/)).toHaveCount(0);
   await button(/Drop other terms · preview discount/).click();
   await expect(button(/Roll your 1d10 for Trading/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await button(/Talk the price down/).click();
+  await button(/Talk the price down|Haggle for/).click();
   await start.click();
   await box.fill("You could use my photographs in return for a discount.");
   await review.click();
@@ -203,17 +204,18 @@ test("a shelf check and rejecting both pitches never spend a turn or keep an old
     }),
   );
   await page.goto("/shop-review?shop=o3", { waitUntil: "domcontentloaded" });
-  await page.getByText("Check stock · Free").click({ timeout: 30000 });
+  await page.locator(".counter-screen").waitFor({ timeout: 90_000 });
+  await page.locator("summary[aria-label='Search stock']").click({ timeout: 30000 });
   await page.getByLabel("Item or category").fill("missingthing");
   await expect(page.getByText(/No visible shelf match/)).toBeVisible();
   const button = (name: RegExp) => page.getByRole("button", { name });
-  await button(/Talk the price down/).click();
+  await button(/Talk the price down|Haggle for/).click();
   await button(/Pitch it in my own words/).click();
   const editor = page.getByRole("dialog").getByRole("textbox");
   await editor.fill("Can you knock a little off for the crate?");
   await button(/Review pitch/).click();
   await button(/Ask for a quantity/).click();
-  await expect(page.getByRole("dialog")).toContainText("no pitch modifier");
+  await expect(page.getByRole("dialog")).toContainText("Any other terms");
   await button(/Edit pitch/).click();
   await button(/Neither fits/).click();
   await expect(editor).toBeFocused();
@@ -250,9 +252,10 @@ test("past custom needs fresh consent and leaving a firm price aside clears it o
     }),
   );
   await page.goto("/shop-review?shop=o3", { waitUntil: "domcontentloaded" });
+  await page.locator(".counter-screen").waitFor({ timeout: 90_000 });
   const dialog = page.getByRole("dialog");
   const button = (name: RegExp) => page.getByRole("button", { name });
-  await button(/Talk the price down/).click({ timeout: 30000 });
+  await button(/Talk the price down|Haggle for/).click({ timeout: 30000 });
   const start = button(/Pitch it in my own words/);
   await start.click();
   const editor = dialog.getByRole("textbox");
