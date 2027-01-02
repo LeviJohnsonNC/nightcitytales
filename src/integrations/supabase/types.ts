@@ -241,6 +241,54 @@ export type Database = {
           },
         ]
       }
+      campaign_feedback: {
+        Row: {
+          campaign_id: string
+          game_day: number
+          game_revision: string | null
+          id: number
+          interaction_excerpt: string | null
+          interaction_seq: number | null
+          message: string
+          place_key: string | null
+          submission_id: string
+          submitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          game_day: number
+          game_revision?: string | null
+          id?: never
+          interaction_excerpt?: string | null
+          interaction_seq?: number | null
+          message: string
+          place_key?: string | null
+          submission_id: string
+          submitted_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          game_day?: number
+          game_revision?: string | null
+          id?: never
+          interaction_excerpt?: string | null
+          interaction_seq?: number | null
+          message?: string
+          place_key?: string | null
+          submission_id?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_feedback_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaign_flags: {
         Row: {
           campaign_id: string
@@ -1462,6 +1510,19 @@ export type Database = {
       start_scene_attack_encounter: { Args: { payload: Json }; Returns: string }
       start_scene_encounter: { Args: { payload: Json }; Returns: string }
       start_snapshot_encounter: { Args: { payload: Json }; Returns: string }
+      submit_campaign_feedback: {
+        Args: {
+          p_campaign_id: string
+          p_game_day: number
+          p_game_revision?: string
+          p_interaction_excerpt?: string
+          p_interaction_seq?: number
+          p_message: string
+          p_place_key?: string
+          p_submission_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

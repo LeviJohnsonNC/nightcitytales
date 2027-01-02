@@ -330,6 +330,13 @@
       "when": 1798850163657,
       "tag": "0046_shop_sale",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798850340825,
+      "tag": "0047_campaign_feedback",
+      "breakpoints": true
     }
   ]
 }
