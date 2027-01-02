@@ -15,6 +15,10 @@
   "sell": {
     "fraction": 0.5,
     "kinds": ["weapon", "armor", "gear"],
-    "note": "What a seller pays: half the printed price, divided by their markup (a fixer's cut comes out of yours too). Only kinds they deal in, plus any find at a shop that leans in for finds. Ammunition and chrome are not bought back."
+    "buyers": {
+      "street@k3": { "find": 0.6 },
+      "gun_shop@e7": { "weapon": 0.6, "armor": 0.5 }
+    },
+    "note": "What a seller pays: a fraction of printed price divided by their markup. A named buyer can set its own fraction for a kind or for unusual finds. Normally the seller buys kinds it deals in, plus any find at a shop that leans in for finds. A named offer also establishes eligibility for its kind. Ammunition and chrome are excluded."
   }
 }

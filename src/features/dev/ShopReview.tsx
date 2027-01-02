@@ -20,7 +20,8 @@ import {
   rangeTrial,
   weaponProfile,
   priceStock,
-  readGadget,
+  saleQuote,
+  type SaleQuote,
   daysToRestock,
   shopsAt,
   shopStock,
@@ -34,7 +35,7 @@ import {
   type SkillCheckActor,
 } from "@/engine";
 import { moveIn, spaceFor } from "@/engine/homeRoom";
-import { rollHaggle } from "@/features/campaign/shopping";
+import { rollHaggle, sellOffers } from "@/features/campaign/shopping";
 import type { StockedItem } from "@/features/campaign/shopping";
 import { CounterView } from "@/features/life/shop/CounterView";
 import { placeImage, placeThumb } from "@/features/life/shop/shopViewModel";
@@ -315,19 +316,16 @@ export function ShopReview() {
     reload: () => say("Loaded."),
     reloadable: [],
     spareRounds: 0,
-    offers: KIT.map((row) => ({
-      row,
-      name:
-        row.item_id === "heavy_pistol"
-          ? "Heavy Pistol"
-          : row.item_id === "kevlar"
-            ? "Kevlar"
-            : row.item_id === "medscanner"
-              ? "Medscanner"
-              : (readGadget(row.item_id)?.name ?? row.item_id),
-      price: 50,
-    })),
-    sell: () => say("Sold."),
+    offers: sellOffers(vendor, KIT),
+    quoteSale: (row: CampaignInventoryItem) => saleQuote(vendor, row, day, eurobucks),
+    sell: async (deal: SaleQuote) => {
+      setMessage({
+        tone: "bought",
+        text: `Sample sale · ${deal.name}`,
+        saleReceipt: { deal, preview: true },
+      });
+      return true;
+    },
     endVisit: () => setMessage(null),
   } as unknown as ShopController;
 

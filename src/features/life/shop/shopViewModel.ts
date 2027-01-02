@@ -401,6 +401,7 @@ export function greeting(shop: ShopController, item?: StockedItem) {
 export function tag(item: StockedItem, shop: ShopController) {
   if (item.pickup) return "Ready for pickup";
   if (item.panel) return "From your fight";
+  if (item.key === "resold") return "Previously sold";
   if (item.forYou) return "You asked for this";
   if (item.key === "special") return "One this week";
   if (shop.fresh.some((i) => i.itemId === item.itemId && i.kind === item.kind))
@@ -449,7 +450,13 @@ export const packLabel = (form: AmmoForm) =>
   form === "rounds" ? ammoPerPrice(form) + " rounds" : form === "grenade" ? "Grenade" : "Rocket";
 
 export function itemLine(item: StockedItem, shop: ShopController) {
-  if (!item.available || item.pickup || item.forYou || item.layer === "back_room")
+  if (
+    !item.available ||
+    item.pickup ||
+    item.forYou ||
+    item.layer === "back_room" ||
+    item.key === "resold"
+  )
     return tag(item, shop);
   const find = findCard(item.itemId);
   if (find) return find.tags;

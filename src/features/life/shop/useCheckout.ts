@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { shopQuote, type QuoteOptions, type ShopQuote, type Vendor } from "@/engine";
-import { placeHold, purchase, type StockedItem } from "@/features/campaign/shopping";
+import {
+  shopQuote,
+  type QuoteOptions,
+  type SaleQuote,
+  type ShopQuote,
+  type Vendor,
+} from "@/engine";
+import { placeHold, purchase, sell, type StockedItem } from "@/features/campaign/shopping";
 import { shopReceipt } from "@/lib/backend";
 import type { LifeBundle } from "../lifeOps";
 import type { ShopMessage } from "../useShop";
@@ -11,7 +17,7 @@ type Ticket = {
   requestId: string;
   visitId: string;
   isFixer: boolean;
-  expected: ShopQuote;
+  expected: ShopQuote | SaleQuote;
   refill?: boolean;
 };
 const key = (id: string) => "nct:counter:" + id;
@@ -37,6 +43,12 @@ function remember(id: string, ticket: Ticket | null) {
 
 function receiptMessage(ticket: Ticket, text?: string | null): ShopMessage {
   const q = ticket.expected;
+  if ("row" in q)
+    return {
+      saleReceipt: { deal: q },
+      tone: "bought",
+      text: text ?? `Sold ${q.name} for ${q.price}eb.`,
+    };
   return {
     receipt: { deal: q, refill: !!ticket.refill },
     tone: "bought",
@@ -44,26 +56,38 @@ function receiptMessage(ticket: Ticket, text?: string | null): ShopMessage {
     delivery: !q.hold && q.kind === "home",
   };
 }
+
+function receiptType(q: Ticket["expected"]) {
+  return "row" in q ? "sold" : q.hold ? "hold_placed" : "purchase";
+}
+
 async function settle(ticket: Ticket, recovering: boolean): Promise<ShopMessage> {
   const { campaignId, requestId, expected: q } = ticket;
   const receipt = async (): Promise<ShopMessage | null> => {
     const saved = await shopReceipt(campaignId, requestId);
-    return saved ? receiptMessage(ticket, saved.summary) : null;
+    return saved?.type === receiptType(q) ? receiptMessage(ticket, saved.summary) : null;
   };
   if (recovering) {
     const found = await receipt();
     if (found) return found;
   }
-  const input = {
-    ...ticket,
-    vendorId: q.vendorId,
-    kind: q.kind,
-    itemId: q.itemId,
-    quantity: q.quantity,
-    wear: q.equip,
-    ...(q.got.form && { form: q.got.form }),
-  };
   try {
+    if ("row" in q) {
+      const out = await sell({ campaignId, requestId, expected: q });
+      return out.ok
+        ? receiptMessage(ticket)
+        : (recovering && (await receipt())) || { tone: "refused", text: out.reason };
+    }
+    const input = {
+      ...ticket,
+      expected: q,
+      vendorId: q.vendorId,
+      kind: q.kind,
+      itemId: q.itemId,
+      quantity: q.quantity,
+      wear: q.equip,
+      ...(q.got.form && { form: q.got.form }),
+    };
     const out = q.hold ? await placeHold(input) : await purchase(input);
     if (!out.ok) return (recovering && (await receipt())) || { tone: "refused", text: out.reason };
     return receiptMessage(
@@ -101,7 +125,11 @@ export function useCheckout(
       settle(ticket, recovering),
     retry: false,
     onSuccess: async (message, { ticket }) => {
-      if (message.tone === "bought" && !ticket.expected.hold && ticket.visitId === visit) {
+      if (
+        message.tone === "bought" &&
+        receiptType(ticket.expected) === "purchase" &&
+        ticket.visitId === visit
+      ) {
         setPaid((ids) => [...ids, ticket.expected.vendorId]);
       }
       remember(ticket.campaignId, null);
@@ -113,7 +141,10 @@ export function useCheckout(
       setPending(ticket);
       setMessage({
         tone: "refused",
-        text: "Payment unconfirmed. Check the receipt before buying again.",
+        text:
+          "row" in ticket.expected
+            ? "Sale unconfirmed. Check the receipt before trying again."
+            : "Payment unconfirmed. Check the receipt before buying again.",
       });
     },
     onSettled: () => {
@@ -129,7 +160,7 @@ export function useCheckout(
       return false;
     }
   };
-  const submit = async (expected: ShopQuote, refill = false) => {
+  const submit = async (expected: ShopQuote | SaleQuote, refill = false) => {
     if (!campaignId || active.current || pending) return false;
     active.current = true;
     setMessage(null);
@@ -155,9 +186,9 @@ export function useCheckout(
     let ignore = false;
     void shopReceipt(pending.campaignId, pending.requestId)
       .then((saved) => {
-        if (!saved || ignore || active.current) return;
+        if (saved?.type !== receiptType(pending.expected) || ignore || active.current) return;
         setMessage(receiptMessage(pending, saved.summary));
-        if (!pending.expected.hold && pending.visitId === visit)
+        if (receiptType(pending.expected) === "purchase" && pending.visitId === visit)
           setPaid((ids) => [...ids, pending.expected.vendorId]);
         remember(pending.campaignId, null);
         setPending(null);

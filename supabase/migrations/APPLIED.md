@@ -306,3 +306,7 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20270102010000_campaign_feedback.sql` — pending deployment. Apply before
   publishing Journal Feedback. Use `supabase/replay/campaign-feedback.test.sql`
   to verify access and data handling on a disposable database.
+
+- `20270103010000_shop_sale.sql` — pending deployment. Apply before publishing
+  the sale counter. Verify ownership, receipt retries, and rollback with
+  `supabase/replay/shop-sale.test.sql` on a disposable database.

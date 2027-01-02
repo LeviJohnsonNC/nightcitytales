@@ -180,7 +180,7 @@ export function SwapOrders({
         </div>
       )}
       <h3>Recent receipts</h3>
-      {!orders.length && <p>No purchases at {shop.vendor.label} yet. Bookmarks are in Saved.</p>}
+      {!orders.length && <p>No receipts at {shop.vendor.label} yet. Bookmarks are in Saved.</p>}
       {orders.map((o) => (
         <article key={o.id}>
           <ItemThumb kind={o.kind} itemId={o.itemId} className="swap-thumb" />

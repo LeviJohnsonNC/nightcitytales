@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { atArrival } from "../../life/lifeArrival";
 import type {
   ShopDeal,
+  ShopSale,
   CampaignEvent,
   CampaignFlag,
   CampaignInventoryItem,
   Json,
 } from "@/lib/backend";
-import { ammoFormOf, spareRounds, type AmmoForm } from "@/engine";
+import { ammoFormOf, saleQuote, spareRounds, type AmmoForm } from "@/engine";
 
 /** A campaign's inventory, vitals and ledger, small enough to hold in one hand. */
 const inventory: CampaignInventoryItem[] = [];
@@ -55,6 +56,20 @@ vi.mock("@/lib/backend", () => ({
         summary: event.summary ?? "",
         data: event.data as Record<string, unknown>,
       });
+    return "saved";
+  }),
+  commitShopSale: vi.fn(async (deal: ShopSale) => {
+    const row = inventory.find((item) => item.id === deal.quote.row.id);
+    if (!row || row.quantity !== deal.quote.row.quantity || deal.before.cash !== eurobucks)
+      return "changed";
+    row.quantity--;
+    if (!row.quantity) row.equipped = false;
+    eurobucks = deal.quote.after;
+    ledger.push({
+      type: "sold",
+      summary: deal.receipt.summary,
+      data: deal.receipt.data as Record<string, unknown>,
+    });
     return "saved";
   }),
   updateCampaignVitals: vi.fn(async (_id: string, patch: { eurobucks?: number }) => {
@@ -775,12 +790,13 @@ describe("selling", () => {
       ammo_loaded: 0,
     } as unknown as CampaignInventoryItem);
     eurobucks = 0;
-    const out = await sell({ campaignId: "c", vendorId: "gun_shop", inventoryId: "rifle" });
+    const expected = saleQuote(getVendor("gun_shop"), inventory[0]!, clock.day, eurobucks)!;
+    const out = await sell({ campaignId: "c", requestId: "sale-1", expected });
     expect(out).toEqual({ ok: true, name: "Assault Rifle", paid: 250 });
     expect(eurobucks).toBe(250);
     expect(inventory.find((r) => r.id === "rifle")!.quantity).toBe(0);
     expect(ledger.find((e) => e.type === "sold")?.data["itemId"]).toBe("assault_rifle");
-    const again = await sell({ campaignId: "c", vendorId: "gun_shop", inventoryId: "rifle" });
+    const again = await sell({ campaignId: "c", requestId: "sale-2", expected });
     expect(again.ok).toBe(false);
   });
 
@@ -794,7 +810,13 @@ describe("selling", () => {
       equipped: true,
     } as unknown as CampaignInventoryItem);
     eurobucks = 0;
-    const out = await sell({ campaignId: "c", vendorId: "gun_shop", inventoryId: "vest" });
+    const expected = saleQuote(getVendor("fixer"), inventory[0]!, clock.day, eurobucks)!;
+    expect(saleQuote(getVendor("gun_shop"), inventory[0]!, clock.day, eurobucks)).toBeNull();
+    const out = await sell({
+      campaignId: "c",
+      requestId: "no-offer",
+      expected: { ...expected, vendorId: "gun_shop" },
+    });
     expect(out.ok).toBe(false);
     expect(eurobucks).toBe(0);
     expect(inventory.find((r) => r.id === "vest")!.quantity).toBe(1);

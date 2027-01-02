@@ -24,7 +24,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   readPurchaseEventData,
+  readSoldEventData,
   type ShopQuote,
+  type SaleQuote,
+  saleQuote,
   rangeTrial,
   skillLevelFor,
   getSkill,
@@ -56,7 +59,6 @@ import {
   recordShopSeen,
   setShopInterests,
   wordAround,
-  sell,
   sellOffers,
   shopShelf,
   reloadWeapon,
@@ -78,6 +80,7 @@ export type ShopMessage = {
   text: string;
   delivery?: boolean;
   receipt?: { deal: ShopQuote; refill: boolean; preview?: boolean };
+  saleReceipt?: { deal: SaleQuote; preview?: boolean };
 };
 
 /** Who is behind the counter, for the face on the Counter and the haggle scene. */
@@ -406,22 +409,6 @@ export function useShop(
     onSuccess: () => invalidate(),
   });
 
-  const sellOne = useMutation({
-    mutationFn: async (inventoryId: string) => {
-      if (!bundle) throw new Error("Still loading.");
-      return sell({ campaignId: bundle.campaign.id, vendorId: vendor.id, inventoryId });
-    },
-    onSuccess: (outcome) => {
-      setMessage(
-        outcome.ok
-          ? { tone: "bought", text: `Sold ${outcome.name} for ${outcome.paid}eb.` }
-          : { tone: "refused", text: outcome.reason },
-      );
-      invalidate();
-    },
-    onError: (error: Error) => setMessage({ tone: "refused", text: error.message }),
-  });
-
   const reload = useMutation({
     mutationFn: async (weaponRowId: string) => {
       if (!bundle) throw new Error("Still loading.");
@@ -481,15 +468,21 @@ export function useShop(
     () =>
       (context.data?.events ?? [])
         .flatMap((event) => {
-          const purchase = event.type === "purchase" && readPurchaseEventData(event.data);
-          return purchase && purchase.vendorId === vendor.id && event.summary
+          const receipt =
+            event.type === "purchase"
+              ? readPurchaseEventData(event.data)
+              : event.type === "sold"
+                ? readSoldEventData(event.data)
+                : null;
+          return receipt && receipt.vendorId === vendor.id && event.summary
             ? [
                 {
                   id: event.id ?? String(event.seq),
-                  day: purchase.day,
+                  day: receipt.day,
                   summary: event.summary,
-                  kind: purchase.kind,
-                  itemId: purchase.itemId,
+                  type: event.type,
+                  kind: receipt.kind,
+                  itemId: receipt.itemId,
                 },
               ]
             : [];
@@ -559,7 +552,6 @@ export function useShop(
       !!payment.pending ||
       reload.isPending ||
       recordArgument.isPending ||
-      sellOne.isPending ||
       callOff.isPending ||
       askAround.isPending,
     /** The one thing held for the character anywhere, if any. */
@@ -585,7 +577,8 @@ export function useShop(
       bundle?.homeRoom ? spaceFor(bundle.homeRoom.room, good) : null,
     /** What in the kit this seller would buy, and for how much. */
     offers: bundle ? sellOffers(vendor, bundle.inventory) : [],
-    sell: (inventoryId: string) => sellOne.mutate(inventoryId),
+    quoteSale: (row: Parameters<typeof saleQuote>[1]) => saleQuote(vendor, row, day, eurobucks),
+    sell: (quote: SaleQuote) => payment.submit(quote),
     reload: (weaponRowId: string) => reload.mutate(weaponRowId),
     reloadable: bundle ? reloadableWeapons(bundle.inventory) : [],
     spareRounds: bundle ? spareRounds(bundle.inventory) : 0,

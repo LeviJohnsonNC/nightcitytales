@@ -173,7 +173,34 @@ describe("selling", () => {
     expect(sellPrice(SWAP, "gear", "gadget.nope.quiet.none.0")).toBeNull();
   });
 
-  it("keeps a resold find a stated number of weeks", () => {
+  it("pays different offers at the workbench and the pawn counter", () => {
+    const pawn = getVendor("gun_shop@e7");
+    const find = gadgetId("sound_puck", "remote", "none", 0);
+    expect(sellPrice(SWAP, "gear", find)).toBeGreaterThan(sellPrice(pawn, "gear", find)!);
+    expect(sellPrice(SWAP, "weapon", "heavy_pistol")).toBeNull();
+    expect(sellPrice(pawn, "weapon", "assault_rifle")).toBe(300);
+    expect(sellPrice(pawn, "armor", "kevlar")).toBeGreaterThan(0);
+    expect(sellPrice(pawn, "ammunition", "basic_ammo")).toBeNull();
+  });
+
+  it("restocks a sold find even when it was also drawn on the current shelf", () => {
+    const base = { vendor: SWAP, seed: "camp" };
+    const week = Array.from({ length: 12 }, (_, i) => 1 + i * 7)
+      .map((day) => ({
+        day,
+        find: shopStock({ ...base, day }).find((item) => item.key === "find"),
+      }))
+      .find((week) => week.find)!;
+    const { itemId } = week.find!;
+    const stock = shopStock({
+      ...base,
+      day: week.day,
+      bought: { ["gear:" + itemId]: 1 },
+      resold: [itemId],
+    });
+    expect(stock.filter((item) => item.itemId === itemId)).toMatchObject([
+      { available: true, key: "resold" },
+    ]);
     expect(RESALE_WEEKS).toBeGreaterThan(0);
   });
 });

@@ -2,6 +2,7 @@
  * stock. Each id is an actual seeded week and persists across page reloads. */
 import { fakeBackend, freshDb, type Db } from "@/features/life/__tests__/lifeTurnHarness";
 import type { CampaignInventoryItem, ShopDeal } from "@/lib/backend";
+import { gadgetId } from "@/engine";
 
 const args = new URL(location.href).searchParams;
 const key = "counter-fixture";
@@ -43,6 +44,15 @@ if (!saved) {
   db.campaign.housing_id = args.has("street") ? "street" : "studio_apartment";
   db.campaign.known_places = ["g6", "p4"];
   db.inventory.push(item("heavy_pistol", "weapon", "weapon"));
+  if (args.has("sale")) {
+    db.inventory[0]!.equipped = true;
+    db.inventory.push(
+      item(gadgetId("hush_wrap", "quiet", "none", 4), "gear", "gear"),
+      item("medscanner", "gear", "gear"),
+      item("kevlar", "armor", "body", true),
+      item("basic_ammo", "ammunition", "ammunition"),
+    );
+  }
   if (args.has("armor")) db.inventory.push(item("leathers", "armor", "body", true));
   if (args.has("successor"))
     void live.setCampaignFlag(id, "the_dead", [
@@ -93,6 +103,19 @@ export const api = {
     if (test.fail === "lost") {
       test.fail = null;
       throw new Error("Lost the reply after commit");
+    }
+    return outcome;
+  },
+  async commitShopSale(plan: Parameters<typeof live.commitShopSale>[0]) {
+    if (test.fail === "offline") throw new Error("Disconnected before sale");
+    if (test.fail === "changed") {
+      db.vitals.eurobucks--;
+      test.fail = null;
+    }
+    const outcome = await live.commitShopSale(plan);
+    if (test.fail === "lost") {
+      test.fail = null;
+      throw new Error("Lost the reply after sale");
     }
     return outcome;
   },
