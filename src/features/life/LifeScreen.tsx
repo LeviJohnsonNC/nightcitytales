@@ -27,6 +27,7 @@ import { useDrawnFace } from "@/features/play/people/drawnFace";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
 import { sceneArt } from "./sceneArt";
+import { environmentScene } from "./sceneEnvironment";
 import type { ReactNode } from "react";
 import {
   AGENT_CALL_ENDED,
@@ -794,6 +795,12 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // player leaves it. The phone's status sheet is closed so the shop is what
   // they see.
   const [shopOpen, setShopOpen] = useState(false);
+  const [shopDeparture, setShopDeparture] = useState<{
+    campaign: string;
+    place: string;
+    label: string;
+    turn: string | undefined;
+  } | null>(null);
   /** The seller the Counter opens on, when the story or a log line chose one. */
   const [opening, setOpening] = useState<{ vendor: string | null; item?: string }>({
     vendor: null,
@@ -803,6 +810,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const returnFromShop = useRef<{ scroll: number; target: string } | null>(null);
   const shopHeading = useRef<HTMLDivElement>(null);
   const openShop = (vendorId: string | null = null, item?: string) => {
+    setShopDeparture(null);
     returnFromShop.current = {
       scroll: window.scrollY,
       target: document.activeElement?.id === "life-browse" ? "life-browse" : "life-intent",
@@ -846,10 +854,10 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   // trip away from the shop closes the Counter: it belongs to where they were.
   const standing = bundle ? standingAt(bundle.campaign) : null;
   const refused = !!bundle && refusedService(bundle.events, standing, bundle.clock.day);
-  const sellerHere =
-    standing && !refused && !hasFlag(bundle?.places[standing], "shut")
-      ? (shopsAt(standing)[0] ?? null)
-      : null;
+  const sellersHere =
+    standing && !refused && !hasFlag(bundle?.places[standing], "shut") ? shopsAt(standing) : [];
+  const sellerHere = sellersHere[0];
+  const homeSellerHere = sellersHere.slice(1).find((seller) => seller.deals.includes("home"));
   const lastStanding = useRef(standing);
   const activeJob = bundle?.phase === "job" ? bundle.campaign.current_mission_id : null;
   const lastJob = useRef(activeJob);
@@ -889,17 +897,6 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bundle, browsed?.eventId]);
-  useEffect(() => {
-    if (!shopOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      // Reduced motion can unmount the dialog before Escape reaches the window.
-      // Radix has already handled that key. Keep the shop open for the next one.
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=dialog]"))
-        setShopOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [shopOpen]);
   // Which job's "Previously" this browser has put away. Read when the screen
   // first draws, so a card already put away never flashes back for a frame; it
   // is a per-viewer convenience held in storage that may be absent or blocked
@@ -1345,6 +1342,22 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     passage?.event === life.narration?.event
       ? exchange
       : lifeExchange(bundle.events, life.narration?.event, !!life.narration?.before);
+  // Leaving the interface is a scene beat at the same address. The next Life turn
+  // takes over as usual, and receipts and conversation still belong to the visit.
+  const lastSceneTurn = [...bundle.events]
+    .reverse()
+    .find((event) =>
+      ["player_input", "life_narration", "travelled", "phase_changed"].includes(event.type),
+    )?.id;
+  const departure =
+    shopDeparture?.campaign === bundle.campaign.id &&
+    shopDeparture.place === standing &&
+    shopDeparture.turn === lastSceneTurn &&
+    !submitted &&
+    !life.travelBusy &&
+    !life.fight
+      ? shopDeparture
+      : null;
   const moment = lifeSceneMoment({
     campaignId: bundle.campaign.id,
     location: locationKey,
@@ -1455,12 +1468,23 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
             aria-label="Browse the counter"
             onClick={() => openShop(sellerHere.id)}
           >
-            <Store size={22} aria-hidden />
+            <span className="life-shop-entry-mark">
+              <Store size={30} aria-hidden />
+            </span>
             <span>
               <small>{sellerHere.label}</small>
               <strong>Browse the counter</strong>
             </span>
-            <ArrowUpRight size={20} aria-hidden className="life-shop-entry-arrow" />
+            <ArrowUpRight size={26} aria-hidden className="life-shop-entry-arrow" />
+          </button>
+        )}
+        {homeSellerHere && (
+          <button
+            type="button"
+            className="life-shop-home"
+            onClick={() => openShop(homeSellerHere.id)}
+          >
+            <House size={17} aria-hidden /> {homeSellerHere.label}
           </button>
         )}
         {atHome && bundle.character.character.role === "tech" && (
@@ -1470,6 +1494,63 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     </div>
   );
   const deciding = working && (!!canRoll || !!life.fight || !!life.checkBusy);
+  const sceneExchange = (
+    <>
+      {!deciding && !openingCaller && exchange.player?.summary && showPassage && (
+        <div className="life-player-line">
+          <span>You</span>
+          <p>{playerWords(exchange.player.summary)}</p>
+          {readHomeSleep(passage?.event.data)?.shout && <p>“{BEDTIME_SHOUT}”</p>}
+        </div>
+      )}
+      {openingCaller ? (
+        <OpeningCaller caller={openingCaller} known={knownCaller && faceOnFile(knownCaller)?.src} />
+      ) : showPassage && passage ? (
+        <article className="life-passage" aria-live="polite">
+          {!life.hook &&
+            passage.title &&
+            passage.title.trim().toLowerCase() !== scene.title.trim().toLowerCase() && (
+              <h2>{passage.title}</h2>
+            )}
+          {passage.before && (
+            <div className="life-passage-before">
+              <NpcText text={passage.before} />
+            </div>
+          )}
+          {speaking && <StoryFace face={speaking} known={knownFace} speaking />}
+          {featured && !outcome && <p className="life-speaker">{featured.name}</p>}
+          <div className="life-prose">
+            {passage.text.split(/\n\s*\n/).map((paragraph, i, paragraphs) => {
+              const parts = paragraph.split(/(\u201c[^\u201d]+\u201d|"[^"\n]+")/u);
+              const emphasis =
+                !exchange.player && paragraphs.length === 2 && i === 1 && paragraph.length < 240;
+              return (
+                <p key={i} className={emphasis ? "life-dialogue" : undefined}>
+                  {parts.map((part, j) =>
+                    j % 2 === 1 ? (
+                      <span key={j} className="life-dialogue">
+                        <NpcText text={part} />
+                      </span>
+                    ) : (
+                      <NpcText key={j} text={part} />
+                    ),
+                  )}
+                </p>
+              );
+            })}
+          </div>
+        </article>
+      ) : !life.hook &&
+        !checkResult &&
+        !life.atNeighborhoodScene &&
+        latest &&
+        latest.type !== "neighborhood_action" ? (
+        <div className="life-passage">
+          <LifeEvent event={latest} here={standing} onBrowse={openShop} />
+        </div>
+      ) : null}
+    </>
+  );
   const showComposer =
     !life.story?.over &&
     !life.job?.over &&
@@ -1655,9 +1736,13 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                 locationKey={locationKey}
                 clock={bundle.clock}
                 illustrated
-                portrait={submitted ? null : featured}
-                item={moment.item}
-                scene={moment.scene}
+                portrait={submitted || departure ? null : featured}
+                item={departure ? null : moment.item}
+                scene={
+                  departure
+                    ? environmentScene(locationKey, bundle.clock.minute, { ground: "street" })
+                    : moment.scene
+                }
               />
             )}
             <div className="life-main" ref={shopHeading} tabIndex={-1}>
@@ -1671,7 +1756,17 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                   fromLead={opening.item}
                   goHome={() => void goHome()}
                   talk={talkFrom(() => setShopOpen(false))}
-                  onClose={() => setShopOpen(false)}
+                  onClose={(vendor) => {
+                    if (vendor.place && vendor.place === standing) {
+                      setShopDeparture({
+                        campaign: bundle.campaign.id,
+                        place: vendor.place,
+                        label: vendor.label,
+                        turn: lastSceneTurn,
+                      });
+                    }
+                    setShopOpen(false);
+                  }}
                   onTravel={life.travelTo}
                   travelBusy={life.travelBusy}
                   travelMode={life.vehicleRule}
@@ -1680,7 +1775,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
               ) : (
                 <>
                   <div className="life-scene-heading">
-                    <span>{scene.subtitle || scene.title}</span>
+                    <span>
+                      {departure ? `Outside ${departure.label}` : scene.subtitle || scene.title}
+                    </span>
                     <span className="life-scene-clock">{formatLifeClock(bundle.clock)}</span>
                   </div>
                   {homeSwitch}
@@ -1756,68 +1853,26 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
                             </span>
                           </div>
                         )}
-                        {!deciding && !openingCaller && exchange.player?.summary && showPassage && (
-                          <div className="life-player-line">
-                            <span>You</span>
-                            <p>{playerWords(exchange.player.summary)}</p>
-                            {readHomeSleep(passage?.event.data)?.shout && <p>“{BEDTIME_SHOUT}”</p>}
-                          </div>
-                        )}
-                        {openingCaller ? (
-                          <OpeningCaller
-                            caller={openingCaller}
-                            known={knownCaller && faceOnFile(knownCaller)?.src}
-                          />
-                        ) : showPassage && passage ? (
-                          <article className="life-passage" aria-live="polite">
-                            {!life.hook &&
-                              passage.title &&
-                              passage.title.trim().toLowerCase() !==
-                                scene.title.trim().toLowerCase() && <h2>{passage.title}</h2>}
-                            {passage.before && (
-                              <div className="life-passage-before">
-                                <NpcText text={passage.before} />
+                        {departure ? (
+                          <>
+                            <article
+                              className="life-passage life-shop-departure"
+                              aria-live="polite"
+                            >
+                              <div className="life-prose">
+                                <p>You leave {departure.label}.</p>
                               </div>
+                            </article>
+                            {(passage || exchange.player?.summary) && (
+                              <details className="life-shop-conversation">
+                                <summary>Before you left</summary>
+                                {sceneExchange}
+                              </details>
                             )}
-                            {speaking && <StoryFace face={speaking} known={knownFace} speaking />}
-                            {featured && !outcome && (
-                              <p className="life-speaker">{featured.name}</p>
-                            )}
-                            <div className="life-prose">
-                              {passage.text.split(/\n\s*\n/).map((paragraph, i, paragraphs) => {
-                                const parts = paragraph.split(
-                                  /(\u201c[^\u201d]+\u201d|"[^"\n]+")/u,
-                                );
-                                const emphasis =
-                                  !exchange.player &&
-                                  paragraphs.length === 2 &&
-                                  i === 1 &&
-                                  paragraph.length < 240;
-                                return (
-                                  <p key={i} className={emphasis ? "life-dialogue" : undefined}>
-                                    {parts.map((part, j) =>
-                                      j % 2 === 1 ? (
-                                        <span key={j} className="life-dialogue">
-                                          <NpcText text={part} />
-                                        </span>
-                                      ) : (
-                                        <NpcText key={j} text={part} />
-                                      ),
-                                    )}
-                                  </p>
-                                );
-                              })}
-                            </div>
-                          </article>
-                        ) : !life.hook &&
-                          !checkResult &&
-                          !life.atNeighborhoodScene &&
-                          latest &&
-                          latest.type !== "neighborhood_action" ? (
-                          <div className="life-passage">
-                            <LifeEvent event={latest} here={standing} onBrowse={openShop} />
-                          </div>
-                        ) : null}
+                          </>
+                        ) : (
+                          sceneExchange
+                        )}
                       </>
                     }
                     outcome={

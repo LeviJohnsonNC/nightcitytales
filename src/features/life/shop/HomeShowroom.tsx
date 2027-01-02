@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Box, CalendarDays, House, Wallet } from "lucide-react";
 import { districtOfPlace } from "@/engine";
-import { goodOf, piecesAt, piecesFrom, planOf } from "@/engine/homeRoom";
+import { goodOf, piecesFrom, planOf } from "@/engine/homeRoom";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
 import type { Inspect } from "./CounterTop";
 import { ItemThumb } from "./ItemThumb";
-import { eb, greeting, pieceCard, restockLine, SPACE } from "./shopViewModel";
+import { eb, greeting, homeCollection, pieceCard, restockLine, SPACE } from "./shopViewModel";
 import "./home-showroom.css";
 
 const COLLECTIONS: Record<string, { name: string; note: string }> = {
@@ -14,6 +14,8 @@ const COLLECTIONS: Record<string, { name: string; note: string }> = {
     name: "Off the workbench",
     note: "Small salvages from The Swap, each with a place at home.",
   },
+  h4: { name: "Behind the till", note: "A few things Suzuki keeps for the neighborhood." },
+  e7: { name: "Out of pawn", note: "Pieces Leung has put back into working order." },
   h3: {
     name: "After the last ride",
     note: "Seats, lights and sheet metal saved from the breaker.",
@@ -116,26 +118,23 @@ export function HomeShowroom({ shop, inspect }: { shop: ShopController; inspect:
   const collection = COLLECTIONS[place];
   const stock = shop.shelf.filter((i) => i.kind === "home" && i.available);
   const owned = new Set(shop.room ? piecesFrom(shop.room, place).map((good) => good.id) : []);
-  const publicCollection = piecesAt(place).filter(
+  const publicCollection = homeCollection(shop).filter(
     (good) => !shop.vendor.backRoom.includes(good.id) || owned.has(good.id) || !shop.backRoomClosed,
   );
+  const rare = (id: string) => {
+    const good = goodOf(id);
+    return good?.offer === "weekly" || good?.offer === "work" || shop.vendor.backRoom.includes(id);
+  };
   const visibleGoods =
     filter === "Collection"
       ? publicCollection
-      : stock
-          .filter(
-            (item) =>
-              filter !== "Rare stock" ||
-              goodOf(item.itemId)?.offer === "weekly" ||
-              item.key === "back_room" ||
-              item.panel,
-          )
-          .map((item) => goodOf(item.itemId))
-          .filter((good) => good !== undefined);
+      : filter === "Rare stock"
+        ? publicCollection.filter((good) => rare(good.id))
+        : stock.map((item) => goodOf(item.itemId)).filter((good) => good !== undefined);
   const restock = restockLine(shop.restockIn);
 
   return (
-    <section className="home-showroom" aria-label="Home showroom">
+    <section className="home-showroom" aria-label="Home showroom" tabIndex={-1}>
       <div className="home-showroom-header">
         <div>
           <p>
@@ -173,7 +172,7 @@ export function HomeShowroom({ shop, inspect }: { shop: ShopController; inspect:
       {visibleGoods.length === 0 && (
         <p role="status">
           {filter === "Rare stock"
-            ? "No rare pieces out this week."
+            ? "No rare pieces in this collection."
             : "Nothing on the floor today."}
         </p>
       )}
@@ -181,7 +180,11 @@ export function HomeShowroom({ shop, inspect }: { shop: ShopController; inspect:
         {visibleGoods.map((good) => {
           const item = stock.find((candidate) => candidate.itemId === good.id);
           const space = item ? shop.spaceFor(item.itemId) : null;
-          const rare = good.offer === "weekly" || item?.key === "back_room";
+          const atHome = owned.has(good.id);
+          const isRare = rare(good.id);
+          const sold = shop.shelf.some(
+            (row) => row.kind === "home" && row.itemId === good.id && row.key === "sold_out",
+          );
           return (
             <article className="home-showroom-card" key={good.id}>
               <ItemThumb kind="home" itemId={good.id} className="home-showroom-thumb" wide />
@@ -189,21 +192,26 @@ export function HomeShowroom({ shop, inspect }: { shop: ShopController; inspect:
                 <span className="home-stock-label">
                   {item?.pickup
                     ? "Held for you"
-                    : owned.has(good.id)
-                      ? "At your home"
+                    : atHome
+                      ? "Already at home"
                       : item?.panel
                         ? "Made from your salvage"
-                        : rare
-                          ? item
+                        : item
+                          ? isRare
                             ? "Rare stock · One available"
-                            : "Rare stock · Off the floor"
-                          : item
-                            ? "Only here"
-                            : "Off the floor"}
+                            : "Only here · In stock"
+                          : sold
+                            ? "Sold out this week"
+                            : good.offer === "work"
+                              ? "Made to order"
+                              : "Off the floor"}
                 </span>
                 <h3>{good.name}</h3>
                 <p>{good.line}</p>
                 <small>{pieceCard(good.id)?.size}</small>
+                {!item && !atHome && restock && good.offer !== "work" && (
+                  <p className="home-restock">{restock}</p>
+                )}
                 {item && space && (
                   <p className="home-fit" data-fit={space}>
                     {SPACE[space]}

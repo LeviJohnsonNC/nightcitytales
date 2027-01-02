@@ -422,7 +422,10 @@ export function shopsAt(placeKey: string | null | undefined): Vendor[] {
 
 /** Shops using the full counter, including addressed conversation. */
 export const hasFullCounter = (vendorId: string): boolean =>
-  ["street@k3", "gun_shop@e7", "street@h4", "armorer@g15"].includes(vendorId);
+  ["street@k3", "gun_shop@e7", "street@h4", "armorer@g15"].includes(vendorId) ||
+  PLACE_SHOPS.some(
+    (shop) => shop.vendor === "home" && vendorId === placeVendorId("home", shop.place),
+  );
 
 /** Your fixer, who is a person and a phone call, and so is the one seller that is not somewhere. */
 export const FIXER_VENDOR: Vendor = VENDORS_BY_ID.get("fixer")!;

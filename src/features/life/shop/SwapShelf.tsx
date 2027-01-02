@@ -7,7 +7,14 @@ import type { ShopController } from "../useShop";
 import type { Inspect } from "./CounterTop";
 import { HomeShowroom } from "./HomeShowroom";
 import { ItemThumb } from "./ItemThumb";
-import { findCard, restockLine, eb, itemLine, type CounterSections } from "./shopViewModel";
+import {
+  findCard,
+  homeCollection,
+  restockLine,
+  eb,
+  itemLine,
+  type CounterSections,
+} from "./shopViewModel";
 
 export function BookmarkItem({ pins, item }: { pins: Pins; item: StockedItem }) {
   const pinned = pins.has(item);
@@ -32,11 +39,22 @@ type ShelfProps = {
   feature: StockedItem | undefined;
   pins: Pins;
   saved: boolean;
+  filter?: string;
+  selectFilter?: (filter: string) => void;
   refill: ReactNode;
   inspect: Inspect;
 };
-export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspect }: ShelfProps) {
-  const [filter, choose] = useState("All stock");
+export function SwapShelf({
+  shop,
+  sections,
+  feature,
+  pins,
+  saved,
+  filter = "All stock",
+  selectFilter,
+  refill,
+  inspect,
+}: ShelfProps) {
   const [expanded, expand] = useState(false);
   const { counter, line, backRoom } = sections;
   const ammo = shop.shelf.filter((i) => i.kind === "ammunition" && i.layer !== "back_room");
@@ -66,7 +84,7 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
     ...(counter.some((i) => i.kind === "gear") && {
       Finds: counter.filter((i) => i.kind === "gear"),
     }),
-    ...(shop.shelf.some((i) => i.kind === "home") && {
+    ...(homeCollection(shop).length > 0 && {
       "For home": shop.shelf.filter((i) => i.kind === "home"),
     }),
     ...(shop.vendor.deals.includes("weapon") && {
@@ -103,7 +121,7 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
                 type="button"
                 aria-pressed={filter === name}
                 onClick={() => {
-                  choose(name);
+                  selectFilter?.(name);
                   expand(false);
                 }}
               >

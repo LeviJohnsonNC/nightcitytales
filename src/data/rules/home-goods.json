@@ -3139,6 +3139,33 @@
       "light": { "at": [0, -0.06, 0.24], "power": 0.6, "reach": 1.9 }
     },
     {
+      "id": "bodega_counter_lamp",
+      "shop": "h4",
+      "offer": "always",
+      "name": "Suzuki’s Counter Lamp",
+      "cat": "light",
+      "price": 20,
+      "size": [0.25, 0.25, 0.45],
+      "on": "top",
+      "line": "A green task lamp from the old till. Suzuki fitted a new switch after the original one stuck during a blackout.",
+      "colors": ["#2f8f86"],
+      "glow": ["#ffcb94"],
+      "light": { "at": [0, -0.1, 0.36], "power": 0.5, "reach": 3, "down": 1 }
+    },
+    {
+      "id": "pawn_station_clock",
+      "shop": "e7",
+      "offer": "weekly",
+      "name": "Leung’s Station Clock",
+      "cat": "decor",
+      "price": 20,
+      "size": [0.5, 0.08, 0.5],
+      "on": "wall",
+      "line": "An enamel station clock Leung took in against a pawn ticket. He got the second hand moving again. It still ticks loud enough to hear across the room.",
+      "colors": ["#d8d2c4"],
+      "z": 1.9
+    },
+    {
       "id": "marrows_mug",
       "shop": "k3",
       "offer": "always",

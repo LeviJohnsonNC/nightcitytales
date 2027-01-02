@@ -30,6 +30,8 @@ const MAKES: Record<string, Make> = {
   ...RACK,
   ...PETS,
   ...SALVAGE,
+  bodega_counter_lamp: SHINING.desklamp!,
+  pawn_station_clock: HAVING.clock!,
 };
 export const modelled = (good: string) => Object.hasOwn(MAKES, good);
 export type ScreenOn = { corners: readonly [V3, V3, V3, V3]; bright: number };

@@ -923,7 +923,7 @@ describe("work", () => {
     db.events = [];
   };
 
-  it.each(["k3", "e7", "h4", "g15"])(
+  it.each(["k3", "e7", "h4", "g15", "s1", "w5", "h3", "b5", "t7"])(
     "quotes the actual top-priced offer at %s and answers the follow-up",
     async (place) => {
       db = freshDb({ location: place, eurobucks: 20 });

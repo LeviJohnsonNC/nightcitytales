@@ -232,6 +232,12 @@
   outline: 2px solid #a8ede6;
   outline-offset: 2px;
 }
+.home-showroom {
+  scroll-margin-top: calc(var(--scene-top, 0px) + 10rem);
+}
+.home-showroom .home-restock {
+  color: var(--showroom-gold);
+}
 @container showroom (max-width: 500px) {
   .home-showroom-header {
     flex-direction: column;
