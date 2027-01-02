@@ -953,6 +953,20 @@ The protected layout currently performs a client-side session check with SSR
 disabled. Database authorization must still rely on RLS rather than the route
 guard alone.
 
+### Dropdowns
+
+Use native `<select>` for form values and keep the shared styles in
+`src/styles.css`. They cover the trigger, focus, disabled state and a themed
+desktop picker where the browser supports it. Touch devices keep their system
+picker. Apply the panel's palette through the `--select-menu-*` variables when
+needed. A control with a custom chevron should opt out of the themed picker
+with `data-native-picker`.
+
+Use `components/ui/select.tsx` when a custom listbox is needed and
+`components/ui/dropdown-menu.tsx` for action menus. Give each control a visible
+label or accessible name. Check the open and closed states, keyboard selection,
+and narrow touch layouts when adding or changing a dropdown.
+
 ## Authentication and authorization
 
 The implemented sign-in methods are email/password and Google OAuth. There is no

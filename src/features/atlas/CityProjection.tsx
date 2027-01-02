@@ -319,6 +319,7 @@ export default function CityProjection({
         <div className="hm-holo-picker">
           <Icon aria-hidden />
           <select
+            data-native-picker
             aria-label="Highlight a place"
             value={key}
             onChange={(e) => select(e.target.value)}

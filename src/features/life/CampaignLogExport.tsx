@@ -43,7 +43,7 @@ export function CampaignLogExport({ campaign, day }: { campaign: string; day: nu
       <div className="flex flex-wrap gap-2">
         <select
           aria-label="Log range"
-          className="min-h-11 max-w-full rounded border bg-background px-2 text-sm"
+          className="min-h-11 sm:text-sm"
           disabled={busy}
           value={range}
           onChange={(event) => {
