@@ -600,7 +600,8 @@ function TeamworkSection({ role }: { role: RoleControls }) {
                 onChange={(e) => setName(e.target.value)}
               />
               <select
-                className="h-7 border border-border bg-background px-1 text-xs"
+                aria-label="Team member class"
+                className="text-sm"
                 value={memberClass}
                 onChange={(e) => setMemberClass(e.target.value)}
               >
