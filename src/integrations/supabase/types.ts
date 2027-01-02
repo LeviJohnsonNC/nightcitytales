@@ -1321,6 +1321,7 @@ export type Database = {
     Functions: {
       apply_life_income: { Args: { payload: Json }; Returns: boolean }
       apply_shop_deal: { Args: { payload: Json }; Returns: boolean }
+      apply_shop_sale: { Args: { payload: Json }; Returns: boolean }
       award_improvement_points: { Args: { payload: Json }; Returns: number }
       can_append_campaign_event: {
         Args: { target_campaign_id: string }

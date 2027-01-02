@@ -323,6 +323,13 @@
       "when": 1798780736742,
       "tag": "0045_life_net_action",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798850163657,
+      "tag": "0046_shop_sale",
+      "breakpoints": true
     }
   ]
 }
