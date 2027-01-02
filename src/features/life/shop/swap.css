@@ -313,6 +313,10 @@
   text-shadow: 0 2px 8px #000;
   max-width: 68%;
 }
+.swap-line b {
+  flex: none;
+  white-space: nowrap;
+}
 .swap-secondary,
 .swap-ask {
   border: 1px solid #ffffff54;
@@ -941,6 +945,13 @@
     background: #101117;
     border-top: 1px solid #404247;
     box-shadow: 0 -10px 21px -8px #000a;
+  }
+  .swap-showcase:not([data-speaking]):has(.swap-checkout) {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+  .swap-showcase:not([data-speaking]) .swap-checkout {
+    position: fixed;
+    inset-inline: 0;
   }
   .swap-spend > div {
     margin-bottom: 9px;
