@@ -514,7 +514,7 @@ test("Steve remembers a purchased dog on a return visit", async ({ page }) => {
   await buyFromSearch(page, "Robot dog");
   const modal = page.getByRole("dialog");
   await button(modal, "Buy · 1000eb").click();
-  await expect(modal).toBeHidden();
+  await button(modal, /Keep shopping/).click();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#life-intent")).toBeVisible({ timeout: 80000 });
   await browse(page);
