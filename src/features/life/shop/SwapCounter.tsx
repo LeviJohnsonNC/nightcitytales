@@ -21,6 +21,7 @@ import { districtOfPlace, formatTimeOfDay } from "@/engine";
 import type { StockedItem } from "@/features/campaign/shopping";
 import type { ShopController } from "../useShop";
 import type { Talk } from "../TalkAcross";
+import { MARROWS_MUG_DENT } from "../counterConversation";
 import { SwapTalk } from "./SwapTalk";
 import { SwapOrders, SwapBag, SwapReceipt } from "./SwapOrders";
 import type { Inspect } from "./CounterTop";
@@ -38,7 +39,7 @@ import {
 } from "./shopViewModel";
 import { Spend, SwapPickup } from "./SwapTicket";
 import { useSwapPins } from "./useSwapPins";
-import { Save, SwapShelf } from "./SwapShelf";
+import { BookmarkItem, SwapShelf } from "./SwapShelf";
 import "./swap.css";
 import "./across.css";
 import "./personal.css";
@@ -99,7 +100,12 @@ function Window({
 }) {
   const { keeper, vendor } = shop;
   const rabbit = item.itemId === "rabbit";
-  const art = keeper ? (rabbit ? "/images/swap/rabbit.webp" : "/images/swap/marrow.webp") : image;
+  const workbench = vendor.id === "street@k3" && !!keeper;
+  const art = workbench
+    ? rabbit
+      ? "/images/swap/rabbit.webp"
+      : "/images/swap/marrow.webp"
+    : image;
   const [detail, setDetail] = useState<"mug" | "lamp" | "tray" | null>(null);
   const mug = shop.shelf.find((i) => i.itemId === "marrows_mug" && i.available && !i.pickup);
   const district = vendor.place ? districtOfPlace(vendor.place)?.name : null;
@@ -143,7 +149,7 @@ function Window({
             </button>
           )}
         </div>
-        {keeper && (
+        {workbench && (
           <div className="swap-bench-details">
             <div role="group" aria-label="Look around the workbench">
               {(
@@ -168,7 +174,7 @@ function Window({
                 <p>
                   {detail === "mug" &&
                     (mug
-                      ? "Chipped enamel. Dented on the side Rabbit always hits. He’s written a price on the tag."
+                      ? `${MARROWS_MUG_DENT} There’s a price on the tag.`
                       : "A coffee ring and an empty hook. The mug’s off the counter.")}
                   {detail === "lamp" &&
                     "The light came off an old loading crane. Marrow tips it toward the bench to check a solder joint."}
@@ -193,7 +199,7 @@ function Window({
         <div className="counter-feature swap-info" tabIndex={-1}>
           <div className="swap-info-head">
             <span className="swap-kicker">{tag(item, shop)}</span>
-            <Save item={item} pins={pins} />
+            <BookmarkItem item={item} pins={pins} />
           </div>
           <h3 className={"swap-title" + (item.name.length > 10 ? " swap-long" : "")}>
             {item.name}
@@ -320,9 +326,9 @@ export function SwapCounter({
   receipt,
   delivery,
 }: Props) {
-  const [selected, setSelected] = useState<"Browse" | "Sell" | "Orders" | "Saved" | "Inventory">(
-    "Browse",
-  );
+  const [selected, setSelected] = useState<
+    "Browse" | "Sell" | "Orders" | "Bookmarks" | "Inventory"
+  >("Browse");
   const [draft, change] = useState("");
   const [lastTopic, setLastTopic] = useState<string | null>(null);
 
@@ -332,7 +338,7 @@ export function SwapCounter({
       ? ticket
       : null;
   const [view, setView] = useState<{ id: string; pickup: boolean }>();
-  const pins = useSwapPins(shop.shopper.campaignId);
+  const pins = useSwapPins(shop.shopper.campaignId, shop.vendor.id);
   const root = useRef<HTMLDivElement>(null);
   const held = shop.shelf.find((i) => i.pickup);
   const hold = held?.pickup;
@@ -420,14 +426,18 @@ export function SwapCounter({
     return () => document.removeEventListener("keydown", keyboard);
   }, []);
   return (
-    <div ref={root} className="swap">
+    <div
+      ref={root}
+      className="swap"
+      data-store={shop.vendor.id === "gun_shop@e7" ? "pawn" : undefined}
+    >
       <div className="swap-header">
-        <button type="button" onClick={close} className="swap-life" aria-label="Leave the shop">
+        <button type="button" onClick={close} className="swap-life">
           <ArrowLeft size={21} />
-          <span>Life</span>
+          <span>Back to Life</span>
         </button>
         <nav aria-label="Shop">
-          {(["Browse", "Sell", "Orders", "Saved"] as const).map((name) => (
+          {(["Browse", "Sell", "Orders", "Bookmarks"] as const).map((name) => (
             <button
               type="button"
               key={name}
@@ -504,7 +514,7 @@ export function SwapCounter({
         <SwapPickup key={id} item={held} shop={shop} back={shopAgain} />
       ) : (
         <section
-          className={tab === "Saved" ? "swap-browse" : "swap-browse swap-showcase"}
+          className={tab === "Bookmarks" ? "swap-browse" : "swap-browse swap-showcase"}
           data-speaking={!!subject || undefined}
         >
           {tab === "Browse" && item && (
@@ -545,7 +555,7 @@ export function SwapCounter({
           )}
           <SwapShelf
             key={tab}
-            saved={tab === "Saved"}
+            saved={tab === "Bookmarks"}
             pins={pins}
             shop={shop}
             sections={sections}

@@ -22,6 +22,7 @@ import {
   HAGGLE_READ,
   haggleHint,
   haggleReply,
+  hasFullCounter,
   opposedPercent,
   type HaggleApproach,
 } from "@/engine";
@@ -182,7 +183,7 @@ function Roll({
         </Button>
       )}
       {!rolled && (
-        <p className="text-xs text-text-muted">
+        <p className="haggle-odds text-text-muted">
           You roll 1d10 at +{setup.base}; {name} rolls at +{setup.against}. Beat their total — a tie
           goes to the counter. Chance before the pitch:{" "}
           <b className="num text-text">{opposedPercent(setup.base, setup.against)}%</b>.
@@ -209,7 +210,7 @@ function Roll({
           clash && "dice-clash",
         )}
       >
-        <div className="flex items-center gap-2">
+        <div className="haggle-side flex items-center gap-2">
           <span className="clash-left inline-block">
             <DiceRoll
               sides={10}
@@ -239,7 +240,7 @@ function Roll({
 
         <p className="clash-vs font-mono text-xs uppercase tracking-[0.2em] text-text-muted">vs</p>
 
-        <div className="flex items-center gap-2">
+        <div className="haggle-side flex items-center gap-2">
           <span className="clash-right inline-block">
             <DiceRoll
               sides={10}
@@ -290,6 +291,9 @@ function Roll({
 
       {rolled && theirsShown && (
         <div className="haggle-result space-y-3">
+          <h3 className="haggle-outcome" data-won={rolled.won || undefined}>
+            {rolled.won ? `${rolled.percent}% off eligible purchases today` : "The price stands"}
+          </h3>
           <RollMath
             rolls={rolled.yours.rolls}
             modifiers={rolled.yours.modifiers}
@@ -315,7 +319,7 @@ function Roll({
             )}
           >
             {rolled.won
-              ? `${rolled.percent}% off eligible purchases here today`
+              ? "Discount applied at checkout"
               : rolled.tie
                 ? "A tie, and a tie goes to the counter. That was your one try here today."
                 : "That was your one try here today."}
@@ -346,7 +350,8 @@ export function HaggleScene({
   const [pitch, setPitch] = useState<HaggleApproach | null>(null);
   const [writing, setWriting] = useState(false);
   const name = shop.keeper?.name ?? shop.vendor.label;
-  const swap = shop.vendor.id === "street@k3";
+  const swap = hasFullCounter(shop.vendor.id);
+  const pawn = shop.vendor.id === "gun_shop@e7";
   const close = (next: boolean) => {
     if (!next) {
       setPitch(null);
@@ -359,6 +364,7 @@ export function HaggleScene({
     <Dialog open={open} onOpenChange={close}>
       <DialogContent
         data-swap={swap || undefined}
+        data-store={pawn ? "pawn" : undefined}
         className={cn(
           "max-h-[92vh] max-w-lg gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none",
           swap && "counter-sheet swap-haggle",
@@ -366,7 +372,7 @@ export function HaggleScene({
       >
         <header
           className="haggle-header flex items-center gap-3 border-b border-hairline p-4 pr-12"
-          data-keeper-art={(swap && !!shop.keeper) || undefined}
+          data-keeper-art={swap && shop.keeper ? (pawn ? "pawn" : "swap") : undefined}
         >
           <KeeperFace keeper={shop.keeper} fallback={shop.vendor.label} className="size-14" />
           <div className="min-w-0">
@@ -412,6 +418,7 @@ export function HaggleScene({
           ) : (
             !writing && (
               <>
+                <Pitches shop={shop} name={name} onPick={setPitch} />
                 <Button
                   type="button"
                   variant="outline"
@@ -420,7 +427,6 @@ export function HaggleScene({
                 >
                   {swap && <Pencil size={17} />} Pitch it in my own words
                 </Button>
-                <Pitches shop={shop} name={name} onPick={setPitch} />
               </>
             )
           )}

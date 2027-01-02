@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ArrowRight, ReceiptText, Scale } from "lucide-react";
+import { ArrowRight, Check, ReceiptText, Scale } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getVendor, RESALE_WEEKS, type SaleQuote } from "@/engine";
 import type { ShopController } from "../useShop";
@@ -88,31 +88,37 @@ export function SaleDesk({ shop }: { shop: ShopController }) {
           {review && (
             <>
               <header className="sale-paper-title">
+                <Scale aria-hidden size={30} />
+                <div>
+                  <p>{shop.vendor.label}</p>
+                  <DialogTitle>{pawn ? "Pawn appraisal" : "Review sale"}</DialogTitle>
+                  <DialogDescription>Sell one {review.deal.name}.</DialogDescription>
+                </div>
+              </header>
+              <div className="sale-deal">
                 <ItemThumb
                   kind={review.deal.kind}
                   itemId={review.deal.itemId}
-                  className="sale-thumb"
+                  className="sale-photo"
                 />
-                <div>
-                  <p>{pawn ? "Appraisal slip" : "Sale offer"}</p>
-                  <DialogTitle>{review.deal.name}</DialogTitle>
-                  <DialogDescription>Sell one to {shop.vendor.label}.</DialogDescription>
+                <div className="sale-detail">
+                  <h3>{review.deal.name}</h3>
+                  <dl className="sale-totals">
+                    <div className="sale-amount">
+                      <dt>You receive</dt>
+                      <dd>{eb(review.deal.price)}</dd>
+                    </div>
+                    <div>
+                      <dt>Left in your bag</dt>
+                      <dd>{review.deal.row.quantity - 1}</dd>
+                    </div>
+                    <div>
+                      <dt>Wallet after sale</dt>
+                      <dd>{eb(review.deal.after)}</dd>
+                    </div>
+                  </dl>
                 </div>
-              </header>
-              <dl className="sale-totals">
-                <div>
-                  <dt>You receive</dt>
-                  <dd>{eb(review.deal.price)}</dd>
-                </div>
-                <div>
-                  <dt>Left in your bag</dt>
-                  <dd>{review.deal.row.quantity - 1}</dd>
-                </div>
-                <div>
-                  <dt>Wallet after sale</dt>
-                  <dd>{eb(review.deal.after)}</dd>
-                </div>
-              </dl>
+              </div>
               {review.deal.row.equipped && (
                 <p className="sale-warning" role="note">
                   {review.deal.row.quantity === 1
@@ -156,38 +162,43 @@ export function SaleReceipt({ shop }: { shop: ShopController }) {
   const pawn = vendor.id === "gun_shop@e7";
   return (
     <Dialog open onOpenChange={(open) => !open && shop.clearMessage()}>
-      <DialogContent data-desk={pawn ? "pawn" : "swap"} className="sale-paper">
-        <header className="sale-paper-title">
-          <ReceiptText aria-hidden size={30} />
-          <div>
-            <p>
-              {vendor.label} · Day {deal.day}
+      <DialogContent data-desk={pawn ? "pawn" : "swap"} className="sale-paper sale-receipt">
+        <section className="sale-ticket">
+          <header className="sale-ticket-head">
+            <ReceiptText aria-hidden size={25} />
+            <span>{vendor.label}</span>
+            <span>Day {deal.day}</span>
+          </header>
+          <div className="sale-deal">
+            <ItemThumb kind={deal.kind} itemId={deal.itemId} className="sale-photo" />
+            <div className="sale-detail">
+              <span className="sale-stamp">
+                <Check size={18} aria-hidden /> {preview ? "Sample" : "Paid out"}
+              </span>
+              <DialogTitle>
+                {preview ? "Sample sale receipt" : "Sold"} · {deal.name}
+              </DialogTitle>
+              <DialogDescription>
+                {preview ? "Counter preview · Nothing was saved." : "One removed from your bag."}
+              </DialogDescription>
+              <dl className="sale-totals">
+                <div className="sale-amount">
+                  <dt>{preview ? "Sample payment" : "Cash received"}</dt>
+                  <dd>{eb(deal.price)}</dd>
+                </div>
+                <div>
+                  <dt>Wallet after sale</dt>
+                  <dd>{eb(deal.after)}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+          {!preview && deal.resale && (
+            <p className="sale-return">
+              Back on the shelf with the <strong>Previously sold</strong> tag.
             </p>
-            <DialogTitle>
-              {preview ? "Sample sale receipt" : "Sold"} · {deal.name}
-            </DialogTitle>
-            <DialogDescription>
-              {preview
-                ? "Counter preview · Nothing was saved."
-                : "One removed from your bag. Payment received."}
-            </DialogDescription>
-          </div>
-        </header>
-        <dl className="sale-totals">
-          <div>
-            <dt>{preview ? "Sample payment" : "Received"}</dt>
-            <dd>{eb(deal.price)}</dd>
-          </div>
-          <div>
-            <dt>Wallet after sale</dt>
-            <dd>{eb(deal.after)}</dd>
-          </div>
-        </dl>
-        {!preview && deal.resale && (
-          <p>
-            Look for this find on the shelf marked <strong>Previously sold</strong>.
-          </p>
-        )}
+          )}
+        </section>
         <footer>
           <button type="button" className="sale-action" onClick={shop.clearMessage}>
             Keep shopping <ArrowRight aria-hidden size={17} />

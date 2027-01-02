@@ -10,6 +10,15 @@
   color: #17120f;
   background: var(--brass);
 }
+.swap[data-store="pawn"] .swap-ask {
+  color: var(--brass);
+  border-color: #77ac96;
+  background: #101c18f5;
+}
+.swap[data-store="pawn"] .swap-ask:hover {
+  color: #112019;
+  background: var(--brass);
+}
 .swap-showcase[data-speaking] {
   grid-template-columns: minmax(0, 1fr) clamp(407px, 41cqw, 660px);
 }
@@ -360,6 +369,13 @@
   .swap .swap-ask {
     min-height: 44px;
     font-size: 19px;
+  }
+  .swap[data-store="pawn"] .swap-location .swap-title {
+    max-width: 10ch;
+    font-size: clamp(31px, 9cqw, 48px);
+  }
+  .swap[data-store="pawn"] .swap-location {
+    bottom: 56px;
   }
 }
 @container swap (max-width:373px) {

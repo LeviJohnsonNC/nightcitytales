@@ -5,7 +5,7 @@
 @import "@fontsource/barlow-condensed/latin-700.css";
 @import "@fontsource/barlow-condensed/latin-800-italic.css";
 
-/* Only the Reclamation Zone stall takes over the width of the scene. */
+/* Pilot storefronts use the full scene width. */
 .life-counter-layout:has([data-swap]) {
   max-width: 100rem;
   padding: 0;
@@ -36,6 +36,23 @@
 .swap {
   container: swap / inline-size;
   scroll-margin-top: var(--scene-top, 0px);
+}
+.swap[data-store="pawn"],
+.counter-sheet[data-store="pawn"] {
+  --brass: #a6e8ca;
+  --money: #82e5c8;
+  --deal: #a6e8ca;
+  --seam: #3a554c;
+}
+.swap[data-store="pawn"] .swap-location .swap-title {
+  max-width: 12ch;
+  font-size: clamp(38px, 6.1cqw, 81px);
+}
+.swap[data-store="pawn"] .swap-stage > img {
+  object-position: 50% 42%;
+}
+.swap[data-store="pawn"] .swap-stage .swap-object {
+  display: none;
 }
 .swap :is(button, summary),
 .swap-review button {
@@ -105,11 +122,15 @@
   color: var(--brass);
 }
 .swap-life {
-  font-size: 22px;
+  font-size: clamp(18px, 1.63cqw, 22px);
+  background: #171c24;
+  border: 1px solid #657686;
+  color: #f5f9ff;
+  padding: 0 10px;
+  white-space: nowrap;
 }
 .swap-life span {
-  padding-right: 2cqw;
-  border-right: 1px solid var(--seam);
+  line-height: 1;
 }
 .swap-header nav,
 .swap-filter nav {
@@ -331,7 +352,7 @@
 .swap-gun img:first-child:not(:only-child) {
   display: none;
 }
-/* The key is at 84.8%, 43.5% of the 2:1 painting. Scale those offsets
+/* The winding socket is at 82%, 58% of the 2:1 painting. Scale those offsets
    around its centre with object-fit: cover, capped at the image height. */
 .swap-stage {
   container: painting / size;
@@ -340,8 +361,8 @@
   position: absolute;
   display: grid;
   place-items: center;
-  left: calc(50% + clamp(34.8cqw, 69.6cqh, 45.24cqw));
-  top: calc(50% - clamp(3.25cqw, 6.5cqh, 4.225cqw));
+  left: calc(50% + clamp(32cqw, 64cqh, 41.6cqw));
+  top: calc(50% + clamp(4cqw, 8cqh, 5.2cqw));
   transform: translate(-50%, -50%);
   width: 46px;
   height: 46px;
@@ -579,6 +600,9 @@
     radial-gradient(#868da927 1px, transparent 1px) 0 0/6px 6px,
     #17191e;
 }
+.swap-open .swap-thumb img.object-contain {
+  padding: 0;
+}
 .swap-card .swap-save {
   position: absolute;
   top: 0;
@@ -695,8 +719,7 @@
   .swap-header {
     gap: 1.65cqw;
   }
-  .swap .counter-lookup kbd,
-  .swap-header .swap-life span {
+  .swap .counter-lookup kbd {
     display: none;
   }
   .swap .counter-lookup {

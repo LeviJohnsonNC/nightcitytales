@@ -52,6 +52,13 @@ test("The Swap: cancel a find sale, recover a lost receipt, and see it on the sh
 test("Dragon’s Tooth Pawn: equipment warning and offline retry pay only once", async ({ page }) => {
   const done = await openLife(page, "place=e7&sale");
   await browse(page);
+  await expect(page.locator('.swap[data-store="pawn"]')).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Dragon’s Tooth Pawn", exact: true }),
+  ).toBeVisible();
+  await expect(button(page, "Talk to Mr. Leung")).toBeVisible();
+  await expect(button(page, "Wind up Rabbit")).toHaveCount(0);
+  await expect(button(page, "For home")).toHaveCount(0);
   await button(page, "Sell").click();
   const desk = page.locator(".sale-desk");
   await expect(desk).toContainText("Across the glass");
@@ -74,6 +81,8 @@ test("Dragon’s Tooth Pawn: equipment warning and offline retry pay only once",
   await expect(retry).toBeEnabled();
   await retry.click();
   await expect(dialog).toContainText("Sold · Heavy Pistol");
+  await expect(dialog).toContainText("Paid out");
+  await expect(dialog).toContainText("Cash received");
   const after = await state(page);
   const sales = after.events.filter((event) => event.type === "sold");
   expect(sales).toHaveLength(1);

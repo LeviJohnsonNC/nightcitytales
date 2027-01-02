@@ -184,7 +184,7 @@ export function HomeShowroom({ shop, inspect }: { shop: ShopController; inspect:
           const rare = good.offer === "weekly" || item?.key === "back_room";
           return (
             <article className="home-showroom-card" key={good.id}>
-              <ItemThumb kind="home" itemId={good.id} className="home-showroom-thumb" />
+              <ItemThumb kind="home" itemId={good.id} className="home-showroom-thumb" wide />
               <div className="home-showroom-copy">
                 <span className="home-stock-label">
                   {item?.pickup

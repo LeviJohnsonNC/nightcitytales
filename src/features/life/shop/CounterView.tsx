@@ -20,6 +20,7 @@ import {
   heldBalance,
   formatDuration,
   getFaction,
+  hasFullCounter,
   type FactionId,
   MAX_SHOP_INTERESTS,
   SHOP_INTEREST_IDS,
@@ -677,7 +678,7 @@ function ItemDetail({
   const pay = async (deal: typeof quote) => {
     if (await shop.payment.submit(deal, !!repeat)) onBack();
   };
-  const swap = shop.vendor.id === "street@k3";
+  const swap = hasFullCounter(shop.vendor.id);
   if (repeat && !swap)
     return (
       <section className="grid gap-4 p-5 sm:grid-cols-[130px_1fr]">
@@ -1165,11 +1166,22 @@ export function CounterView({
     setMode(what);
     setOpen(itemKey(item));
   };
-  const swap = shop.vendor.id === "street@k3";
-  const feature = featured(
-    shop.shelf.filter((i) => !swap || i.kind !== "home" || i.pickup || i.itemId === fromLead),
+  const swap = hasFullCounter(shop.vendor.id);
+  const usualFeature = featured(
+    shop.shelf.filter(
+      (i) =>
+        shop.vendor.id !== "street@k3" || i.kind !== "home" || i.pickup || i.itemId === fromLead,
+    ),
     fromLead,
   );
+  const pawnWeapons =
+    shop.vendor.id === "gun_shop@e7"
+      ? shop.shelf.filter((item) => item.kind === "weapon" && item.available && !item.pickup)
+      : [];
+  const feature =
+    fromLead || usualFeature?.pickup || usualFeature?.forYou
+      ? usualFeature
+      : (pawnWeapons.find((item) => item.affordable) ?? pawnWeapons[0] ?? usualFeature);
   const [tab, setTab] = useState<"buy" | "sell">("buy");
   const [topic, setTopic] = useState<string | null>(null);
   const [haggling, setHaggling] = useState(false);
@@ -1240,7 +1252,7 @@ export function CounterView({
         <>
           {swap ? (
             <SwapCounter
-              key={shop.shopper.campaignId}
+              key={`${shop.shopper.campaignId}/${shop.vendor.id}`}
               shop={shop}
               sections={sections}
               image={image}

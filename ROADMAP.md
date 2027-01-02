@@ -650,6 +650,9 @@ A City Worth Shopping In starts with sales at The Swap and Dragon’s Tooth Pawn
 The two counters appraise different gear, review equipped items before a sale, and
 record inventory, payment, and the receipt in one transaction. See the
 [selling playtest](docs/shopping-pilot/SELLING-PLAYTEST.md).
+The [two-shop polish pass](docs/shopping-pilot/COUNTER-POLISH.md) brings the full storefront to
+Dragon’s Tooth and gives addressed shop conversation live stock and its own reply history.
+Repeat the signed-in shopping and conversation checks there and at The Swap before adding sellers.
 
 Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
 a physical phone and the five-player comparison in the review. Four should repeat the

@@ -104,12 +104,15 @@
 }
 
 .sale-paper {
-  width: min(calc(100% - 2rem), 34rem);
+  width: min(calc(100% - 2rem), 55rem);
+  max-width: 55rem;
   max-height: 92dvh;
   overflow-y: auto;
   border: 1px solid var(--sale-rule);
   background: var(--sale-surface);
   padding: clamp(1rem, 4vw, 2rem);
+  gap: clamp(0.75rem, 2.4vw, 1.5rem);
+  font-size: 1.0625rem;
 }
 
 .sale-paper-title {
@@ -120,6 +123,42 @@
 .sale-paper-title [data-slot="dialog-description"] {
   color: var(--sale-ink);
   margin-top: 0.4rem;
+  font-size: 1.0625rem;
+}
+
+.sale-deal {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(0.75rem, 3vw, 1.75rem);
+  align-items: center;
+  min-width: 0;
+}
+
+.sale-photo {
+  width: 100%;
+  aspect-ratio: 1.1;
+  border: 1px solid var(--sale-rule);
+}
+
+.sale-detail h3 {
+  font:
+    700 clamp(1.5rem, 4vw, 2.1rem)/1.1 "Barlow Condensed",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.sale-amount {
+  align-items: center;
+}
+
+.sale-amount dd {
+  font:
+    700 clamp(1.9rem, 5vw, 3.3rem)/1 "Barlow Condensed",
+    sans-serif;
+}
+
+.sale-detail .sale-totals {
+  margin-block-start: 0.85rem;
 }
 
 .sale-totals div {
@@ -147,6 +186,73 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.65rem;
+}
+
+.sale-paper footer button {
+  min-height: 3rem;
+  padding-inline: clamp(0.85rem, 3vw, 1.45rem);
+}
+
+.sale-ticket {
+  background: linear-gradient(135deg, var(--sale-surface), #101116 70%);
+  border: 1px solid var(--sale-rule);
+  border-top: 3px solid var(--sale-accent);
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+}
+
+.sale-ticket-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--sale-accent);
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--sale-rule);
+  font-weight: 700;
+}
+
+.sale-ticket-head span:last-child {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.sale-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 2px solid currentColor;
+  color: var(--sale-accent);
+  font:
+    700 1rem/1 "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.55rem;
+  margin: 0.3rem 0 0.9rem;
+  transform: rotate(-3deg);
+}
+
+.sale-detail [data-slot="dialog-description"] {
+  color: var(--sale-ink);
+  font-size: 1rem;
+  margin-top: 0.45rem;
+}
+
+.sale-return {
+  border-top: 1px dashed var(--sale-rule);
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 580px) {
+  .sale-deal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sale-photo {
+    max-height: 9.5rem;
+    aspect-ratio: 2.2;
+  }
 }
 
 .sale-history {

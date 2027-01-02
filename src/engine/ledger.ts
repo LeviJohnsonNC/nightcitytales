@@ -2108,6 +2108,20 @@ export function gmNotesEventData(notes: GmNotes): { gm_notes: GmNotes } {
   return { gm_notes: notes };
 }
 
+export function counterTalkEventData(vendorId: string, keeper: string, player: string) {
+  return { counter_talk: { vendorId, keeper, player } };
+}
+
+export function readCounterTalk(data: unknown) {
+  const talk = payloadOf({ data: payloadOf({ data })["counter_talk"] });
+  const [vendorId, keeper, player] = [
+    str(talk["vendorId"]),
+    str(talk["keeper"]),
+    str(talk["player"]),
+  ];
+  return vendorId && keeper && player ? { vendorId, keeper, player } : null;
+}
+
 const rowsOf = (v: unknown): RawPayload[] =>
   Array.isArray(v)
     ? v.filter((x): x is RawPayload => !!x && typeof x === "object" && !Array.isArray(x))

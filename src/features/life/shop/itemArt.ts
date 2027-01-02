@@ -148,9 +148,24 @@ export type ItemPicture = { url: string; focus: string; fit: "cover" | "contain"
  * The pictures to try for one shelf item, best first: the item's own picture,
  * then its category's. A thumbnail that fails to load moves on to the next.
  */
-export function itemPictures(kind: ItemKind | string, itemId: string, small = true): ItemPicture[] {
-  if (kind === "home")
-    return [{ url: `/images/home-goods/${itemId}.webp`, focus: "50% 50%", fit: "contain" }];
+export function itemPictures(
+  kind: ItemKind | string,
+  itemId: string,
+  small = true,
+  wide = false,
+): ItemPicture[] {
+  if (kind === "home") {
+    const pictures: ItemPicture[] = [];
+    if (wide && (itemId === "marrows_mug" || itemId === "signal_glass")) {
+      pictures.push({
+        url: `/images/home-goods/${itemId}-wide.webp`,
+        focus: "50% 52%",
+        fit: "cover",
+      });
+    }
+    pictures.push({ url: `/images/home-goods/${itemId}.webp`, focus: "50% 50%", fit: "contain" });
+    return pictures;
+  }
   const pictures: ItemPicture[] = [];
   if (!readGadget(itemId) && itemId !== "rabbit" && itemId !== "last_stop") {
     const own = itemArt(`${kind}.${itemId}`, itemId);

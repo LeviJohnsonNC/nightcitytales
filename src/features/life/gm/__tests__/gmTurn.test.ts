@@ -17,10 +17,13 @@ import {
   generateJob,
   getSkill,
   readArcState,
+  readCounterTalk,
   readGmNotes,
   readGmStakes,
   shopsAt,
+  turnMinutes,
 } from "@/engine";
+import { shopShelf } from "@/features/campaign/shopping";
 import { consultWire } from "@/features/campaign/oracles";
 import { saidYes } from "../../hookOffer";
 import { postHookOffer } from "../../postHookOffer";
@@ -919,6 +922,83 @@ describe("work", () => {
     await postHookOffer(CAMPAIGN_ID, "life", generateJob(144));
     db.events = [];
   };
+
+  it.each(["k3", "e7"])(
+    "quotes the actual top-priced offer at %s and answers the follow-up",
+    async (place) => {
+      db = freshDb({ location: place, eurobucks: 20 });
+      const vendor = shopsAt(place)[0]!;
+      const bundle = await loadLife(CAMPAIGN_ID);
+      const { shelf } = shopShelf({
+        vendor,
+        campaignId: CAMPAIGN_ID,
+        day: bundle.clock.day,
+        eurobucks: 20,
+        context: { events: [], flags: [], places: bundle.places },
+      });
+      const top = shelf
+        .filter((item) => item.available && !item.pickup)
+        .sort((a, b) => b.price - a.price)[0]!;
+      await say("Hey, what’s the most expensive thing you have here?");
+      expect(db.events.at(-1)?.summary).toContain(
+        `${top.name}. ${top.price.toLocaleString("en-US")} eb.`,
+      );
+      await say("Can you actually name the item?");
+      expect(db.events.at(-1)?.summary).toContain(top.name);
+      expect(readCounterTalk(db.events.at(-1)?.data)?.vendorId).toBe(vendor.id);
+      expect(packets).toEqual([]);
+      expect(db.vitals.eurobucks).toBe(20);
+      expect(types()).not.toContain("shop_browsed");
+    },
+  );
+
+  it("keeps Marrow’s answer and follow-up at the counter with a job and open call in Life", async () => {
+    const { appendCampaignEvent } = await import("@/lib/backend");
+    db = freshDb({ location: "k3" });
+    await onTheTable();
+    const open = await loadLife(CAMPAIGN_ID);
+    const broker = open.hook!.offer.brokerKey;
+    await appendCampaignEvent({
+      campaign_id: CAMPAIGN_ID,
+      type: "life_narration",
+      summary: "The broker is on the line.",
+      data: agentCallEventData({
+        contactKey: broker,
+        name: open.hook!.offer.brokerName,
+        role: "fixer",
+        direction: "incoming",
+      }),
+    });
+    const before = db.campaign.minute;
+    await liveTurn(await loadLife(CAMPAIGN_ID), "Hey, what dented your mug?", {
+      replyTo: "street@k3",
+    });
+    expect(db.events.at(-1)?.summary).toContain("Rabbit clipped it on a test run");
+    expect(db.campaign.minute).toBe(before + turnMinutes("moments"));
+    expect(packets).toEqual([]);
+    turns = [
+      said({
+        scene: "“I should put it farther back,” says Marrow.",
+        offer: "yes",
+        call: "",
+        does: [{ what: "sleep", with: "", much: 8 }],
+        met: [broker],
+      }),
+    ];
+    await liveTurn(await loadLife(CAMPAIGN_ID), "Why keep it so close to the edge?", {
+      replyTo: "street@k3",
+    });
+    expect(packets[0]).toMatchObject({
+      counter: { keeper: "Marrow", recent: [{ player: "Hey, what dented your mug?" }] },
+    });
+    for (const field of ["offered", "onTheLine", "arriving", "coming", "work", "contacts"])
+      expect(packets[0]).not.toHaveProperty(field);
+    expect(db.campaign.phase).toBe("hook");
+    expect(db.campaign.minute).toBe(before + 2 * turnMinutes("moments"));
+    expect(currentAgentCall(db.events)?.contactKey).toBe(broker);
+    expect(types()).not.toContain("mission_started");
+    expect(types()).not.toContain("people_remember");
+  });
 
   it("goes on the table when the broker makes the offer, at the terms already set", async () => {
     tonight();
