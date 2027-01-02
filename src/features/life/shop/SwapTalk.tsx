@@ -12,7 +12,7 @@ import { eb, findCard, itemLine, printedText, shortLine } from "./shopViewModel"
 
 type Props = {
   shop: ShopController;
-  item: StockedItem;
+  item: StockedItem | undefined;
   talk: Talk | undefined;
   tips: ReactNode;
   inspect: Inspect;
@@ -63,31 +63,34 @@ function recommendations(shop: ShopController, need: Need) {
 
 export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
   const [page, show] = useState<"start" | "other" | "tips" | "room" | "recommend">("start");
-  const needs: [Need, ...Need[]] =
-    shop.vendor.id === "gun_shop@e7"
-      ? ["weapon", "ammo"]
+  const needs: [Need, ...Need[]] = shop.furniture
+    ? ["home"]
+    : shop.vendor.id === "gun_shop@e7"
+      ? ["weapon", "ammo", "home"]
       : shop.vendor.id === "armorer@g15"
         ? ["armor"]
         : shop.vendor.id === "street@h4"
-          ? ["gear", "ammo"]
+          ? ["gear", "ammo", "home"]
           : ["exit", "ammo", "home"];
   const [need, choose] = useState<Need>(needs[0]);
   const options = page === "recommend" ? recommendations(shop, need) : [];
   const panel = useRef<HTMLElement>(null);
   const speaker = shop.keeper?.name ?? "The seller";
-  const rabbit = item.itemId === "rabbit";
-  const others = shop.shelf
-    .filter(
-      (i) =>
-        i.available &&
-        !i.pickup &&
-        i.itemId !== item.itemId &&
-        (rabbit
-          ? ["smoke_ammo", "grapple_gun"].includes(i.itemId)
-          : i.kind === item.kind && i.price < item.price),
-    )
-    .sort((a, b) => a.price - b.price)
-    .slice(0, 3);
+  const rabbit = item?.itemId === "rabbit";
+  const others = item
+    ? shop.shelf
+        .filter(
+          (i) =>
+            i.available &&
+            !i.pickup &&
+            i.itemId !== item.itemId &&
+            (rabbit
+              ? ["smoke_ammo", "grapple_gun"].includes(i.itemId)
+              : i.kind === item.kind && i.price < item.price),
+        )
+        .sort((a, b) => a.price - b.price)
+        .slice(0, 3)
+    : [];
   const back = page !== "start";
   useEffect(() => {
     // Focus after the item review has given focus back to the counter.
@@ -113,7 +116,7 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
     >
       <header>
         <h3>
-          {speaker} <span>About {item.name}</span>
+          {speaker} {item && <span>About {item.name}</span>}
         </h3>
         <button type="button" aria-label="Close conversation" onClick={leave}>
           <X />
@@ -122,9 +125,9 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
       <div className="swap-conversation">
         {!back && !talk?.last && (
           <>
-            <p className="swap-speech">{pitch(shop, item)}</p>
+            <p className="swap-speech">{item ? pitch(shop, item) : shop.vendor.line}</p>
             {rabbit && shop.keeper && <em>He slides his coffee out of reach.</em>}
-            {!rabbit && (
+            {item && !rabbit && (
               <em>
                 {findCard(item.itemId)?.contract ??
                   worthInAFight(item.itemId) ??
@@ -135,7 +138,7 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
         )}
         {back && (
           <button type="button" onClick={() => show("start")}>
-            ← Back to {item.name}
+            ← Back to {item?.name ?? speaker}
           </button>
         )}
         {page === "other" && (

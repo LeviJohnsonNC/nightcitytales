@@ -655,6 +655,10 @@ Dragon’s Tooth and gives addressed shop conversation live stock and its own re
 Repeat the signed-in shopping and conversation checks there and at The Swap before adding sellers.
 The next wave covers Mrs. Suzuki’s Bodega and Gentry & Blake. It includes the shared entry,
 item review, bargaining and conversation polish. [Retest the everyday and armor counters](docs/shopping-pilot/COUNTER-POLISH.md#second-wave).
+The furniture wave brings the full counter to Greenbox Unclaimed, the Playland Boneyard,
+Steve’s Shed, the GraffitiX loading dock, Nana Meow’s Nursery, and Oasis Home Gallery.
+Life has a storefront sign and an exit scene. Sale review leads back to browsing, and collectors
+can see rare pieces in a quiet stock week. Follow the [furniture playtest](docs/shopping-pilot/COUNTER-POLISH.md#furniture-wave).
 
 Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
 a physical phone and the five-player comparison in the review. Four should repeat the

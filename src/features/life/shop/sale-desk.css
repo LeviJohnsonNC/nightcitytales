@@ -29,12 +29,6 @@
   margin-bottom: 1rem;
 }
 
-.sale-desk-heading > svg,
-.sale-paper-title > svg {
-  flex: none;
-  color: var(--sale-accent);
-}
-
 .sale-desk-heading h3,
 .sale-paper [data-slot="dialog-title"] {
   color: var(--sale-ink);

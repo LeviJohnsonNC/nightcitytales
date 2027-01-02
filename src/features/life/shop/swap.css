@@ -58,6 +58,13 @@
   --deal: #c1d8fa;
   --seam: #48576c;
 }
+.swap[data-store="furniture"],
+.counter-sheet[data-store="furniture"] {
+  --brass: #ffd38f;
+  --money: #b9e2c4;
+  --deal: #f6c485;
+  --seam: #504739;
+}
 .swap[data-store] .swap-location .swap-title {
   max-width: 16ch;
   font-size: clamp(34px, 5.5cqw, 76px);
@@ -115,7 +122,8 @@
   gap: 0.45rem;
 }
 .swap-header {
-  position: relative;
+  position: sticky;
+  top: var(--scene-top, 0px);
   z-index: 5;
   min-height: clamp(58px, 4.7cqw, 70px);
   padding-inline: 2.4cqw;
@@ -123,6 +131,9 @@
   border-bottom: 1px solid var(--seam);
   font-weight: 600;
   background: #07080c;
+}
+.swap-browse[hidden] {
+  display: none;
 }
 .swap-header button,
 .swap-filter button,
@@ -451,6 +462,9 @@
   margin-block: 7px;
   border: 1px solid var(--seam);
 }
+.swap[data-store="furniture"] .swap-feature-photo > img.object-contain {
+  padding: 0;
+}
 @container swap (max-width: 820px) {
   .swap-feature-photo {
     display: none;
@@ -699,9 +713,20 @@
 .swap-browse:not(.swap-showcase) .swap-shelf {
   padding: 2.5cqw;
 }
-.swap-selling > h2,
+.swap-selling-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+.swap-selling-head h2,
 .swap-browse:not(.swap-showcase) h2 {
   font-size: clamp(32px, 3.8cqw, 68px);
+}
+.swap-home-entry {
+  color: var(--brass);
 }
 .swap-selling li {
   flex-wrap: wrap;

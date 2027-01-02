@@ -8,6 +8,7 @@ import {
   LampDesk,
   Wrench,
   Handshake,
+  House,
   MapPin,
   MessageCircle,
   PackageOpen,
@@ -32,6 +33,7 @@ import {
   findCard,
   printedText,
   greeting,
+  homeCollection,
   shortLine,
   tag,
   eb,
@@ -93,14 +95,16 @@ function Window({
   pins,
   conversation,
   onAsk,
+  browseHome,
 }: Pick<Props, "shop" | "image" | "inspect" | "haggle"> & {
-  item: StockedItem;
+  item: StockedItem | undefined;
   pins: ReturnType<typeof useSwapPins>;
   conversation: ReactNode;
   onAsk: () => void;
+  browseHome: (() => void) | undefined;
 }) {
   const { keeper, vendor } = shop;
-  const rabbit = item.itemId === "rabbit";
+  const rabbit = item?.itemId === "rabbit";
   const workbench = vendor.id === "street@k3" && !!keeper;
   const art = workbench
     ? rabbit
@@ -110,11 +114,12 @@ function Window({
   const [detail, setDetail] = useState<"mug" | "lamp" | "tray" | null>(null);
   const mug = shop.shelf.find((i) => i.itemId === "marrows_mug" && i.available && !i.pickup);
   const district = vendor.place ? districtOfPlace(vendor.place)?.name : null;
-  const demo = (el: HTMLElement) => inspect(item, el, "demo");
-  const quote = shop.payment.quote(item);
-  const canBargain = !shop.haggleSpent && item.key !== "last_one";
-  const featureTag = tag(item, shop);
-  const featureLine = itemLine(item, shop);
+  const demo = (el: HTMLElement) => item && inspect(item, el, "demo");
+  const quote = item && shop.payment.quote(item);
+  const canBargain = item && !shop.haggleSpent && item.key !== "last_one";
+  const featureTag = item && tag(item, shop);
+  const featureLine = item && itemLine(item, shop);
+  const photo = item?.kind === "home" || vendor.id === "street@h4" || vendor.id === "armorer@g15";
   return (
     <>
       <div className="swap-art">
@@ -134,7 +139,7 @@ function Window({
                 </svg>
               </span>
             </button>
-          ) : !counterPalette(vendor.id) ? (
+          ) : item && !counterPalette(vendor.id) && !photo ? (
             <ItemThumb kind={item.kind} itemId={item.itemId} large className="swap-object" />
           ) : null}
           <div className="swap-location">
@@ -200,117 +205,160 @@ function Window({
           )}
         </div>
       </div>
-      {conversation ?? (
-        <div className="counter-feature swap-info" tabIndex={-1}>
-          <div className="swap-info-head">
-            <span className="swap-kicker">{featureTag}</span>
-            <BookmarkItem item={item} pins={pins} />
-          </div>
-          <h3 className={"swap-title" + (item.name.length > 10 ? " swap-long" : "")}>
-            {item.name}
-          </h3>
-          {rabbit ? (
-            <>
-              <p className="swap-kind">Wind-up decoy</p>
-              <p className="swap-description">
-                Break a pin on yourself or a friend in sight. Both of you stay put.
-              </p>
-              <div className="swap-facts">
-                <span>
-                  <Zap size={18} />1 action
-                </span>
-                <span>
-                  <PackageOpen size={18} />
-                  Single use
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              {featureLine !== featureTag && <p className="swap-kind">{featureLine}</p>}
-              <p className="swap-description">
-                {findCard(item.itemId)
-                  ? shortLine(item)
-                  : (printedText(item.kind, item.itemId) ?? shortLine(item))}
-              </p>
-            </>
-          )}
-          {(vendor.id === "street@h4" || vendor.id === "armorer@g15") && (
-            <ItemThumb kind={item.kind} itemId={item.itemId} className="swap-feature-photo" />
-          )}
-          <div className="swap-tools">
-            {rabbit && (
-              <button
-                type="button"
-                className="swap-secondary swap-try"
-                onClick={(e) => demo(e.currentTarget)}
-              >
-                <Play size={18} />
-                {keeper ? "Try it free" : "Run it"}
-              </button>
-            )}
-            {canBargain ? (
-              <button
-                type="button"
-                className="swap-secondary"
-                disabled={shop.busy}
-                onClick={haggle}
-              >
-                <Handshake size={20} />
-                Haggle for {shop.hagglePercent}%
-              </button>
+      {conversation ??
+        (item ? (
+          <div className="counter-feature swap-info" tabIndex={-1}>
+            <div className="swap-info-head">
+              <span className="swap-kicker">{featureTag}</span>
+              <BookmarkItem item={item} pins={pins} />
+            </div>
+            <h3 className={"swap-title" + (item.name.length > 10 ? " swap-long" : "")}>
+              {item.name}
+            </h3>
+            {rabbit ? (
+              <>
+                <p className="swap-kind">Wind-up decoy</p>
+                <p className="swap-description">
+                  Break a pin on yourself or a friend in sight. Both of you stay put.
+                </p>
+                <div className="swap-facts">
+                  <span>
+                    <Zap size={18} />1 action
+                  </span>
+                  <span>
+                    <PackageOpen size={18} />
+                    Single use
+                  </span>
+                </div>
+              </>
             ) : (
-              <span>
-                {shop.haggleDiscount > 0
-                  ? shop.haggleDiscount + "% off eligible items"
-                  : shop.haggleSpent
-                    ? "Price argued today"
-                    : "Price is firm"}
-              </span>
+              <>
+                {featureLine !== featureTag && <p className="swap-kind">{featureLine}</p>}
+                <p className="swap-description">
+                  {findCard(item.itemId)
+                    ? shortLine(item)
+                    : (printedText(item.kind, item.itemId) ?? shortLine(item))}
+                </p>
+              </>
             )}
-          </div>
-        </div>
-      )}
-      <div className="counter-picks swap-checkout">
-        {conversation ? (
-          <div className="swap-talk-actions">
-            {canBargain && (
-              <button
-                type="button"
-                disabled={shop.busy}
-                className="swap-secondary swap-try"
-                onClick={haggle}
-              >
-                <Handshake size={21} />
-                Haggle
-              </button>
+            {photo && (
+              <ItemThumb
+                kind={item.kind}
+                itemId={item.itemId}
+                className="swap-feature-photo"
+                wide={item.kind === "home"}
+              />
             )}
-            <button
-              type="button"
-              className="swap-primary"
-              onClick={(e) => inspect(item, e.currentTarget)}
-            >
-              Review {item.name}{" "}
-              <span>
-                {eb(quote.cost)} <ArrowRight />
-              </span>
-            </button>
+            <div className="swap-tools">
+              {rabbit && (
+                <button
+                  type="button"
+                  className="swap-secondary swap-try"
+                  onClick={(e) => demo(e.currentTarget)}
+                >
+                  <Play size={18} />
+                  {keeper ? "Try it free" : "Run it"}
+                </button>
+              )}
+              {item.kind === "home" && shop.room && (
+                <button
+                  type="button"
+                  className="swap-secondary swap-try"
+                  onClick={(e) => demo(e.currentTarget)}
+                >
+                  <House size={18} /> See at home
+                </button>
+              )}
+              {canBargain ? (
+                <button
+                  type="button"
+                  className="swap-secondary"
+                  disabled={shop.busy}
+                  onClick={haggle}
+                >
+                  <Handshake size={20} />
+                  Haggle for {shop.hagglePercent}%
+                </button>
+              ) : (
+                <span>
+                  {shop.haggleDiscount > 0
+                    ? shop.haggleDiscount + "% off eligible items"
+                    : shop.haggleSpent
+                      ? "Price argued today"
+                      : "Price is firm"}
+                </span>
+              )}
+              {browseHome && !shop.furniture && (
+                <button
+                  type="button"
+                  className="swap-secondary swap-home-entry"
+                  onClick={browseHome}
+                >
+                  <House size={18} /> Browse the home collection
+                </button>
+              )}
+            </div>
           </div>
         ) : (
-          <Spend deal={quote}>
-            <button
-              type="button"
-              className="swap-primary"
-              onClick={(e) => inspect(item, e.currentTarget)}
-            >
-              Review purchase
-              <span>
-                {eb(quote.cost)} <ArrowRight />
-              </span>
-            </button>
-          </Spend>
-        )}
-      </div>
+          <div className="counter-feature swap-info" tabIndex={-1}>
+            <h3 className="swap-title">Nothing on the floor today</h3>
+            <p className="swap-description">You can still look through the collection.</p>
+            {browseHome && (
+              <div className="swap-tools">
+                <button
+                  type="button"
+                  className="swap-secondary swap-home-entry"
+                  onClick={browseHome}
+                >
+                  <House size={18} /> Browse the home collection
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      {item && quote && (
+        <div className="counter-picks swap-checkout">
+          {conversation ? (
+            <div className="swap-talk-actions">
+              {canBargain && (
+                <button
+                  type="button"
+                  disabled={shop.busy}
+                  className="swap-secondary swap-try"
+                  onClick={haggle}
+                >
+                  <Handshake size={21} />
+                  Haggle
+                </button>
+              )}
+              <button
+                type="button"
+                className="swap-primary"
+                onClick={(e) => inspect(item, e.currentTarget)}
+              >
+                Review {item.name}{" "}
+                <span>
+                  {eb(quote.cost)} <ArrowRight />
+                </span>
+              </button>
+            </div>
+          ) : (
+            <Spend deal={quote}>
+              <button
+                type="button"
+                className="swap-primary"
+                onClick={(e) => inspect(item, e.currentTarget)}
+                aria-label={shop.furniture ? `Review ${item.name} · ${eb(quote.cost)}` : undefined}
+              >
+                Review purchase
+                <span>
+                  {eb(quote.cost)} <ArrowRight />
+                </span>
+              </button>
+            </Spend>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -337,6 +385,7 @@ export function SwapCounter({
   const [selected, setSelected] = useState<
     "Browse" | "Sell" | "Orders" | "Bookmarks" | "Inventory"
   >("Browse");
+  const [filter, setFilter] = useState(shop.furniture ? "For home" : "All stock");
   const [draft, change] = useState("");
   const [lastTopic, setLastTopic] = useState<string | null>(null);
 
@@ -357,19 +406,31 @@ export function SwapCounter({
   const subject = !justHeld
     ? shop.shelf.find((i) => topic === i.itemId && i.available && !i.pickup)
     : undefined;
-  const tab = subject || justHeld ? "Browse" : selected;
+  const chatting = !justHeld && (subject || topic === "store");
+  const tab = chatting || justHeld ? "Browse" : selected;
   const setTab = (name: typeof selected) => {
     if (justHeld) shop.clearMessage();
     ask(null);
     setSelected(name);
   };
   const pickup =
-    !subject && held && (justHeld || (view?.id === id ? view.pickup : feature?.pickup));
+    !chatting && held && (justHeld || (view?.id === id ? view.pickup : feature?.pickup));
   const item =
     subject ??
     (feature?.pickup
-      ? featured(shop.shelf.filter((i) => !i.pickup && i.kind !== "home"))
+      ? featured(shop.shelf.filter((i) => !i.pickup && (shop.furniture || i.kind !== "home")))
       : feature);
+  const browseHome =
+    homeCollection(shop).length > 0
+      ? () => {
+          setFilter("For home");
+          requestAnimationFrame(() => {
+            const showroom = root.current?.querySelector<HTMLElement>(".home-showroom");
+            showroom?.focus({ preventScroll: true });
+            showroom?.scrollIntoView({ block: "start" });
+          });
+        }
+      : undefined;
   const closeSearch = () => {
     const details = root.current?.querySelector<HTMLDetailsElement>(".counter-lookup");
     if (details) details.open = false;
@@ -387,6 +448,13 @@ export function SwapCounter({
   const shopAgain = () => {
     setView({ id, pickup: false });
     setTab("Browse");
+  };
+  const backToBrowse = () => {
+    shopAgain();
+    root.current?.scrollIntoView({ block: "start" });
+    root.current
+      ?.querySelector<HTMLButtonElement>(".swap-browse-tab")
+      ?.focus({ preventScroll: true });
   };
   const inventory = () => {
     shop.clearMessage();
@@ -445,6 +513,7 @@ export function SwapCounter({
             <button
               type="button"
               key={name}
+              className={name === "Browse" ? "swap-browse-tab" : undefined}
               aria-pressed={
                 (pickup && tab === "Browse") || tab === "Inventory"
                   ? name === "Orders"
@@ -507,7 +576,12 @@ export function SwapCounter({
         <p role="status">Looking over the shelves…</p>
       ) : tab === "Sell" ? (
         <section className="swap-selling">
-          <h2 className="swap-title">Sell at {shop.vendor.label}</h2>
+          <header className="swap-selling-head">
+            <h2 className="swap-title">Sell at {shop.vendor.label}</h2>
+            <button type="button" className="swap-secondary" onClick={backToBrowse}>
+              <ArrowLeft size={19} aria-hidden /> Back to browsing
+            </button>
+          </header>
           {selling}
         </section>
       ) : tab === "Orders" ? (
@@ -516,23 +590,38 @@ export function SwapCounter({
         <SwapBag shop={shop} back={() => setTab("Orders")} />
       ) : pickup && tab === "Browse" ? (
         <SwapPickup key={id} item={held} shop={shop} back={shopAgain} />
-      ) : (
+      ) : tab === "Bookmarks" ? (
+        <section className="swap-browse">
+          <SwapShelf
+            saved
+            pins={pins}
+            shop={shop}
+            sections={sections}
+            feature={item}
+            inspect={open}
+            refill={null}
+          />
+        </section>
+      ) : null}
+      {!shop.loading && (
         <section
-          className={tab === "Bookmarks" ? "swap-browse" : "swap-browse swap-showcase"}
-          data-speaking={!!subject || undefined}
+          className="swap-browse swap-showcase"
+          hidden={tab !== "Browse" || !!pickup}
+          data-speaking={!!chatting || undefined}
         >
-          {tab === "Browse" && item && (
+          {(item || shop.furniture) && (
             <Window
-              key={item.itemId}
+              key={item?.itemId}
               shop={shop}
               item={item}
               image={image}
               inspect={open}
               haggle={haggle}
               pins={pins}
-              onAsk={() => ask(item.itemId)}
+              onAsk={() => ask(item?.itemId ?? "store")}
+              browseHome={browseHome}
               conversation={
-                subject ? (
+                chatting ? (
                   <SwapTalk
                     shop={shop}
                     item={subject}
@@ -544,10 +633,10 @@ export function SwapCounter({
                         ...talk,
                         busy: talk.busy || shop.busy,
                         draft: { value: draft, change },
-                        last: lastTopic === subject.itemId ? talk.last : null,
+                        last: lastTopic === topic ? talk.last : null,
                         onSay: async (text, to) => {
                           const ok = await talk.onSay(text, to);
-                          if (ok) setLastTopic(subject.itemId);
+                          if (ok) setLastTopic(topic);
                           return ok;
                         },
                       }
@@ -558,8 +647,9 @@ export function SwapCounter({
             />
           )}
           <SwapShelf
-            key={tab}
-            saved={tab === "Bookmarks"}
+            saved={false}
+            filter={filter}
+            selectFilter={setFilter}
             pins={pins}
             shop={shop}
             sections={sections}

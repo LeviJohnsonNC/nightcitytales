@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ArrowRight, Check, ReceiptText, Scale } from "lucide-react";
+import { ArrowRight, Check, ReceiptText } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getVendor, RESALE_WEEKS, type SaleQuote } from "@/engine";
 import type { ShopController } from "../useShop";
@@ -18,7 +18,6 @@ export function SaleDesk({ shop }: { shop: ShopController }) {
   return (
     <section className="sale-desk" data-desk={swap ? "swap" : pawn ? "pawn" : undefined}>
       <header className="sale-desk-heading">
-        <Scale aria-hidden size={24} />
         <div>
           <h3 tabIndex={-1} ref={title}>
             {swap ? "On the workbench" : pawn ? "Across the glass" : "Sell from your bag"}
@@ -88,7 +87,6 @@ export function SaleDesk({ shop }: { shop: ShopController }) {
           {review && (
             <>
               <header className="sale-paper-title">
-                <Scale aria-hidden size={30} />
                 <div>
                   <p>{shop.vendor.label}</p>
                   <DialogTitle>{pawn ? "Pawn appraisal" : "Review sale"}</DialogTitle>

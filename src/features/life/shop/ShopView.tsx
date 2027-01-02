@@ -4,9 +4,9 @@
  * the character is standing nowhere that sells. Shown inline in the Life
  * screen's main column in place of the scene (`LifeScreen`).
  */
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { homeOf } from "@/features/campaign/home";
-import { DEFAULT_START, nearestShops, travelMinutes, type TravelMode } from "@/engine";
+import { DEFAULT_START, nearestShops, travelMinutes, type TravelMode, type Vendor } from "@/engine";
 import { uploadedAsset } from "@/features/chargen/art";
 import { placeImage, placeThumb } from "./shopViewModel";
 import type { LifeBundle } from "../lifeOps";
@@ -32,7 +32,7 @@ export function ShopView({
   fromLead?: string | undefined;
   /** Talk across the counter without leaving it. */
   talk?: Talk | undefined;
-  onClose: () => void;
+  onClose: (vendor: Vendor) => void;
   goHome?: () => void;
   onTravel?: ((placeKey: string) => void) | undefined;
   travelBusy?: boolean;
@@ -46,11 +46,26 @@ export function ShopView({
   // A seller at a place shows that place; the fixer and an unpictured place
   // show the shop backdrop the character creator uses.
   const image =
-    (shop.vendor.place ? placeImage(shop.vendor.place) : null) ?? uploadedAsset("scene-shop");
+    (shop.vendor.id === "home@h3"
+      ? "/images/home-goods/steves-shed.webp"
+      : shop.vendor.place && placeImage(shop.vendor.place)) || uploadedAsset("scene-shop");
   const close = () => {
     shop.endVisit();
-    onClose();
+    onClose(shop.vendor);
   };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      // An item review handles its own Escape, even if it closes immediately.
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !document.querySelector("[role=dialog]")
+      )
+        close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   // While a talk turn is with the narrator, the till waits. The turn was read
   // off a snapshot and writes the clock and balance back from it, so a
   // purchase landing in between would be refunded and its visit rewound.

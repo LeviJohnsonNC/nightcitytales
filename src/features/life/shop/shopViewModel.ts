@@ -19,7 +19,7 @@ import {
   PIECES_FOR_BACK,
   readGadget,
 } from "@/engine";
-import { goodOf, type Space } from "@/engine/homeRoom";
+import { goodOf, piecesAt, type Space } from "@/engine/homeRoom";
 import { PLACE_DOSSIERS } from "@/features/atlas/placeDossiers";
 import { USE } from "@/features/home/homeWords";
 import { compareLoadout } from "@/engine/skirmish/lane";
@@ -372,8 +372,15 @@ export function counterPalette(vendorId: string) {
     case "armorer@g15":
       return "armor";
     default:
-      return undefined;
+      return vendorId.startsWith("home@") ? "furniture" : undefined;
   }
+}
+
+export function homeCollection(shop: ShopController) {
+  const pieces = piecesAt(shop.vendor.place ?? "");
+  return shop.furniture
+    ? pieces
+    : pieces.filter((piece) => piece.offer === "always" || piece.offer === "weekly");
 }
 
 /** A place's painting, the wide cut, or null when it has none. */

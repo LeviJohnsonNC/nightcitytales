@@ -233,9 +233,9 @@ test("follow the sun, try it in the current apartment and reload a single paid d
   await button(modal, "Back to counter").click();
   await expect(modal).toBeHidden();
   expect(await brief(page)).toEqual(before);
-  await button(page, /Inspect Borrowed Sun/).click();
+  await button(page.locator(".swap-checkout"), /Review Borrowed Sun/).click();
   await button(modal, "Buy · 100eb").click();
-  await expect(modal).toBeHidden();
+  await expect(button(modal, /Go home · \d+ min/)).toBeVisible();
   const delivered = await brief(page);
   expect(delivered.room).toMatchObject({ bill: null });
   const boxes = (delivered.room as { room: { boxes: { good: string }[] } }).room.boxes;
@@ -442,7 +442,7 @@ for (const item of ["panel", "rabbit"] as const)
     if (panel) {
       expect(receipts[0]).toMatchObject({ id: initial.id, data: { panels: [mark] } });
       await follow(page, /Visit Steve.s Shed/, /Still here · See Last Stop table/i);
-      await button(page, /Inspect Last Stop table/i)
+      await button(page.locator(".swap-checkout"), /Review Last Stop table/i)
         .first()
         .click();
       await expect(modal).toContainText("Came through without a scratch.");
@@ -450,7 +450,7 @@ for (const item of ["panel", "rabbit"] as const)
         window.localCounter.fail = "lost";
       });
       await button(modal, "Buy · 50eb").click();
-      await expect(modal).toBeHidden();
+      await expect(button(modal, /Keep shopping/)).toBeVisible();
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(page.locator("#life-intent")).toBeVisible({ timeout: 60000 });
       await browse(page);
@@ -473,12 +473,12 @@ test("a 20eb furniture lead opens on the requested light even in a week with a 1
 }) => {
   const done = await openLife(page, "place=g6&week=3&regular&furniture&wallet=20");
   await follow(page, /Visit Steve.s Shed/, /Still here · See Off-duty cab light/);
-  const feature = page.locator(".counter-feature");
-  await expect(feature).toHaveAccessibleName(/Off-duty cab light · 20eb/);
+  const feature = page.locator(".swap-checkout .swap-primary");
+  await expect(feature).toHaveAccessibleName(/Off-duty cab light · 20 eb/);
   await feature.click();
   await button(page.getByRole("dialog"), "Buy · 20eb").click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(feature).toHaveAccessibleName(/Borrowed Sun · 100eb/);
+  await button(page.getByRole("dialog"), /Keep shopping/).click();
+  await expect(feature).toHaveAccessibleName(/Borrowed Sun · 100 eb/);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#life-intent")).toBeVisible({ timeout: 80000 });
   await browse(page);
@@ -514,7 +514,7 @@ test("Steve remembers a purchased dog on a return visit", async ({ page }) => {
   await buyFromSearch(page, "Robot dog");
   const modal = page.getByRole("dialog");
   await button(modal, "Buy · 1000eb").click();
-  await expect(modal).toBeHidden();
+  await button(modal, /Keep shopping/).click();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#life-intent")).toBeVisible({ timeout: 80000 });
   await browse(page);
