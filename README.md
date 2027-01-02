@@ -121,8 +121,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   what helps a pinned friend, try a rifle against your current gun at Toggle’s Temple or see a lamp
   in your own apartment at Steve’s Shed. Check stock for free. Try **Talk the price down** in
   your own words and revise before rolling. A deposit reserves one item at the agreed price.
-  At The Swap, **Talk to Marrow** offers quick questions for free. Sending your own
-  words takes a Life turn. **Saved** holds bookmarks. **Orders** shows recent receipts,
+  At any retail counter, talk to the keeper for quick questions. Sending your own
+  words takes a Life turn. **Bookmarks** saves items to find again. **Orders** shows recent receipts,
   your paid hold and the way into your inventory. Furniture showrooms show available stock,
   rare finds and the seller’s collection. Compare a piece with the current room before paying.
   After delivery, its box and item card remember where and when you bought it.

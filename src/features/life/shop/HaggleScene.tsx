@@ -396,7 +396,7 @@ export function HaggleScene({
           {swap && !writing && !pitch && (
             <p className="haggle-stakes">
               Win {shop.hagglePercent}% off today’s eligible stock{" "}
-              <span>One Trading roll today</span>
+              <span>Roll Trading once per seller per day</span>
             </p>
           )}
           {writing && open && (

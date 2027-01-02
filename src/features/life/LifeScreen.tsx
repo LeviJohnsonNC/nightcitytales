@@ -813,7 +813,9 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
     setShopDeparture(null);
     returnFromShop.current = {
       scroll: window.scrollY,
-      target: document.activeElement?.id === "life-browse" ? "life-browse" : "life-intent",
+      target: document.activeElement?.id.startsWith("life-browse")
+        ? document.activeElement.id
+        : "life-intent",
     };
     setStatusOpen(false);
     setOpening({ vendor: vendorId, ...(item && { item }) });
@@ -857,7 +859,7 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
   const sellersHere =
     standing && !refused && !hasFlag(bundle?.places[standing], "shut") ? shopsAt(standing) : [];
   const sellerHere = sellersHere[0];
-  const homeSellerHere = sellersHere.slice(1).find((seller) => seller.deals.includes("home"));
+  const otherSellersHere = sellersHere.slice(1);
   const lastStanding = useRef(standing);
   const activeJob = bundle?.phase === "job" ? bundle.campaign.current_mission_id : null;
   const lastJob = useRef(activeJob);
@@ -1478,15 +1480,22 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
             <ArrowUpRight size={26} aria-hidden className="life-shop-entry-arrow" />
           </button>
         )}
-        {homeSellerHere && (
+        {otherSellersHere.map((seller) => (
           <button
+            key={seller.id}
+            id={`life-browse-${seller.id}`}
             type="button"
             className="life-shop-home"
-            onClick={() => openShop(homeSellerHere.id)}
+            onClick={() => openShop(seller.id)}
           >
-            <House size={17} aria-hidden /> {homeSellerHere.label}
+            {seller.deals.includes("home") ? (
+              <House size={17} aria-hidden />
+            ) : (
+              <Store size={17} aria-hidden />
+            )}
+            {seller.label}
           </button>
-        )}
+        ))}
         {atHome && bundle.character.character.role === "tech" && (
           <WorkshopSheet bundle={bundle} contextual />
         )}

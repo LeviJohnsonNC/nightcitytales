@@ -20,6 +20,7 @@ import {
 import { counterNews } from "../../counterNews";
 import { rollHaggle } from "@/features/campaign/shopping";
 import { KEEPER_ART_READY, initials, keeperImage, keeperSlug } from "../keeperArt";
+import { counterImage } from "../shopViewModel";
 
 describe("the face behind the counter", () => {
   it("names a different keeper at every shop in the atlas", () => {
@@ -141,13 +142,10 @@ describe("the pitch, priced by the keeper", () => {
   });
 });
 
-/** Waiting on their portraits (docs/art-style.md): initials until those land. */
-const WAITING = ["home-s1", "home-w5", "home-b5", "home-t7", "home-r2"];
-
 describe("the keepers' portraits", () => {
   it("has a picture for every seller who stands behind a counter, and none for anybody else", () => {
     const sellers = PLACE_SHOPS.map((s) => keeperSlug(placeVendorId(s.vendor, s.place)));
-    expect([...KEEPER_ART_READY, ...WAITING].sort()).toEqual(sellers.sort());
+    expect([...KEEPER_ART_READY].sort()).toEqual(sellers.sort());
   });
 
   it("is listed only once its two files exist", () => {
@@ -156,5 +154,18 @@ describe("the keepers' portraits", () => {
         expect(existsSync(`public/images/keepers/${file}`), file).toBe(true);
       }
     }
+  });
+});
+
+describe("the storefront paintings", () => {
+  it("has a painting for every named retail counter and a usable fallback if the keeper is gone", () => {
+    for (const { vendor, place, label } of PLACE_SHOPS) {
+      const seller = getVendor(placeVendorId(vendor, place));
+      for (const art of [counterImage(seller), counterImage(seller, false)]) {
+        expect(art && existsSync(`public${art}`), label).toBe(true);
+      }
+    }
+    const draw = getVendor("gun_shop@w1");
+    expect(counterImage(draw)).not.toBe(counterImage(draw, false));
   });
 });

@@ -29,5 +29,14 @@ Mrs. Suzuki’s Bodega in Old Japantown is the everyday counter. Gentry & Blake 
 1. From Life, visit Steve’s Shed, Greenbox Unclaimed, the Playland Boneyard, the GraffitiX loading dock, Nana Meow’s Nursery, and Oasis Home Gallery. Use the sign at each shop and check the named storefront, keeper, and **For home** showroom. At Executive Zone Oasis, select **Oasis Home Gallery** directly from Life or switch to it from the other counter at that address.
 2. Compare **Available now**, **Rare stock**, and **Collection**. In a quiet week at Dragon’s Tooth, Leung’s Station Clock should still appear under **Rare stock** with the next restock. At Suzuki’s, find the Counter Lamp in **For home**. The Swap still has Marrow’s Mug and the rotating Signal Glass.
 3. With an apartment, preview a piece at Steve’s, toggle the room comparison, and buy once. Check the receipt, wallet, and hold or delivery terms. Go home, find the piece in Boxes, place it, then reload. The purchase should retain the seller, day, and price. With street housing, confirm delivery and deposits stay unavailable.
-4. Open **Sell** from a filtered browse view at Dragon’s Tooth. Review a sale and cancel it. Use **Back to browsing** and confirm the prior category is still selected. Repeat at a furniture shop with an empty sell list.
+4. Open **Sell** from a filtered browse view at Dragon’s Tooth. Review a sale and cancel it. Use **Back to browsing** and confirm the prior category is still selected. At a furniture shop without used-goods offers, switch away from **Browse** and back to confirm the showroom keeps its filter.
 5. Buy a staple at Suzuki’s, close the receipt, then choose **Back to Life**. The first scene should show the street and say you left. **Before you left** reveals the prior scene, and the purchase remains in Orders. Confirm that leaving itself spends no time and leaves your cash unchanged. Repeat the exit and a showroom purchase on a phone.
+
+## Citywide retail
+
+1. Open **Browse the counter** anywhere with a retail shop. Try a street market, a surplus counter and a specialist. Check each keeper’s scene, featured stock, categories and review sheet. Every registered retail counter uses the same checkout, with the fixer still accessible by phone.
+2. Visit Bits’n’Bolts, the Armory and Executive Zone Oasis. Enter each counter from Life, then switch counters in the shop. Check the name, art, recommendations, and item price follow the seller you selected.
+3. Ask for a price in your own words, then compare it to the shelf. At a shared address, name the seller or ask inside their counter. Try a successful haggle and ask again. A reservation still keeps its agreed price.
+4. Try an equipment appraisal, a paid hold and pickup after reloading, and a range preview at Toggle’s Temple. Try the same visit on a phone. Finish by checking the receipt in Orders and the street scene when you leave.
+
+The rollout uses each place’s existing painting and keeper portrait, with new art for Mama Ishii’s market counter, Faisal’s drawer, the Armory fitting racks, Toggle’s counter, and Oasis Home Gallery.

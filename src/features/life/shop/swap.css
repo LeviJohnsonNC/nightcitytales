@@ -5,7 +5,7 @@
 @import "@fontsource/barlow-condensed/latin-700.css";
 @import "@fontsource/barlow-condensed/latin-800-italic.css";
 
-/* Pilot storefronts use the full scene width. */
+/* Retail storefronts use the full scene width. */
 .life-counter-layout:has([data-swap]) {
   max-width: 100rem;
   padding: 0;
@@ -64,6 +64,20 @@
   --money: #b9e2c4;
   --deal: #f6c485;
   --seam: #504739;
+}
+.swap[data-store="range"],
+.counter-sheet[data-store="range"] {
+  --brass: #ffc897;
+  --money: #a6ded9;
+  --deal: #fbbb87;
+  --seam: #59473e;
+}
+.swap[data-store="market"],
+.counter-sheet[data-store="market"] {
+  --brass: #b8e3b3;
+  --money: #a9e8da;
+  --deal: #b9df9e;
+  --seam: #415448;
 }
 .swap[data-store] .swap-location .swap-title {
   max-width: 16ch;
@@ -310,6 +324,9 @@
   max-height: 65cqw;
   margin-block: auto;
 }
+.swap-stage > img[src^="/images/shops/"] {
+  object-position: center top;
+}
 @container painting (aspect-ratio < 20/13) {
   .swap-stage > img {
     mask-image: linear-gradient(transparent, #000 8% 82%, transparent);
@@ -346,10 +363,51 @@
 .swap-line {
   flex: 1 1 16rem;
   min-width: 0;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   font-size: clamp(18px, 1.52cqw, 24px);
   text-shadow: 0 2px 8px #000;
+}
+.swap-keeper-photo {
+  flex: none;
+  width: 46px;
+  height: 51px;
+  object-fit: cover;
+  object-position: center 34%;
+  border: 1px solid var(--seam);
+}
+.swap-keeper-words {
+  min-width: 0;
+}
+.swap-keeper-words b {
+  margin-inline-end: 0.65em;
+}
+.swap-local-sellers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding-inline: 2.4cqw;
+  background: #13161c;
+  border-bottom: 1px solid var(--seam);
+}
+.swap-local-sellers button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.8rem;
+}
+.swap-local-sellers button[aria-pressed="true"] {
+  background: #20242b;
+  box-shadow: inset 0 -2px var(--brass);
+}
+.swap-order-tips {
+  margin: 0 clamp(14px, 2.4cqw, 34px) 2rem;
+  border: 1px solid var(--seam);
+}
+.swap-order-tips > summary {
+  padding: 0.7rem 0.9rem;
+  color: var(--brass);
 }
 .swap-line b {
   flex: none;

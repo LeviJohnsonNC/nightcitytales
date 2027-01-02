@@ -16,6 +16,8 @@ import {
   generateCast,
   generateJob,
   getSkill,
+  PLACE_SHOPS,
+  placeVendorId,
   readArcState,
   readCounterTalk,
   readGmNotes,
@@ -923,11 +925,12 @@ describe("work", () => {
     db.events = [];
   };
 
-  it.each(["k3", "e7", "h4", "g15", "s1", "w5", "h3", "b5", "t7"])(
-    "quotes the actual top-priced offer at %s and answers the follow-up",
-    async (place) => {
+  it.each(PLACE_SHOPS)(
+    "quotes live prices and answers the follow-up at $label",
+    async ({ place, vendor: type }) => {
       db = freshDb({ location: place, eurobucks: 20 });
-      const vendor = shopsAt(place)[0]!;
+      const sellers = shopsAt(place);
+      const vendor = sellers.find((seller) => seller.id === placeVendorId(type, place))!;
       const bundle = await loadLife(CAMPAIGN_ID);
       const { shelf } = shopShelf({
         vendor,
@@ -939,18 +942,33 @@ describe("work", () => {
       const top = shelf
         .filter((item) => item.available && !item.pickup)
         .sort((a, b) => b.price - a.price)[0]!;
-      await say("Hey, what’s the most expensive thing you have here?");
+      const ask = async (input: string) => {
+        if (sellers.length === 1) await say(input);
+        else await liveTurn(await loadLife(CAMPAIGN_ID), input, { replyTo: vendor.id });
+      };
+      await ask("Hey, what’s the most expensive thing you have here?");
       expect(db.events.at(-1)?.summary).toContain(
         `${top.name}. ${top.price.toLocaleString("en-US")} eb.`,
       );
-      await say("Can you actually name the item?");
+      await ask("Can you actually name the item?");
       expect(db.events.at(-1)?.summary).toContain(top.name);
       expect(readCounterTalk(db.events.at(-1)?.data)?.vendorId).toBe(vendor.id);
+      await ask(`How much is ${top.name}?`);
+      expect(db.events.at(-1)?.summary).toContain(
+        `${top.name}. ${top.price.toLocaleString("en-US")} eb.`,
+      );
       expect(packets).toEqual([]);
       expect(db.vitals.eurobucks).toBe(20);
       expect(types()).not.toContain("shop_browsed");
     },
   );
+
+  it("uses the named counter rather than the neighboring seller when asked from Life", async () => {
+    db = freshDb({ location: "w1" });
+    await say("Faisal, what’s the most expensive thing you have here?");
+    expect(readCounterTalk(db.events.at(-1)?.data)?.vendorId).toBe("gun_shop@w1");
+    expect(packets).toEqual([]);
+  });
 
   it("keeps Marrow’s answer and follow-up at the counter with a job and open call in Life", async () => {
     const { appendCampaignEvent } = await import("@/lib/backend");

@@ -70,7 +70,7 @@ export function DepositSlip({ hold }: { hold: Hold }) {
   return (
     <div className="swap-paper swap-terms">
       <div className="swap-letterhead">
-        <Rabbit />
+        {hold.itemId === "rabbit" ? <Rabbit aria-hidden /> : <Tag aria-hidden />}
         {hold.vendorLabel}
         <b>Hold terms</b>
       </div>
@@ -135,7 +135,7 @@ export function SwapPickup({
       <div className="swap-collection">
         <div className="swap-paper">
           <div className="swap-letterhead">
-            <Rabbit />
+            {rabbit ? <Rabbit aria-hidden /> : <Tag aria-hidden />}
             {shop.vendor.label}
             <b>
               No. {number}

@@ -100,9 +100,14 @@ export async function openLife(page: Page, query: string) {
 
 export async function browse(page: Page) {
   await button(page, "Browse the counter").click();
-  await expect(page.locator(".counter-feature")).toBeVisible();
-  const bounds = await page.locator(".counter-picks").boundingBox();
-  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await expect(
+    page.locator(".counter-feature:visible, .swap-pickup:visible").first(),
+  ).toBeVisible();
+  const checkout = page.locator(".counter-picks:visible");
+  if (await checkout.isVisible()) {
+    const bounds = await checkout.boundingBox();
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
 }
 
 export async function follow(page: Page, shop: RegExp, match: RegExp) {

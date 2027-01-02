@@ -66,8 +66,9 @@ export function SwapShelf({
   const bodega = shop.vendor.id === "street@h4";
   const firstBasic = ammo.find((i) => i.itemId === "basic_ammo");
   const front = [
-    ...(shop.vendor.id === "gun_shop@e7" ? weapons.filter((i) => i.available) : []),
-    ...(shop.vendor.id === "armorer@g15" ? armor.filter((i) => i.available) : []),
+    ...line.filter((i) => i.available),
+    ...weapons.filter((i) => i.available),
+    ...armor.filter((i) => i.available),
     ...(bodega ? kit.filter((i) => i.available) : []),
     ...counter.filter((i) => i.kind !== "home"),
     ...(firstBasic ? [firstBasic] : []),
