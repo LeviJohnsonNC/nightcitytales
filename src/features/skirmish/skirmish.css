@@ -1804,6 +1804,11 @@ button.sk-tag::after {
   font-weight: 700;
 }
 .sk-shelf select {
+  --select-menu-bg: #f6f3ed;
+  --select-menu-text: #15191f;
+  --select-menu-border: #7b8590;
+  --select-menu-highlight: #e2e8ee;
+  color-scheme: light;
   height: 40px;
   padding: 0 10px;
   font: inherit;

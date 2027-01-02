@@ -181,6 +181,80 @@
     outline: 2px solid var(--color-cool);
     outline-offset: 2px;
   }
+
+  /* Single-value form controls. Keep the platform picker on touch and on
+     browsers without customizable selects. */
+  select:where(:not([multiple], [size]:not([size="1"]))) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 2.25rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 0.375rem;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    padding: 0.375rem 0.625rem;
+    cursor: pointer;
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]))):hover:enabled {
+    border-color: var(--color-cool);
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]))):disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  select :is(option, optgroup) {
+    background-color: var(--select-menu-bg, var(--color-surface));
+    color: var(--select-menu-text, var(--color-text));
+  }
+
+  @media (pointer: coarse) {
+    select:where(:not([multiple], [size]:not([size="1"]))) {
+      min-block-size: 2.75rem;
+      font-size: 1rem;
+    }
+  }
+
+  @media (pointer: fine) {
+    @supports (appearance: base-select) and selector(select::picker(select)) {
+      select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])),
+      select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker]))::picker(select) {
+        appearance: base-select;
+      }
+
+      select:where(:not([data-native-picker]))::picker(select) {
+        max-inline-size: calc(100vw - 1.5rem);
+        max-block-size: min(22rem, 60dvh);
+        margin-block: 0.25rem;
+        border: 1px solid var(--select-menu-border, var(--color-hairline));
+        border-radius: 0.375rem;
+        background-color: var(--select-menu-bg, var(--color-surface));
+        color: var(--select-menu-text, var(--color-text));
+        padding: 0.25rem;
+        overflow: auto;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+      }
+
+      select:where(:not([data-native-picker]))::picker-icon {
+        color: var(--color-cool);
+      }
+
+      select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option {
+        border-radius: 0.25rem;
+        padding: 0.375rem 0.5rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker]))
+        option:is(:focus-visible, :hover, :checked) {
+        background-color: var(--select-menu-highlight, var(--color-surface-raised));
+        color: var(--select-menu-text, var(--color-text));
+      }
+    }
+  }
 }
 
 /* Every number on the sheet: mono, tabular, never shifting width. */

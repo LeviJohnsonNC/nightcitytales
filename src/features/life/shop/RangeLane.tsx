@@ -123,11 +123,7 @@ export function RangeLane({ shop, itemId }: { shop: ShopController; itemId: stri
       {yours && carried.length > 1 && (
         <label className="flex flex-wrap gap-2 items-center text-sm">
           Your gun
-          <select
-            className="bg-background min-h-11 px-2 max-w-full border border-hairline"
-            value={yours.id}
-            onChange={(e) => setChosen(e.target.value)}
-          >
+          <select className="min-h-11" value={yours.id} onChange={(e) => setChosen(e.target.value)}>
             {carried.map((g, n) => (
               <option key={g.id} value={g.id}>
                 {n + 1} · {getWeapon(g.itemId).name}
