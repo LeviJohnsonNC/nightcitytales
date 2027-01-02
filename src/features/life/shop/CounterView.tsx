@@ -65,7 +65,6 @@ import {
   featured,
   laneFor,
   pieceCard,
-  SPACE,
   SHELF_LABELS,
   counterSections,
   findCard,
@@ -809,6 +808,11 @@ function ItemDetail({
               </details>
             )}
             {item.panel && <p>{panelStory(item.panel)}</p>}
+            {piece?.does && (
+              <p>
+                <strong>At home:</strong> {piece.does}
+              </p>
+            )}
           </>
         }
         wear={
@@ -862,42 +866,17 @@ function ItemDetail({
           )}
           {asking && <CounterStory shop={shop} item={item} onOpen={onOther} />}
           {item.kind === "weapon" && shop.kit && <GunCut itemId={item.itemId} shop={shop} />}
-          {piece ? (
-            <div className="space-y-2">
-              {item.panel && (
-                <p className="font-mono text-xs text-accent">{panelStory(item.panel)}</p>
-              )}
-              <p className="text-base text-text">
-                {item.panel
-                  ? "The Shed will build the table from this panel. You keep the transit number under glass."
-                  : piece.line}
+          <div className="border border-cool/40 bg-cool/5 p-2.5">
+            <Label className="text-cool">What it does</Label>
+            <p className="mt-1 font-mono text-[12px] leading-relaxed text-text">
+              {card?.contract ?? printed ?? summarize(item.kind, item.itemId)}
+            </p>
+            {fights && (
+              <p className="mt-1.5 text-sm leading-snug text-text">
+                <span className="font-semibold">In a fight:</span> {fights}
               </p>
-              {piece.does && (
-                <p className="text-sm text-text-muted">
-                  <span className="font-semibold text-text">At home:</span> {piece.does}
-                </p>
-              )}
-              <p className={cn("text-sm", space === "fits" ? "text-success" : "text-amber")}>
-                {item.key === "sold_out"
-                  ? "It's yours. New things wait in a box by the door at home."
-                  : space
-                    ? SPACE[space]
-                    : "You'd need a place of your own to put it in."}
-              </p>
-            </div>
-          ) : (
-            <div className="border border-cool/40 bg-cool/5 p-2.5">
-              <Label className="text-cool">What it does</Label>
-              <p className="mt-1 font-mono text-[12px] leading-relaxed text-text">
-                {card?.contract ?? printed ?? summarize(item.kind, item.itemId)}
-              </p>
-              {fights && (
-                <p className="mt-1.5 text-sm leading-snug text-text">
-                  <span className="font-semibold">In a fight:</span> {fights}
-                </p>
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
           {card && (
             <div className="space-y-1">
@@ -1024,15 +1003,14 @@ function ItemDetail({
             {item.available ? (
               <Button
                 className="num"
-                disabled={shop.busy || total > shop.eurobucks || (!!piece && !space)}
+                disabled={shop.busy || total > shop.eurobucks}
                 onClick={() => void pay(quote)}
               >
                 {quote.pickup ? "Collect" : "Buy"} · {total}eb
               </Button>
             ) : (
               <span className="border border-dashed border-hairline px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
-                {piece ? "Yours" : "None left"}
-                {restock && !piece ? ` · ${restock}` : ""}
+                None left{restock ? ` · ${restock}` : ""}
               </span>
             )}
             {item.available && (
@@ -1051,7 +1029,7 @@ function ItemDetail({
               <div className="flex basis-full items-center gap-3 border-t border-hairline pt-3">
                 <Button
                   variant="outline"
-                  disabled={shop.busy || reserve.after < 0 || (!!piece && !space)}
+                  disabled={shop.busy || reserve.after < 0}
                   onClick={() => void pay(reserve)}
                 >
                   Hold · {reserve.cost}eb down

@@ -10,6 +10,7 @@
 import {
   catalogItem,
   type Hold,
+  getArmor,
   getWeapon,
   ammoPerPrice,
   ammoForms,
@@ -370,6 +371,8 @@ export function counterPalette(vendorId: string) {
       return "bodega";
     case "armorer@g15":
       return "armor";
+    default:
+      return undefined;
   }
 }
 
@@ -445,6 +448,12 @@ export function shortLine(item: StockedItem) {
   if (item.kind === "weapon") {
     const w = getWeapon(item.itemId);
     return [w.damage, w.magazine && w.magazine + " rounds", w.concealable ? "Concealable" : null]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  if (item.kind === "armor") {
+    const armor = getArmor(item.itemId);
+    return [armor.sp !== null ? `${armor.sp} SP` : null, armor.locations.join(", ")]
       .filter(Boolean)
       .join(" · ");
   }

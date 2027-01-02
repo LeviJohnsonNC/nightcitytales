@@ -113,6 +113,8 @@ function Window({
   const demo = (el: HTMLElement) => inspect(item, el, "demo");
   const quote = shop.payment.quote(item);
   const canBargain = !shop.haggleSpent && item.key !== "last_one";
+  const featureTag = tag(item, shop);
+  const featureLine = itemLine(item, shop);
   return (
     <>
       <div className="swap-art">
@@ -201,7 +203,7 @@ function Window({
       {conversation ?? (
         <div className="counter-feature swap-info" tabIndex={-1}>
           <div className="swap-info-head">
-            <span className="swap-kicker">{tag(item, shop)}</span>
+            <span className="swap-kicker">{featureTag}</span>
             <BookmarkItem item={item} pins={pins} />
           </div>
           <h3 className={"swap-title" + (item.name.length > 10 ? " swap-long" : "")}>
@@ -225,7 +227,7 @@ function Window({
             </>
           ) : (
             <>
-              <p className="swap-kind">{itemLine(item, shop)}</p>
+              {featureLine !== featureTag && <p className="swap-kind">{featureLine}</p>}
               <p className="swap-description">
                 {findCard(item.itemId)
                   ? shortLine(item)
