@@ -829,6 +829,7 @@ export type TurnOptions = {
   source?: "typed" | "suggestion" | "button";
   /** The person or vendor the player is directly answering in another view. */
   replyTo?: string;
+  counter?: GmAsk["counter"];
   local?: LifeActionCard["local"];
   /** Stable across a retry and throughout this command's follow-ups. */
   requestId?: string;

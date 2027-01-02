@@ -797,6 +797,7 @@ function justTheScene(ask: GmAsk, provenance: TurnProvenance, scene: string): Gm
 
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
+  if (ask.counter) return counterReply(ask, provenance, turn.scene);
   const { written, people, prices } = whoAndWhat(ask);
   // Only an explicit choice at this point in the job. A scheduled encounter
   // still owns the turn. Free edits go through ordinary intent parsing.
@@ -1136,8 +1137,37 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   };
 }
 
+function counterReply(ask: GmAsk, provenance: TurnProvenance, scene: string): GmAnswer {
+  return { ...justTheScene(ask, provenance, scene), minutes: turnMinutes("moments") };
+}
+
 export async function answerGm(ask: GmAsk, model: string, askModel: AskModel): Promise<GmAnswer> {
-  const packet = gmPacket(ask);
+  if (ask.counter?.exactReply) {
+    return counterReply(
+      ask,
+      {
+        narrator: "life",
+        promptVersion: ONE_GM_VERSION,
+        model: "counter-stock",
+        servedModel: null,
+      },
+      ask.counter.exactReply,
+    );
+  }
+  const packet = ask.counter
+    ? {
+        place: ask.place.name,
+        player: ask.player,
+        counter: {
+          keeper: ask.counter.keeper,
+          description: ask.counter.description,
+          cash: ask.counter.cash,
+          shelf: ask.counter.shelf,
+          recent: ask.counter.recent,
+          mug: ask.counter.mug,
+        },
+      }
+    : gmPacket(ask);
   if (JSON.stringify(packet).length > MAX_TURN_PROMPT_CHARS)
     throw Error("This conversation is too long.");
   const began = Date.now();
@@ -1180,11 +1210,9 @@ export function gmModel(key: string, model: string, before: () => Promise<void>)
 }
 
 export function liveAnswer(userId: string, ask: GmAsk, key: string | undefined) {
-  if (!key) throw Error("AI is not configured for this app.");
   const model = textModelFor("life");
-  return answerGm(
-    ask,
-    model,
-    gmModel(key, model, () => meterTurn("life", userId)),
-  );
+  return answerGm(ask, model, async (packet) => {
+    if (!key) throw Error("AI is not configured for this app.");
+    return gmModel(key, model, () => meterTurn("life", userId))(packet);
+  });
 }

@@ -495,6 +495,7 @@ async function askFor(
       PACKET_BUDGET.record + PACKET_BUDGET.storyEnds,
     ),
     atTheCounter: some(context.counter, PACKET_BUDGET.counter),
+    counter: turn.counter,
     onTheLine: context.agentCall?.contactKey,
     job: job?.told,
     story: story?.told,
@@ -628,7 +629,8 @@ export async function gmTurn(
   const ask = await askFor(bundle, context, input, turn);
   const said = await gmLifeTurnFn({ data: ask });
   // It has been shown once whoever it is really was in the scene.
-  const shows = ask.contacts.find((c) => c.trust?.showIt && callsBy(said.scene, c.name));
+  const shows =
+    !ask.counter && ask.contacts.find((c) => c.trust?.showIt && callsBy(said.scene, c.name));
   const answer = {
     ...said,
     ...(shows && {

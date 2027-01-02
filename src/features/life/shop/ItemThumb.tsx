@@ -59,6 +59,7 @@ export function ItemThumb({
   className,
   large = false,
   hot = false,
+  wide = false,
 }: {
   kind: string;
   itemId: string;
@@ -66,12 +67,13 @@ export function ItemThumb({
   /** The full-size picture rather than the 640px cut. */
   large?: boolean;
   hot?: boolean;
+  wide?: boolean;
 }) {
   // How many of this item's pictures have failed to load: each falls back to
   // the next. Kept against the id, so a thumb reused for another item starts over.
   const [failed, setFailed] = useState({ itemId, count: 0 });
   const count = failed.itemId === itemId ? failed.count : 0;
-  const picture = itemPictures(kind, itemId, !large)[count] ?? null;
+  const picture = itemPictures(kind, itemId, !large, wide)[count] ?? null;
   const Icon = ICONS[itemArtSlug(kind, itemId)] ?? Package;
   return (
     <div

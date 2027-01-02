@@ -9,18 +9,19 @@ import { HomeShowroom } from "./HomeShowroom";
 import { ItemThumb } from "./ItemThumb";
 import { findCard, restockLine, eb, itemLine, type CounterSections } from "./shopViewModel";
 
-export function Save({ pins, item }: { pins: Pins; item: StockedItem }) {
+export function BookmarkItem({ pins, item }: { pins: Pins; item: StockedItem }) {
   const pinned = pins.has(item);
   return (
     <button
       type="button"
       className="swap-save"
-      aria-label={"Save " + item.name}
+      aria-label={"Bookmark " + item.name}
+      title={pinned ? "Remove bookmark" : "Bookmark to find it again. Stock and prices can change."}
       aria-pressed={pinned}
       onClick={() => pins.toggle(item)}
     >
       <Bookmark size={19} fill={pinned ? "currentColor" : "none"} />
-      {pinned ? "Saved" : "Save"}
+      {pinned ? "Bookmarked" : "Bookmark"}
     </button>
   );
 }
@@ -42,8 +43,10 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
   const kit = shop.shelf.filter(
     (i) => i.kind === "gear" && i.layer !== "back_room" && !counter.includes(i),
   );
+  const weapons = shop.shelf.filter((i) => i.kind === "weapon" && i.layer !== "back_room");
   const firstBasic = ammo.find((i) => i.itemId === "basic_ammo");
   const front = [
+    ...(shop.vendor.id === "gun_shop@e7" ? weapons.filter((i) => i.available) : []),
     ...counter.filter((i) => i.kind !== "home"),
     ...(firstBasic ? [firstBasic] : []),
     ...counter.filter((i) => i.kind === "home"),
@@ -56,11 +59,18 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
   ).filter((i) => i !== feature);
   const groups: Record<string, StockedItem[]> = {
     "All stock": all,
-    Finds: counter.filter((i) => i.kind !== "home"),
-    "For home": shop.shelf.filter((i) => i.kind === "home"),
-    Ammo: ammo,
-    Kit: kit,
-    "Back room": backRoom,
+    ...(counter.some((i) => i.kind === "gear") && {
+      Finds: counter.filter((i) => i.kind === "gear"),
+    }),
+    ...(shop.shelf.some((i) => i.kind === "home") && {
+      "For home": shop.shelf.filter((i) => i.kind === "home"),
+    }),
+    ...(shop.vendor.deals.includes("weapon") && {
+      Weapons: weapons,
+    }),
+    ...(ammo.length > 0 && { Ammo: ammo }),
+    ...(kit.length > 0 && { Kit: kit }),
+    ...(shop.vendor.backRoom.length > 0 && { "Back room": backRoom }),
   };
   const items = saved
     ? shop.shelf.filter((i) => !i.pickup && pins.has(i))
@@ -69,13 +79,13 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
   const restock = restockLine(shop.restockIn);
   const compact = !saved && filter === "All stock" && !expanded;
   return (
-    <section className="swap-shelf" aria-label={saved ? "Saved items" : "Shop stock"}>
+    <section className="swap-shelf" aria-label={saved ? "Bookmarked items" : "Shop stock"}>
       {saved ? (
         <>
-          <h2 className="swap-title">Saved</h2>
+          <h2 className="swap-title">Bookmarks</h2>
           <p>
-            Bookmarks stay {pins.localOnly ? "until you leave this counter" : "in this browser"}.
-            Paid holds are in Orders.
+            Find items again {pins.localOnly ? "while you’re at this counter" : "in this browser"}.
+            Stock and prices can change. To reserve something, choose Hold for me when reviewing it.
           </p>
         </>
       ) : (
@@ -130,6 +140,7 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
                     itemId={item.itemId}
                     hot={findCard(item.itemId)?.hot ?? false}
                     className="swap-thumb"
+                    wide
                   />
                   <span>
                     <b>{item.name}</b>
@@ -137,7 +148,7 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
                   </span>
                   <small>{itemLine(item, shop)}</small>
                 </button>
-                <Save item={item} pins={pins} />
+                <BookmarkItem item={item} pins={pins} />
               </div>
             ))}
             {compact && items.length > 1 && (

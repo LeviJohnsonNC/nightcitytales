@@ -556,6 +556,21 @@ export const askSchema = z
     tonightIs: line.optional(),
     record: lines.optional(),
     atTheCounter: lines.optional(),
+    counter: z
+      .object({
+        vendorId: key,
+        keeper: line,
+        description: line,
+        cash: int,
+        shelf: z
+          .array(z.object({ name: line, eb: int, details: line.optional() }).strict())
+          .max(12),
+        recent: z.array(z.object({ player: line, scene: upTo(850) }).strict()).max(3),
+        mug: line.optional(),
+        exactReply: passage.optional(),
+      })
+      .strict()
+      .optional(),
     onTheLine: line.optional(),
     work: z
       .object({ ...job, where: line, pitch: passage, theyKnow: lines.optional() })

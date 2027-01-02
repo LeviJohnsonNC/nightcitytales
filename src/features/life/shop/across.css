@@ -10,6 +10,15 @@
   color: #17120f;
   background: var(--brass);
 }
+.swap[data-store="pawn"] .swap-ask {
+  color: var(--brass);
+  border-color: #77ac96;
+  background: #101c18f5;
+}
+.swap[data-store="pawn"] .swap-ask:hover {
+  color: #112019;
+  background: var(--brass);
+}
 .swap-showcase[data-speaking] {
   grid-template-columns: minmax(0, 1fr) clamp(407px, 41cqw, 660px);
 }
@@ -361,13 +370,21 @@
     min-height: 44px;
     font-size: 19px;
   }
+  .swap[data-store="pawn"] .swap-location .swap-title {
+    max-width: 10ch;
+    font-size: clamp(31px, 9cqw, 48px);
+  }
+  .swap[data-store="pawn"] .swap-location {
+    bottom: 56px;
+  }
 }
-@container swap (max-width:373px) {
+@container swap (max-width:560px) {
   .swap .swap-header {
     grid-template-columns: auto 1fr auto;
   }
   .swap .swap-header nav {
-    justify-content: space-around;
+    justify-content: space-between;
+    gap: 8px;
   }
   .swap .swap-header .swap-wallet {
     grid-column: 2/4;
@@ -394,8 +411,10 @@
     grid-column: 1/3;
   }
   .swap .swap-header nav button {
-    font-size: 20px;
+    font-size: clamp(17px, 4.7cqw, 20px);
   }
+}
+@container swap (max-width:373px) {
   .swap .swap-ask {
     font-size: 18px;
     gap: 4px;

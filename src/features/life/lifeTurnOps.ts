@@ -7,7 +7,7 @@
  * No React and no TanStack Query in here.
  */
 
-import { interactionData } from "@/engine/ledger";
+import { interactionData, readCounterTalk, readInteraction } from "@/engine/ledger";
 import { interactionNote, turnContext } from "./interactionNote";
 import { listSceneItems } from "@/lib/backend/chatInventory";
 import {
@@ -89,6 +89,7 @@ import { storyCard, firstCall } from "./lifeStory";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import { jobIncomeLimit, noPay, shiftCommand, workHere } from "./localWork";
 import { consultOracles } from "./lifeOracleOps";
+import { counterConversation } from "./counterConversation";
 import { commitOffer, acceptHook, passOnHook, pushHook } from "./lifeHookOps";
 import { onTheirTrouble } from "./friendOps";
 import { planJobRoll } from "./lifeJobOps";
@@ -186,7 +187,9 @@ export async function liveTurn(
     bundle.events.some(
       (event) =>
         (event.type === "life_narration" &&
-          (event.data as { jobRequest?: string })?.jobRequest === requestId) ||
+          ((event.data as { jobRequest?: string })?.jobRequest === requestId ||
+            (readCounterTalk(event.data) &&
+              readInteraction(event.data).requestId === requestId))) ||
         (event.type === "life_action" && readLifeIncome(event.data)?.requestId === requestId) ||
         (event.type === "check_prompt" &&
           readGmStakes(event.data)?.income?.requestId === requestId),
@@ -211,13 +214,24 @@ export async function liveTurn(
   // A player can still explicitly take or decline the job mid-conversation.
   const call = bundle.hook && currentAgentCall(bundle.events);
   const speaker = turn.replyTo ?? call?.contactKey;
+  const counter =
+    input.trim() &&
+    !turn.options &&
+    !turn.fixedResult &&
+    !turn.continuation &&
+    !turn.resolved &&
+    !turn.settled &&
+    !turn.spend
+      ? await counterConversation(bundle, input.trim(), turn.replyTo)
+      : undefined;
   const otherConversation =
-    bundle.hook &&
-    speaker &&
-    speaker !== bundle.hook.offer.brokerKey &&
-    !/\b(?:take|accept|do|decline|refuse|pass on|turn down) (?:the|this|that|your) (?:job|gig|contract)\b/i.test(
-      input,
-    );
+    counter ||
+    (bundle.hook &&
+      speaker &&
+      speaker !== bundle.hook.offer.brokerKey &&
+      !/\b(?:take|accept|do|decline|refuse|pass on|turn down) (?:the|this|that|your) (?:job|gig|contract)\b/i.test(
+        input,
+      ));
   if (
     input.trim() &&
     bundle.hook &&
@@ -232,12 +246,14 @@ export async function liveTurn(
     const decision = simpleAgreement(input);
     if (decision) return takeTheJob(bundle, decision === "go");
   }
-  const oracle = turn.fixedResult
-    ? undefined
-    : (turn.oracle ?? (await consultOracles(bundle, input, turn)));
+  const oracle =
+    turn.fixedResult || counter
+      ? undefined
+      : (turn.oracle ?? (await consultOracles(bundle, input, turn)));
   const inventoryLocation = bundle.campaign.location_key ?? DEFAULT_START;
   const asked: TurnOptions = {
     ...turn,
+    counter,
     ...(requestId ? { requestId } : {}),
     inventoryLocation,
     ...(oracle ? { oracle } : {}),
@@ -246,6 +262,7 @@ export async function liveTurn(
   };
   const player = asked.said ?? input;
   const local =
+    !counter &&
     requestId &&
     player &&
     !turn.options &&
@@ -260,7 +277,7 @@ export async function liveTurn(
     await takeLocalTurn(bundle, requestId, direct);
     return;
   }
-  bundle = onTheirTrouble(bundle, input);
+  if (!counter) bundle = onTheirTrouble(bundle, input);
   const context = buildContext(bundle, asked);
   if (otherConversation) context.hookOnTable = null;
   // The GM answers for all of Life. What it wants done is applied below exactly as the
@@ -329,7 +346,7 @@ export async function liveTurn(
   }
   const refreshed = await onLiveState(bundle);
   if (
-    (bundle.job || bundle.story || bundle.hook) &&
+    (bundle.job || bundle.story || bundle.hook || counter) &&
     (refreshed.campaign.phase !== bundle.campaign.phase ||
       refreshed.campaign.location_key !== bundle.campaign.location_key ||
       refreshed.campaign.current_mission_id !== bundle.campaign.current_mission_id ||
@@ -359,7 +376,7 @@ export async function liveTurn(
   if (outcome.duplicate) return;
   if (gm && !turn.fixedResult) {
     // Somebody walking up while they only looked round has not been dealt with yet.
-    if (asked.said) await dealtWith(bundle, gm.answer);
+    if (asked.said && !counter) await dealtWith(bundle, gm.answer);
     const ended =
       !otherConversation &&
       !asksForLocalWork(player) &&
@@ -372,7 +389,7 @@ export async function liveTurn(
   // Somebody came over, because the engine said so before the turn ran. It is
   // written down so it happens once an evening, not once a turn.
   const over = context.place?.whoIsHere;
-  if (over?.comingOver) {
+  if (!counter && over?.comingOver) {
     await appendCampaignEvent({
       campaign_id: bundle.campaign.id,
       type: "cast_approached",

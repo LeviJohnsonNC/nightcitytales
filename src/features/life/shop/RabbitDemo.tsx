@@ -4,7 +4,7 @@ import { ArrowRight, RotateCcw } from "lucide-react";
 const SHOTS = [
   {
     title: "Wind the key",
-    line: "The brass key catches. The grille flickers blue.",
+    line: "The key catches in the rear socket. Marrow slips it out before setting Rabbit loose.",
     image: "/images/swap/rabbit-wind.webp",
     duration: 1850,
   },
@@ -16,7 +16,7 @@ const SHOTS = [
   },
   {
     title: "Mind the coffee",
-    line: "The crawler bolts straight into his mug. “That’s the third one.”",
+    line: "Rabbit clips the mug. Enamel rings against steel. “Still haven’t fixed the steering.”",
     image: "/images/swap/rabbit-impact.webp",
     duration: 0,
   },

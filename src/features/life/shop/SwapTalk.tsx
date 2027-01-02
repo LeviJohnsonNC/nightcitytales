@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, X } from "lucide-react";
-import { ammoForms, shopGreeting } from "@/engine";
+import { ammoForms, shopGreeting, turnMinutes } from "@/engine";
 import type { StockedItem } from "@/features/campaign/shopping";
 import { ammoFits } from "@/engine/skirmish/counter";
 import { worthInAFight } from "@/features/skirmish/worthInAFight";
@@ -38,6 +38,7 @@ const NEEDS = {
   exit: { label: "Get out of trouble", items: ["rabbit", "smoke_ammo", "grapple_gun"] },
   ammo: { label: "Ammo I can use", items: [] },
   home: { label: "Something for home", items: [] },
+  weapon: { label: "Weapons in my budget", items: [] },
 } as const;
 type Need = keyof typeof NEEDS;
 
@@ -47,6 +48,7 @@ function recommendations(shop: ShopController, need: Need) {
       if (!i.available || i.pickup) return false;
       if (need === "exit") return NEEDS.exit.items.some((id) => id === i.itemId);
       if (need === "home") return i.kind === "home";
+      if (need === "weapon") return i.kind === "weapon" && i.affordable;
       const kit = shop.kit;
       const form = i.kind === "ammunition" ? ammoForms(i.itemId)[0] : undefined;
       return !!(kit && form && ammoFits(kit, i.itemId, form));
@@ -57,7 +59,8 @@ function recommendations(shop: ShopController, need: Need) {
 
 export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
   const [page, show] = useState<"start" | "other" | "tips" | "room" | "recommend">("start");
-  const [need, choose] = useState<Need>("exit");
+  const pawn = shop.vendor.id === "gun_shop@e7";
+  const [need, choose] = useState<Need>(pawn ? "weapon" : "exit");
   const options = page === "recommend" ? recommendations(shop, need) : [];
   const panel = useRef<HTMLElement>(null);
   const speaker = shop.keeper?.name ?? "The seller";
@@ -156,16 +159,18 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
         {page === "recommend" && (
           <section className="swap-recommendations" aria-label="Recommendations">
             <div aria-label="What do you need?" role="group">
-              {(Object.keys(NEEDS) as Need[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={key === need}
-                  onClick={() => choose(key)}
-                >
-                  {NEEDS[key].label}
-                </button>
-              ))}
+              {(pawn ? (["weapon", "ammo"] as const) : (["exit", "ammo", "home"] as const)).map(
+                (key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={key === need}
+                    onClick={() => choose(key)}
+                  >
+                    {NEEDS[key].label}
+                  </button>
+                ),
+              )}
             </div>
             {options.length === 0 && <p>No match on the shelf today.</p>}
             {options.map((choice) => (
@@ -246,7 +251,9 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
               ask={"Say something to " + speaker + "…"}
             />
             {!talk.waitingOnRoll && (
-              <small>Quick questions are free · Sending uses 1 Life turn</small>
+              <small>
+                Quick questions are free · Sending takes {turnMinutes("moments")} min in Life
+              </small>
             )}
           </div>
         )}

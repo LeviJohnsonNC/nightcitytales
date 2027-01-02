@@ -52,6 +52,7 @@ import {
   LEDGER_EVENTS,
   friendCameEventData,
   gmNotesEventData,
+  counterTalkEventData,
   gmStakesEventData,
   roomMadeUpEventData,
   shopBrowsedEventData,
@@ -323,6 +324,7 @@ export async function applyResponse(
 
   const inventoryLocation = turn.inventoryLocation ?? bundle.campaign.location_key ?? DEFAULT_START;
   const inventoryReady =
+    !turn.counter &&
     !turn.fixedResult &&
     !turn.options &&
     !response.proposedActions.some(
@@ -404,7 +406,7 @@ export async function applyResponse(
     type: turn.options ? "life_options" : "life_narration",
     summary: response.resolution ?? response.situation.description,
     data: {
-      situationKey: bundle.current?.key ?? null,
+      situationKey: turn.counter ? null : (bundle.current?.key ?? null),
       // Where and when this was written, which is what makes the next turn a
       // continuation of this scene rather than the opening of a new one.
       at: bundle.campaign.location_key ?? DEFAULT_START,
@@ -412,6 +414,9 @@ export async function applyResponse(
       phase: bundle.phase,
       minute: bundle.clock.minute,
       ...link,
+      ...(turn.counter &&
+        turn.said &&
+        counterTalkEventData(turn.counter.vendorId, turn.counter.keeper, turn.said)),
       ...(shared && homeMomentEventData(shared.moment)),
       ...(picture?.steps.length && homeSequenceEventData(picture)),
       ...(sleep &&
@@ -510,7 +515,7 @@ export async function applyResponse(
   // So is what anybody in it will remember. Prose the engine had already settled changes
   // what people know, never how they feel or what is owed.
   let repaid = 0;
-  if (gm)
+  if (gm && !turn.counter)
     ({ repaid } = await rememberScene({
       campaignId,
       npcs: bundle.npcs,
@@ -1071,7 +1076,7 @@ export async function applyResponse(
   }
 
   // The situation just put to the player does not come round again today.
-  if (bundle.current) {
+  if (bundle.current && !turn.counter) {
     await markSituationShown(campaignId, bundle.current.key, bundle.clock.day);
   }
 

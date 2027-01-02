@@ -16,8 +16,9 @@ function loadPins(key: string): Pin[] {
 
 /** Like sheet pins, bookmarks only describe interest on this device. Resolve every
  * click against today's shelf so a bookmark can never grant access to an item. */
-export function useSwapPins(campaignId: string) {
-  const key = "nct:swap:pins:" + campaignId;
+export function useSwapPins(campaignId: string, vendorId: string) {
+  // Keep the original storage key for the first storefront's bookmarks.
+  const key = "nct:swap:pins:" + campaignId + (vendorId === "street@k3" ? "" : `:${vendorId}`);
   const [pins, setPins] = useState(() => loadPins(key));
   const [localOnly, setLocalOnly] = useState(false);
   const write = (next: Pin[]) => {

@@ -28,7 +28,7 @@ Watch Rabbit run, then replay and step through the shots with reduced motion ena
 Open **Haggle**, preview a pitch and edit it. Previewing leaves your daily attempt
 available until you roll. Check the odds, dice and final terms at phone width.
 
-Compare **Save** with **Review purchase → Hold for me**. A bookmark
+Compare **Bookmark** with **Review purchase → Hold for me**. A bookmark
 stays in this browser for this campaign. A deposit reserves one item at the agreed
 price until the day on the ticket. The preview shows the terms and leaves the sample
 campaign untouched.
