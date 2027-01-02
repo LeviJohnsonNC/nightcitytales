@@ -6,7 +6,7 @@ import { ammoFits } from "@/engine/skirmish/counter";
 import type { ShopController, ShopMessage } from "../useShop";
 import type { Inspect } from "./CounterTop";
 import { ItemThumb } from "./ItemThumb";
-import { eb } from "./shopViewModel";
+import { counterPalette, eb } from "./shopViewModel";
 
 type Receipt = NonNullable<ShopMessage["receipt"]>;
 
@@ -48,7 +48,11 @@ export function SwapReceipt({
         if (!open) close();
       }}
     >
-      <DialogContent data-swap className="counter-sheet swap-receipt">
+      <DialogContent
+        data-swap
+        data-store={counterPalette(shop.vendor.id)}
+        className="counter-sheet swap-receipt"
+      >
         <section className="swap-bill">
           <header>
             <ReceiptText size={26} /> {shop.vendor.label} <span>Day {deal.day}</span>

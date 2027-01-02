@@ -180,19 +180,27 @@
   max-height: 94dvh;
 }
 .swap-haggle .haggle-header {
-  min-height: 148px;
-  padding: 24px 55px 22px 24px;
-  background: linear-gradient(115deg, #221813, #0b0b0e 85%);
+  min-height: 160px;
+  padding: clamp(19px, 4vw, 40px);
+  padding-right: 52px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--brass) 14%, #101116), #090a0e 80%);
 }
-.swap-haggle .haggle-header[data-keeper-art="swap"] {
-  background:
-    linear-gradient(90deg, #0b0c10, #0b0c10f2 48%, #10101657),
-    url("/images/swap/marrow.webp") 72% 40% / cover;
+.swap-haggle .haggle-header[data-keeper-art] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(95px, 22vw, 215px);
+  padding-block: 0;
+  padding-right: clamp(18px, 3.2vw, 42px);
 }
-.swap-haggle .haggle-header[data-keeper-art="pawn"] {
-  background:
-    linear-gradient(90deg, #0b100e, #0b100ee6 52%, #10181636),
-    url("/images/places/dragons-tooth-pawn-640.webp") 68% 42% / cover;
+.swap-haggle .haggle-header[data-keeper-art] > div {
+  padding-block: 25px;
+}
+.swap-haggle .haggle-portrait {
+  width: 100%;
+  height: auto;
+  max-height: 198px;
+  object-fit: contain;
+  object-position: center;
+  mask-image: linear-gradient(90deg, transparent, #000 16% 90%, transparent);
 }
 .swap-haggle .haggle-header h2 {
   font-size: clamp(30px, 5vw, 52px);
@@ -287,13 +295,28 @@
   color: var(--money);
 }
 .swap-haggle .haggle-dice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   background: linear-gradient(90deg, #1b1725, #181619 50%, #241612);
   border: 1px solid var(--seam);
-  padding: clamp(13px, 3.1vw, 30px) 10px;
+  padding: clamp(15px, 4vw, 38px) clamp(12px, 3vw, 32px);
   gap: clamp(10px, 3vw, 37px);
 }
 .swap-haggle .haggle-side {
-  gap: clamp(6px, 1.5vw, 18px);
+  justify-content: center;
+  gap: clamp(8px, 2.5vw, 25px);
+  min-width: 0;
+}
+.swap-haggle .haggle-dice .holo-die {
+  max-width: clamp(56px, 20vw, 112px);
+  max-height: clamp(56px, 20vw, 112px);
+}
+.swap-haggle .haggle-dice p {
+  font-size: clamp(18px, 2.7vw, 29px);
+}
+.swap-haggle .haggle-dice .clash-vs {
+  font-size: clamp(15px, 2vw, 22px);
 }
 .swap-haggle .haggle-odds,
 .swap-haggle .haggle-body p.text-xs,
@@ -301,13 +324,12 @@
   font-size: 18px;
   line-height: 1.35;
 }
-.swap-haggle .haggle-dice p,
 .swap-haggle .haggle-result p {
-  font-size: 19px;
+  font-size: 21px;
 }
 .swap-haggle .haggle-side p.num {
   color: #fff;
-  font-size: clamp(25px, 3.3vw, 43px);
+  font-size: clamp(29px, 6.3vw, 62px);
   line-height: 1;
   font-weight: 700;
 }
@@ -333,8 +355,11 @@
     min-height: 112px;
     padding-left: 15px;
   }
-  .swap-haggle .haggle-header > :first-child {
-    display: none;
+}
+@media (max-width: 620px) {
+  .swap-haggle .haggle-side {
+    flex-direction: column;
+    text-align: center;
   }
   .rabbit-edit [role="group"] {
     gap: 10px;

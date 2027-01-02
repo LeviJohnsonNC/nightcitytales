@@ -10,19 +10,19 @@
   color: #17120f;
   background: var(--brass);
 }
-.swap[data-store="pawn"] .swap-ask {
+.swap[data-store] .swap-ask {
   color: var(--brass);
-  border-color: #77ac96;
-  background: #101c18f5;
+  border-color: color-mix(in srgb, var(--brass), #303439);
+  background: color-mix(in srgb, var(--brass) 12%, #101116);
 }
-.swap[data-store="pawn"] .swap-ask:hover {
+.swap[data-store] .swap-ask:hover {
   color: #112019;
   background: var(--brass);
 }
 .swap-showcase[data-speaking] {
   grid-template-columns: minmax(0, 1fr) clamp(407px, 41cqw, 660px);
 }
-[data-speaking] .swap-line {
+[data-speaking] .swap-shopkeeper {
   display: none;
 }
 [data-speaking] .swap-location {
@@ -370,12 +370,9 @@
     min-height: 44px;
     font-size: 19px;
   }
-  .swap[data-store="pawn"] .swap-location .swap-title {
-    max-width: 10ch;
+  .swap[data-store] .swap-location .swap-title {
+    max-width: 16ch;
     font-size: clamp(31px, 9cqw, 48px);
-  }
-  .swap[data-store="pawn"] .swap-location {
-    bottom: 56px;
   }
 }
 @container swap (max-width:560px) {
@@ -418,7 +415,6 @@
   .swap .swap-ask {
     font-size: 18px;
     gap: 4px;
-    right: 9px;
   }
   .swap .swap-location .swap-title {
     font-size: 32px;

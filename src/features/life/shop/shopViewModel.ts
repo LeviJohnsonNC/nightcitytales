@@ -10,6 +10,7 @@
 import {
   catalogItem,
   type Hold,
+  getArmor,
   getWeapon,
   ammoPerPrice,
   ammoForms,
@@ -361,6 +362,20 @@ export function featured(shelf: readonly StockedItem[], fromLead?: string) {
   );
 }
 
+/** Accent palette for counters with distinct shop art and presentation. */
+export function counterPalette(vendorId: string) {
+  switch (vendorId) {
+    case "gun_shop@e7":
+      return "pawn";
+    case "street@h4":
+      return "bodega";
+    case "armorer@g15":
+      return "armor";
+    default:
+      return undefined;
+  }
+}
+
 /** A place's painting, the wide cut, or null when it has none. */
 export function placeImage(placeKey: string): string | null {
   const slug = PLACE_DOSSIERS[placeKey]?.image;
@@ -433,6 +448,12 @@ export function shortLine(item: StockedItem) {
   if (item.kind === "weapon") {
     const w = getWeapon(item.itemId);
     return [w.damage, w.magazine && w.magazine + " rounds", w.concealable ? "Concealable" : null]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  if (item.kind === "armor") {
+    const armor = getArmor(item.itemId);
+    return [armor.sp !== null ? `${armor.sp} SP` : null, armor.locations.join(", ")]
       .filter(Boolean)
       .join(" · ");
   }

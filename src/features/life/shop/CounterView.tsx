@@ -60,11 +60,11 @@ import { HomeShowroom, ShowroomHero } from "./HomeShowroom";
 import { HaggleScene } from "./HaggleScene";
 import {
   backRoomAsk,
+  counterPalette,
   demoName,
   featured,
   laneFor,
   pieceCard,
-  SPACE,
   SHELF_LABELS,
   counterSections,
   findCard,
@@ -752,10 +752,12 @@ function ItemDetail({
         </div>
       </section>
     );
-  if (item.available && ((swap && (item.kind === "gear" || item.kind === "ammunition")) || piece)) {
+  if (swap || piece) {
+    const armor = item.kind === "armor" ? getArmor(item.itemId) : null;
     return (
       <SwapReview
-        ask={ask}
+        ask={swap && item.available && !item.pickup ? ask : undefined}
+        onBack={onBack}
         other={onOther}
         shop={shop}
         item={item}
@@ -768,9 +770,60 @@ function ItemDetail({
         setQuantity={setQuantity}
         pay={pay}
         demo={demo ? { label: demo, open: () => setTrying(true) } : null}
-        description={piece?.line ?? printed ?? summarize(item.kind, item.itemId)}
+        description={piece?.line ?? printed ?? card?.contract ?? ""}
+        specs={armor ? "Armor" : summarize(item.kind, item.itemId)}
         home={piece ? { size: piece.size, space } : null}
         effect={fights ?? null}
+        details={
+          <>
+            {armor && (
+              <dl className="swap-armor-stats">
+                <div>
+                  <dt>Stopping power</dt>
+                  <dd>{armor.sp === null ? "—" : `${armor.sp} SP`}</dd>
+                </div>
+                <div>
+                  <dt>Coverage</dt>
+                  <dd>{armor.locations.join(", ")}</dd>
+                </div>
+                <div>
+                  <dt>Penalty</dt>
+                  <dd>
+                    {armor.penalty
+                      ? `${armor.penalty.value} ${armor.penalty.stats.join("/")}`
+                      : "None"}
+                  </dd>
+                </div>
+              </dl>
+            )}
+            {item.kind === "weapon" && shop.kit && <GunCut itemId={item.itemId} shop={shop} />}
+            {shop.vendor.range && item.kind === "weapon" && (
+              <details className="swap-book-ranges">
+                <summary>Printed RED ranges</summary>
+                <p>
+                  Book values use RED range bands. The combat lane uses the game’s tile and cover
+                  rules.
+                </p>
+                <RangeChart bands={shop.tryOnRange(item.itemId)} />
+              </details>
+            )}
+            {item.panel && <p>{panelStory(item.panel)}</p>}
+            {piece?.does && (
+              <p>
+                <strong>At home:</strong> {piece.does}
+              </p>
+            )}
+          </>
+        }
+        wear={
+          quote.worn.length > 0
+            ? {
+                active: quote.equip,
+                names: quote.worn.map((w) => w.name),
+                change: setWear,
+              }
+            : null
+        }
       >
         <ReceiptCheck shop={shop} onPaid={onBack} />
       </SwapReview>
@@ -813,42 +866,17 @@ function ItemDetail({
           )}
           {asking && <CounterStory shop={shop} item={item} onOpen={onOther} />}
           {item.kind === "weapon" && shop.kit && <GunCut itemId={item.itemId} shop={shop} />}
-          {piece ? (
-            <div className="space-y-2">
-              {item.panel && (
-                <p className="font-mono text-xs text-accent">{panelStory(item.panel)}</p>
-              )}
-              <p className="text-base text-text">
-                {item.panel
-                  ? "The Shed will build the table from this panel. You keep the transit number under glass."
-                  : piece.line}
+          <div className="border border-cool/40 bg-cool/5 p-2.5">
+            <Label className="text-cool">What it does</Label>
+            <p className="mt-1 font-mono text-[12px] leading-relaxed text-text">
+              {card?.contract ?? printed ?? summarize(item.kind, item.itemId)}
+            </p>
+            {fights && (
+              <p className="mt-1.5 text-sm leading-snug text-text">
+                <span className="font-semibold">In a fight:</span> {fights}
               </p>
-              {piece.does && (
-                <p className="text-sm text-text-muted">
-                  <span className="font-semibold text-text">At home:</span> {piece.does}
-                </p>
-              )}
-              <p className={cn("text-sm", space === "fits" ? "text-success" : "text-amber")}>
-                {item.key === "sold_out"
-                  ? "It's yours. New things wait in a box by the door at home."
-                  : space
-                    ? SPACE[space]
-                    : "You'd need a place of your own to put it in."}
-              </p>
-            </div>
-          ) : (
-            <div className="border border-cool/40 bg-cool/5 p-2.5">
-              <Label className="text-cool">What it does</Label>
-              <p className="mt-1 font-mono text-[12px] leading-relaxed text-text">
-                {card?.contract ?? printed ?? summarize(item.kind, item.itemId)}
-              </p>
-              {fights && (
-                <p className="mt-1.5 text-sm leading-snug text-text">
-                  <span className="font-semibold">In a fight:</span> {fights}
-                </p>
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
           {card && (
             <div className="space-y-1">
@@ -975,15 +1003,14 @@ function ItemDetail({
             {item.available ? (
               <Button
                 className="num"
-                disabled={shop.busy || total > shop.eurobucks || (!!piece && !space)}
+                disabled={shop.busy || total > shop.eurobucks}
                 onClick={() => void pay(quote)}
               >
                 {quote.pickup ? "Collect" : "Buy"} · {total}eb
               </Button>
             ) : (
               <span className="border border-dashed border-hairline px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
-                {piece ? "Yours" : "None left"}
-                {restock && !piece ? ` · ${restock}` : ""}
+                None left{restock ? ` · ${restock}` : ""}
               </span>
             )}
             {item.available && (
@@ -1002,7 +1029,7 @@ function ItemDetail({
               <div className="flex basis-full items-center gap-3 border-t border-hairline pt-3">
                 <Button
                   variant="outline"
-                  disabled={shop.busy || reserve.after < 0 || (!!piece && !space)}
+                  disabled={shop.busy || reserve.after < 0}
                   onClick={() => void pay(reserve)}
                 >
                   Hold · {reserve.cost}eb down
@@ -1174,14 +1201,26 @@ export function CounterView({
     ),
     fromLead,
   );
-  const pawnWeapons =
+  const featuredKind =
     shop.vendor.id === "gun_shop@e7"
-      ? shop.shelf.filter((item) => item.kind === "weapon" && item.available && !item.pickup)
-      : [];
+      ? "weapon"
+      : shop.vendor.id === "armorer@g15"
+        ? "armor"
+        : shop.vendor.id === "street@h4"
+          ? "gear"
+          : null;
+  const specialties = shop.shelf.filter(
+    (item) => item.kind === featuredKind && item.available && !item.pickup,
+  );
   const feature =
     fromLead || usualFeature?.pickup || usualFeature?.forYou
       ? usualFeature
-      : (pawnWeapons.find((item) => item.affordable) ?? pawnWeapons[0] ?? usualFeature);
+      : ((featuredKind === "armor"
+          ? specialties.find((item) => item.affordable && item.layer === "line")
+          : null) ??
+        specialties.find((item) => item.affordable) ??
+        specialties[0] ??
+        usualFeature);
   const [tab, setTab] = useState<"buy" | "sell">("buy");
   const [topic, setTopic] = useState<string | null>(null);
   const [haggling, setHaggling] = useState(false);
@@ -1484,7 +1523,8 @@ export function CounterView({
                 returnTo.current = null;
               }}
               data-swap={swap || shop.furniture || undefined}
-              className="counter-sheet max-h-[92dvh] max-w-3xl gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none"
+              data-store={counterPalette(shop.vendor.id)}
+              className="counter-sheet counter-item-sheet max-h-[92dvh] max-w-3xl gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none"
             >
               {opened && (
                 <ItemDetail

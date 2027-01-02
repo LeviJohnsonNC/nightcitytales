@@ -15,6 +15,7 @@ import {
   FIXER_VENDOR,
   gadgetId,
   getVendor,
+  hasFullCounter,
   holdDeposit,
   nearestShops,
   rangeTrial,
@@ -101,6 +102,7 @@ export function ShopReview() {
   const [fixerChosen, setFixerChosen] = useState(false);
   const [haggleDone, setHaggleDone] = useState<HaggleScene | null>(null);
   const vendor = vendors.find((v) => v.id === vendorId) ?? vendors[0]!;
+  const fullCounter = hasFullCounter(vendor.id);
   const kit: CounterKit = {
     role: "solo",
     name: "On the lane",
@@ -331,11 +333,7 @@ export function ShopReview() {
 
   return (
     <main
-      className={
-        vendor.id === "street@k3"
-          ? "mx-auto max-w-[100rem]"
-          : "mx-auto max-w-[74rem] px-3 py-4 sm:px-6"
-      }
+      className={fullCounter ? "mx-auto max-w-[100rem]" : "mx-auto max-w-[74rem] px-3 py-4 sm:px-6"}
     >
       <p className="mb-2 text-xs text-text-muted">
         Counter preview · Day {day} · Sample character · No saves
@@ -352,14 +350,14 @@ export function ShopReview() {
           onSay: async (text) => {
             if (vendor.id === "street@k3")
               setReply("Preview only. In Life the shopkeeper will respond to your words.");
+            else if (fullCounter) setReply(`You said: ${text} (review only: nothing was saved)`);
             else say(`You said: ${text}`);
             return true;
           },
           busy: false,
-          last:
-            vendor.id === "street@k3"
-              ? reply
-              : "The vendor flicks ash into an empty bean tin and nods at the case. 'Looking to scrap, build, or just browsing the bench?'",
+          last: fullCounter
+            ? reply
+            : "The vendor flicks ash into an empty bean tin and nods at the case. 'Looking to scrap, build, or just browsing the bench?'",
           waitingOnRoll: false,
           onScene: () => say("Back to the scene."),
         }}

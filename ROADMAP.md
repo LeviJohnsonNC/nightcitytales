@@ -653,6 +653,8 @@ record inventory, payment, and the receipt in one transaction. See the
 The [two-shop polish pass](docs/shopping-pilot/COUNTER-POLISH.md) brings the full storefront to
 Dragon’s Tooth and gives addressed shop conversation live stock and its own reply history.
 Repeat the signed-in shopping and conversation checks there and at The Swap before adding sellers.
+The next wave covers Mrs. Suzuki’s Bodega and Gentry & Blake. It includes the shared entry,
+item review, bargaining and conversation polish. [Retest the everyday and armor counters](docs/shopping-pilot/COUNTER-POLISH.md#second-wave).
 
 Apply `20261230010000_shop_deal.sql` before publishing. Before adding more sellers, try
 a physical phone and the five-player comparison in the review. Four should repeat the

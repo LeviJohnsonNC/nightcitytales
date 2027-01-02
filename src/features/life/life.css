@@ -294,6 +294,48 @@
 .life-local-actions {
   margin-left: auto;
 }
+.life-shop-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 64px;
+  padding: 0.6rem 1rem;
+  color: #151113;
+  background: linear-gradient(115deg, #f7ce8d, #ffab5c);
+  border: 1px solid #ffd9a0;
+  box-shadow: 3px 3px 0 #805237;
+  text-align: left;
+}
+.life-shop-entry:hover {
+  background: #ffd7a1;
+  box-shadow: 3px 3px 0 #b5744b;
+}
+.life-shop-entry:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.life-shop-entry small,
+.life-shop-entry strong {
+  display: block;
+}
+.life-shop-entry small {
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.life-shop-entry strong {
+  font-size: clamp(1rem, 2.3vw, 1.3rem);
+  line-height: 1.2;
+}
+@media (max-width: 480px) {
+  .life-local-actions:has(.life-shop-entry) {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .life-shop-entry {
+    width: 100%;
+  }
+}
 .life-faces {
   max-width: 100%;
   flex-wrap: wrap;
