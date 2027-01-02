@@ -152,6 +152,7 @@ for (const balance of [399, 400, 425])
       expect(held.holds).toHaveLength(1);
       expect(held.items).toEqual(before.items);
       await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(page.locator("#life-intent")).toBeVisible({ timeout: 90000 });
       await browse(page);
       const pickup = page.locator(".swap-pickup");
       await expect(pickup).toContainText("Assault Rifle");

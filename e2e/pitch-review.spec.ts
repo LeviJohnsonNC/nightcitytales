@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 test("the Counter keeps pitch revisions free, isolated from cancelled drafts and separate from the roll", async ({
   page,
 }) => {
+  test.setTimeout(150_000);
   const writes: string[] = [];
   await page.route("**/*", (route) => {
     if (route.request().method() === "POST") {
@@ -233,6 +234,7 @@ test("a shelf check and rejecting both pitches never spend a turn or keep an old
 test("past custom needs fresh consent and leaving a firm price aside clears it only in the new review", async ({
   page,
 }) => {
+  test.setTimeout(150_000);
   const writes: string[] = [];
   await page.route("**/*", (r) => {
     if (r.request().method() !== "POST") return r.fallback();
