@@ -29,6 +29,7 @@ export function TalkAcross({
   ask,
   label,
   to,
+  counter = false,
 }: {
   talk: Talk;
   /** What the empty box says. */
@@ -36,6 +37,8 @@ export function TalkAcross({
   label: string;
   /** Somebody they have just gone up to. A new one each time they do. */
   to?: { name: string } | null;
+  /** Lead with the answer at the counter and expand it in place. */
+  counter?: boolean;
 }) {
   const [local, change] = useState("");
   const text = talk.draft?.value ?? local;
@@ -48,11 +51,15 @@ export function TalkAcross({
   const paragraph = last.split(/\n\s*\n/).at(-1)!;
   const excerpt =
     paragraph.length <= 180 ? paragraph : "…" + paragraph.slice(-175).replace(/^\S*\s/, "");
-  const more = talk.draft ? excerpt !== last : last.length > 320;
+  const counterExcerpt =
+    last.length <= 300 ? last : last.slice(0, 150).replace(/\s+\S*$/, "") + "…";
+  const preview = counter ? counterExcerpt : excerpt;
+  const more = counter || talk.draft ? preview !== last : last.length > 320;
   const box = useRef<HTMLTextAreaElement>(null);
   const sending = useRef(false);
   const unavailable = talk.limit?.(text);
   const note = useId();
+  const reply = useId();
   useEffect(() => {
     if (to) box.current?.focus();
   }, [to]);
@@ -72,22 +79,36 @@ export function TalkAcross({
       {talk.last && (
         <div>
           <p
+            id={reply}
             className={cn(
               "whitespace-pre-wrap text-sm leading-relaxed text-text",
-              !expanded && !talk.draft && "line-clamp-4",
-              expanded && talk.draft && "max-h-[32svh] overflow-y-auto overscroll-contain",
+              !counter && !expanded && !talk.draft && "line-clamp-4",
+              !counter &&
+                expanded &&
+                talk.draft &&
+                "max-h-[32svh] overflow-y-auto overscroll-contain",
             )}
           >
-            {talk.draft && !expanded ? excerpt : talk.last}
+            {(counter || talk.draft) && !expanded ? preview : talk.last}
           </p>
           {more && (
             <button
               type="button"
-              className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted hover:text-foreground"
+              className={cn(
+                "mt-1 font-mono uppercase tracking-[0.14em] text-text-muted hover:text-foreground",
+                counter ? "min-h-11 text-xs" : "text-[10px]",
+              )}
               aria-expanded={expanded}
+              aria-controls={reply}
               onClick={() => setOpened(expanded ? null : talk.last)}
             >
-              {expanded ? "Less" : "More"}
+              {counter
+                ? expanded
+                  ? "Collapse reply"
+                  : "Read full reply"
+                : expanded
+                  ? "Less"
+                  : "More"}
             </button>
           )}
         </div>

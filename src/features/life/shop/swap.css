@@ -44,15 +44,29 @@
   --deal: #a6e8ca;
   --seam: #3a554c;
 }
-.swap[data-store="pawn"] .swap-location .swap-title {
-  max-width: 12ch;
-  font-size: clamp(38px, 6.1cqw, 81px);
+.swap[data-store="bodega"],
+.counter-sheet[data-store="bodega"] {
+  --brass: #ffd49a;
+  --money: #b3e5d3;
+  --deal: #ffc382;
+  --seam: #66503e;
+}
+.swap[data-store="armor"],
+.counter-sheet[data-store="armor"] {
+  --brass: #b7d6ff;
+  --money: #a8e3ee;
+  --deal: #c1d8fa;
+  --seam: #48576c;
+}
+.swap[data-store] .swap-location .swap-title {
+  max-width: 16ch;
+  font-size: clamp(34px, 5.5cqw, 76px);
 }
 .swap[data-store="pawn"] .swap-stage > img {
   object-position: 50% 42%;
 }
-.swap[data-store="pawn"] .swap-stage .swap-object {
-  display: none;
+.swap[data-store="armor"] .swap-stage > img {
+  object-position: center top;
 }
 .swap :is(button, summary),
 .swap-review button {
@@ -257,12 +271,13 @@
   background: #07090d;
 }
 .swap-art {
+  display: flex;
+  flex-direction: column;
   grid-row: 1/3;
   position: relative;
   isolation: isolate;
   min-height: 35.3cqw;
 }
-.swap-stage,
 .swap-stage > img,
 .swap-stage::before,
 .swap-box::after {
@@ -273,6 +288,9 @@
   object-fit: cover;
 }
 .swap-stage {
+  position: relative;
+  flex: 1;
+  min-height: 225px;
   overflow: hidden;
   isolation: isolate;
 }
@@ -296,22 +314,31 @@
 }
 .swap-location {
   position: absolute;
-  bottom: clamp(54px, 6.3cqw, 81px);
+  bottom: clamp(15px, 2.1cqw, 32px);
   left: 3.4cqw;
+  right: 1.6cqw;
   text-shadow: 0 2px 10px black;
 }
 .swap-location .swap-title {
   font-size: clamp(49px, 8.1cqw, 92px);
   margin: 8px 0 0 -4px;
 }
+.swap-shopkeeper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 9px clamp(14px, 2.4cqw, 34px);
+  background: #14141a;
+  border-bottom: 1px solid var(--seam);
+}
 .swap-line {
-  position: absolute;
-  bottom: 1.9cqw;
-  left: 2.45cqw;
+  flex: 1 1 16rem;
+  min-width: 0;
+  align-items: baseline;
   gap: 12px;
   font-size: clamp(18px, 1.52cqw, 24px);
   text-shadow: 0 2px 8px #000;
-  max-width: 68%;
 }
 .swap-line b {
   flex: none;
@@ -327,9 +354,7 @@
   justify-content: center;
 }
 .swap-ask {
-  position: absolute;
-  bottom: 1.4cqw;
-  right: 3.7cqw;
+  margin-inline-start: auto;
 }
 .swap-secondary:is(:hover, [aria-pressed="true"], [aria-expanded="true"]),
 .swap-try {
@@ -419,6 +444,17 @@
   gap: 0;
   min-width: 0;
   padding: 1.1cqw 2.4cqw 0 0;
+}
+.swap-feature-photo {
+  width: 100%;
+  height: clamp(75px, 9cqw, 142px);
+  margin-block: 7px;
+  border: 1px solid var(--seam);
+}
+@container swap (max-width: 820px) {
+  .swap-feature-photo {
+    display: none;
+  }
 }
 .swap-info-head,
 .swap-spend > div,
@@ -737,17 +773,12 @@
   }
   .swap-line {
     font-size: 17px;
-    max-width: 65%;
   }
   .swap-location .swap-title {
     font-size: clamp(49px, 5.5cqw, 64px);
   }
   .swap-wind span {
     left: -3.9em;
-  }
-  .swap-ask {
-    right: 2cqw;
-    font-size: 17px;
   }
 }
 @container swap (max-width:950px) {
@@ -759,12 +790,6 @@
   }
   .swap-art {
     min-height: 348px;
-  }
-  .swap-ask {
-    bottom: 65px;
-  }
-  .swap-line {
-    max-width: 94%;
   }
   .swap-wind span {
     display: none;
@@ -819,6 +844,8 @@
   }
   .swap-stage {
     position: relative;
+    flex: none;
+    min-height: 0;
     height: auto;
     width: 100%;
     aspect-ratio: 2.08;
@@ -844,18 +871,10 @@
     margin: 0;
   }
   .swap-ask {
-    bottom: 12px;
-    right: 14px;
     min-height: 40px;
     padding: 5px 9px;
   }
   .swap-line {
-    position: static;
-    min-height: 39px;
-    padding: 7px 16px;
-    background: #14141a;
-    border-bottom: 1px solid var(--seam);
-    max-width: none;
     font-size: 18px;
   }
   .swap-wind span,
@@ -1345,6 +1364,11 @@
   border: 1px solid #39393e;
   box-shadow: 0 20px 110px #000c;
 }
+.counter-sheet.counter-item-sheet[data-swap] {
+  width: min(calc(100% - 32px), 1080px);
+  max-width: 1080px;
+  align-content: start;
+}
 .counter-sheet.swap-haggle {
   --color-accent: var(--deal);
   --color-cool: var(--money);
@@ -1368,33 +1392,68 @@
   flex-direction: column;
 }
 .swap-review-head {
-  gap: 17px;
-  padding: 23px 50px 20px 22px;
+  display: block;
+  padding: clamp(21px, 3.6vw, 38px) clamp(18px, 3.6vw, 38px);
+  padding-right: 56px;
+  border-bottom: 1px solid var(--seam);
+  background: linear-gradient(125deg, color-mix(in srgb, var(--brass) 15%, #101116), #0a0b0e 70%);
+}
+.swap-review-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+  gap: clamp(15px, 3vw, 32px);
+  align-items: start;
+  padding: clamp(18px, 3.6vw, 38px);
+}
+.swap-review-display {
+  min-width: 0;
 }
 .swap-review-art {
-  width: 35%;
-  aspect-ratio: 1.2;
-  flex: none;
+  width: 100%;
+  aspect-ratio: 1.22;
+  border: 1px solid var(--seam);
+}
+.swap-review-stock {
+  display: grid;
+  gap: 4px;
+  font-size: 17px;
+  line-height: 1.3;
+  padding: 12px 0;
+  color: var(--ash);
+}
+.swap-review-stock strong {
+  color: var(--brass);
+}
+.swap-review-stock[data-tone="gone"] strong {
+  color: #ffafa5;
 }
 .swap-review .swap-title {
-  font-size: clamp(32px, 4vw, 50px);
+  font-size: clamp(34px, 5.7vw, 66px);
   margin: 4px 0 7px;
 }
-.swap-review .swap-kind {
+.swap-review .swap-review-specs {
   color: var(--ash);
-  font-size: 19px;
+  font-size: clamp(18px, 2.2vw, 25px);
 }
 .swap-review-main {
-  padding: 0 22px 20px;
-  flex: 1;
+  min-width: 0;
 }
 .swap-review .swap-kicker {
   font-size: 16px;
 }
 .swap-review-main > p,
 .swap-review-main details p {
-  font-size: 16px;
-  margin: 14px 0;
+  font-size: 19px;
+  line-height: 1.38;
+  margin: 0 0 14px;
+}
+.swap-review-main > .swap-review-description {
+  font-size: clamp(19px, 2vw, 24px);
+}
+.swap-review-effect {
+  padding: 10px 13px;
+  border-left: 3px solid var(--money);
+  background: #101921;
 }
 .swap-review-main details {
   margin-block: 12px;
@@ -1416,6 +1475,20 @@
   background: #101117;
   border-top: 1px solid var(--seam);
   z-index: 1;
+}
+.swap-review-unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px clamp(18px, 3.6vw, 38px);
+  border-top: 1px solid var(--seam);
+}
+.swap-review-unavailable button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .swap-review .swap-spend > div {
   font-size: 18px;
@@ -1448,6 +1521,35 @@
   accent-color: var(--brass);
   color-scheme: dark;
 }
+.swap-review label.swap-review-wear {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+}
+.swap-review-wear input {
+  flex: none;
+}
+.swap-armor-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.swap-armor-stats > div {
+  min-width: 0;
+  padding: 11px;
+  border-top: 2px solid var(--brass);
+  background: #15161d;
+}
+.swap-armor-stats dt {
+  color: var(--ash);
+  font-size: 16px;
+}
+.swap-armor-stats dd {
+  font-size: clamp(18px, 2.3vw, 25px);
+  font-weight: 700;
+}
 .swap-terms {
   margin: 14px 0;
   padding: 20px;
@@ -1458,16 +1560,6 @@
 }
 .swap-terms .swap-total {
   text-transform: none;
-}
-.swap-repeat .swap-review-head {
-  flex-direction: column-reverse;
-  align-items: stretch;
-  padding-right: 22px;
-}
-.swap-repeat .swap-review-art {
-  height: clamp(120px, 22dvh, 198px);
-  width: 100%;
-  background: none;
 }
 .swap-fit {
   cursor: default;
@@ -1618,6 +1710,9 @@
     align-content: start;
     padding-top: env(safe-area-inset-top);
   }
+  .counter-sheet.counter-item-sheet[data-swap] {
+    width: 100%;
+  }
   .counter-sheet[data-swap]:has(.swap-review) {
     align-content: stretch;
   }
@@ -1625,7 +1720,14 @@
     top: max(6px, env(safe-area-inset-top));
   }
   .swap-review-main {
-    padding: 0 17px 15px;
+    padding: 0;
+  }
+  .swap-review-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .swap-review-art {
+    aspect-ratio: 1.65;
+    max-height: 33dvh;
   }
   .swap-review-head {
     padding: 24px 47px 18px 17px;
@@ -1634,11 +1736,8 @@
   .swap-review .swap-spend {
     padding-inline: 17px;
   }
-  .swap-review-art {
-    width: 42%;
-  }
   .swap-review .swap-title {
-    font-size: 37px;
+    font-size: clamp(30px, 8.3vw, 43px);
   }
   .swap-review label {
     font-size: 19px;

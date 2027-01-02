@@ -15,3 +15,11 @@ The same log showed a separate clinic problem. Several purchase and install requ
 3. Bookmark an item, leave, and come back in the same browser. Open Bookmarks. To test a reservation separately, use **Hold for me** in the purchase review and find the paid hold in Orders.
 4. With a job offer or open Agent call, talk to Marrow. Ask “What’s the most expensive thing you have here?” then “Can you actually name the item?” Compare with the shelf, then ask “What dented your mug?” and a follow-up about the bench. Return via **Back to Life** and check that the pending call or offer is still there.
 5. Preview a haggle pitch and verify the terms before rolling both dice. When eligible, compare the reported discount with checkout. Repeat on a phone and check that sale and haggle controls remain visible and reachable.
+
+## Second wave
+
+Mrs. Suzuki’s Bodega in Old Japantown is the everyday counter. Gentry & Blake is the armor specialist. Both use the same stock, quote, and receipt rules as the original pilot.
+
+1. Go to the Bodega from Life. Use **Browse the counter**, find Basic Ammunition, and review the pack and price. Buy one pack, check the receipt and wallet, then reload and check Orders.
+2. Visit Gentry & Blake wearing body armor. Use the **Armor** shelf to compare stopping power and penalties. Review an armor upgrade, choose whether to wear it now, and verify the old and new pieces in your loadout after purchase and reload. A stranger should still see the back-room restriction.
+3. Open a haggle pitch at each shop. Read the terms, roll both dice and compare the result with the next quote. Ask the keeper a stock question and expand a long reply. Check on a phone that the purchase action and modal dismissal are reachable.

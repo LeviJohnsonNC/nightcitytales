@@ -361,6 +361,18 @@ export function featured(shelf: readonly StockedItem[], fromLead?: string) {
   );
 }
 
+/** Accent palette for counters with distinct shop art and presentation. */
+export function counterPalette(vendorId: string) {
+  switch (vendorId) {
+    case "gun_shop@e7":
+      return "pawn";
+    case "street@h4":
+      return "bodega";
+    case "armorer@g15":
+      return "armor";
+  }
+}
+
 /** A place's painting, the wide cut, or null when it has none. */
 export function placeImage(placeKey: string): string | null {
   const slug = PLACE_DOSSIERS[placeKey]?.image;

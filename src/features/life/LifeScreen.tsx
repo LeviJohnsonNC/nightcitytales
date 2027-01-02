@@ -58,7 +58,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { House, MessageSquare, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, House, MessageSquare, ShoppingBag, Store } from "lucide-react";
 import {
   A_NIGHT_AT_THE_OPERA,
   hasFlag,
@@ -1451,10 +1451,16 @@ function CampaignLife({ campaignId }: { campaignId: string }) {
           <button
             type="button"
             id="life-browse"
-            className="life-link"
+            className="life-shop-entry"
+            aria-label="Browse the counter"
             onClick={() => openShop(sellerHere.id)}
           >
-            Browse the counter
+            <Store size={22} aria-hidden />
+            <span>
+              <small>{sellerHere.label}</small>
+              <strong>Browse the counter</strong>
+            </span>
+            <ArrowUpRight size={20} aria-hidden className="life-shop-entry-arrow" />
           </button>
         )}
         {atHome && bundle.character.character.role === "tech" && (

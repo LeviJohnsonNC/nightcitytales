@@ -29,6 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { HaggleScene as HaggleResult, ShopController } from "../useShop";
 import { KeeperFace } from "./KeeperFace";
+import { counterPalette } from "./shopViewModel";
 import { PitchComposer } from "./PitchComposer";
 
 function toneOf(critical: "success" | "failure" | null): DieTone {
@@ -218,7 +219,7 @@ function Roll({
               extra={myCrit}
               subtract={rolled?.yours.critical === "failure"}
               label="Roll your 1d10 for Trading"
-              size={56}
+              size={hasFullCounter(shop.vendor.id) ? 112 : 56}
               disabled={rolled !== null || shop.haggleSpent || shop.busy}
               tone={decided ? (rolled?.won ? "win" : "lose") : null}
               roll={() => {
@@ -248,7 +249,7 @@ function Roll({
               extra={theirsShown ? theirCrit : null}
               subtract={rolled?.theirs.critical === "failure"}
               label={`Roll ${name}'s 1d10`}
-              size={56}
+              size={hasFullCounter(shop.vendor.id) ? 112 : 56}
               disabled={rolled === null || theirsShown}
               tone={decided ? (rolled?.won ? "lose" : "win") : null}
               roll={() => {
@@ -351,7 +352,6 @@ export function HaggleScene({
   const [writing, setWriting] = useState(false);
   const name = shop.keeper?.name ?? shop.vendor.label;
   const swap = hasFullCounter(shop.vendor.id);
-  const pawn = shop.vendor.id === "gun_shop@e7";
   const close = (next: boolean) => {
     if (!next) {
       setPitch(null);
@@ -364,7 +364,7 @@ export function HaggleScene({
     <Dialog open={open} onOpenChange={close}>
       <DialogContent
         data-swap={swap || undefined}
-        data-store={pawn ? "pawn" : undefined}
+        data-store={counterPalette(shop.vendor.id)}
         className={cn(
           "max-h-[92vh] max-w-lg gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none",
           swap && "counter-sheet swap-haggle",
@@ -372,9 +372,11 @@ export function HaggleScene({
       >
         <header
           className="haggle-header flex items-center gap-3 border-b border-hairline p-4 pr-12"
-          data-keeper-art={swap && shop.keeper ? (pawn ? "pawn" : "swap") : undefined}
+          data-keeper-art={swap && !!shop.keeper?.image ? true : undefined}
         >
-          <KeeperFace keeper={shop.keeper} fallback={shop.vendor.label} className="size-14" />
+          {!swap && (
+            <KeeperFace keeper={shop.keeper} fallback={shop.vendor.label} className="size-14" />
+          )}
           <div className="min-w-0">
             <DialogTitle className="font-display text-xl font-extrabold">
               Talk {name} down
@@ -385,6 +387,9 @@ export function HaggleScene({
                 : `Your Trading against theirs, once per seller per day. Win and eligible purchases here are ${shop.hagglePercent}% cheaper for the rest of today.`}
             </DialogDescription>
           </div>
+          {swap && shop.keeper?.image && (
+            <img src={shop.keeper.image} alt="" className="haggle-portrait" />
+          )}
         </header>
 
         <div className="haggle-body space-y-3 p-4">

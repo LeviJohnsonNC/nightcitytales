@@ -39,6 +39,8 @@ const NEEDS = {
   ammo: { label: "Ammo I can use", items: [] },
   home: { label: "Something for home", items: [] },
   weapon: { label: "Weapons in my budget", items: [] },
+  armor: { label: "Armor in my budget", items: [] },
+  gear: { label: "Everyday gear in my budget", items: [] },
 } as const;
 type Need = keyof typeof NEEDS;
 
@@ -49,6 +51,8 @@ function recommendations(shop: ShopController, need: Need) {
       if (need === "exit") return NEEDS.exit.items.some((id) => id === i.itemId);
       if (need === "home") return i.kind === "home";
       if (need === "weapon") return i.kind === "weapon" && i.affordable;
+      if (need === "armor") return i.kind === "armor" && i.affordable;
+      if (need === "gear") return i.kind === "gear" && i.affordable;
       const kit = shop.kit;
       const form = i.kind === "ammunition" ? ammoForms(i.itemId)[0] : undefined;
       return !!(kit && form && ammoFits(kit, i.itemId, form));
@@ -59,8 +63,15 @@ function recommendations(shop: ShopController, need: Need) {
 
 export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
   const [page, show] = useState<"start" | "other" | "tips" | "room" | "recommend">("start");
-  const pawn = shop.vendor.id === "gun_shop@e7";
-  const [need, choose] = useState<Need>(pawn ? "weapon" : "exit");
+  const needs: [Need, ...Need[]] =
+    shop.vendor.id === "gun_shop@e7"
+      ? ["weapon", "ammo"]
+      : shop.vendor.id === "armorer@g15"
+        ? ["armor"]
+        : shop.vendor.id === "street@h4"
+          ? ["gear", "ammo"]
+          : ["exit", "ammo", "home"];
+  const [need, choose] = useState<Need>(needs[0]);
   const options = page === "recommend" ? recommendations(shop, need) : [];
   const panel = useRef<HTMLElement>(null);
   const speaker = shop.keeper?.name ?? "The seller";
@@ -159,18 +170,16 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
         {page === "recommend" && (
           <section className="swap-recommendations" aria-label="Recommendations">
             <div aria-label="What do you need?" role="group">
-              {(pawn ? (["weapon", "ammo"] as const) : (["exit", "ammo", "home"] as const)).map(
-                (key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={key === need}
-                    onClick={() => choose(key)}
-                  >
-                    {NEEDS[key].label}
-                  </button>
-                ),
-              )}
+              {needs.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={key === need}
+                  onClick={() => choose(key)}
+                >
+                  {NEEDS[key].label}
+                </button>
+              ))}
             </div>
             {options.length === 0 && <p>No match on the shelf today.</p>}
             {options.map((choice) => (
@@ -240,6 +249,7 @@ export function SwapTalk({ shop, item, talk, tips, inspect, leave }: Props) {
         {talk && (
           <div className="swap-say" aria-live="polite">
             <TalkAcross
+              counter
               talk={{
                 ...talk,
                 onSay: async (text) => {

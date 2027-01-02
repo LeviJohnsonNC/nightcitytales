@@ -44,9 +44,13 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
     (i) => i.kind === "gear" && i.layer !== "back_room" && !counter.includes(i),
   );
   const weapons = shop.shelf.filter((i) => i.kind === "weapon" && i.layer !== "back_room");
+  const armor = shop.shelf.filter((i) => i.kind === "armor" && i.layer !== "back_room");
+  const bodega = shop.vendor.id === "street@h4";
   const firstBasic = ammo.find((i) => i.itemId === "basic_ammo");
   const front = [
     ...(shop.vendor.id === "gun_shop@e7" ? weapons.filter((i) => i.available) : []),
+    ...(shop.vendor.id === "armorer@g15" ? armor.filter((i) => i.available) : []),
+    ...(bodega ? kit.filter((i) => i.available) : []),
     ...counter.filter((i) => i.kind !== "home"),
     ...(firstBasic ? [firstBasic] : []),
     ...counter.filter((i) => i.kind === "home"),
@@ -68,8 +72,10 @@ export function SwapShelf({ shop, sections, feature, pins, saved, refill, inspec
     ...(shop.vendor.deals.includes("weapon") && {
       Weapons: weapons,
     }),
+    ...(armor.length > 0 && { Armor: armor }),
+    ...(bodega && kit.length > 0 && { Essentials: kit }),
     ...(ammo.length > 0 && { Ammo: ammo }),
-    ...(kit.length > 0 && { Kit: kit }),
+    ...(!bodega && kit.length > 0 && { Kit: kit }),
     ...(shop.vendor.backRoom.length > 0 && { "Back room": backRoom }),
   };
   const items = saved
